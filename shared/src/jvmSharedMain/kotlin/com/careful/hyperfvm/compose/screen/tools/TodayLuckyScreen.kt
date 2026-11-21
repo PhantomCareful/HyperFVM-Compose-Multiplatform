@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -26,17 +25,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.shared.Res
@@ -48,6 +46,9 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.squircle.addSquircleRect
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 4 个动图各自动图速率（1f 为素材原始速度），对应 Java 版 `PLAY_SPEEDS`。 */
@@ -386,7 +387,7 @@ fun TodayLuckyScreen(onBack: () -> Unit) {
 
 /**
  * 单个海星动图：按素材时间取帧显示，圆角 25dp；
- * 得分达标时在图片外侧画一圈主题色描边（宽 5dp、距边缘 5dp）。
+ * 得分达标时在图片外侧画一圈主题色描边（宽 5dp、距边缘 5dp），形状走 squircle 路径。
  */
 @Composable
 private fun LuckyFrameImage(
@@ -415,21 +416,20 @@ private fun LuckyFrameImage(
     Box(
         modifier = modifier
             .aspectRatio(frameRatio)
-            .drawBehind {
+            // 描边只在得分达标时挂上；它画在盒子外侧，不占图片的布局空间。
+            .then(
                 if (highlighted) {
-                    // 描边整体位于图片外侧：中心在「间距 + 半个线宽」的外扩偏移处，圆角半径同步外扩保持同心
-                    val outward = LuckyStrokeGap.toPx() + LuckyStrokeWidth.toPx() / 2f
-                    val radius = LuckyCornerRadius.toPx() + outward
-                    drawRoundRect(
+                    Modifier.luckyStrokeBorder(
+                        width = LuckyStrokeWidth,
+                        gap = LuckyStrokeGap,
+                        cornerRadius = LuckyCornerRadius,
                         color = strokeColor,
-                        topLeft = Offset(-outward, -outward),
-                        size = Size(size.width + outward * 2f, size.height + outward * 2f),
-                        cornerRadius = CornerRadius(radius, radius),
-                        style = Stroke(width = LuckyStrokeWidth.toPx()),
                     )
-                }
-            }
-            .clip(RoundedCornerShape(LuckyCornerRadius)),
+                } else {
+                    Modifier
+                },
+            )
+            .squircleClip(LuckyCornerRadius),
     ) {
         if (frame != null) {
             Image(
@@ -438,6 +438,44 @@ private fun LuckyFrameImage(
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
             )
+        }
+    }
+}
+
+/**
+ * 得分描边：形状走 miuix 的 squircle 路径（[addSquircleRect]，与主题预览卡的
+ * squircleBorder 同一套画法），但整体画在图片外侧——动图是不透明的白底卡片，
+ * 描边画进盒子内部会被图片盖住。按 Java 版的间距向外扩一圈，圆角半径同步外扩，
+ * 与图片的圆角保持同心；squircle 不可用时退成同尺寸的圆角矩形。
+ */
+@Composable
+private fun Modifier.luckyStrokeBorder(
+    width: Dp,
+    gap: Dp,
+    cornerRadius: Dp,
+    color: Color,
+): Modifier {
+    val squircleEnabled = isSquircleEnabled()
+    return drawWithCache {
+        val widthPx = width.toPx()
+        // 描边的中心线距图片边缘「间距 + 半个线宽」，描边整体贴在图片外侧。
+        val outward = gap.toPx() + widthPx / 2f
+        // 路径只跟尺寸相关，尺寸变化时 drawWithCache 会重建，这里建一次就够。
+        val path = Path()
+        if (widthPx > 0f) {
+            path.addSquircleRect(
+                width = size.width + outward * 2f,
+                height = size.height + outward * 2f,
+                cornerRadius = cornerRadius.toPx() + outward,
+                squircleEnabled = squircleEnabled,
+            )
+        }
+        onDrawBehind {
+            if (widthPx > 0f) {
+                translate(-outward, -outward) {
+                    drawPath(path = path, color = color, style = Stroke(width = widthPx))
+                }
+            }
         }
     }
 }
