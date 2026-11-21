@@ -27,7 +27,9 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
@@ -39,6 +41,7 @@ import com.careful.hyperfvm.compose.ui.GlassMenuHostState
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.LocalGlassMenuHost
 import com.careful.hyperfvm.compose.ui.LocalOverlayBackdrop
+import com.careful.hyperfvm.compose.ui.LocalRailContentInset
 import com.careful.hyperfvm.compose.ui.LocalRailTitleAlpha
 import com.careful.hyperfvm.compose.ui.TopBarScrollSync
 import com.careful.hyperfvm.compose.ui.isWideLayout
@@ -135,6 +138,9 @@ fun ScreenScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val settings = LocalAppSettings.current
+    // 宽屏玻璃侧栏浮在页面之上：页面铺满整窗，内容与顶栏内容从侧栏右缘开始。
+    // inset 只在布局阶段读取，侧栏展开 / 收起的每一帧只重排、不重组。
+    val railContentInset = LocalRailContentInset.current
     // 顶栏的模糊取样层只包内容区；顶栏本身留在 topBar 槽里，与它是兄弟关系。
     // 两者一旦变成父子，记录中的图层就会引用自己，RenderThread 栈溢出。
     val backdrop = rememberAppBlurBackdrop()
@@ -232,7 +238,21 @@ fun ScreenScaffold(
                                     },
                                 ),
                         ) {
-                            content(padding)
+                            // 宽屏玻璃侧栏不占列：页面铺满整窗，内容从侧栏右缘开始。
+                            // 轻透磨砂的侧栏由外层 Pager 给整页让位，这里不再缩。
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .then(
+                                        if (settings.isGlassStyle) {
+                                            Modifier.railContentInset(railContentInset)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
+                            ) {
+                                content(padding)
+                            }
                         }
                         // 回弹位移之外：这里的控件位置绝对固定，不会被 overScrollVertical 拖动。
                         overlay(padding)
@@ -262,6 +282,9 @@ private fun BlurredTopAppBar(
 ) {
     val settings = LocalAppSettings.current
     val backdrop = LocalBlurBackdrop.current
+    // 宽屏玻璃侧栏收起后，顶栏内容（标题 / 按钮 / bottomContent）跟着让位；
+    // band 是布局的兄弟节点，不受它影响，模糊带仍然铺满整窗。
+    val railContentInset = LocalRailContentInset.current
     val isWide = isWideLayout()
     // 主题风格决定顶栏形态，不再允许混搭：柔光玻璃 = OS4 Glass 渐进模糊顶栏，
     // 轻透磨砂 = 高斯模糊顶栏（模糊关掉时退化为实色）。
@@ -342,9 +365,11 @@ private fun BlurredTopAppBar(
             // 时它自己退到半透明实色渐变带，不需要我们再垫分支。
             //
             // 模糊只交给内建带，不再自垫常驻层（对齐 miuix demo 的最小用法）：内建带紧贴
-            // 顶栏底边收尾，未滚动时 alpha = 0、滚动 48dp 内渐入，只有真正钻进顶栏的内容
-            // 才会被模糊。自己再叠一层比顶栏高出一截的常驻带，会把还没进顶栏的内容顶部
-            // 一起糊掉——小标题状态下尤其明显。
+            // 顶栏底边收尾，未滚动时 alpha = 0，只有真正钻进顶栏的内容才会被模糊。自己再叠
+            // 一层比顶栏高出一截的常驻带，会把还没进顶栏的内容顶部一起糊掉——小标题状态下
+            // 尤其明显。带本身按两种进度浮现：可折叠时跟 `collapsedFraction` 走，大标题
+            // 折到底正好满强度；固定小标题（宽屏 / compactTitle）没有可折叠的高度差，
+            // 改由 100ms 的 mask 过渡从 0 拉到 1。
             // 有 contentScroll 时走显式重叠态重载：按钮浮起按列表真实位置现算，
             // 绕开 miuix 在手势 / fling 中改写 contentOffset 的时序窗口——
             // 那条路径会先写脏（如 onPostFling 清零），下一帧才被同步器修正，中间闪一帧。
@@ -364,6 +389,9 @@ private fun BlurredTopAppBar(
                 backdrop = backdrop,
                 scrollBehavior = scrollBehavior,
                 defaultWindowInsetsPadding = !isWide,
+                // 宽屏侧栏占住左侧时，标题、按钮与 bottomContent 一起右移；
+                // 模糊带本身不跟着缩（与 demo 的 appPageTopBarInsets 一致）。
+                contentModifier = Modifier.railContentInset(railContentInset),
                 // 宽屏玻璃侧栏收起成胶囊后，胶囊就落在顶栏标题的位置上，
                 // 标题跟着展开进度淡出（默认 1f，窄屏与二级页不受影响）。
                 titleAlpha = LocalRailTitleAlpha.current,
@@ -452,6 +480,26 @@ internal const val ThemeStyleFadeMillis = 220
 
 /** 柔光玻璃顶栏里相邻两个图标按钮的间距。 */
 private val GlassActionSpacing = 8.dp
+
+/**
+ * 把内容整体右移并缩窄 [inset]，页面本身保持整窗大小。
+ *
+ * 宽屏玻璃侧栏浮在页面之上，只有内容与顶栏内容让位：背景、取样层与顶栏模糊带都铺满
+ * 整窗，模糊带左侧才不会截出一条竖线。宽度在布局阶段读，侧栏折叠的每一帧只重排、
+ * 不重组。
+ */
+private fun Modifier.railContentInset(inset: () -> Dp): Modifier = layout { measurable, constraints ->
+    val left = inset().roundToPx().coerceIn(0, constraints.maxWidth)
+    val placeable = measurable.measure(
+        constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth - left),
+    )
+    // 宽度保持整窗：顶栏的模糊带按前景宽度铺开，缩窄会把带截短。
+    // 高度跟子节点走：顶栏只占自己的高度，用 maxHeight 会把顶栏撑成整屏，
+    // Scaffold 的 top padding 跟着变成整屏，内容会被整个推到屏幕底部。
+    layout(constraints.maxWidth, placeable.height.coerceAtLeast(constraints.minHeight)) {
+        placeable.place(left, 0)
+    }
+}
 
 /**
  * 空界面占位内容。等各页面接入真实内容后逐个替换。

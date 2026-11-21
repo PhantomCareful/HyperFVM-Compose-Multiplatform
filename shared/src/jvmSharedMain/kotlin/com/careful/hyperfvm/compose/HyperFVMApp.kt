@@ -738,7 +738,16 @@ private fun MainPager(
                         flingBehavior = pagerFlingBehavior,
                     ) { page ->
                         val railInset = LocalRailContentInset.current
-                        Box(modifier = Modifier.fillMaxSize().railContentInset(railInset)) {
+                        // 玻璃侧栏浮在页面之上：页面必须铺满整窗，否则取样层、背景与顶栏模糊带
+                        // 都会被裁在侧栏右边缘，模糊带左侧就多出一条竖线。让位交给页面内部
+                        // （[ScreenScaffold] 读同一个值缩内容与顶栏内容）。
+                        // 轻透磨砂的侧栏是一列实体栏，整页从它右侧开始铺。
+                        val pageModifier = if (settings.isGlassStyle) {
+                            Modifier.fillMaxSize()
+                        } else {
+                            Modifier.fillMaxSize().railContentInset(railInset)
+                        }
+                        Box(modifier = pageModifier) {
                             val contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding())
                             when (MainTab.entries[page]) {
                                 MainTab.Dashboard -> DashboardScreen(contentPadding)
@@ -756,17 +765,20 @@ private fun MainPager(
 }
 
 /**
- * 页面内容给侧栏让出的起始宽度。
+ * 整页给固定侧栏让出的起始宽度（轻透磨砂专用）。
  *
- * 只缩内容、不缩页面本身：页面（pager 的每一页）仍铺满整窗，翻页时整页从玻璃面板底下
- * 滑过，不会被裁在侧栏右边缘。宽度在布局阶段读，侧栏折叠的每一帧只重排、不重组。
+ * 侧栏是一列实体栏，页面从它右侧开始铺。玻璃侧栏浮在页面之上，不用这个修饰符——
+ * 页面铺满整窗，只有内容与顶栏内容让位（见 ScreenScaffold 的 railContentInset）。
+ * 宽度在布局阶段读，侧栏折叠的每一帧只重排、不重组。
  */
 private fun Modifier.railContentInset(inset: () -> Dp): Modifier = layout { measurable, constraints ->
     val width = inset().roundToPx().coerceIn(0, constraints.maxWidth)
     val placeable = measurable.measure(
         constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth - width),
     )
-    layout(constraints.maxWidth, constraints.maxHeight) {
+    // 宽度保持整窗，高度跟子节点走：包的是 fillMaxSize 的页面时二者本来就相等，
+    // 与 ScreenScaffold 里的同名修饰符保持一致，避免约束不紧时把节点撑高。
+    layout(constraints.maxWidth, placeable.height.coerceAtLeast(constraints.minHeight)) {
         placeable.place(width, 0)
     }
 }
