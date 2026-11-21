@@ -41,14 +41,13 @@ import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import com.careful.hyperfvm.compose.ui.AppDialog
 import com.careful.hyperfvm.compose.ui.AppDialogButton
 import com.careful.hyperfvm.compose.ui.AppDialogButtonRole
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import com.careful.hyperfvm.compose.ui.AppDropdownPreference
-import com.careful.hyperfvm.compose.ui.sheetCardColor
+import com.careful.hyperfvm.compose.ui.sheetTextFieldColors
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -397,8 +396,8 @@ private fun ScaleDialog(
             },
             modifier = Modifier.padding(bottom = 16.dp),
             maxLines = 1,
-            // 弹层里的输入框与内容卡同一种底色（柔光玻璃下换成不透明的 surfaceContainer）。
-            colors = TextFieldDefaults.textFieldColors(backgroundColor = sheetCardColor()),
+            // 弹层里的输入框与内容卡同一套配色（柔光玻璃下是半透明的玻璃填充）。
+            colors = sheetTextFieldColors(),
             trailingIcon = {
                 Text(
                     text = "%",

@@ -48,12 +48,12 @@ import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppDialog
 import com.careful.hyperfvm.compose.ui.AppDialogButton
 import com.careful.hyperfvm.compose.ui.AppDialogButtonRole
 import com.careful.hyperfvm.compose.ui.sheetCardColor
+import com.careful.hyperfvm.compose.ui.sheetTextFieldColors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 弹层里字段标题的内边距：与仪表盘详情弹层的分组标题一致，左端对齐卡片里的正文。 */
@@ -196,12 +196,9 @@ internal fun MeishiAddLinkSheet(
                 value = input,
                 onValueChange = { input = it },
                 modifier = Modifier.fillMaxWidth(),
-                // 弹层里的输入框与其余内容卡同一种底色：轻透磨砂下是灰调 secondaryContainer，
-                // 柔光玻璃下换成不透明的 surfaceContainer，才不会跟着玻璃面板一起发透。
-                colors = TextFieldDefaults.textFieldColors(
-                    backgroundColor = sheetCardColor(),
-                    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                ),
+                // 弹层里的输入框与其余内容卡同一套配色：柔光玻璃下是 miuix 给玻璃弹层
+                // 准备的半透明底色，轻透磨砂下是灰调 secondaryContainer。
+                colors = sheetTextFieldColors(),
                 label = AddLinkHint,
                 useLabelAsPlaceholder = true,
                 readOnly = busy,
@@ -306,8 +303,8 @@ internal fun MeishiAccountSheet(
                 onValueChange = { playerName = it },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                // 与添加链接弹层的输入框同款：弹层里统一用内容卡底色。
-                colors = TextFieldDefaults.textFieldColors(backgroundColor = sheetCardColor()),
+                // 与添加链接弹层的输入框同款：弹层里统一用内容卡这一套配色。
+                colors = sheetTextFieldColors(),
             )
             SmallTitle(text = "所在区服", insideMargin = SheetLabelMargin)
             MeishiTextCard(text = current.serverName.ifBlank { UnknownServerName })

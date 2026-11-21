@@ -3,6 +3,7 @@ package com.careful.hyperfvm.compose.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextAlign
 import com.careful.hyperfvm.compose.component.card.errataContentColor
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
@@ -10,11 +11,15 @@ import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextFieldColors
+import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonDefaults
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassTextFieldDefaults
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
@@ -119,6 +124,27 @@ enum class AppDialogButtonRole {
 }
 
 /**
+ * 我们自己摆的动作按钮在柔光玻璃下的填充深度。
+ *
+ * miuix 给 [GlassDialogButton] 的默认 tonal 只有 onBackground 的 6%（浅色 15/255、
+ * 深色 36/255）——那是给 demo 那种彩色背板上的弹窗调的一档，叠到我们偏亮的弹层面板上
+ * 几乎看不出边界，按钮看着像一段纯文字。这里比默认再深一档（约 12% / 16%，深浅两档
+ * 实际的明度差基本一致），仍是 onBackground 的半透明填充，跟着主题走。
+ */
+private val GlassActionFillAlphaLight = 31f / 255f
+private val GlassActionFillAlphaDark = 0.16f
+
+/** [AppDialogButton] 在柔光玻璃下的半透明 tonal 底。 */
+@Composable
+private fun glassActionFillColor(): Color {
+    val scheme = MiuixTheme.colorScheme
+    val isDark = scheme.background.luminance() < 0.5f
+    return scheme.onBackground.copy(
+        alpha = if (isDark) GlassActionFillAlphaDark else GlassActionFillAlphaLight,
+    )
+}
+
+/**
  * 对话框与底部弹层里的动作按钮。
  *
  * 柔光玻璃下换成 OS4 的 [GlassDialogButton]：普通操作是半透明的 tonal 底 + 正文色文字，
@@ -134,15 +160,22 @@ fun AppDialogButton(
     role: AppDialogButtonRole = AppDialogButtonRole.Normal,
 ) {
     if (LocalAppSettings.current.isGlassStyle) {
+        val glassRole = when (role) {
+            AppDialogButtonRole.Normal -> GlassDialogButtonRole.Normal
+            AppDialogButtonRole.Primary -> GlassDialogButtonRole.Primary
+            AppDialogButtonRole.Destructive -> GlassDialogButtonRole.Destructive
+        }
+        // 主操作保持 miuix 的实心主色；普通 / 破坏性操作用我们自己加深一档的 tonal 底，
+        // 叠在弹层面板上才看得出是一颗带半透明背景的按钮。
+        val colors = GlassDialogButtonDefaults.buttonColors(glassRole).let { defaults ->
+            if (glassRole == GlassDialogButtonRole.Primary) defaults else defaults.copy(color = glassActionFillColor())
+        }
         GlassDialogButton(
             onClick = onClick,
             modifier = modifier,
             enabled = enabled,
-            role = when (role) {
-                AppDialogButtonRole.Normal -> GlassDialogButtonRole.Normal
-                AppDialogButtonRole.Primary -> GlassDialogButtonRole.Primary
-                AppDialogButtonRole.Destructive -> GlassDialogButtonRole.Destructive
-            },
+            role = glassRole,
+            colors = colors,
         ) {
             Text(
                 text = text,
@@ -167,15 +200,45 @@ fun AppDialogButton(
 }
 
 /**
+ * 玻璃面板上的半透明填充色，柔光玻璃弹层里的内容卡与输入框共用。
+ *
+ * 取 onBackground 的极低透明度：浅色 15/255、深色 36/255，与 miuix 0.9.5 给
+ * GlassDialog / GlassBottomSheet 准备的 [GlassTextFieldDefaults] 默认底色同一套算法，
+ * 叠在玻璃面板上仍是半透明的，深浅色都跟着主题走。
+ */
+@Composable
+fun glassFillColor(): Color {
+    val scheme = MiuixTheme.colorScheme
+    val isDark = scheme.background.luminance() < 0.5f
+    return scheme.onBackground.copy(alpha = if (isDark) 36f / 255f else 15f / 255f)
+}
+
+/**
  * 弹层内容卡的底色。
  *
  * 轻透磨砂的弹层面板与 Card 默认的 surface 同色，用 secondaryContainer 才能分辨卡片边界；
- * 柔光玻璃的面板是半透明的，灰调卡片叠上去会跟着发透、发灰，换回不透明的
- * surfaceContainer（纯白 / 纯黑）卡片才立得住。
+ * 柔光玻璃下换成 [glassFillColor] 的半透明填充——不透明的 surfaceContainer（纯白 / 纯黑）
+ * 叠在玻璃面板上会把面板压成一块实色板，发闷。
  */
 @Composable
 fun sheetCardColor(): Color = if (LocalAppSettings.current.isGlassStyle) {
-    MiuixTheme.colorScheme.surfaceContainer
+    glassFillColor()
 } else {
     MiuixTheme.colorScheme.secondaryContainer
+}
+
+/**
+ * 弹层输入框的配色。
+ *
+ * 柔光玻璃下直接取 [GlassTextFieldDefaults.textFieldColors]：miuix 给 GlassDialog /
+ * GlassBottomSheet 里的输入框准备的就是这套半透明底色与占位色，和弹层里的内容卡同一族。
+ * 轻透磨砂下仍是内容卡底色 + [labelColor] 占位色，和之前一致。
+ */
+@Composable
+fun sheetTextFieldColors(
+    labelColor: Color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+): TextFieldColors = if (LocalAppSettings.current.isGlassStyle) {
+    GlassTextFieldDefaults.textFieldColors()
+} else {
+    TextFieldDefaults.textFieldColors(backgroundColor = sheetCardColor(), labelColor = labelColor)
 }

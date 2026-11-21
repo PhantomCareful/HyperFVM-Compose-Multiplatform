@@ -55,6 +55,7 @@ import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.sheetCardColor
+import com.careful.hyperfvm.compose.ui.sheetTextFieldColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -68,7 +69,6 @@ import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 每次展示的结果条数；加载更多按这个步长追加。 */
@@ -289,11 +289,9 @@ private fun SearchRow(
             value = input,
             onValueChange = onInputChange,
             modifier = Modifier.weight(1f),
-            // 与其它弹层的输入框同款底色，避免和弹层面板糊成一片。
-            colors = TextFieldDefaults.textFieldColors(
-                backgroundColor = sheetCardColor(),
-                labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            ),
+            // 与其它弹层的输入框同款：柔光玻璃下是 miuix 给玻璃弹层准备的半透明配色，
+            // 轻透磨砂下是内容卡底色。
+            colors = sheetTextFieldColors(),
             label = "输入道具名称",
             useLabelAsPlaceholder = true,
             singleLine = true,
