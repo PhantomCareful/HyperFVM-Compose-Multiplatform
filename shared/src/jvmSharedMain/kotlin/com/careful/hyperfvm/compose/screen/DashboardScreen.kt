@@ -72,7 +72,7 @@ import top.yukonga.miuix.kmp.basic.BadgedBox
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.sheetCardColor
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
+import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PullToRefresh
@@ -84,6 +84,9 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Email
 import top.yukonga.miuix.kmp.icon.extended.Info
 import top.yukonga.miuix.kmp.icon.extended.Tune
+import top.yukonga.miuix.kmp.icon.glass.Email as GlassEmail
+import top.yukonga.miuix.kmp.icon.glass.Info as GlassInfo
+import top.yukonga.miuix.kmp.icon.glass.Tune as GlassTune
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -315,7 +318,11 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                 },
             ) {
                 AppTopBarIconButton(onClick = { navigator.push(Route.NotificationInbox) }) {
-                    Icon(imageVector = MiuixIcons.Email, contentDescription = "收件箱")
+                    AppTopBarIcon(
+                        base = MiuixIcons.Email,
+                        glass = MiuixIcons.Glass.GlassEmail,
+                        contentDescription = "收件箱",
+                    )
                 }
             }
         },
@@ -333,11 +340,19 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                 onActionClick = {},
             ) {
                 AppTopBarIconButton(onClick = { scope.launch { tipsState.show() } }) {
-                    Icon(imageVector = MiuixIcons.Info, contentDescription = "使用提示")
+                    AppTopBarIcon(
+                        base = MiuixIcons.Info,
+                        glass = MiuixIcons.Glass.GlassInfo,
+                        contentDescription = "使用提示",
+                    )
                 }
             }
             AppTopBarIconButton(onClick = { showCardSheet = true }) {
-                Icon(imageVector = MiuixIcons.Tune, contentDescription = "卡片管理")
+                AppTopBarIcon(
+                    base = MiuixIcons.Tune,
+                    glass = MiuixIcons.Glass.GlassTune,
+                    contentDescription = "卡片管理",
+                )
             }
         },
     ) { padding ->

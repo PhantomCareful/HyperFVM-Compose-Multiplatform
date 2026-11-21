@@ -19,6 +19,19 @@ import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
  */
 val LocalBlurBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
+/**
+ * 弹层（对话框 / 底部弹层）取样用的整窗层：包含页面与所有栏（顶栏、底栏），
+ * 排除弹层宿主与它自己的 scrim。
+ *
+ * 与 [LocalBlurBackdrop] 的区别是录制范围：内容区层从顶栏下方开始，玻璃栏采样它时坐标是对的；
+ * 但弹层会盖住顶栏与底栏，取样整窗层才能得到完整的底图。
+ *
+ * 使用方（[GlassDialog][top.yukonga.miuix.kmp.glass.GlassDialog] 等）必须渲染在这一层**外面**：
+ * 它由页面在 Scaffold 外层录制，而弹层宿主是应用最外层 Scaffold 的 popupHost，两者天然错开。
+ * 菜单类面板挂在页面根宿主上，与这一层是兄弟但仍在同一棵树里，改用内容区层更稳妥。
+ */
+val LocalOverlayBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
+
 @Composable
 fun rememberAppBlurBackdrop(): LayerBackdrop? {
     val settings = LocalAppSettings.current

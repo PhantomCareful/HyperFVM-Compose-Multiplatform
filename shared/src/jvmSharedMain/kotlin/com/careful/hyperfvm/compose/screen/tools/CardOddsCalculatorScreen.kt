@@ -62,6 +62,7 @@ import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppDropdownPreference
+import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import com.careful.hyperfvm.compose.ui.isTabletLandscape
 import com.careful.hyperfvm.compose.ui.isTabletLayout
@@ -75,6 +76,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.Check
 import top.yukonga.miuix.kmp.icon.extended.ListView
+import top.yukonga.miuix.kmp.icon.glass.ListView as GlassListView
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import java.math.BigDecimal
@@ -282,8 +284,9 @@ fun CardOddsCalculatorScreen(onBack: () -> Unit) {
         onBack = onBack,
         actions = {
             AppTopBarIconButton(onClick = { showPresets = true }) {
-                Icon(
-                    imageVector = MiuixIcons.ListView,
+                AppTopBarIcon(
+                    base = MiuixIcons.ListView,
+                    glass = MiuixIcons.Glass.GlassListView,
                     contentDescription = "预设组合",
                 )
             }

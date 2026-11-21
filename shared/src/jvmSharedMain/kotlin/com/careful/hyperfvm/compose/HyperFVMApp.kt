@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.captionBar
@@ -98,6 +99,7 @@ import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclos
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclosureInfoScreen
 import com.careful.hyperfvm.compose.screen.meishi.MeishiWechatScreen
 import com.careful.hyperfvm.compose.screen.notification.NotificationInboxScreen
+import com.careful.hyperfvm.compose.ui.LocalOverlayBackdrop
 import com.careful.hyperfvm.compose.ui.LocalRailContentInset
 import com.careful.hyperfvm.compose.ui.LocalRailTitleAlpha
 import com.careful.hyperfvm.compose.ui.isWideLayout
@@ -409,9 +411,9 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
     }
 
     CompositionLocalProvider(LocalNavigator provides navigator) {
-        // 数据图查看器要盖在一级页面的悬浮底栏之上，所以它与导航宿主同放一个 Box，
-        // 并排在 NavDisplay 之后：后绘制的在上层。
-        Box(modifier = Modifier.fillMaxSize()) {
+        RootPopupHostLayer {
+            // 数据图查看器要盖在一级页面的悬浮底栏之上，所以它排在 NavDisplay 之后：
+            // 后绘制的在上层。
             NavDisplay(
                 backStack = navigator.backStack,
                 // 数据包更新下载中不允许退回仪表盘。失败（Error）后回到重试界面，
@@ -531,6 +533,26 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
 }
 
 /**
+ * 应用最外层 Scaffold：本身不画背景，只承载全局弹层宿主。
+ *
+ * miuix 的 OverlayDialog / OverlayBottomSheet 会渲染在「最外层 Scaffold」的 popupHost 里。
+ * 页面内部的整窗取样层（[com.careful.hyperfvm.compose.ui.LocalOverlayBackdrop]）要录到
+ * 顶栏与底栏，就必须让弹层宿主落在那一层外面，否则玻璃面板会采到自己（取样环栈溢出）。
+ *
+ * 内容铺在一层整窗 [Box] 里，调用方的导航宿主与覆盖层直接当兄弟叠放。
+ */
+@Composable
+private fun RootPopupHostLayer(content: @Composable BoxScope.() -> Unit) {
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), content = content)
+    }
+}
+
+/**
  * 一级界面骨架：宽屏留左侧导航栏，窄屏留底部导航栏。
  *
  * 宽屏的玻璃侧栏按 miuix 的约定做成浮层：它铺满整个窗口、画在页面之上，折叠时收成
@@ -609,6 +631,9 @@ private fun MainShell() {
             CompositionLocalProvider(
                 LocalRailContentInset provides railContentInset,
                 LocalRailTitleAlpha provides railTitleAlpha,
+                // 宽屏的整窗取样层包住整块页面（含顶栏），直接给弹层用；
+                // 侧栏是它的兄弟节点，不在录制范围内，弹层盖到侧栏时采样不到——可接受。
+                LocalOverlayBackdrop provides contentBackdrop,
             ) {
                 MainPager(
                     pagerState = pagerState,
@@ -660,46 +685,63 @@ private fun MainPager(
     // 取样层由 [MainShell] 统一创建，底栏/侧栏与内容区是兄弟节点：一旦把底栏套在 Scaffold 外面，
     // 底栏就成了被采样内容的一部分，记录中的图层会引用自己，RenderThread 会无限递归到栈溢出。
     val pagerBackdrop = backdrop
+    // 弹层整窗层：包住整个 Scaffold（顶栏 + 底栏 + 全部页面）。玻璃弹层渲染在最外层
+    // Scaffold 的 popupHost 里，位于这一层之外，所以不会采到自己；宽屏时 [MainShell]
+    // 已经提供了整窗取样层，这里不再重复录制。
+    val outerOverlayBackdrop = LocalOverlayBackdrop.current
+    val windowBackdrop = if (outerOverlayBackdrop == null && settings.isGlassStyle) {
+        rememberAppBlurBackdrop()
+    } else {
+        null
+    }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        bottomBar = {
-            if (showBottomBar) {
-                MainBottomBar(pagerState = pagerState, backdrop = pagerBackdrop)
-            }
-        },
-    ) { innerPadding ->
+    CompositionLocalProvider(LocalOverlayBackdrop provides (windowBackdrop ?: outerOverlayBackdrop)) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(
-                    if (pagerBackdrop != null) Modifier.layerBackdrop(pagerBackdrop) else Modifier,
-                ),
+                .then(if (windowBackdrop != null) Modifier.layerBackdrop(windowBackdrop) else Modifier),
         ) {
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pagerGestureOverride(
-                        pagerState = pagerState,
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                bottomBar = {
+                    if (showBottomBar) {
+                        MainBottomBar(pagerState = pagerState, backdrop = pagerBackdrop)
+                    }
+                },
+            ) { innerPadding ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (pagerBackdrop != null) Modifier.layerBackdrop(pagerBackdrop) else Modifier,
+                        ),
+                ) {
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pagerGestureOverride(
+                                pagerState = pagerState,
+                                flingBehavior = pagerFlingBehavior,
+                                mode = interceptionMode,
+                                enabled = settings.pageUserScroll,
+                            ),
+                        userScrollEnabled = settings.pageUserScroll && !crossAxis,
+                        pageNestedScrollConnection = if (crossAxis) PagerGestureNestedScrollConnection else nativeConnection,
+                        verticalAlignment = Alignment.Top,
                         flingBehavior = pagerFlingBehavior,
-                        mode = interceptionMode,
-                        enabled = settings.pageUserScroll,
-                    ),
-                userScrollEnabled = settings.pageUserScroll && !crossAxis,
-                pageNestedScrollConnection = if (crossAxis) PagerGestureNestedScrollConnection else nativeConnection,
-                verticalAlignment = Alignment.Top,
-                flingBehavior = pagerFlingBehavior,
-            ) { page ->
-                val railInset = LocalRailContentInset.current
-                Box(modifier = Modifier.fillMaxSize().railContentInset(railInset)) {
-                    val contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding())
-                    when (MainTab.entries[page]) {
-                        MainTab.Dashboard -> DashboardScreen(contentPadding)
-                        MainTab.DefenseCard -> DefenseCardScreen(contentPadding)
-                        MainTab.DataCenter -> DataCenterScreen(contentPadding)
-                        MainTab.Tools -> ToolsScreen(contentPadding)
-                        MainTab.Settings -> SettingsScreen(contentPadding)
+                    ) { page ->
+                        val railInset = LocalRailContentInset.current
+                        Box(modifier = Modifier.fillMaxSize().railContentInset(railInset)) {
+                            val contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding())
+                            when (MainTab.entries[page]) {
+                                MainTab.Dashboard -> DashboardScreen(contentPadding)
+                                MainTab.DefenseCard -> DefenseCardScreen(contentPadding)
+                                MainTab.DataCenter -> DataCenterScreen(contentPadding)
+                                MainTab.Tools -> ToolsScreen(contentPadding)
+                                MainTab.Settings -> SettingsScreen(contentPadding)
+                            }
+                        }
                     }
                 }
             }
@@ -764,9 +806,9 @@ private fun MainGlassNavigationRail(
 private val NavigationItems: List<NavigationItem> =
     MainTab.entries.map { NavigationItem(label = it.label, icon = it.icon) }
 
-/** 柔光玻璃导航栏的导航项，顺序与 [MainTab] 一致。 */
+/** 柔光玻璃导航栏的导航项，顺序与 [MainTab] 一致；图标用 28dp 的 Glass 集。 */
 private val GlassNavigationItems: List<GlassNavigationItem> =
-    MainTab.entries.map { GlassNavigationItem(icon = it.icon, label = it.label) }
+    MainTab.entries.map { GlassNavigationItem(icon = it.glassIcon, label = it.label) }
 
 @Composable
 private fun MainBottomBar(pagerState: PagerState, backdrop: LayerBackdrop?) {

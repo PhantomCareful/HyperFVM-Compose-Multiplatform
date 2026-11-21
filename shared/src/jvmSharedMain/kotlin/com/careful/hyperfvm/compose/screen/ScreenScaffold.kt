@@ -32,11 +32,13 @@ import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.platform.isDesktopPlatform
+import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import com.careful.hyperfvm.compose.ui.GlassMenuHost
 import com.careful.hyperfvm.compose.ui.GlassMenuHostState
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.LocalGlassMenuHost
+import com.careful.hyperfvm.compose.ui.LocalOverlayBackdrop
 import com.careful.hyperfvm.compose.ui.LocalRailTitleAlpha
 import com.careful.hyperfvm.compose.ui.TopBarScrollSync
 import com.careful.hyperfvm.compose.ui.isWideLayout
@@ -59,6 +61,8 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.glass.Back as GlassBack
+import top.yukonga.miuix.kmp.icon.glass.Refresh as GlassRefresh
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -81,10 +85,12 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
  * [scrollBehavior] 默认由脚手架自己创建；需要程序化滚动时（如目录菜单跳转）
  * 可由调用方传入同一实例，手动同步顶栏的折叠状态。
  *
- * [contentScroll] 由 `rememberTopBarScrollSync` 提供：柔光玻璃顶栏的模糊带与按钮浮起
- * 改由它按列表真实位置现算（绘制阶段读），不再依赖 miuix 在手势与 fling 里改写的
+ * [contentScroll] 由 `rememberTopBarScrollSync` 提供：柔光玻璃顶栏的按钮浮起改由它
+ * 按列表真实位置现算（组合阶段读），不再依赖 miuix 在手势与 fling 里改写的
  * `contentOffset`——那条路径是先写脏、下一帧才修正，中间会闪一帧（前进惯性滚动时
- * 尤其明显）。不传时退回读 `scrollBehavior.state`，与之前行为一致。
+ * 尤其明显）。0.9.5-beta03 起顶栏的模糊带改由 `collapsedFraction` 驱动，不再接受外部
+ * 注入的 `visualContentOffset`，同步器只负责把折叠状态与列表位置对齐。
+ * 不传时退回读 `scrollBehavior.state`，与之前行为一致。
  *
  * [attachScrollBehavior] 为 false 时脚手架不再自己挂顶栏的 nested scroll 连接，
  * 改由内容里的 PullToRefresh 接管：它需要在 post 阶段先展开顶栏、再把剩余的下拉量
@@ -132,6 +138,17 @@ fun ScreenScaffold(
     // 顶栏的模糊取样层只包内容区；顶栏本身留在 topBar 槽里，与它是兄弟关系。
     // 两者一旦变成父子，记录中的图层就会引用自己，RenderThread 栈溢出。
     val backdrop = rememberAppBlurBackdrop()
+    // 弹层整窗层：包住整块 Scaffold（顶栏、内容、snackbar、FAB）。
+    // 玻璃弹层会被抬到应用最外层 Scaffold 的 popupHost 里渲染，位于这一层之外，
+    // 所以既能采到顶栏，又不会把弹层自己录进去（取样环会直接栈溢出）。
+    // 主 tab 页由 MainPager 在外层统一提供一层含底栏的整窗层，这里不再重复录；
+    // 轻透磨砂没有玻璃弹层，也不必多录一层。
+    val outerOverlayBackdrop = LocalOverlayBackdrop.current
+    val ownOverlayBackdrop = if (outerOverlayBackdrop == null && settings.isGlassStyle) {
+        rememberAppBlurBackdrop()
+    } else {
+        null
+    }
     // 柔光玻璃弹出菜单的根宿主：它摆在取样层外面，面板才敢取样页面背板。
     val glassMenuHost = remember { GlassMenuHostState() }
     // 回弹位移写给顶栏状态：越界回弹把内容推得碰进顶栏时，模糊带与按钮浮起也要跟着出现，
@@ -144,69 +161,82 @@ fun ScreenScaffold(
 
     CompositionLocalProvider(
         LocalBlurBackdrop provides backdrop,
+        LocalOverlayBackdrop provides (ownOverlayBackdrop ?: outerOverlayBackdrop),
         LocalGlassMenuHost provides glassMenuHost,
     ) {
         // 玻璃菜单宿主包在 Scaffold **外面**：miuix 的 Scaffold 把 topBar 画在 content
         // 之上，宿主若落在 content 里，面板会被标题、搜索框盖住。这里让面板与整块
         // Scaffold 平级、后绘制，才能浮在顶栏之上。
         Box(modifier = Modifier.fillMaxSize()) {
-            Scaffold(
-                modifier = Modifier.fillMaxSize(),
-                topBar = {
-                    BlurredTopAppBar(
-                        title = title,
-                        subtitle = subtitle,
-                        compactTitle = compactTitle,
-                        scrollBehavior = scrollBehavior,
-                        contentScroll = contentScroll,
-                        onBack = onBack,
-                        leadingIcon = navigationIcon,
-                        actions = actions,
-                        onRefresh = onRefresh,
-                        refreshing = refreshing,
-                        bottomContent = bottomContent,
-                    )
-                },
-                snackbarHost = snackbarHost,
-                floatingActionButton = { floatingActionButton?.invoke() },
-            ) { innerPadding ->
-                val padding = PaddingValues(
-                    top = innerPadding.calculateTopPadding(),
-                    // 一级页由外层 Pager 报底栏高度；二级页全屏，自己吃 Scaffold 的底部安全区。
-                    bottom = maxOf(
-                        innerPadding.calculateBottomPadding(),
-                        outerPadding.calculateBottomPadding(),
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (ownOverlayBackdrop != null) {
+                            Modifier.layerBackdrop(ownOverlayBackdrop)
+                        } else {
+                            Modifier
+                        },
                     ),
-                )
-                Box(modifier = Modifier.fillMaxSize()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            // 取样层放在回弹位移的外层：overScrollVertical 用 placeWithLayer 平移内容，
-                            // 记录层要拍到位移后的画面，顶栏采样才不会与内容错位。
-                            .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
-                            // 下面三个连接点的顺序对齐 demo 的 pageScrollModifiers：
-                            // 震动 → 越界回弹 → 顶栏折叠。
-                            // 震动靠 onPostFling 判定边界，必须能收到子级没消费掉的剩余速度。
-                            .then(if (settings.scrollEndHaptic) Modifier.scrollEndHaptic(HapticFeedbackType.TextHandleMove) else Modifier)
-                            // overScrollVertical 是内容不满一屏时唯一的回弹来源：Compose 的 scrollable 在
-                            // canScrollForward/Backward 都为 false 时会跳过 overscrollEffect.applyToScroll，
-                            // 但 nested scroll 仍照常派发，普通 NestedScrollConnection 能接住剩余 delta。
-                            // 位移同时存进 scrollBehavior.state.overscrollOffset：顶栏要知道内容是否
-                            // 被回弹推进了顶栏区域。
-                            .overScrollVertical(onOffsetChanged = onOverscroll)
-                            .then(
-                                if (attachScrollBehavior) {
-                                    Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-                                } else {
-                                    Modifier
-                                },
-                            ),
-                    ) {
-                        content(padding)
+            ) {
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    topBar = {
+                        BlurredTopAppBar(
+                            title = title,
+                            subtitle = subtitle,
+                            compactTitle = compactTitle,
+                            scrollBehavior = scrollBehavior,
+                            contentScroll = contentScroll,
+                            onBack = onBack,
+                            leadingIcon = navigationIcon,
+                            actions = actions,
+                            onRefresh = onRefresh,
+                            refreshing = refreshing,
+                            bottomContent = bottomContent,
+                        )
+                    },
+                    snackbarHost = snackbarHost,
+                    floatingActionButton = { floatingActionButton?.invoke() },
+                ) { innerPadding ->
+                    val padding = PaddingValues(
+                        top = innerPadding.calculateTopPadding(),
+                        // 一级页由外层 Pager 报底栏高度；二级页全屏，自己吃 Scaffold 的底部安全区。
+                        bottom = maxOf(
+                            innerPadding.calculateBottomPadding(),
+                            outerPadding.calculateBottomPadding(),
+                        ),
+                    )
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                // 取样层放在回弹位移的外层：overScrollVertical 用 placeWithLayer 平移内容，
+                                // 记录层要拍到位移后的画面，顶栏采样才不会与内容错位。
+                                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
+                                // 下面三个连接点的顺序对齐 demo 的 pageScrollModifiers：
+                                // 震动 → 越界回弹 → 顶栏折叠。
+                                // 震动靠 onPostFling 判定边界，必须能收到子级没消费掉的剩余速度。
+                                .then(if (settings.scrollEndHaptic) Modifier.scrollEndHaptic(HapticFeedbackType.TextHandleMove) else Modifier)
+                                // overScrollVertical 是内容不满一屏时唯一的回弹来源：Compose 的 scrollable 在
+                                // canScrollForward/Backward 都为 false 时会跳过 overscrollEffect.applyToScroll，
+                                // 但 nested scroll 仍照常派发，普通 NestedScrollConnection 能接住剩余 delta。
+                                // 位移同时存进 scrollBehavior.state.overscrollOffset：顶栏要知道内容是否
+                                // 被回弹推进了顶栏区域。
+                                .overScrollVertical(onOffsetChanged = onOverscroll)
+                                .then(
+                                    if (attachScrollBehavior) {
+                                        Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
+                        ) {
+                            content(padding)
+                        }
+                        // 回弹位移之外：这里的控件位置绝对固定，不会被 overScrollVertical 拖动。
+                        overlay(padding)
                     }
-                    // 回弹位移之外：这里的控件位置绝对固定，不会被 overScrollVertical 拖动。
-                    overlay(padding)
                 }
             }
             // 玻璃菜单宿主与内容取样层是兄弟节点：面板取样页面背板不会录到自己。
@@ -245,7 +275,7 @@ private fun BlurredTopAppBar(
             if (glass) {
                 GlassIconButton(onClick = onBack) {
                     Icon(
-                        imageVector = MiuixIcons.Back,
+                        imageVector = MiuixIcons.Glass.GlassBack,
                         contentDescription = "返回",
                     )
                 }
@@ -276,7 +306,11 @@ private fun BlurredTopAppBar(
                     // 取和旁边图标同一个内容色，深浅色主题下才不会突然变成一块灰。
                     InfiniteProgressIndicator(color = LocalContentColor.current)
                 } else {
-                    Icon(imageVector = MiuixIcons.Refresh, contentDescription = "刷新")
+                    AppTopBarIcon(
+                        base = MiuixIcons.Refresh,
+                        glass = MiuixIcons.Glass.GlassRefresh,
+                        contentDescription = "刷新",
+                    )
                 }
             }
         }
@@ -311,16 +345,15 @@ private fun BlurredTopAppBar(
             // 顶栏底边收尾，未滚动时 alpha = 0、滚动 48dp 内渐入，只有真正钻进顶栏的内容
             // 才会被模糊。自己再叠一层比顶栏高出一截的常驻带，会把还没进顶栏的内容顶部
             // 一起糊掉——小标题状态下尤其明显。
-            // 有 contentScroll 时走显式重叠态重载：按钮浮起与模糊带强度都按列表真实位置
-            // 现算，绕开 miuix 在手势 / fling 中改写 contentOffset 的时序窗口——
+            // 有 contentScroll 时走显式重叠态重载：按钮浮起按列表真实位置现算，
+            // 绕开 miuix 在手势 / fling 中改写 contentOffset 的时序窗口——
             // 那条路径会先写脏（如 onPostFling 清零），下一帧才被同步器修正，中间闪一帧。
+            // 0.9.5-beta03 移除了顶栏的 visualContentOffset：可折叠顶栏的模糊带改由
+            // collapsedFraction 驱动，内容不足一屏时的越界由 overscrollOffset 兜底。
             val scrolledState = remember(contentScroll, scrollBehavior) {
                 derivedStateOf {
-                    contentScroll?.isContentScrolled() ?: (scrollBehavior.state.contentOffset < 0f)
+                    contentScroll?.isContentScrolled() ?: (scrollBehavior.state.contentOffset < -1f)
                 }
-            }
-            val visualOffset: (() -> Float)? = contentScroll?.let { sync ->
-                { sync.visualOffsetPx() }
             }
             GlassTopAppBar(
                 title = title,
@@ -330,7 +363,6 @@ private fun BlurredTopAppBar(
                 progressiveBlur = true,
                 backdrop = backdrop,
                 scrollBehavior = scrollBehavior,
-                visualContentOffset = visualOffset,
                 defaultWindowInsetsPadding = !isWide,
                 // 宽屏玻璃侧栏收起成胶囊后，胶囊就落在顶栏标题的位置上，
                 // 标题跟着展开进度淡出（默认 1f，窄屏与二级页不受影响）。

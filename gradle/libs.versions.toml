@@ -1,7 +1,7 @@
 [versions]
 agp = "9.2.1"
 kotlin = "2.4.21"
-miuix = "0.9.5-beta02"
+miuix = "0.9.5-beta03"
 coreKtx = "1.10.1"
 junit = "4.13.2"
 junitVersion = "1.1.5"
@@ -9,7 +9,7 @@ espressoCore = "3.5.1"
 lifecycleRuntimeKtx = "2.6.1"
 activityCompose = "1.13.0"
 composeBom = "2026.02.01"
-# Compose Multiplatform（桌面端）：与 miuix 0.9.5-beta02 的 desktop 变体同一版本线。
+# Compose Multiplatform（桌面端）：与 miuix 0.9.5-beta03 的 desktop 变体同一版本线。
 composeMultiplatform = "1.13.0-rc01"
 # Compose 原生大图查看：区域解码（SubSamplingImage）+ 手势缩放（zoomable）。
 telephoto = "0.19.0"

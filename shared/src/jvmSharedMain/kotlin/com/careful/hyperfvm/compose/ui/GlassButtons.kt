@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
@@ -40,6 +41,27 @@ fun AppTopBarIconButton(
         return
     }
     IconButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
+}
+
+/**
+ * 顶栏图标的风格分派：柔光玻璃下换 28dp 的 Glass 图标集，轻透磨砂下保持基础 24dp 图标。
+ *
+ * 玻璃顶栏的按钮是 44dp 圆钮、按 28dp 画布设计，塞 24dp 图标会显小；
+ * 原生 [IconButton] 反倒吃不下 28dp 的尺寸。
+ *
+ * @param base 轻透磨砂用的基础图标（[MiuixIcons] 根下或 extended 包）。
+ * @param glass 柔光玻璃用的 Glass 图标（[MiuixIcons.Glass] 根下，同名时用 `as` 别名导入）。
+ */
+@Composable
+fun AppTopBarIcon(
+    base: ImageVector,
+    glass: ImageVector,
+    contentDescription: String?,
+) {
+    Icon(
+        imageVector = if (LocalAppSettings.current.isGlassStyle) glass else base,
+        contentDescription = contentDescription,
+    )
 }
 
 /**

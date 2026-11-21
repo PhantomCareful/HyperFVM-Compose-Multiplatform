@@ -82,6 +82,7 @@ import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.Icon
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
 import com.careful.hyperfvm.compose.ui.AppSearchCancelAction
+import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.InputField
@@ -94,6 +95,8 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Filter
 import top.yukonga.miuix.kmp.icon.extended.Update
+import top.yukonga.miuix.kmp.icon.glass.Filter as GlassFilter
+import top.yukonga.miuix.kmp.icon.glass.Update as GlassUpdate
 import com.careful.hyperfvm.compose.ui.AppDialog
 import com.careful.hyperfvm.compose.ui.AppDialogButton
 import com.careful.hyperfvm.compose.ui.AppDialogButtonRole
@@ -292,11 +295,19 @@ fun CatalogCollectionScreen(
                 // 更新也能当「重试」用。
                 enabled = loadState !is CatalogLoadState.Loading,
             ) {
-                Icon(imageVector = MiuixIcons.Update, contentDescription = "更新${kind.noun}资源")
+                AppTopBarIcon(
+                    base = MiuixIcons.Update,
+                    glass = MiuixIcons.Glass.GlassUpdate,
+                    contentDescription = "更新${kind.noun}资源",
+                )
             }
             if (loadState is CatalogLoadState.Ready) {
                 AppIconDropdownMenu(entries = filterMenu) {
-                    Icon(imageVector = MiuixIcons.Filter, contentDescription = "筛选性别")
+                    AppTopBarIcon(
+                        base = MiuixIcons.Filter,
+                        glass = MiuixIcons.Glass.GlassFilter,
+                        contentDescription = "筛选性别",
+                    )
                 }
             }
         },

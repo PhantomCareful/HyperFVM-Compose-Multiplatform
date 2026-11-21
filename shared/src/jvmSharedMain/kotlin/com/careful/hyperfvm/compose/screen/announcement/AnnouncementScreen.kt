@@ -70,6 +70,7 @@ import me.saket.telephoto.zoomable.rememberZoomableState
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import com.careful.hyperfvm.compose.ui.AppCard
 import top.yukonga.miuix.kmp.basic.Icon
+import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
@@ -77,6 +78,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Image as ImageIcon
 import top.yukonga.miuix.kmp.icon.extended.Link
+import top.yukonga.miuix.kmp.icon.glass.Link as GlassLink
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
@@ -219,7 +221,11 @@ fun AnnouncementScreen(
                     onClick = { announcement?.let { openUrl(env, toaster, it.url) } },
                     enabled = announcement != null,
                 ) {
-                    Icon(imageVector = MiuixIcons.Link, contentDescription = "在浏览器中打开")
+                    AppTopBarIcon(
+                        base = MiuixIcons.Link,
+                        glass = MiuixIcons.Glass.GlassLink,
+                        contentDescription = "在浏览器中打开",
+                    )
                 }
             },
         ) { padding ->

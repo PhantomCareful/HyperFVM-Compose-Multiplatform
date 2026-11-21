@@ -64,7 +64,9 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.ArrowRight
 import top.yukonga.miuix.kmp.icon.extended.Image as ImageIcon
 import top.yukonga.miuix.kmp.icon.extended.Sort
+import top.yukonga.miuix.kmp.icon.glass.Sort as GlassSort
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
+import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -276,7 +278,11 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
                 entries = menuEntries,
                 collapseOnSelection = false,
             ) {
-                Icon(imageVector = MiuixIcons.Sort, contentDescription = "排序与年份筛选")
+                AppTopBarIcon(
+                    base = MiuixIcons.Sort,
+                    glass = MiuixIcons.Glass.GlassSort,
+                    contentDescription = "排序与年份筛选",
+                )
             }
         },
     ) { padding ->

@@ -102,7 +102,8 @@ fun AppIconDropdownMenu(
     val actualEnabled = enabled && entries.any { it.items.isNotEmpty() }
     var show by remember { mutableStateOf(false) }
     val anchor = rememberGlassPopupAnchor()
-    val backdrop = overlayBackdrop()
+    // 菜单挂在页面根宿主上：用内容区层，不用整窗层（面板本身就在页面里）。
+    val backdrop = menuBackdrop()
     val hosted = GlassMenuPanelHosted {
         GlassIconDropdownMenu(
             show = show,

@@ -53,8 +53,8 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Icon
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
+import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -67,6 +67,8 @@ import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Link
 import top.yukonga.miuix.kmp.icon.extended.ListView
+import top.yukonga.miuix.kmp.icon.glass.Link as GlassLink
+import top.yukonga.miuix.kmp.icon.glass.ListView as GlassListView
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
@@ -181,13 +183,21 @@ fun OddsDisclosureIndexScreen(onBack: () -> Unit) {
         actions = {
             // 官方公示来源对两页都适用，放在最前面；目录菜单紧随其后，留在最右。
             AppTopBarIconButton(onClick = { showSources = true }) {
-                Icon(imageVector = MiuixIcons.Link, contentDescription = "官方公示合集")
+                AppTopBarIcon(
+                    base = MiuixIcons.Link,
+                    glass = MiuixIcons.Glass.GlassLink,
+                    contentDescription = "官方公示合集",
+                )
             }
             // 目录菜单只服务于宝箱页：抽奖页的分节随活动轮换（幸运转转为动态解析），不提供目录。
             if (pagerState.targetPage == BoxDisclosurePageIndex) {
                 // 目录按钮：菜单以按钮为锚点从右上角弹出。
                 AppIconDropdownMenu(entries = indexMenu) {
-                    Icon(imageVector = MiuixIcons.ListView, contentDescription = "目录")
+                    AppTopBarIcon(
+                        base = MiuixIcons.ListView,
+                        glass = MiuixIcons.Glass.GlassListView,
+                        contentDescription = "目录",
+                    )
                 }
             }
         },

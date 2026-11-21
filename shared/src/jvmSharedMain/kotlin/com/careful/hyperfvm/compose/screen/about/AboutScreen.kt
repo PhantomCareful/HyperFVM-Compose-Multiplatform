@@ -54,6 +54,7 @@ import com.careful.hyperfvm.compose.component.dialog.OpenSourceLicensesDialog
 import com.careful.hyperfvm.compose.component.dialog.UrlConfirmDialog
 import com.careful.hyperfvm.compose.component.dialog.UrlTarget
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
+import com.careful.hyperfvm.compose.ui.LocalOverlayBackdrop
 import com.careful.hyperfvm.compose.ui.rememberAppBlurBackdrop
 import com.careful.hyperfvm.compose.ui.theme.isInDarkTheme
 import com.careful.hyperfvm.compose.ui.AppCard
@@ -75,6 +76,7 @@ import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.icon.glass.Back as GlassBack
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -143,6 +145,14 @@ fun AboutScreen(onBack: () -> Unit) {
 
     // 顶栏的取样层录的是整块内容区；顶栏在 topBar 槽里，与它是兄弟节点。
     val backdrop = rememberAppBlurBackdrop()
+    // 弹层整窗层：包住整块 Scaffold（顶栏 + 内容）。About 是独立根页面，玻璃弹层
+    // 渲染在应用最外层 Scaffold 里、位于这一层之外，所以采样不到自己；
+    // 轻透磨砂没有玻璃弹层，不必多录一层。
+    val overlayBackdrop = if (LocalAppSettings.current.isGlassStyle) {
+        rememberAppBlurBackdrop()
+    } else {
+        null
+    }
     val collapsed by remember { derivedStateOf { scrollProgress == 1f } }
     val blurActive by remember(backdrop) {
         derivedStateOf { backdrop != null && scrollProgress == 1f }
@@ -153,29 +163,38 @@ fun AboutScreen(onBack: () -> Unit) {
         { offset: Float -> scrollBehavior.state.overscrollOffset = offset }
     }
 
-    CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            topBar = {
-                AboutTopBar(
-                    scrollBehavior = scrollBehavior,
-                    scrollProgress = { scrollProgress },
-                    blurActive = blurActive,
-                    collapsed = collapsed,
-                    onBack = onBack,
-                )
-            },
-        ) { innerPadding ->
-            Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
-                AboutContent(
-                    innerPadding = innerPadding,
-                    topAppBarScrollBehavior = scrollBehavior,
-                    lazyListState = lazyListState,
-                    scrollProgressProvider = { scrollProgress },
-                    onOverscroll = onOverscroll,
-                    versionName = versionName,
-                    versionCode = versionCode,
-                )
+    CompositionLocalProvider(
+        LocalBlurBackdrop provides backdrop,
+        LocalOverlayBackdrop provides overlayBackdrop,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (overlayBackdrop != null) Modifier.layerBackdrop(overlayBackdrop) else Modifier),
+        ) {
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                topBar = {
+                    AboutTopBar(
+                        scrollBehavior = scrollBehavior,
+                        scrollProgress = { scrollProgress },
+                        blurActive = blurActive,
+                        collapsed = collapsed,
+                        onBack = onBack,
+                    )
+                },
+            ) { innerPadding ->
+                Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+                    AboutContent(
+                        innerPadding = innerPadding,
+                        topAppBarScrollBehavior = scrollBehavior,
+                        lazyListState = lazyListState,
+                        scrollProgressProvider = { scrollProgress },
+                        onOverscroll = onOverscroll,
+                        versionName = versionName,
+                        versionCode = versionCode,
+                    )
+                }
             }
         }
     }
@@ -212,14 +231,15 @@ private fun AboutTopBar(
             progressiveBlur = true,
             backdrop = backdrop,
             scrollBehavior = scrollBehavior,
-            // 不覆盖 visualContentOffset：渐进模糊带要跟真实的滚动位移走（约 48dp 就满强度），
-            // 与其它页面一致。曾把它折算成 logo 区的 scrollProgress（分母是五百多 dp 的占位），
+            // expandable = false：顶栏走 100ms 的 mask 过渡，没有可注入的滚动位移；
+            // 渐进模糊带跟 scrollBehavior 的真实位移走（约 48dp 就满强度），与其它页面一致。
+            // 曾把它折算成 logo 区的 scrollProgress（分母是五百多 dp 的占位），
             // 滚动大半屏都到不了满强度，模糊带看起来就偏弱。标题仍用 scrollProgress 渐显。
             titleAlpha = { ((scrollProgress() - 0.35f) / 0.65f).coerceIn(0f, 1f) },
             navigationIcon = {
                 GlassIconButton(onClick = onBack) {
                     Icon(
-                        imageVector = MiuixIcons.Back,
+                        imageVector = MiuixIcons.Glass.GlassBack,
                         contentDescription = "返回",
                     )
                 }

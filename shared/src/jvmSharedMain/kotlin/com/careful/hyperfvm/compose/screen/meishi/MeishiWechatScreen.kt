@@ -52,6 +52,7 @@ import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import com.careful.hyperfvm.compose.ui.AppCard
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
+import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
@@ -62,6 +63,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.ArrowRight
 import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.glass.Add as GlassAdd
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -188,7 +190,11 @@ fun MeishiWechatScreen(onBack: () -> Unit) {
         onBack = onBack,
         actions = {
             AppTopBarIconButton(onClick = { showAddSheet = true }) {
-                Icon(imageVector = MiuixIcons.Add, contentDescription = "添加链接")
+                AppTopBarIcon(
+                    base = MiuixIcons.Add,
+                    glass = MiuixIcons.Glass.GlassAdd,
+                    contentDescription = "添加链接",
+                )
             }
         },
         // Snackbar 宿主跟着本页的 Scaffold：删账号后的撤销提示从底部升起。

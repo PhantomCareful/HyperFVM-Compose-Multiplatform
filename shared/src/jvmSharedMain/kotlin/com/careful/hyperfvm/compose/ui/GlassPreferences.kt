@@ -37,7 +37,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 轻透磨砂直接用 [OverlayDropdownPreference]（连同它的原生列表弹层），
  * 柔光玻璃换成 OS4 玻璃下拉（[GlassDropdownPopup] + [GlassPopupItem]）。
  *
- * miuix 没有玻璃版下拉偏好，玻璃分支按官方 OverlayDropdownPreference 的行结构复刻：
+ * miuix 自 beta02 起提供了 [top.yukonga.miuix.kmp.glass.GlassDropdownPreference]，
+ * 但它会把整行也做成玻璃；设置页的其它行仍是磨砂 [BasicComponent]，混在一起反而突兀。
+ * 这里按官方 OverlayDropdownPreference 的行结构复刻：磨砂行 + 玻璃弹层，
  * [BasicComponent] + 右端的选中值 + [DropdownArrowEndAction]；面板登记到页面根宿主
  * （[GlassMenuPanelHosted]），与顶栏图标菜单同一套几何，才能取样页面背板。
  *
@@ -147,7 +149,8 @@ private fun GlassDropdownPreference(
         }
     }
 
-    val backdrop = overlayBackdrop()
+    // 面板登记到页面根宿主：用内容区层，不用整窗层（面板本身就在页面里）。
+    val backdrop = menuBackdrop()
     val hosted = GlassMenuPanelHosted {
         GlassDropdownPopup(
             show = expanded,

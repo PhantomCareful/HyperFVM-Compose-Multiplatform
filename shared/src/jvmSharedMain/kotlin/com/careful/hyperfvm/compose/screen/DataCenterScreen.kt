@@ -29,13 +29,14 @@ import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.screen.about.AboutContentCard
+import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Blocklist
+import top.yukonga.miuix.kmp.icon.glass.Blocklist as GlassBlocklist
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 /** 「美食数据站」的一张外链卡，对应 Java 版 fragment_data_center 里 card_* 的一条。 */
@@ -229,7 +230,11 @@ fun DataCenterScreen(outerPadding: PaddingValues) {
         outerPadding = outerPadding,
         actions = {
             AppTopBarIconButton(onClick = { navigator.push(Route.FraudList) }) {
-                Icon(imageVector = MiuixIcons.Blocklist, contentDescription = "查黑系统")
+                AppTopBarIcon(
+                    base = MiuixIcons.Blocklist,
+                    glass = MiuixIcons.Glass.GlassBlocklist,
+                    contentDescription = "查黑系统",
+                )
             }
         },
     ) { padding ->

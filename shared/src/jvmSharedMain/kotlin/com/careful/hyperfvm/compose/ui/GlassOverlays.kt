@@ -26,13 +26,30 @@ import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 弹层取样用的页面背板。
+ * 对话框 / 底部弹层取样用的页面背板。
  *
- * 弹层渲染在根 Scaffold 的宿主里，不在页面内容区子树中，所以取样页面背板是安全的；
+ * 它们会被抬到应用最外层 Scaffold 的 popupHost 里，盖住顶栏与底栏，所以优先用
+ * [LocalOverlayBackdrop]（含页面与所有栏）；没有页面提供整窗层时（如图片查看器、
+ * 链接中转页这类独立根）退回内容区层。
+ *
  * 模糊关闭或设备不支持着色器时返回 null，玻璃面板会退化为不透明实色。
  */
 @Composable
 internal fun overlayBackdrop(): Backdrop? {
+    val settings = LocalAppSettings.current
+    if (!settings.enableBlur || !isRuntimeShaderSupported()) return null
+    return LocalOverlayBackdrop.current ?: LocalBlurBackdrop.current
+}
+
+/**
+ * 菜单 / 下拉面板取样用的内容区层。
+ *
+ * 它们挂在页面根宿主（[GlassMenuHost]）上，与整窗层是兄弟，但整窗层录的是
+ * 「页面 + 栏」这块画面，面板自己也在页面里；用内容区层既够用（菜单不会盖住顶栏/底栏），
+ * 也不会因为宿主恰好落在某一层录制的子树里而采到自己。
+ */
+@Composable
+internal fun menuBackdrop(): Backdrop? {
     val settings = LocalAppSettings.current
     if (!settings.enableBlur || !isRuntimeShaderSupported()) return null
     return LocalBlurBackdrop.current

@@ -59,8 +59,8 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import com.careful.hyperfvm.compose.ui.AppCard
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Icon
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
+import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PullToRefresh
@@ -68,6 +68,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.ListView
+import top.yukonga.miuix.kmp.icon.glass.ListView as GlassListView
 import com.careful.hyperfvm.compose.ui.AppDialog
 import com.careful.hyperfvm.compose.ui.AppDialogButton
 import com.careful.hyperfvm.compose.ui.AppDialogButtonRole
@@ -426,7 +427,11 @@ private fun DataImagesPage(
         actions = {
             // 目录按钮：菜单以按钮为锚点从右上角弹出。
             AppIconDropdownMenu(entries = indexMenu) {
-                Icon(imageVector = MiuixIcons.ListView, contentDescription = "目录")
+                AppTopBarIcon(
+                    base = MiuixIcons.ListView,
+                    glass = MiuixIcons.Glass.GlassListView,
+                    contentDescription = "目录",
+                )
             }
         },
     ) { padding ->

@@ -59,7 +59,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Icon
+import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
@@ -74,6 +74,10 @@ import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.icon.extended.Email
 import top.yukonga.miuix.kmp.icon.extended.Show
 import top.yukonga.miuix.kmp.icon.extended.Sort
+import top.yukonga.miuix.kmp.icon.glass.Close as GlassClose
+import top.yukonga.miuix.kmp.icon.glass.Delete as GlassDelete
+import top.yukonga.miuix.kmp.icon.glass.Show as GlassShow
+import top.yukonga.miuix.kmp.icon.glass.Sort as GlassSort
 import com.careful.hyperfvm.compose.ui.AppDialog
 import com.careful.hyperfvm.compose.ui.AppDialogButton
 import com.careful.hyperfvm.compose.ui.AppDialogButtonRole
@@ -185,7 +189,11 @@ fun NotificationInboxScreen(onBack: () -> Unit) {
     val selectionIcon: (@Composable () -> Unit)? = if (selecting) {
         {
             AppTopBarIconButton(onClick = exitSelection) {
-                Icon(imageVector = MiuixIcons.Close, contentDescription = "退出选择")
+                AppTopBarIcon(
+                    base = MiuixIcons.Close,
+                    glass = MiuixIcons.Glass.GlassClose,
+                    contentDescription = "退出选择",
+                )
             }
         }
     } else {
@@ -328,17 +336,29 @@ fun NotificationInboxScreen(onBack: () -> Unit) {
                     onClick = { showDeleteConfirm = true },
                     enabled = selected.isNotEmpty(),
                 ) {
-                    Icon(imageVector = MiuixIcons.Delete, contentDescription = "删除选中")
+                    AppTopBarIcon(
+                        base = MiuixIcons.Delete,
+                        glass = MiuixIcons.Glass.GlassDelete,
+                        contentDescription = "删除选中",
+                    )
                 }
             } else {
                 AppIconDropdownMenu(entries = orderMenu) {
-                    Icon(imageVector = MiuixIcons.Sort, contentDescription = "排序")
+                    AppTopBarIcon(
+                        base = MiuixIcons.Sort,
+                        glass = MiuixIcons.Glass.GlassSort,
+                        contentDescription = "排序",
+                    )
                 }
                 AppTopBarIconButton(
                     onClick = { showMarkAllReadConfirm = true },
                     enabled = NotificationRepository.hasUnread,
                 ) {
-                    Icon(imageVector = MiuixIcons.Show, contentDescription = "一键已读")
+                    AppTopBarIcon(
+                        base = MiuixIcons.Show,
+                        glass = MiuixIcons.Glass.GlassShow,
+                        contentDescription = "一键已读",
+                    )
                 }
             }
         },

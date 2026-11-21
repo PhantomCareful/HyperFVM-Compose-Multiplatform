@@ -56,8 +56,10 @@ private fun TopItemPosition.overlapPx(rampDistancePx: Float): Float = if (index 
  * 内部走的是 `DefaultScrollableState`（`nestedScrollDispatcher` 为 null），**不派发
  * nested scroll**，所以 miuix 顶栏的两套状态都不会更新：
  * - `heightOffset`：大标题折叠、顶栏高度；
- * - `contentOffset`：柔光玻璃的渐进模糊带、按钮浮起
- *   （`visualContentOffset = contentOffset + overscrollOffset`）。
+ * - `contentOffset`：柔光玻璃的按钮浮起与材质
+ *   （miuix 内部按 `visualContentOffset = contentOffset + overscrollOffset` 判定）。
+ *   0.9.5-beta03 起顶栏的模糊带改由 `collapsedFraction` 驱动，不再接受外部注入的
+ *   `visualContentOffset` 参数。
  *
  * 索引条 / 目录跳转这类程序化滚动，要在滚动前调用 [syncCollapsed]，按下瞬间就把顶栏
  * 同步到位；回顶按钮则用 [animateExpanded]、筛选排序重置用 [syncExpanded]。
@@ -66,8 +68,9 @@ private fun TopItemPosition.overlapPx(rampDistancePx: Float): Float = if (index 
  *
  * 校正毕竟是「先被写脏、下一帧才修」：miuix 在手势与 fling 里会自己改写 `contentOffset`，
  * 而修正发生在下一帧的 trampoline，脏值会被真实绘制一帧。页面把本对象传给
- * `ScreenScaffold(contentScroll = ...)`，顶栏的模糊带、按钮浮起就会改读
- * [visualOffsetPx] / [isContentScrolled]——绘制阶段直接按列表位置现算，彻底没有这个窗口。
+ * `ScreenScaffold(contentScroll = ...)`，按钮浮起就会改读 [isContentScrolled]——
+ * 组合阶段直接按列表位置现算，彻底没有这个窗口；模糊带的折叠进度则靠
+ * `heightOffset` 校正与 miuix 的 `collapsedFraction` 保证。
  */
 @Stable
 class TopBarScrollSync internal constructor(
@@ -107,10 +110,11 @@ class TopBarScrollSync internal constructor(
     }
 
     /**
-     * 绘制阶段可读的内容位移（px ≤ 0），直接喂给 `GlassTopAppBar` 的 `visualContentOffset`。
+     * 组合阶段可读的内容位移（px ≤ 0）：按钮浮起与材质判定的依据。
      *
-     * 与常驻校正写进 `state.contentOffset` 的值同源，但每次绘制现算：miuix 在 fling 中途
-     * 改写 `contentOffset` 时，那帧的脏值不会再被画出去，模糊带不会闪掉。
+     * 0.9.5-beta03 起 [GlassTopAppBar] 移除了 `visualContentOffset` 参数，模糊带改由
+     * `collapsedFraction` 驱动；这里仍按列表真实位置现算，供 [isContentScrolled]
+     * 绕开 miuix 在 fling 中途改写 `contentOffset` 的时序窗口。
      */
     fun visualOffsetPx(): Float {
         val overlap = topItem().overlapPx(rampDistancePx)
@@ -119,8 +123,11 @@ class TopBarScrollSync internal constructor(
         return minOf(-overlap, minOf(scrollBehavior.state.overscrollOffset, 0f))
     }
 
-    /** 是否有内容压在顶栏下：按钮浮起与材质动画的依据，组合阶段读。 */
-    fun isContentScrolled(): Boolean = visualOffsetPx() < 0f
+    /**
+     * 是否有内容压在顶栏下：按钮浮起与材质动画的依据，组合阶段读。
+     * 阈值取 -1px 而非 0：亚像素位移或回弹边缘不应误触发。
+     */
+    fun isContentScrolled(): Boolean = visualOffsetPx() < -1f
 }
 
 /**
@@ -132,8 +139,8 @@ class TopBarScrollSync internal constructor(
  * 只补后一半。
  *
  * 视觉不依赖这份校正：页面把返回的同步器传给 `ScreenScaffold(contentScroll = ...)`，
- * 模糊带读 [TopBarScrollSync.visualOffsetPx]（绘制阶段现算），按钮浮起读
- * [TopBarScrollSync.isContentScrolled]。校正只负责 state 侧的兜底。
+ * 按钮浮起读 [TopBarScrollSync.isContentScrolled]；模糊带的折叠进度由
+ * `heightOffset` 校正与 miuix 的 `collapsedFraction` 共同保证。
  *
  * @param scrollBehavior 顶栏滚动状态，必须与 `ScreenScaffold` 用的是同一个实例。
  * @param topItem 列表首项位置，传 `listState.topItemPosition()`。模糊带强度与折叠兜底
@@ -193,7 +200,7 @@ fun rememberTopBarScrollSync(
                     }
                 }
                 // state 这一侧保持与真实位置一致：miuix 的内部判定（小标题恢复等）
-                // 会读 contentOffset。视觉已改走 [visualOffsetPx]，不受这里下一帧才生效的影响。
+                // 会读 contentOffset。按钮浮起已改走 [isContentScrolled]，不受这里下一帧才生效的影响。
                 if (state.contentOffset != -overlap) state.contentOffset = -overlap
             } else {
                 // 回到顶部：模糊带收掉。大标题不在这里展开——手势回顶由 nested scroll
