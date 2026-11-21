@@ -86,8 +86,8 @@ private val TitleBlendDark = listOf(
  * [update] 为 true 时是已装包用户的「数据包更新」页：从仪表盘提示卡进入，
  * 初始不是 [DataPackState.Missing] 而是 [DataPackState.Ready]（本地有旧包），
  * 所以开头的提示阶段单独算一档（「又见面了」）；点下载后与首次更新完全一致。
- * 下载 / 准备期间再按返回也没用：本页靠 [NavigationBackHandler] 吞掉返回事件，
- * 入口路由也会把侧滑关掉。
+ * 下载 / 准备期间再按返回也没用：系统返回由 [NavigationBackHandler] 吞掉，屏幕内的侧滑由
+ * 入口路由的 swipeDismiss 关掉。
  */
 @Composable
 fun DataPackSetupScreen(
@@ -130,6 +130,7 @@ fun DataPackSetupScreen(
         )
     }
 
+    // 下载 / 准备期间由入口路由把侧滑方向换成 None（见 MainFrame 的 swipeBackDirection）。
     BgEffectBackground(
         dynamicBackground = true,
         isOs3Effect = true,
@@ -280,7 +281,7 @@ private fun textOf(state: DataPackState, phase: PackPhase): PhaseText = when (ph
 private fun StatusOf(state: DataPackState, phase: PackPhase) {
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         when (phase) {
-            PackPhase.Checking -> InfiniteProgressIndicator(color = Color.Black)
+            PackPhase.Checking -> InfiniteProgressIndicator(color = MiuixTheme.colorScheme.onBackground)
             PackPhase.Downloading -> DownloadStatus(state as? DataPackState.Downloading)
             PackPhase.Preparing -> PrepareStatus()
             else -> Unit
@@ -291,9 +292,12 @@ private fun StatusOf(state: DataPackState, phase: PackPhase) {
 /** 下载进度：条子按字节块刷新，用补间动画让它平滑前进而不是一跳一跳。 */
 @Composable
 private fun DownloadStatus(state: DataPackState.Downloading?) {
+    // 进度条跟随主题前景色：浅色模式近黑、深色模式近白，与标题同一口径；
+    // 不要写死黑色，深色背景下那根条会看不太清。
+    val indicatorColor = MiuixTheme.colorScheme.onBackground
     val progressColors = ProgressIndicatorDefaults.progressIndicatorColors(
-        foregroundColor = Color.Black,
-        backgroundColor = Color.Black.copy(alpha = 0.15f),
+        foregroundColor = indicatorColor,
+        backgroundColor = indicatorColor.copy(alpha = 0.15f),
     )
     val target = if (state != null && state.total > 0) {
         (state.received.toFloat() / state.total).coerceIn(0f, 1f)
@@ -301,7 +305,7 @@ private fun DownloadStatus(state: DataPackState.Downloading?) {
         null
     }
     if (state == null || target == null) {
-        InfiniteProgressIndicator(color = Color.Black)
+        InfiniteProgressIndicator(color = indicatorColor)
         if (state != null) {
             Spacer(Modifier.height(10.dp))
             Text(
@@ -335,7 +339,7 @@ private fun DownloadStatus(state: DataPackState.Downloading?) {
 /** 准备阶段只转圈：两个合集并发准备，完成数量对用户没有意义。 */
 @Composable
 private fun PrepareStatus() {
-    InfiniteProgressIndicator(color = Color.Black)
+    InfiniteProgressIndicator(color = MiuixTheme.colorScheme.onBackground)
 }
 
 /** 底部按钮的四种操作；null 表示当前阶段没有可点的东西（保留占位高度）。 */
