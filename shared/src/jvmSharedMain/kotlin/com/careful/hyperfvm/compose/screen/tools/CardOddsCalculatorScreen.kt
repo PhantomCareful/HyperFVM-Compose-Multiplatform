@@ -1,5 +1,10 @@
 package com.careful.hyperfvm.compose.screen.tools
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -12,12 +17,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.TextAutoSize
@@ -42,6 +49,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.TipsCard
@@ -55,8 +63,11 @@ import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppDropdownPreference
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
+import com.careful.hyperfvm.compose.ui.isTabletLandscape
+import com.careful.hyperfvm.compose.ui.isTabletLayout
 import com.careful.hyperfvm.compose.ui.sheetCardColor
-import top.yukonga.miuix.kmp.basic.CardColors
+import top.yukonga.miuix.kmp.anim.folmeSpring
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -109,6 +120,15 @@ private val ValueAutoSize = TextAutoSize.StepBased(
     maxFontSize = 20.sp,
     stepSize = 0.5.sp,
 )
+
+/**
+ * 结果区显隐的弹簧规格：直接用 miuix 的 [folmeSpring]（MIUI 弹簧），
+ * 参数取 miuix 组件内部的常用组合——展开 1.0/0.35、收起 0.95/0.2。
+ */
+private val ResultRevealAlpha = folmeSpring<Float>(damping = 1.0f, response = 0.35f)
+private val ResultRevealSize = folmeSpring<IntSize>(damping = 1.0f, response = 0.35f)
+private val ResultHideAlpha = folmeSpring<Float>(damping = 0.95f, response = 0.2f)
+private val ResultHideSize = folmeSpring<IntSize>(damping = 0.95f, response = 0.2f)
 
 /**
  * 计算器的 10 组选中值 + 生效预设下标。
@@ -269,31 +289,46 @@ fun CardOddsCalculatorScreen(onBack: () -> Unit) {
             }
         },
     ) { padding ->
-        LazyColumn(
-            // 铺满内容区：内容不满一屏时，空白处的手势也要能进列表，滚动与顶栏折叠才会响应。
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 12.dp,
-                bottom = padding.calculateBottomPadding() + 12.dp,
-            ),
-        ) {
-            item(key = "selectors") {
-                SelectorSection(
-                    selection = selection,
-                    onOpenSelector = { kind ->
-                        selectorKind = kind
-                        selectorVisible = true
-                    },
-                )
+        // 弹层文案按「是否平板」区分（竖屏平板横向也够宽）；双列布局只在平板横屏出现
+        val tablet = isTabletLayout()
+        val twoPane = isTabletLandscape()
+        val openSelector: (SelectorSheetKind) -> Unit = { kind ->
+            selectorKind = kind
+            selectorVisible = true
+        }
+        val contentPadding = PaddingValues(
+            top = padding.calculateTopPadding() + 12.dp,
+            bottom = padding.calculateBottomPadding() + 12.dp,
+        )
+        if (twoPane) {
+            // 双列各自独立滚动：左右列各一个 LazyColumn，互不影响对方的滚动位置
+            Row(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    contentPadding = contentPadding,
+                ) {
+                    selectionAndResultItems(selection, result, openSelector)
+                }
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    contentPadding = contentPadding,
+                ) {
+                    categoryAndGuaranteeItems(selection)
+                }
             }
-            item(key = "resultTitle") { SmallTitle("计算结果") }
-            item(key = "percent") { PercentRow(result) }
-            item(key = "cost") { CostRow(result) }
-            item(key = "categoryTitle") { SmallTitle("副卡类型") }
-            item(key = "categoryTips") { TipsCard(CategoryTips) }
-            item(key = "categoryCard") { CategoryCard(selection) }
-            item(key = "guaranteeTitle") { SmallTitle("保底说明") }
-            item(key = "guaranteeTips") { TipsCard(GuaranteeTips) }
+        } else {
+            LazyColumn(
+                // 铺满内容区：内容不满一屏时，空白处的手势也要能进列表，滚动与顶栏折叠才会响应。
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = contentPadding,
+            ) {
+                selectionAndResultItems(selection, result, openSelector)
+                categoryAndGuaranteeItems(selection)
+            }
         }
 
         PresetSheet(
@@ -307,7 +342,7 @@ fun CardOddsCalculatorScreen(onBack: () -> Unit) {
 
         val kind = selectorKind
         if (kind != null) {
-            val spec = selectorSheetSpec(kind, values, selection)
+            val spec = selectorSheetSpec(kind, values, selection, tablet)
             SelectorSheet(
                 show = selectorVisible,
                 spec = spec,
@@ -318,6 +353,42 @@ fun CardOddsCalculatorScreen(onBack: () -> Unit) {
             )
         }
     }
+}
+
+/** 单列整页与横屏左列共用的 item：选择面板 + 计算结果。 */
+private fun LazyListScope.selectionAndResultItems(
+    selection: CardOddsSelection,
+    result: CardOddsResult,
+    onOpenSelector: (SelectorSheetKind) -> Unit,
+) {
+    item(key = "selectors") {
+        SelectorSection(selection = selection, onOpenSelector = onOpenSelector)
+    }
+    item(key = "result") {
+        // 主卡未选时没有可算的量：标题、结果卡与两张消耗卡一起收起，高度与透明度同步过渡
+        AnimatedVisibility(
+            visible = selection.main >= 0,
+            enter = expandVertically(animationSpec = ResultRevealSize) +
+                fadeIn(animationSpec = ResultRevealAlpha),
+            exit = shrinkVertically(animationSpec = ResultHideSize) +
+                fadeOut(animationSpec = ResultHideAlpha),
+        ) {
+            Column {
+                SmallTitle("计算结果")
+                ResultCard(result)
+                CostRow(result)
+            }
+        }
+    }
+}
+
+/** 单列整页与横屏右列共用的 item：副卡类型与保底说明。 */
+private fun LazyListScope.categoryAndGuaranteeItems(selection: CardOddsSelection) {
+    item(key = "categoryTitle") { SmallTitle("副卡类型") }
+    item(key = "categoryTips") { TipsCard(CategoryTips) }
+    item(key = "categoryCard") { CategoryCard(selection) }
+    item(key = "guaranteeTitle") { SmallTitle("保底说明") }
+    item(key = "guaranteeTips") { TipsCard(GuaranteeTips) }
 }
 
 /** 读取上次的选中值（越界记录回退默认值），并把每次变化写回键值存储。 */
@@ -541,33 +612,34 @@ private fun rememberHalfSheetHeight(): Dp {
     }
 }
 
-/** 按选择器类型生成弹层内容：标题、每行选项与当前选中值。 */
+/** 按选择器类型生成弹层内容：标题、每行选项与当前选中值；[tablet] 决定选项文字的手机/PAD 拼法。 */
 private fun selectorSheetSpec(
     kind: SelectorSheetKind,
     values: CardOddsValues,
     selection: CardOddsSelection,
+    tablet: Boolean,
 ): SelectorSheetSpec = when (kind) {
     SelectorSheetKind.Main -> SelectorSheetSpec(
         title = "选择主卡星级",
-        options = mainCardOptions(),
+        options = mainCardOptions(tablet),
         selectedLogic = selection.main,
         onSelect = selection::selectMain,
     )
     SelectorSheetKind.Sub1 -> SelectorSheetSpec(
         title = "选择副卡1星级",
-        options = subCardOptions(values, slot = 1),
+        options = subCardOptions(values, slot = 1, tablet = tablet),
         selectedLogic = selection.sub1,
         onSelect = selection::selectSub1,
     )
     SelectorSheetKind.Sub2 -> SelectorSheetSpec(
         title = "选择副卡2星级",
-        options = subCardOptions(values, slot = 2),
+        options = subCardOptions(values, slot = 2, tablet = tablet),
         selectedLogic = selection.sub2,
         onSelect = selection::selectSub2,
     )
     SelectorSheetKind.Sub3 -> SelectorSheetSpec(
         title = "选择副卡3星级",
-        options = subCardOptions(values, slot = 3),
+        options = subCardOptions(values, slot = 3, tablet = tablet),
         selectedLogic = selection.sub3,
         onSelect = selection::selectSub3,
     )
@@ -591,32 +663,48 @@ private fun selectorSheetSpec(
     )
 }
 
-/** 主卡选项：星级图 + 按该星级强化所需的金币与保险金。 */
-private fun mainCardOptions(): List<SelectorOption> =
+/**
+ * 主卡选项：星级图 + 按该星级强化所需的金币与保险金。
+ *
+ * 手机上把金币放在 title（大字）、保险金留在 summary（小字）；
+ * PAD 弹层更宽，并成「金币 · 保险金」一行，整行都走 title 样式。
+ */
+private fun mainCardOptions(tablet: Boolean): List<SelectorOption> =
     List(MainCardMaxStar + 2) { index ->
         val logic = index - 1
         val coin = CardOddsData.Coin.getOrNull(logic)
         val insurance = CardOddsData.Insurance.getOrNull(logic)
+        val hasCost = coin != null && insurance != null
         SelectorOption(
             logic = logic,
             imageId = starDrawable(logic),
-            title = if (logic < 0) NotSelect else null,
-            summary = if (coin != null && insurance != null) "金币 $coin · 保险金 $insurance" else null,
+            title = when {
+                logic < 0 -> NotSelect
+                !hasCost -> null
+                tablet -> "金币 $coin · 保险金 $insurance"
+                else -> "金币 $coin"
+            },
+            summary = if (!tablet && hasCost) "保险金 $insurance" else null,
         )
     }
 
-/** 副卡选项：星级图 + 换上本张卡后的成功率（基础成功率 + 加成 = 总成功率）。 */
-private fun subCardOptions(values: CardOddsValues, slot: Int): List<SelectorOption> =
+/**
+ * 副卡选项：星级图 + 换上本张卡后的成功率。
+ *
+ * 手机只列加数（基础成功率 + 加成），求和结果留给结果区；
+ * PAD 直接显示完整等式。两端都走 title 样式，不再用 summary 小字。
+ */
+private fun subCardOptions(values: CardOddsValues, slot: Int, tablet: Boolean): List<SelectorOption> =
     List(SubCardMaxStar + 2) { index ->
         val logic = index - 1
+        val preview = if (logic < 0) null else computeCardOdds(values.withSub(slot, logic))
         SelectorOption(
             logic = logic,
             imageId = starDrawable(logic),
-            title = if (logic < 0) NotSelect else null,
-            summary = if (logic < 0) {
-                null
-            } else {
-                computeCardOdds(values.withSub(slot, logic)).previewText()
+            title = when {
+                logic < 0 -> NotSelect
+                tablet -> preview?.previewText()
+                else -> preview?.addendText()
             },
         )
     }
@@ -802,8 +890,11 @@ private fun SelectorRow(
     }
 }
 
-/** 预览文本：基础成功率 + 加成 = 总成功率，与结果区三段显示的拼法一致。 */
+/** 完整预览文本：基础成功率 + 加成 = 总成功率（PAD 副卡与四叶草/公会/VIP 共用）。 */
 private fun CardOddsResult.previewText(): String = "$percentA% + $percentB% = $percentC%"
+
+/** 手机副卡预览：只给两个加数，求和结果留给结果区，避免小屏行内文字过长。 */
+private fun CardOddsResult.addendText(): String = "$percentA% + $percentB%"
 
 /** 加成值 → 百分比文本：0.01 → “1%”，0.07 → “7%”（顺带抹掉浮点误差）。 */
 private fun formatBonusPercent(value: Double): String =
@@ -843,61 +934,52 @@ private fun vipDrawable(logic: Int): String =
         CardOddsData.PLACEHOLDER
     }
 
-/** 三段成功率：A + B = C，三张 Important 卡等宽。 */
+/** 结果卡：等式与保底写进同一张 Important 卡，整行宽度与下方两张消耗卡对齐。 */
 @Composable
-private fun PercentRow(result: CardOddsResult) {
+private fun ResultCard(result: CardOddsResult) {
     val colors = importantCardColors()
-    Row(
+    AppCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .padding(bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PercentCard(text = "${result.percentA}%", colors = colors, modifier = Modifier.weight(1f))
-        Text(
-            text = "+",
-            modifier = Modifier.padding(horizontal = 6.dp),
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-        )
-        PercentCard(text = "${result.percentB}%", colors = colors, modifier = Modifier.weight(1f))
-        Text(
-            text = "=",
-            modifier = Modifier.padding(horizontal = 6.dp),
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-        )
-        PercentCard(text = "${result.percentC}%", colors = colors, modifier = Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun PercentCard(text: String, colors: CardColors, modifier: Modifier = Modifier) {
-    AppCard(
-        modifier = modifier,
         pressFeedbackType = PressFeedbackType.Sink,
         showIndication = true,
         onClick = {},
         cornerRadius = 20.dp,
         colors = colors,
     ) {
-        Text(
-            text = text,
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            color = colors.contentColor,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            autoSize = ValueAutoSize,
-            maxLines = 1,
-        )
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = "${result.percentA}% + ${result.percentB}% = ${result.percentC}%",
+                color = colors.contentColor,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                autoSize = ValueAutoSize,
+                maxLines = 1,
+            )
+            Text(
+                text = result.guaranteeLabel,
+                modifier = Modifier.padding(top = 6.dp),
+                color = colors.contentColor,
+                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
-/** 金币 / 保险金 / 保底三张 General 卡等宽。 */
+/** 结果卡第二行的保底文案：“保底X次”；已必成时只写“本次必成”，不再叠加前缀。 */
+private val CardOddsResult.guaranteeLabel: String
+    get() = if (guarantee == "本次必成") guarantee else "保底 $guarantee"
+
+/** 需金币 / 保险金两张 General 卡各占半行（保底已并入结果卡）。 */
 @Composable
 private fun CostRow(result: CardOddsResult) {
     Row(
@@ -907,22 +989,23 @@ private fun CostRow(result: CardOddsResult) {
             .padding(bottom = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        CostCard(title = "金币", value = result.coin.toString(), modifier = Modifier.weight(1f))
+        CostCard(title = "需金币", value = result.coin.toString(), modifier = Modifier.weight(1f))
         CostCard(title = "保险金", value = result.insurance.toString(), modifier = Modifier.weight(1f))
-        CostCard(title = "保底", value = result.guarantee, modifier = Modifier.weight(1f))
     }
 }
 
+/** 单笔消耗卡：内边距跟随 BasicComponent，与 miuix 基础组件的行内边距一致。 */
 @Composable
 private fun CostCard(title: String, value: String, modifier: Modifier = Modifier) {
     AppCard(
         modifier = modifier,
+        insideMargin = BasicComponentDefaults.InsideMargin,
         pressFeedbackType = PressFeedbackType.Sink,
         showIndication = true,
         onClick = {},
         cornerRadius = 20.dp,
     ) {
-        Column(modifier = Modifier.padding(10.dp)) {
+        Column {
             Text(
                 text = title,
                 modifier = Modifier.padding(bottom = 2.dp),
@@ -1195,7 +1278,7 @@ private fun guaranteeText(percentA: String, percentC: String): String {
         .divide(cValue, 0, RoundingMode.DOWN)
         .add(BigDecimal.ONE)
         .toLong()
-    return "${multiplier + 1}次"
+    return "${multiplier + 1} 次"
 }
 
 /** 预设里的类型字段越界（含缺失的 -1）时回退“好卡”，与 Java 版 setLogic 的默认值一致。 */

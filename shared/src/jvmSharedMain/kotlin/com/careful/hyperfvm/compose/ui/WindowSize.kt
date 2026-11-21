@@ -42,3 +42,18 @@ fun isTabletLayout(): Boolean {
         minOf(size.width, size.height).toDp() >= 600.dp
     }
 }
+
+/**
+ * 是否按平板横屏布局：最短边 >= 600dp 且宽度大于高度。
+ *
+ * 用于在宽屏上左右分栏的二级页（如强卡计算器）：竖屏平板保持单列，
+ * 与 [isTabletLayout]（平板判定，不分方向）区分开。
+ */
+@Composable
+fun isTabletLandscape(): Boolean {
+    val density = LocalDensity.current
+    val size = LocalWindowInfo.current.containerSize
+    return with(density) {
+        minOf(size.width, size.height).toDp() >= 600.dp && size.width > size.height
+    }
+}
