@@ -27,8 +27,9 @@ data class AppSettings(
     val keyColorIndex: Int = 0,
     val paletteStyle: Int = 0,
     val colorSpec: Int = 0,
+    /** 高级材质：顶栏 / 底栏 / 弹层模糊与关于页动态背景的总开关，也是柔光玻璃的生效前提。 */
     val enableBlur: Boolean = true,
-    /** 主题风格，取值见 [ThemeStyle]：决定顶栏模糊形式、底栏样式与各组件材质。 */
+    /** 主题风格，取值见 [ThemeStyle]：决定顶栏模糊形式、底栏样式与各组件材质；仅高级材质开启时生效。 */
     val themeStyle: Int = ThemeStyle.Frosted,
     /** 全局界面缩放：只缩放 dp 的密度，不影响系统的字体缩放。 */
     val uiScale: Float = 1f,
@@ -44,7 +45,7 @@ data class AppSettings(
     // 底部导航
     val navigationBarMode: Int = 0,
     val useFloatingNavigationBar: Boolean = false,
-    /** 选项见 [FloatingBarStyle]：0 默认、2 液态玻璃、4 液态玻璃（Q弹）；外观和名字都由全局「模糊」开关决定。 */
+    /** 选项见 [FloatingBarStyle]：数值固定，名字与外观随「高级材质 + 主题风格」变化。 */
     val floatingNavigationBarStyle: Int = 0,
     // 安全
     /** 保护锁：进入温馨礼包链接管理前是否先验证身份；默认关闭，设备没有可用验证手段时这一项不生效。 */
@@ -69,24 +70,25 @@ object CloseAction {
  * - [Glass]：柔光玻璃（OS4 Glass Material），顶栏固定渐进模糊，底栏固定 OS4 悬浮胶囊。
  *   依赖 RuntimeShader（仅 Android 13+），更早的系统上不会出现这个选项，见 [SettingsStore.read]。
  *
- * 两档的顶栏模糊形式不提供混搭；[Glass] 隐含开启「模糊」开关。
+ * 两档的顶栏模糊形式不提供混搭；[Glass] 只在「高级材质」开启时生效，
+ * 关闭高级材质时先回落轻透磨砂路线，重新打开后恢复（取值本身保留）。
  */
 object ThemeStyle {
     const val Frosted = 0
     const val Glass = 1
 }
 
-/** 是否选择了「柔光玻璃」主题风格。 */
+/** 是否走柔光玻璃路线：既要选了玻璃，也要高级材质开着（玻璃离不开模糊）。 */
 val AppSettings.isGlassStyle: Boolean
-    get() = themeStyle == ThemeStyle.Glass
+    get() = enableBlur && themeStyle == ThemeStyle.Glass
 
 /**
  * 悬浮底栏样式的持久化编号。
  *
- * 下拉框的项数随全局模糊开关变化，外观和名字一并跟着变：
- * - [Default]：模糊关 → 「默认」实色栏，模糊开 → 「高光描边」栏
- * - [LiquidGlass]：模糊关 → 「滑块」，模糊开 → 「液态玻璃」栏
- * - [BouncyGlass]：模糊关 → 同样退成「滑块」，模糊开 → 「液态玻璃（Q弹）」栏
+ * 下拉框的名字与外观随「高级材质 + 主题风格」变化，编号本身不变：
+ * - 高级材质关 → [Default] 实色「默认」栏，[LiquidGlass] 退成「滑块」，[BouncyGlass] 同样退成滑块
+ * - 高级材质开 + 轻透磨砂 → [Default] 「高光描边」栏，[LiquidGlass] / [BouncyGlass] 两档液态玻璃
+ * - 高级材质开 + 柔光玻璃 → [Default] 就是 OS4 玻璃胶囊本身，液态玻璃两档照旧可选
  *
  * [Highlight] 与 [Slider] 曾是独立选项，编号保留下来兼容旧设置，
  * 新写入只会落 [Default]、[LiquidGlass] 或 [BouncyGlass]。
@@ -103,7 +105,7 @@ object FloatingBarStyle {
 val AppSettings.isLiquidGlassBar: Boolean
     get() = floatingNavigationBarStyle >= FloatingBarStyle.LiquidGlass
 
-/** 是否选的是「液态玻璃（Q弹）」；模糊关时会退成滑块，这个判断只在模糊开时有效。 */
+/** 是否选的是「液态玻璃（Q弹）」；高级材质关时会退成滑块，这个判断只在高级材质开时有效。 */
 val AppSettings.isBouncyGlassBar: Boolean
     get() = floatingNavigationBarStyle == FloatingBarStyle.BouncyGlass
 
@@ -150,8 +152,9 @@ class SettingsStore(env: AppEnv) {
             keyColorIndex = prefs.getInt(KEY_KEY_COLOR, d.keyColorIndex),
             paletteStyle = prefs.getInt(KEY_PALETTE_STYLE, d.paletteStyle),
             colorSpec = prefs.getInt(KEY_COLOR_SPEC, d.colorSpec),
-            // 柔光玻璃强制开启模糊：旧设置里可能存着「玻璃 + 模糊关」，读盘时就修正。
-            enableBlur = prefs.getBoolean(KEY_BLUR, d.enableBlur) || themeStyle == ThemeStyle.Glass,
+            // 柔光玻璃不再强制打开高级材质：关掉高级材质后 isGlassStyle 自身回落到轻透磨砂，
+            // 重新打开时恢复存着的「玻璃」，读写都不需要纠偏。
+            enableBlur = prefs.getBoolean(KEY_BLUR, d.enableBlur),
             themeStyle = themeStyle,
             uiScale = prefs.getFloat(KEY_UI_SCALE, d.uiScale),
             slideBackEnabled = prefs.getBoolean(KEY_SLIDE_BACK, d.slideBackEnabled),

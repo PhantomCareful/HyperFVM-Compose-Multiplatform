@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.data.settings.FloatingBarStyle
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.LocalUpdateSettings
-import com.careful.hyperfvm.compose.data.settings.ThemeStyle
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.data.settings.isLiquidGlassBar
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
@@ -69,13 +68,18 @@ private val ColorSpecOptions = ThemeColorSpec.entries.map { it.name }
 private val ThemeStyleOptions = listOf("轻透磨砂", "柔光玻璃")
 private val NavigationBarModeOptions = listOf("图标与文字", "仅图标", "选中项显示文字")
 
-/** 模糊关时两档：Q弹 也会退成滑块，所以不再单列。 */
+/** 高级材质关时两档：Q弹 也会退成滑块，所以不再单列。 */
 private val FloatingBarStyleNamesOpaque = listOf("默认", "滑块")
 private val FloatingBarStyleValuesOpaque = listOf(FloatingBarStyle.Default, FloatingBarStyle.LiquidGlass)
 
-/** 模糊开时三档，下标与 [FloatingBarStyleValuesBlurred] 一一对应。 */
+/** 高级材质 + 轻透磨砂三档，下标与 [FloatingBarStyleValuesBlurred] 一一对应。 */
 private val FloatingBarStyleNamesBlurred = listOf("高光描边", "液态玻璃（常规）", "液态玻璃（Q弹）")
 private val FloatingBarStyleValuesBlurred =
+    listOf(FloatingBarStyle.Default, FloatingBarStyle.LiquidGlass, FloatingBarStyle.BouncyGlass)
+
+/** 高级材质 + 柔光玻璃三档：默认就是 OS4 玻璃胶囊，液态玻璃两档照旧可选。 */
+private val FloatingBarStyleNamesGlass = listOf("默认", "液态玻璃（常规）", "液态玻璃（Q弹）")
+private val FloatingBarStyleValuesGlass =
     listOf(FloatingBarStyle.Default, FloatingBarStyle.LiquidGlass, FloatingBarStyle.BouncyGlass)
 
 /** 底栏设置行出现的时长：切回轻透磨砂时展开。 */
@@ -120,11 +124,15 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
     val dark = isInDarkTheme()
     val followSystem = isFollowSystem(settings.colorMode)
     val monet = isMonetColor(settings.colorMode)
-    // 悬浮样式的名字跟着实际外观走：设备不支持着色器时「主题风格」「模糊」都不出现，
-    // 底栏也走非玻璃分支，名字一并落到「默认 / 滑块」。
-    val blurBottomBar = settings.enableBlur && shaderSupported
-    val barStyleNames = if (blurBottomBar) FloatingBarStyleNamesBlurred else FloatingBarStyleNamesOpaque
-    val barStyleValues = if (blurBottomBar) FloatingBarStyleValuesBlurred else FloatingBarStyleValuesOpaque
+    // 悬浮样式的名字与外观跟着「高级材质 + 主题风格」走：高级材质关或设备不支持着色器时
+    // 落到「默认 / 滑块」，柔光玻璃下「默认」就是 OS4 玻璃胶囊。
+    val advancedMaterial = settings.enableBlur && shaderSupported
+    val glassStyle = settings.isGlassStyle
+    val (barStyleNames, barStyleValues) = when {
+        glassStyle -> FloatingBarStyleNamesGlass to FloatingBarStyleValuesGlass
+        advancedMaterial -> FloatingBarStyleNamesBlurred to FloatingBarStyleValuesBlurred
+        else -> FloatingBarStyleNamesOpaque to FloatingBarStyleValuesOpaque
+    }
     // 历史编号（1 高光描边、3 滑块）不在表里时，按它所属的路线就近落下。
     val barStyleIndex = barStyleValues.indexOf(settings.floatingNavigationBarStyle)
         .takeIf { it >= 0 } ?: if (settings.isLiquidGlassBar) 1 else 0
@@ -157,7 +165,7 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
             }
 
             item(key = "color") {
-                SmallTitle("颜色系统")
+                SmallTitle("主题配色")
                 AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = "跟随系统",
@@ -169,8 +177,8 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
                         },
                     )
                     SwitchPreference(
-                        title = "Monet动态取色",
-                        summary = "用壁纸或种子色生成Material3配色，关闭则使用miuix默认配色",
+                        title = "使用Monet配色",
+                        summary = "使用壁纸或种子色生成Material3配色，关闭则使用miuix默认配色",
                         checked = monet,
                         onCheckedChange = { enabled ->
                             update { it.copy(colorMode = colorModeOf(followSystem, dark, enabled)) }
@@ -213,48 +221,42 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
                 item(key = "style") {
                     SmallTitle("主题风格")
                     AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                        AppDropdownPreference(
-                            title = "主题风格",
-                            summary = "选择应用的主题风格",
-                            items = ThemeStyleOptions,
-                            selectedIndex = settings.themeStyle,
-                            onSelectedIndexChange = { index ->
-                                update {
-                                    it.copy(
-                                        themeStyle = index,
-                                        // 柔光玻璃离不开模糊：切过去时一并打开，免得留下「玻璃但没模糊」的错位。
-                                        enableBlur = if (index == ThemeStyle.Glass) true else it.enableBlur,
-                                    )
-                                }
-                            },
+                        SwitchPreference(
+                            title = "高级材质",
+                            summary = "应用全局增加模糊等渲染效果，提供更细腻的视觉质感",
+                            checked = settings.enableBlur,
+                            onCheckedChange = { enabled -> update { it.copy(enableBlur = enabled) } },
                         )
-                        // 柔光玻璃下模糊是硬性前提，开关失去意义，跟着隐藏。
-                        AnimatedVisibility(visible = !settings.isGlassStyle) {
-                            SwitchPreference(
-                                title = "模糊",
-                                summary = "启用顶栏和底栏的模糊效果",
-                                checked = settings.enableBlur,
-                                onCheckedChange = { enabled -> update { it.copy(enableBlur = enabled) } },
+                        // 材质风格依附于高级材质：关掉后整页回落到无模糊材质。
+                        AnimatedVisibility(visible = settings.enableBlur) {
+                            AppDropdownPreference(
+                                title = "材质风格",
+                                summary = "选择应用的材质风格",
+                                items = ThemeStyleOptions,
+                                selectedIndex = settings.themeStyle,
+                                onSelectedIndexChange = { index -> update { it.copy(themeStyle = index) } },
                             )
                         }
                     }
                 }
             }
 
-            // 柔光玻璃统一使用 OS4 的悬浮底栏，底栏相关设置整体隐藏；
             // 宽屏用左侧 NavigationRail，没有可调项，整组连标题一起收起。
+            // 柔光玻璃固定用悬浮胶囊，也要展示悬浮底栏开关（只读）与样式下拉。
             item(key = "bottomBar") {
                 AnimatedVisibility(
-                    visible = !isWide && !settings.isGlassStyle,
+                    visible = !isWide,
                     enter = expandVertically(animationSpec = tween(ThemeRowRevealMillis)) +
                         fadeIn(animationSpec = tween(ThemeRowRevealMillis)),
                     exit = shrinkVertically(animationSpec = tween(ThemeRowHideMillis)) +
                         fadeOut(animationSpec = tween(ThemeRowHideMillis)),
                 ) {
                     Column {
-                        SmallTitle("底部导航栏")
+                        SmallTitle("底栏样式")
                         AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                            AnimatedVisibility(visible = !settings.useFloatingNavigationBar) {
+                            // 玻璃路线与悬浮底栏都固定用胶囊，不看「底栏样式」（图标与文字那档）。
+                            val floating = glassStyle || settings.useFloatingNavigationBar
+                            AnimatedVisibility(visible = !floating) {
                                 AppDropdownPreference(
                                     title = "底栏样式",
                                     items = NavigationBarModeOptions,
@@ -264,10 +266,13 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
                             }
                             SwitchPreference(
                                 title = "悬浮底栏",
-                                checked = settings.useFloatingNavigationBar,
+                                // 柔光玻璃固定使用 OS4 悬浮胶囊，这一行只展示状态、不给点。
+                                summary = if (glassStyle) "柔光玻璃固定使用悬浮底栏" else null,
+                                checked = floating,
+                                enabled = !glassStyle,
                                 onCheckedChange = { enabled -> update { it.copy(useFloatingNavigationBar = enabled) } },
                             )
-                            AnimatedVisibility(visible = settings.useFloatingNavigationBar) {
+                            AnimatedVisibility(visible = floating) {
                                 AppDropdownPreference(
                                     title = "悬浮样式",
                                     items = barStyleNames,

@@ -106,7 +106,7 @@ private val CardBlendDark = listOf(
 /**
  * 关于页。结构照搬 miuix demo 的 AboutPage：
  *
- * - 整页铺一层背景效果（OS3 变体、动态配色、全屏），滚动时按进度淡出，但**不跟着滚动位移**；
+ * - 整页铺一层背景效果（OS3 变体、全屏、色块与颜色动画都跟「高级材质」开关）；滚动时按进度淡出，但**不跟着滚动位移**；
  * - logo 区（图标 / 标题 / 版本号）是固定层，随滚动渐隐缩小，不参与列表滚动；
  * - 卡片在 LazyColumn 里，通过一个与 logo 等高的透明占位项从下方滑上来；
  * - 顶栏初始透明，滚到底才出模糊与标题。
@@ -330,8 +330,10 @@ private fun AboutContent(
     var showLicenses by remember { mutableStateOf(false) }
 
     BgEffectBackground(
-        // Effect Variant 固定 OS3，Dynamic Background 与 Full Screen Background 固定开启。
-        dynamicBackground = true,
+        // Effect Variant 固定 OS3、全屏固定开启；色块背景与颜色动画都跟着「高级材质」走：
+        // 关掉后不画色块、只剩 surface 纯色底，与其它页面的静态背景一致。
+        dynamicBackground = settings.enableBlur,
+        effectBackground = settings.enableBlur,
         isOs3Effect = true,
         isFullSize = true,
         modifier = Modifier.fillMaxSize(),

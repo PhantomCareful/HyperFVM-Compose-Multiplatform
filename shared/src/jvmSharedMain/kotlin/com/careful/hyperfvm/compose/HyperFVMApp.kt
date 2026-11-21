@@ -816,9 +816,27 @@ private val NavigationItems: List<NavigationItem> =
 private val GlassNavigationItems: List<GlassNavigationItem> =
     MainTab.entries.map { GlassNavigationItem(icon = it.glassIcon, label = it.label) }
 
+/**
+ * 底栏的四种实现，切换时整体淡入淡出。
+ *
+ * 柔光玻璃的「默认」是 OS4 玻璃胶囊；「液态玻璃」两档与轻透磨砂共用同一套实现，
+ * 磨砂路线下则按悬浮开关落「高光描边」胶囊或贴底导航栏。
+ */
+private enum class MainBottomBarKind { GlassCapsule, LiquidGlass, Floating, Flat }
+
 @Composable
 private fun MainBottomBar(pagerState: PagerState, backdrop: LayerBackdrop?) {
-    // 主题风格切换时底栏整体淡入淡出。这里不能用 Crossfade：两档的胶囊高度不同（玻璃 54dp，
+    val settings = LocalAppSettings.current
+    // 柔光玻璃固定使用悬浮底栏（设置页那行开关只展示状态），所以玻璃下不再看
+    // useFloatingNavigationBar；选择结果只决定胶囊用哪套外观。
+    val floating = settings.isGlassStyle || settings.useFloatingNavigationBar
+    val kind = when {
+        settings.isGlassStyle && !settings.isLiquidGlassBar -> MainBottomBarKind.GlassCapsule
+        floating && settings.isLiquidGlassBar -> MainBottomBarKind.LiquidGlass
+        floating -> MainBottomBarKind.Floating
+        else -> MainBottomBarKind.Flat
+    }
+    // 切换样式时底栏整体淡入淡出。这里不能用 Crossfade：各档的胶囊高度不同（玻璃 54dp，
     // 磨砂浮动 52dp、液态玻璃 64dp，再叠上各自的底部安全区），而 Crossfade 的过渡容器取两档中较大的
     // 尺寸、子项默认顶部对齐——矮的那档先被顶在上方，淡出结束瞬间容器收缩，看起来就是「先偏高、
     // 再猛然掉下去一截」。
@@ -826,23 +844,24 @@ private fun MainBottomBar(pagerState: PagerState, backdrop: LayerBackdrop?) {
     // AnimatedContent 把子项统一贴底对齐：底栏在整个过渡里始终贴着屏幕底部不动，只有容器的
     // 顶部边界随尺寸动画平滑升降（表现为内容区底部留白渐变），配合 clip = false 不让高的那档被裁切。
     AnimatedContent(
-        targetState = LocalAppSettings.current.isGlassStyle,
+        targetState = kind,
         transitionSpec = {
             (fadeIn(tween(ThemeStyleFadeMillis)) togetherWith fadeOut(tween(ThemeStyleFadeMillis)))
                 .using(SizeTransform(clip = false) { _, _ -> tween(ThemeStyleFadeMillis) })
         },
         contentAlignment = Alignment.BottomCenter,
         label = "mainBottomBarStyle",
-    ) { glassStyle ->
-        if (glassStyle) {
-            MainGlassBottomBar(pagerState = pagerState, backdrop = backdrop)
-        } else {
-            MainLegacyBottomBar(pagerState = pagerState, backdrop = backdrop)
+    ) { barKind ->
+        when (barKind) {
+            MainBottomBarKind.GlassCapsule -> MainGlassBottomBar(pagerState = pagerState, backdrop = backdrop)
+            MainBottomBarKind.LiquidGlass -> MainLiquidGlassBottomBar(pagerState = pagerState, backdrop = backdrop)
+            MainBottomBarKind.Floating -> MainFloatingBottomBar(pagerState = pagerState, backdrop = backdrop)
+            MainBottomBarKind.Flat -> MainFlatBottomBar(pagerState = pagerState, backdrop = backdrop)
         }
     }
 }
 
-/** 柔光玻璃路线：固定为 OS4 的悬浮胶囊，不受「悬浮底栏 / 悬浮样式」设置影响。 */
+/** 柔光玻璃路线的「默认」悬浮样式：固定为 OS4 的悬浮胶囊；「液态玻璃」两档走 [MainLiquidGlassBottomBar]。 */
 @Composable
 private fun MainGlassBottomBar(pagerState: PagerState, backdrop: LayerBackdrop?) {
     val scope = rememberCoroutineScope()
@@ -858,44 +877,53 @@ private fun MainGlassBottomBar(pagerState: PagerState, backdrop: LayerBackdrop?)
     )
 }
 
-/** 轻透磨砂路线的底栏：悬浮底栏（普通 / 液态玻璃）或贴底导航栏。 */
+/**
+ * 液态玻璃底栏：高级材质开时是玻璃材质，关掉（或设备不支持着色器）时退成滑块。
+ * 柔光玻璃与轻透磨砂共用这一套，只是玻璃下高级材质必然开着、backdrop 必然可用。
+ */
 @Composable
-private fun MainLegacyBottomBar(pagerState: PagerState, backdrop: LayerBackdrop?) {
+private fun MainLiquidGlassBottomBar(pagerState: PagerState, backdrop: LayerBackdrop?) {
+    val settings = LocalAppSettings.current
+    val scope = rememberCoroutineScope()
+    val blurActive = settings.enableBlur && backdrop != null
+    IosLiquidGlassNavigationBar(
+        items = NavigationItems,
+        selectedIndex = pagerState.targetPage,
+        onItemClick = { index -> scope.launch { pagerState.springAnimateToPage(index) } },
+        backdrop = backdrop,
+        isBlurActive = blurActive,
+        // 只有高级材质真的生效时才有「Q弹」这一档；关掉时一律退回滑块的常规手感。
+        bouncy = blurActive && settings.isBouncyGlassBar,
+    )
+}
+
+/** 轻透磨砂的悬浮底栏：高级材质开是高光描边，关是实色默认栏。 */
+@Composable
+private fun MainFloatingBottomBar(pagerState: PagerState, backdrop: LayerBackdrop?) {
+    val settings = LocalAppSettings.current
+    val scope = rememberCoroutineScope()
+    FloatingBottomBar(
+        // 高级材质关掉时没有模糊层，底栏退回实色。
+        backdrop = backdrop?.takeIf { settings.enableBlur },
+        current = pagerState.targetPage,
+        onSelect = { index -> scope.launch { pagerState.springAnimateToPage(index) } },
+    )
+}
+
+/** 轻透磨砂的贴底导航栏：高级材质开时走模糊，关时是 surface 实色栏。 */
+@Composable
+private fun MainFlatBottomBar(pagerState: PagerState, backdrop: LayerBackdrop?) {
     val settings = LocalAppSettings.current
     val scope = rememberCoroutineScope()
     val current = pagerState.targetPage
-    val blurActive = settings.enableBlur && backdrop != null
-    val onSelect: (Int) -> Unit = { index -> scope.launch { pagerState.springAnimateToPage(index) } }
+    // 高级材质开且拿得到取样层才铺模糊，否则退回 surface 实色栏。
+    val blurBackdrop = backdrop?.takeIf { settings.enableBlur }
+    val barColor = if (blurBackdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface
 
-    if (settings.useFloatingNavigationBar) {
-        if (settings.isLiquidGlassBar) {
-            // 液态玻璃路线：模糊开是液态玻璃，模糊关退成「滑块」（同一套胶囊几何的非玻璃形态）。
-            // 它自带底部安全区与居中胶囊，不再套外层 Box。
-            IosLiquidGlassNavigationBar(
-                items = NavigationItems,
-                selectedIndex = current,
-                onItemClick = onSelect,
-                backdrop = backdrop,
-                isBlurActive = blurActive,
-                // 只有模糊真的生效时才有「Q弹」这一档；模糊关时一律退回滑块的常规手感。
-                bouncy = blurActive && settings.isBouncyGlassBar,
-            )
-        } else {
-            FloatingBottomBar(
-                backdrop = backdrop,
-                blurActive = blurActive,
-                current = current,
-                onSelect = onSelect,
-            )
-        }
-        return
-    }
-
-    val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     NavigationBar(
-        modifier = if (blurActive) {
+        modifier = if (blurBackdrop != null) {
             Modifier.textureBlur(
-                backdrop = backdrop,
+                backdrop = blurBackdrop,
                 shape = RectangleShape,
                 blurRadius = 25f,
                 colors = BlurDefaults.blurColors(
@@ -913,7 +941,7 @@ private fun MainLegacyBottomBar(pagerState: PagerState, backdrop: LayerBackdrop?
         MainTab.entries.forEachIndexed { index, tab ->
             NavigationBarItem(
                 selected = current == index,
-                onClick = { onSelect(index) },
+                onClick = { scope.launch { pagerState.springAnimateToPage(index) } },
                 icon = tab.icon,
                 label = tab.label,
             )
@@ -924,10 +952,10 @@ private fun MainLegacyBottomBar(pagerState: PagerState, backdrop: LayerBackdrop?
 @Composable
 private fun FloatingBottomBar(
     backdrop: LayerBackdrop?,
-    blurActive: Boolean,
     current: Int,
     onSelect: (Int) -> Unit,
 ) {
+    val blurActive = backdrop != null
     // 模糊开启时固定用高光描边：更圆的角、描边高光、底色更透；关闭时退回 miuix 的实色默认栏。
     val cornerRadius = if (blurActive) GlassBarCornerRadius else FloatingToolbarDefaults.CornerRadius
     val shape = RoundedCornerShape(cornerRadius)
@@ -940,7 +968,7 @@ private fun FloatingBottomBar(
             modifier = if (blurActive) {
                 Modifier
                     .textureBlur(
-                        backdrop = backdrop!!,
+                        backdrop = backdrop,
                         shape = shape,
                         blurRadius = 25f,
                         colors = BlurDefaults.blurColors(
