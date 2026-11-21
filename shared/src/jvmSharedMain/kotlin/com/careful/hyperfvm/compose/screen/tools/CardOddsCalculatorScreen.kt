@@ -621,7 +621,7 @@ private fun selectorSheetSpec(
 ): SelectorSheetSpec = when (kind) {
     SelectorSheetKind.Main -> SelectorSheetSpec(
         title = "选择主卡星级",
-        options = mainCardOptions(tablet),
+        options = mainCardOptions(),
         selectedLogic = selection.main,
         onSelect = selection::selectMain,
     )
@@ -666,25 +666,22 @@ private fun selectorSheetSpec(
 /**
  * 主卡选项：星级图 + 按该星级强化所需的金币与保险金。
  *
- * 手机上把金币放在 title（大字）、保险金留在 summary（小字）；
- * PAD 弹层更宽，并成「金币 · 保险金」一行，整行都走 title 样式。
+ * 手机与 PAD 都并成「金币 · 保险金」一行；保险金上万的数值按「X.YW」简写（75000 → 7.5W），
+ * 手机上一行才放得下。
  */
-private fun mainCardOptions(tablet: Boolean): List<SelectorOption> =
+private fun mainCardOptions(): List<SelectorOption> =
     List(MainCardMaxStar + 2) { index ->
         val logic = index - 1
         val coin = CardOddsData.Coin.getOrNull(logic)
         val insurance = CardOddsData.Insurance.getOrNull(logic)
-        val hasCost = coin != null && insurance != null
         SelectorOption(
             logic = logic,
             imageId = starDrawable(logic),
             title = when {
                 logic < 0 -> NotSelect
-                !hasCost -> null
-                tablet -> "金币 $coin · 保险金 $insurance"
-                else -> "金币 $coin"
+                coin == null || insurance == null -> null
+                else -> "金币 $coin · 保险金 ${compactInsurance(insurance)}"
             },
-            summary = if (!tablet && hasCost) "保险金 $insurance" else null,
         )
     }
 
@@ -831,6 +828,11 @@ private fun SelectorRow(
     onClick: () -> Unit,
 ) {
     val selectedColor = MiuixTheme.colorScheme.primary
+    // 标题以 headline1 字号封顶逐级缩小：窄屏也保证只占一行，不会折回两行
+    val titleFontSize = MiuixTheme.textStyles.headline1.fontSize
+    val titleAutoSize = remember(titleFontSize) {
+        TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = titleFontSize, stepSize = 0.5.sp)
+    }
     AppCard(
         modifier = Modifier.fillMaxWidth(),
         // 弹层背景与 Card 默认色同色，换成弹层内容卡底色才分得清卡片边界
@@ -854,7 +856,9 @@ private fun SelectorRow(
                 option.title?.let {
                     Text(
                         text = it,
-                        fontSize = MiuixTheme.textStyles.headline1.fontSize,
+                        fontSize = titleFontSize,
+                        autoSize = titleAutoSize,
+                        maxLines = 1,
                         fontWeight = FontWeight.Medium,
                         color = if (selected) {
                             selectedColor
@@ -895,6 +899,17 @@ private fun CardOddsResult.previewText(): String = "$percentA% + $percentB% = $p
 
 /** 手机副卡预览：只给两个加数，求和结果留给结果区，避免小屏行内文字过长。 */
 private fun CardOddsResult.addendText(): String = "$percentA% + $percentB%"
+
+/** 保险金简写：上万的数值都是 X.Y 万，写成「7.5W」（75000 → 7.5W），供弹层单行显示。 */
+private fun compactInsurance(value: Int): String =
+    if (value < 10_000) {
+        value.toString()
+    } else {
+        BigDecimal.valueOf(value.toLong(), 4)
+            .setScale(1, RoundingMode.HALF_UP)
+            .stripTrailingZeros()
+            .toPlainString() + "W"
+    }
 
 /** 加成值 → 百分比文本：0.01 → “1%”，0.07 → “7%”（顺带抹掉浮点误差）。 */
 private fun formatBonusPercent(value: Double): String =
