@@ -33,6 +33,8 @@ data class AppSettings(
     /** 全局界面缩放：只缩放 dp 的密度，不影响系统的字体缩放。 */
     val uiScale: Float = 1f,
     // 交互
+    /** 从屏幕边缘滑动返回上一页；关掉后只能走系统返回键 / 返回手势。 */
+    val slideBackEnabled: Boolean = true,
     val scrollEndHaptic: Boolean = true,
     val pageUserScroll: Boolean = true,
     /** 左右滑动的接管方式：0 = 默认，1 = 跨轴拦截。 */
@@ -152,6 +154,7 @@ class SettingsStore(env: AppEnv) {
             enableBlur = prefs.getBoolean(KEY_BLUR, d.enableBlur) || themeStyle == ThemeStyle.Glass,
             themeStyle = themeStyle,
             uiScale = prefs.getFloat(KEY_UI_SCALE, d.uiScale),
+            slideBackEnabled = prefs.getBoolean(KEY_SLIDE_BACK, d.slideBackEnabled),
             scrollEndHaptic = prefs.getBoolean(KEY_SCROLL_HAPTIC, d.scrollEndHaptic),
             pageUserScroll = prefs.getBoolean(KEY_PAGE_SCROLL, d.pageUserScroll),
             // 0.9.5 移除了 iOS 风格拦截档，旧值 2 统一落到「默认」。
@@ -173,6 +176,7 @@ class SettingsStore(env: AppEnv) {
         prefs.putBoolean(KEY_BLUR, s.enableBlur)
         prefs.putInt(KEY_THEME_STYLE, s.themeStyle)
         prefs.putFloat(KEY_UI_SCALE, s.uiScale)
+        prefs.putBoolean(KEY_SLIDE_BACK, s.slideBackEnabled)
         prefs.putBoolean(KEY_SCROLL_HAPTIC, s.scrollEndHaptic)
         prefs.putBoolean(KEY_PAGE_SCROLL, s.pageUserScroll)
         prefs.putInt(KEY_PAGER_MODE, s.pagerInterceptionMode)
@@ -195,6 +199,7 @@ class SettingsStore(env: AppEnv) {
         private const val KEY_BLUR = "enableBlur"
         private const val KEY_THEME_STYLE = "themeStyle"
         private const val KEY_UI_SCALE = "uiScale"
+        private const val KEY_SLIDE_BACK = "slideBackEnabled"
         private const val KEY_SCROLL_HAPTIC = "scrollEndHaptic"
         private const val KEY_PAGE_SCROLL = "pageUserScroll"
         private const val KEY_PAGER_MODE = "pagerInterceptionMode"

@@ -33,6 +33,13 @@ sealed interface Route : NavKey {
     /** 关于页，同时也是「转场样式」设置的观察入口。 */
     data object About : Route
 
+    /**
+     * 主题设置页：配色模式（浅色 / 深色 / 跟随系统 / Monet）、主题风格与底栏外观。
+     *
+     * 设置页的「主题」卡只留一行入口，具体项都收在这里。
+     */
+    data object ThemeSettings : Route
+
     /** 授权检查页：四项系统授权的跳转入口与授予状态。 */
     data object Permission : Route
 
@@ -154,6 +161,7 @@ sealed interface Route : NavKey {
             MeishiWechat -> "meishiWechat"
             NotificationInbox -> "notificationInbox"
             About -> "about"
+            ThemeSettings -> "themeSettings"
             Announcement -> "announcement"
             AnnouncementArchive -> "announcementArchive"
             is AnnouncementArticle -> "announcementArticle/$cvId"
@@ -227,6 +235,7 @@ sealed interface Route : NavKey {
                 "meishiWechat" -> MeishiWechat
                 "notificationInbox" -> NotificationInbox
                 "about" -> About
+                "themeSettings" -> ThemeSettings
                 "announcement" -> Announcement
                 "announcementArchive" -> AnnouncementArchive
                 "permission" -> Permission

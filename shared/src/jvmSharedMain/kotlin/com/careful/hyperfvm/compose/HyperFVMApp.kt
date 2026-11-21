@@ -82,6 +82,7 @@ import com.careful.hyperfvm.compose.screen.DashboardScreen
 import com.careful.hyperfvm.compose.screen.DataCenterScreen
 import com.careful.hyperfvm.compose.screen.DefenseCardScreen
 import com.careful.hyperfvm.compose.screen.settings.PermissionScreen
+import com.careful.hyperfvm.compose.screen.settings.ThemeSettingsScreen
 import com.careful.hyperfvm.compose.screen.SettingsScreen
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.screen.ToolsScreen
@@ -402,11 +403,13 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
         )
     }
     val transition = if (isCrossActivity) CrossActivityTransition else NavTransitions.MiuixDefault
-    // 滑动返回固定开启，方向是物理方向（不做 RTL 镜像），LTR 下左到右、RTL 下右到左；
-    // 栈底页不可回退，手势自然不会触发。数据包更新页在栈顶、下载 / 准备进行中时临时关掉
-    // （同 miuix demo 的 Enable Swipe Back 开关）：方向必须在这里算成一个值，NavDisplay 的
-    // entry 参数只在 content 变化时重建，在 entry 里直接读状态永远不会生效。
+    // 滑动返回是「交互」分组里的开关（默认开启，对应 miuix demo 的 Enable Swipe Back），
+    // 方向是物理方向（不做 RTL 镜像），LTR 下左到右、RTL 下右到左；栈底页不可回退，
+    // 手势自然不会触发。数据包更新页在栈顶、下载 / 准备进行中时临时关掉（不提供开关）。
+    // 方向必须在这里算成一个值，NavDisplay 的 entry 参数只在 content 变化时重建，
+    // 在 entry 里直接读状态永远不会生效。
     val swipeBackDirection = when {
+        !settings.slideBackEnabled -> NavSwipeDirection.None
         navigator.current() == Route.DataPackUpdate && updateLocked -> NavSwipeDirection.None
         LocalLayoutDirection.current == LayoutDirection.Rtl -> NavSwipeDirection.RightToLeft
         else -> NavSwipeDirection.LeftToRight
@@ -435,6 +438,9 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     NotificationInboxScreen(onBack = { navigator.pop() })
                 }
                 entry<Route.About>(swipeDismiss = swipeBackDirection) { AboutScreen(onBack = { navigator.pop() }) }
+                entry<Route.ThemeSettings>(swipeDismiss = swipeBackDirection) {
+                    ThemeSettingsScreen(onBack = { navigator.pop() })
+                }
                 entry<Route.Announcement>(swipeDismiss = swipeBackDirection) {
                     AnnouncementScreen(onBack = { navigator.pop() })
                 }
