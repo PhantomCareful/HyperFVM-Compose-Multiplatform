@@ -1,8 +1,6 @@
 package com.careful.hyperfvm.compose.screen.tools
 
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,87 +8,62 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.MeasurePolicy
-import androidx.compose.ui.layout.MeasureResult
-import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.layout.Placeable
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.card.importantCardColors
-import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.component.image.RemoteItemImage
 import com.careful.hyperfvm.compose.data.cardOdds.CardOddsData
-import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
-import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.platform.KeyValueStore
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
-import kotlin.math.roundToInt
+import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.AppDropdownPreference
+import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import com.careful.hyperfvm.compose.ui.sheetCardColor
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.DropdownDefaults
-import top.yukonga.miuix.kmp.basic.DropdownEntry
-import top.yukonga.miuix.kmp.basic.DropdownImpl
-import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
-import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
-import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.basic.Check
 import top.yukonga.miuix.kmp.icon.extended.ListView
-import com.careful.hyperfvm.compose.ui.AppBottomSheet
-import com.careful.hyperfvm.compose.ui.GlassMenuPanelHosted
-import com.careful.hyperfvm.compose.ui.overlayBackdrop
-import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
-import top.yukonga.miuix.kmp.glass.GlassPopupSizing
-import top.yukonga.miuix.kmp.overlay.OverlayListPopup
-import com.careful.hyperfvm.compose.ui.AppDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import java.math.BigDecimal
@@ -267,15 +240,20 @@ private data class CardOddsResult(
 /**
  * 强卡成功率计算器：复刻 Java 版 `CardOddsCalculatorActivity`。
  *
- * 与 Java 版的区别只有状态管理：10 组选中值是 Compose 状态，任意一组变化都会自动重算，
- * 不再手动调用 recalculate；右上角的预设组合菜单改用 miuix 的 OverlayBottomSheet 承载。
+ * 与 Java 版相比有两处不同：10 组选中值是 Compose 状态，任意一组变化都会自动重算，
+ * 不再手动调用 recalculate；预设组合与各组选择器都改用 miuix 的 BottomSheet 承载，
+ * 选择器弹层每行展示该选项带来的消耗或成功率变化。
  */
 @Composable
 fun CardOddsCalculatorScreen(onBack: () -> Unit) {
     val selection = rememberCardOddsSelection()
     // 直接读状态派生结果：任意一组选中值变化都会在这里重组并重新计算
-    val result = computeCardOdds(selection)
+    val values = selection.values()
+    val result = computeCardOdds(values)
     var showPresets by rememberSaveable { mutableStateOf(false) }
+    // 选择弹层挂在页面层：它是 LazyColumn 之外的浮层，不跟着列表项回收
+    var selectorKind by remember { mutableStateOf<SelectorSheetKind?>(null) }
+    var selectorVisible by remember { mutableStateOf(false) }
 
     ScreenScaffold(
         title = "强卡成功率计算器",
@@ -299,7 +277,15 @@ fun CardOddsCalculatorScreen(onBack: () -> Unit) {
                 bottom = padding.calculateBottomPadding() + 12.dp,
             ),
         ) {
-            item(key = "selectors") { SelectorSection(selection) }
+            item(key = "selectors") {
+                SelectorSection(
+                    selection = selection,
+                    onOpenSelector = { kind ->
+                        selectorKind = kind
+                        selectorVisible = true
+                    },
+                )
+            }
             item(key = "resultTitle") { SmallTitle("计算结果") }
             item(key = "percent") { PercentRow(result) }
             item(key = "cost") { CostRow(result) }
@@ -318,6 +304,19 @@ fun CardOddsCalculatorScreen(onBack: () -> Unit) {
                 showPresets = false
             },
         )
+
+        val kind = selectorKind
+        if (kind != null) {
+            val spec = selectorSheetSpec(kind, values, selection)
+            SelectorSheet(
+                show = selectorVisible,
+                spec = spec,
+                onDismissRequest = { selectorVisible = false },
+                onDismissFinished = { if (!selectorVisible) selectorKind = null },
+                // 选中后不自动收起：用户往往要连改几项，自行下拉或点外部关闭
+                onSelect = { logic -> spec.onSelect(logic) },
+            )
+        }
     }
 }
 
@@ -372,7 +371,10 @@ private fun KeyValueStore.readRange(
 
 /** 三个选中区的排列：副卡1 单独居中，副卡2/主卡/副卡3 一行，四叶草/公会/VIP 三等分。 */
 @Composable
-private fun SelectorSection(selection: CardOddsSelection) {
+private fun SelectorSection(
+    selection: CardOddsSelection,
+    onOpenSelector: (SelectorSheetKind) -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -383,26 +385,26 @@ private fun SelectorSection(selection: CardOddsSelection) {
         IconSelector(
             title = "副卡1",
             imageId = starDrawable(selection.sub1),
-            entry = starMenu(selection.sub1, 16) { selection.selectSub1(it) },
+            onClick = { onOpenSelector(SelectorSheetKind.Sub1) },
         )
         Spacer(modifier = Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconSelector(
                 title = "副卡2",
                 imageId = starDrawable(selection.sub2),
-                entry = starMenu(selection.sub2, 16) { selection.selectSub2(it) },
+                onClick = { onOpenSelector(SelectorSheetKind.Sub2) },
             )
             Spacer(modifier = Modifier.width(20.dp))
             IconSelector(
                 title = "主卡",
                 imageId = starDrawable(selection.main),
-                entry = starMenu(selection.main, 15) { selection.selectMain(it) },
+                onClick = { onOpenSelector(SelectorSheetKind.Main) },
             )
             Spacer(modifier = Modifier.width(20.dp))
             IconSelector(
                 title = "副卡3",
                 imageId = starDrawable(selection.sub3),
-                entry = starMenu(selection.sub3, 16) { selection.selectSub3(it) },
+                onClick = { onOpenSelector(SelectorSheetKind.Sub3) },
             )
         }
         Spacer(modifier = Modifier.height(12.dp))
@@ -415,349 +417,403 @@ private fun SelectorSection(selection: CardOddsSelection) {
             IconSelector(
                 title = "四叶草",
                 imageId = cloverDrawable(selection.clover),
-                entry = cloverMenu(selection.clover) { selection.selectClover(it) },
+                onClick = { onOpenSelector(SelectorSheetKind.Clover) },
             )
-            ConsortiaSelector(selection = selection)
+            ConsortiaSelector(
+                selection = selection,
+                onClick = { onOpenSelector(SelectorSheetKind.Consortia) },
+            )
             IconSelector(
                 title = "VIP等级",
                 imageId = vipDrawable(selection.vip),
-                entry = vipMenu(selection.vip) { selection.selectVip(it) },
+                onClick = { onOpenSelector(SelectorSheetKind.Vip) },
             )
         }
     }
 }
 
 /**
- * 图标展示位 + 标题：整列作为下拉菜单的点击区，对应 Java 版的“标题+图片”整列。
+ * 图标展示位 + 标题：整列是选择弹层的点击区，对应 Java 版的“标题+图片”整列。
  *
  * 点击本身不带视觉反馈（Java 版也没有），所以不用 IconButton 包裹：
  * 它的 indication 会出按压效果、圆角还会裁掉 55dp 展示图的四角，
- * 这里只保留无 indication 的 clickable 与 [SelectorPopup]。
+ * 这里只保留无 indication 的 clickable。
  */
 @Composable
 private fun IconSelector(
     title: String,
     imageId: String,
-    entry: DropdownEntry,
+    onClick: () -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    // 玻璃面板按窗口坐标对齐锚点，整列的位置每次重组后刷新即可。
-    var anchorBounds by remember { mutableStateOf(Rect.Zero) }
     val interactionSource = remember { MutableInteractionSource() }
-    Box(modifier = Modifier.onGloballyPositioned { anchorBounds = it.boundsInWindow() }) {
-        Column(
-            modifier = Modifier.clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Button,
-                onClick = { expanded = !expanded },
-            ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = title,
-                fontSize = MiuixTheme.textStyles.subtitle.fontSize,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            PackImage(
-                id = imageId,
-                modifier = Modifier.size(55.dp),
-                contentScale = ContentScale.Fit,
-            )
-        }
-        SelectorPopup(
-            entry = entry,
-            show = expanded,
-            anchorBounds = anchorBounds,
-            onDismiss = { expanded = false },
+    Column(
+        modifier = Modifier.clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            role = Role.Button,
+            onClick = onClick,
+        ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = title,
+            fontSize = MiuixTheme.textStyles.subtitle.fontSize,
+            fontWeight = FontWeight.Bold,
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        RemoteItemImage(
+            id = imageId,
+            modifier = Modifier.size(55.dp),
+            contentScale = ContentScale.Fit,
         )
     }
 }
 
 /** 公会合成屋展示位：没有对应图片，用 45sp 粗体数字（未选中显示“无”）撑起 55dp 占位。 */
 @Composable
-private fun ConsortiaSelector(selection: CardOddsSelection) {
-    var expanded by remember { mutableStateOf(false) }
-    var anchorBounds by remember { mutableStateOf(Rect.Zero) }
+private fun ConsortiaSelector(selection: CardOddsSelection, onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
-    Box(modifier = Modifier.onGloballyPositioned { anchorBounds = it.boundsInWindow() }) {
-        Column(
-            modifier = Modifier.clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Button,
-                onClick = { expanded = !expanded },
-            ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = "公会合成屋",
-                fontSize = MiuixTheme.textStyles.subtitle.fontSize,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Box(modifier = Modifier.size(55.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    text = if (selection.consortia >= 0) "${selection.consortia + 1}" else NoneText,
-                    fontSize = 45.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    autoSize = TextAutoSize.StepBased(
-                        minFontSize = 20.sp,
-                        maxFontSize = 45.sp,
-                        stepSize = 1.sp,
-                    ),
-                    maxLines = 1,
-                )
-            }
-        }
-        SelectorPopup(
-            entry = consortiaMenu(selection.consortia) { selection.selectConsortia(it) },
-            show = expanded,
-            anchorBounds = anchorBounds,
-            onDismiss = { expanded = false },
+    Column(
+        modifier = Modifier.clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            role = Role.Button,
+            onClick = onClick,
+        ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "公会合成屋",
+            fontSize = MiuixTheme.textStyles.subtitle.fontSize,
+            fontWeight = FontWeight.Bold,
         )
+        Spacer(modifier = Modifier.height(10.dp))
+        Box(modifier = Modifier.size(55.dp), contentAlignment = Alignment.Center) {
+            Text(
+                text = if (selection.consortia >= 0) "${selection.consortia + 1}" else NoneText,
+                fontSize = 45.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = 20.sp,
+                    maxFontSize = 45.sp,
+                    stepSize = 1.sp,
+                ),
+                maxLines = 1,
+            )
+        }
     }
 }
 
+/** 选择弹层对应的选择器；同时用于把弹层状态提升到页面层。 */
+private enum class SelectorSheetKind { Main, Sub1, Sub2, Sub3, Clover, Consortia, Vip }
+
+/** 一个选项行：左侧图片（公会合成屋没有图，只有文字），中间标题/说明；logic = -1 表示「不选」。 */
+private data class SelectorOption(
+    val logic: Int,
+    val imageId: String? = null,
+    val title: String? = null,
+    val summary: String? = null,
+)
+
+/** 一次弹层要展示的全部内容。 */
+private class SelectorSheetSpec(
+    val title: String,
+    val options: List<SelectorOption>,
+    val selectedLogic: Int,
+    val onSelect: (Int) -> Unit,
+)
+
+/** 主卡最高 15 星（0~15），副卡最高 16 星（0~16）。 */
+private const val MainCardMaxStar = 15
+private const val SubCardMaxStar = 16
+
+/** 弹层内容高度：整张弹层约占屏幕高度一半（扣掉手柄、标题与底部内边距），背面的组合面板始终可见。 */
+private val SheetChromeHeight = 88.dp
+
+/** 半屏高度：按窗口高度的一半再扣掉弹层自带的标题区，选择器与预设组合共用。 */
+@Composable
+private fun rememberHalfSheetHeight(): Dp {
+    val density = LocalDensity.current
+    val windowSize = LocalWindowInfo.current.containerSize
+    return with(density) {
+        (windowSize.height.toDp() / 2 - SheetChromeHeight).coerceAtLeast(240.dp)
+    }
+}
+
+/** 按选择器类型生成弹层内容：标题、每行选项与当前选中值。 */
+private fun selectorSheetSpec(
+    kind: SelectorSheetKind,
+    values: CardOddsValues,
+    selection: CardOddsSelection,
+): SelectorSheetSpec = when (kind) {
+    SelectorSheetKind.Main -> SelectorSheetSpec(
+        title = "选择主卡星级",
+        options = mainCardOptions(),
+        selectedLogic = selection.main,
+        onSelect = selection::selectMain,
+    )
+    SelectorSheetKind.Sub1 -> SelectorSheetSpec(
+        title = "选择副卡1星级",
+        options = subCardOptions(values, slot = 1),
+        selectedLogic = selection.sub1,
+        onSelect = selection::selectSub1,
+    )
+    SelectorSheetKind.Sub2 -> SelectorSheetSpec(
+        title = "选择副卡2星级",
+        options = subCardOptions(values, slot = 2),
+        selectedLogic = selection.sub2,
+        onSelect = selection::selectSub2,
+    )
+    SelectorSheetKind.Sub3 -> SelectorSheetSpec(
+        title = "选择副卡3星级",
+        options = subCardOptions(values, slot = 3),
+        selectedLogic = selection.sub3,
+        onSelect = selection::selectSub3,
+    )
+    SelectorSheetKind.Clover -> SelectorSheetSpec(
+        title = "选择四叶草",
+        options = cloverOptions(values),
+        selectedLogic = selection.clover,
+        onSelect = selection::selectClover,
+    )
+    SelectorSheetKind.Consortia -> SelectorSheetSpec(
+        title = "选择公会合成屋等级",
+        options = consortiaOptions(values),
+        selectedLogic = selection.consortia,
+        onSelect = selection::selectConsortia,
+    )
+    SelectorSheetKind.Vip -> SelectorSheetSpec(
+        title = "选择VIP等级",
+        options = vipOptions(values),
+        selectedLogic = selection.vip,
+        onSelect = selection::selectVip,
+    )
+}
+
+/** 主卡选项：星级图 + 按该星级强化所需的金币与保险金。 */
+private fun mainCardOptions(): List<SelectorOption> =
+    List(MainCardMaxStar + 2) { index ->
+        val logic = index - 1
+        val coin = CardOddsData.Coin.getOrNull(logic)
+        val insurance = CardOddsData.Insurance.getOrNull(logic)
+        SelectorOption(
+            logic = logic,
+            imageId = starDrawable(logic),
+            title = if (logic < 0) NotSelect else null,
+            summary = if (coin != null && insurance != null) "金币 $coin · 保险金 $insurance" else null,
+        )
+    }
+
+/** 副卡选项：星级图 + 换上本张卡后的成功率（基础成功率 + 加成 = 总成功率）。 */
+private fun subCardOptions(values: CardOddsValues, slot: Int): List<SelectorOption> =
+    List(SubCardMaxStar + 2) { index ->
+        val logic = index - 1
+        SelectorOption(
+            logic = logic,
+            imageId = starDrawable(logic),
+            title = if (logic < 0) NotSelect else null,
+            summary = if (logic < 0) {
+                null
+            } else {
+                computeCardOdds(values.withSub(slot, logic)).previewText()
+            },
+        )
+    }
+
+/** 四叶草选项：两行显示倍率与添加后的成功率。 */
+private fun cloverOptions(values: CardOddsValues): List<SelectorOption> =
+    List(CardOddsData.CloverDrawables.size + 1) { index ->
+        val logic = index - 1
+        SelectorOption(
+            logic = logic,
+            imageId = cloverDrawable(logic),
+            title = if (logic < 0) NotSelect else "提高强化成功率${cloverLabel(logic)}",
+            summary = if (logic < 0) {
+                null
+            } else {
+                computeCardOdds(values.copy(clover = logic)).previewText()
+            },
+        )
+    }
+
+/** 公会合成屋选项：两行显示等级加成与改为该等级后的成功率。 */
+private fun consortiaOptions(values: CardOddsValues): List<SelectorOption> =
+    List(CardOddsData.Consortia.size + 1) { index ->
+        val logic = index - 1
+        SelectorOption(
+            logic = logic,
+            title = if (logic < 0) {
+                NotSelect
+            } else {
+                "${logic + 1}级（强化概率+${formatBonusPercent(CardOddsData.Consortia[logic])}%）"
+            },
+            summary = if (logic < 0) {
+                null
+            } else {
+                computeCardOdds(values.copy(consortia = logic)).previewText()
+            },
+        )
+    }
+
+/** VIP 选项：两行显示加成与改为该等级后的成功率。 */
+private fun vipOptions(values: CardOddsValues): List<SelectorOption> =
+    List(CardOddsData.VipDrawables.size + 1) { index ->
+        val logic = index - 1
+        SelectorOption(
+            logic = logic,
+            imageId = vipDrawable(logic),
+            title = if (logic < 0) {
+                NotSelect
+            } else {
+                "强化概率+${formatBonusPercent(CardOddsData.Vip[logic])}%"
+            },
+            summary = if (logic < 0) {
+                null
+            } else {
+                computeCardOdds(values.copy(vip = logic)).previewText()
+            },
+        )
+    }
+
+/** 替换指定副卡（1/2/3）的星级，其余选择保持不变。 */
+private fun CardOddsValues.withSub(slot: Int, level: Int): CardOddsValues = when (slot) {
+    1 -> copy(sub1 = level)
+    2 -> copy(sub2 = level)
+    else -> copy(sub3 = level)
+}
+
 /**
- * 选择器共用的下拉弹层。
+ * 一个选择弹层：标题 + 每行一张可点的卡，选中行只把文字与对勾换成主色（背景不变）。
  *
- * 不能直接用 OverlayDropdownPopup：它内部固定走 ListPopupColumn，把宽度硬编码在 200dp~288dp，
- * 只有一张图的星级/VIP 菜单会被撑成长条。这里改用 [OverlayListPopup] 并放开 minWidth，
- * 宽度交给 [CompactPopupColumn] 按最宽条目决定。
- *
- * 柔光玻璃下换成从图标下方展开的玻璃面板，宽度同样按最宽条目收缩。
+ * 打开时把当前选中项滚到顶部；选中后不收起，用户连改几项也没问题。
  */
 @Composable
-private fun SelectorPopup(
-    entry: DropdownEntry,
+private fun SelectorSheet(
     show: Boolean,
-    anchorBounds: Rect,
-    onDismiss: () -> Unit,
+    spec: SelectorSheetSpec,
+    onDismissRequest: () -> Unit,
+    onDismissFinished: () -> Unit,
+    onSelect: (Int) -> Unit,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
-    val dropdownColors = DropdownDefaults.dropdownColors()
-    val items = entry.items
+    val listState = rememberLazyListState()
+    val selectedIndex = spec.options.indexOfFirst { it.logic == spec.selectedLogic }.coerceAtLeast(0)
+    // 每次打开都定位到当前选中项；收起动画期间不滚动，避免看到列表跳动
+    LaunchedEffect(show) {
+        if (show) listState.scrollToItem(selectedIndex)
+    }
+    val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    if (LocalAppSettings.current.isGlassStyle) {
-        // 行内容仍然是 DropdownImpl：菜单里是资源图片，GlassPopupItem 只收 ImageVector，
-        // 但容器色置空，背景整块交给玻璃面板，否则会盖出一块磨砂实色。
-        val glassColors = dropdownColors.copy(
-            containerColor = Color.Transparent,
-            selectedContainerColor = Color.Transparent,
-        )
-        val hosted = GlassMenuPanelHosted {
-            GlassDropdownPopup(
-                show = show,
-                onDismissRequest = onDismiss,
-                anchorBounds = anchorBounds,
-                backdrop = overlayBackdrop(),
-                // 原生习惯 200dp 起，这里放开让面板按最宽条目收缩
-                sizing = GlassPopupSizing(minWidth = 0.dp),
-            ) {
-                items.forEachIndexed { index, item ->
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        // 把最小宽度约束继续传给行，整行背景与点击区才铺满弹层
-                        propagateMinConstraints = true,
-                    ) {
-                        DropdownImpl(
-                            item = item,
-                            optionSize = items.size,
-                            isSelected = item.selected,
-                            index = index,
-                            dropdownColors = glassColors,
-                            enabled = entry.enabled && item.enabled,
-                            onSelectedIndexChange = {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                item.onClick?.invoke()
-                                onDismiss()
-                            },
-                        )
-                    }
-                }
+    AppBottomSheet(
+        show = show,
+        title = spec.title,
+        onDismissRequest = onDismissRequest,
+        onDismissFinished = onDismissFinished,
+        // 选项数量超出半屏高度，下滑只滚列表，不把弹层拖下去
+        enableNestedScroll = false,
+    ) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(rememberHalfSheetHeight()),
+            contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp + navigationBarBottom),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            itemsIndexed(spec.options, key = { _, option -> option.logic }) { _, option ->
+                SelectorRow(
+                    option = option,
+                    selected = option.logic == spec.selectedLogic,
+                    onClick = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                        onSelect(option.logic)
+                    },
+                )
             }
         }
-        if (hosted) return
     }
+}
 
-    val scrollState = rememberScrollState()
-    // 每行在菜单内的纵向位置，用来把当前选中项滚到菜单顶部
-    val rowOffsets = remember { mutableStateMapOf<Int, Int>() }
-    val selectedIndex = items.indexOfFirst { it.selected }
-
-    // 对应 Java 版 ListView 的 setSelection：每次弹出都把选中项对齐到菜单顶部，
-    // 选中靠底部时受滚动上限限制，选中项仍然可见。
-    LaunchedEffect(show, selectedIndex) {
-        if (!show || selectedIndex < 0) return@LaunchedEffect
-        val offset = snapshotFlow { rowOffsets[selectedIndex] }
-            .filterNotNull()
-            .first()
-        scrollState.scrollTo(offset)
-    }
-
-    OverlayListPopup(
-        show = show,
-        alignment = PopupPositionProvider.Align.End,
-        onDismissRequest = onDismiss,
-        onDismissFinished = {},
-        // 原生默认 200dp，这里放开让弹层自己收缩
-        minWidth = 0.dp,
-        renderInRootScaffold = true,
+/** 一行选项：左侧图片，中间标题/说明，选中时只换文字与对勾颜色（背景与未选中一致）。 */
+@Composable
+private fun SelectorRow(
+    option: SelectorOption,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val selectedColor = MiuixTheme.colorScheme.primary
+    AppCard(
+        modifier = Modifier.fillMaxWidth(),
+        // 弹层背景与 Card 默认色同色，换成弹层内容卡底色才分得清卡片边界
+        colors = CardDefaults.defaultColors(color = sheetCardColor()),
+        pressFeedbackType = PressFeedbackType.Sink,
+        showIndication = true,
+        onClick = onClick,
+        cornerRadius = 20.dp,
     ) {
-        CompactPopupColumn(scrollState = scrollState) {
-            items.forEachIndexed { index, item ->
-                Box(
-                    modifier = Modifier.onGloballyPositioned { coordinates ->
-                        rowOffsets[index] = coordinates.positionInParent().y.roundToInt()
-                    },
-                    // 把最小宽度约束继续传给行，整行背景与点击区才铺满弹层
-                    propagateMinConstraints = true,
-                ) {
-                    DropdownImpl(
-                        item = item,
-                        optionSize = items.size,
-                        isSelected = item.selected,
-                        index = index,
-                        dropdownColors = dropdownColors,
-                        enabled = entry.enabled && item.enabled,
-                        onSelectedIndexChange = {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                            item.onClick?.invoke()
-                            onDismiss()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            option.imageId?.let { id ->
+                RemoteItemImage(id = id, modifier = Modifier.size(40.dp))
+                Spacer(modifier = Modifier.width(14.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                option.title?.let {
+                    Text(
+                        text = it,
+                        fontSize = MiuixTheme.textStyles.headline1.fontSize,
+                        fontWeight = FontWeight.Medium,
+                        color = if (selected) {
+                            selectedColor
+                        } else {
+                            MiuixTheme.colorScheme.onSurfaceContainer
+                        },
+                    )
+                }
+                option.summary?.let {
+                    Text(
+                        text = it,
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        color = if (selected) {
+                            selectedColor
+                        } else {
+                            MiuixTheme.colorScheme.onSurfaceVariantSummary
                         },
                     )
                 }
             }
-        }
-    }
-}
-
-/**
- * ListPopupColumn 的紧凑版：同样按最宽条目定宽，并把子项统一到同一宽度（点击区域整行一致），
- * 但去掉了 200dp 最小宽度下限，纯图片菜单的宽度只由图片本身决定。
- */
-@Composable
-private fun CompactPopupColumn(scrollState: ScrollState, content: @Composable () -> Unit) {
-    val measurePolicy = remember {
-        object : MeasurePolicy {
-            override fun MeasureScope.measure(
-                measurables: List<Measurable>,
-                constraints: Constraints,
-            ): MeasureResult {
-                var maxIntrinsic = 0
-                measurables.forEach { measurable ->
-                    val width = measurable.maxIntrinsicWidth(constraints.maxHeight)
-                    if (width > maxIntrinsic) maxIntrinsic = width
-                }
-                val listWidth = maxIntrinsic.coerceIn(constraints.minWidth, constraints.maxWidth)
-                val childConstraints = constraints.copy(minWidth = listWidth, maxWidth = listWidth, minHeight = 0)
-
-                val placeables = ArrayList<Placeable>(measurables.size)
-                var listHeight = 0
-                measurables.forEach { measurable ->
-                    val placeable = measurable.measure(childConstraints)
-                    placeables.add(placeable)
-                    listHeight += placeable.height
-                }
-
-                return layout(listWidth, listHeight) {
-                    var currentY = 0
-                    placeables.forEach { placeable ->
-                        placeable.placeRelative(0, currentY)
-                        currentY += placeable.height
-                    }
-                }
+            if (selected) {
+                Icon(
+                    imageVector = MiuixIcons.Basic.Check,
+                    contentDescription = null,
+                    modifier = Modifier
+                        // 与 miuix 下拉菜单同规格：与文字相隔 12dp，图标 20dp
+                        .padding(start = 12.dp)
+                        .size(20.dp),
+                    tint = selectedColor,
+                )
             }
         }
     }
-    Layout(
-        content = content,
-        modifier = Modifier
-            .focusGroup()
-            .verticalScroll(state = scrollState),
-        measurePolicy = measurePolicy,
-    )
 }
 
-/** 星级菜单：首项“不选”，其余按 0..[maxStar] 配星级图（主卡 15、副卡 16）。 */
-private fun starMenu(selected: Int, maxStar: Int, onSelect: (Int) -> Unit): DropdownEntry =
-    DropdownEntry(
-        items = List(maxStar + 2) { index ->
-            val logic = index - 1
-            DropdownItem(
-                text = "",
-                selected = logic == selected,
-                onClick = { onSelect(logic) },
-                icon = { iconModifier ->
-                    PackImage(
-                        id = starDrawable(logic),
-                        modifier = iconModifier.size(40.dp),
-                        contentDescription = if (logic < 0) NotSelect else "$logic",
-                        contentScale = ContentScale.Fit,
-                    )
-                },
-            )
-        },
-    )
+/** 预览文本：基础成功率 + 加成 = 总成功率，与结果区三段显示的拼法一致。 */
+private fun CardOddsResult.previewText(): String = "$percentA% + $percentB% = $percentC%"
 
-/** 四叶草菜单：首项“不选”，其余为图片 + 加成倍率文字（2.0 显示为“2倍”）。 */
-private fun cloverMenu(selected: Int, onSelect: (Int) -> Unit): DropdownEntry =
-    DropdownEntry(
-        items = List(CardOddsData.CloverDrawables.size + 1) { index ->
-            val logic = index - 1
-            DropdownItem(
-                text = if (logic < 0) NotSelect else cloverLabel(logic),
-                selected = logic == selected,
-                onClick = { onSelect(logic) },
-                icon = { iconModifier ->
-                    RemoteItemImage(
-                        id = cloverDrawable(logic),
-                        modifier = iconModifier.size(40.dp),
-                        contentScale = ContentScale.Fit,
-                    )
-                },
-            )
-        },
-    )
+/** 加成值 → 百分比文本：0.01 → “1%”，0.07 → “7%”（顺带抹掉浮点误差）。 */
+private fun formatBonusPercent(value: Double): String =
+    BigDecimal.valueOf(value)
+        .multiply(BigDecimal.valueOf(100))
+        .setScale(2, RoundingMode.HALF_UP)
+        .stripTrailingZeros()
+        .toPlainString()
 
-/** VIP 菜单：首项“不选”，其余为 1~16 级的等级图。 */
-private fun vipMenu(selected: Int, onSelect: (Int) -> Unit): DropdownEntry =
-    DropdownEntry(
-        items = List(CardOddsData.VipDrawables.size + 1) { index ->
-            val logic = index - 1
-            DropdownItem(
-                text = "",
-                selected = logic == selected,
-                onClick = { onSelect(logic) },
-                icon = { iconModifier ->
-                    PackImage(
-                        id = vipDrawable(logic),
-                        modifier = iconModifier.size(40.dp),
-                        contentDescription = if (logic < 0) NotSelect else "${logic + 1}",
-                        contentScale = ContentScale.Fit,
-                    )
-                },
-            )
-        },
-    )
-
-/** 公会合成屋菜单：纯文字，首项“不选”，其余为 1~6 级。 */
-private fun consortiaMenu(selected: Int, onSelect: (Int) -> Unit): DropdownEntry =
-    DropdownEntry(
-        items = List(CardOddsData.Consortia.size + 1) { index ->
-            val logic = index - 1
-            DropdownItem(
-                text = if (logic < 0) NotSelect else "${logic + 1}",
-                selected = logic == selected,
-                onClick = { onSelect(logic) },
-            )
-        },
-    )
-
-/** 四叶草菜单文字：去掉小数末尾的 0（2.0 → “2倍”，1.2 → “1.2倍”），与 Java 版一致。 */
+/** 四叶草倍率文字：去掉小数末尾的 0（2.0 → “2倍”，1.2 → “1.2倍”），与 Java 版一致。 */
 private fun cloverLabel(logic: Int): String =
     BigDecimal.valueOf(CardOddsData.FourLeafClover[logic])
         .stripTrailingZeros()
@@ -935,7 +991,7 @@ private fun PresetSheet(
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 480.dp),
+                .height(rememberHalfSheetHeight()),
             contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -992,7 +1048,7 @@ private fun PresetCard(preset: CardOddsData.Preset, onClick: () -> Unit) {
 
 @Composable
 private fun PresetPreview(id: String) {
-    PackImage(
+    RemoteItemImage(
         id = id,
         modifier = Modifier.size(32.dp),
         contentScale = ContentScale.Fit,
@@ -1000,36 +1056,68 @@ private fun PresetPreview(id: String) {
 }
 
 /**
+ * 一次计算所需的全部选中值。
+ *
+ * 主界面与选择弹层的行内预览共用同一份入参：弹层只需 copy 一个字段就能算出「换成这个选项后」的结果。
+ */
+private data class CardOddsValues(
+    val main: Int = -1,
+    val sub1: Int = -1,
+    val sub1Category: Int = 2,
+    val sub2: Int = -1,
+    val sub2Category: Int = 2,
+    val sub3: Int = -1,
+    val sub3Category: Int = 2,
+    val clover: Int = -1,
+    val vip: Int = -1,
+    val consortia: Int = -1,
+)
+
+/** 把 10 组选中值快照成可复用的计算入参。 */
+private fun CardOddsSelection.values(): CardOddsValues = CardOddsValues(
+    main = main,
+    sub1 = sub1,
+    sub1Category = sub1Category,
+    sub2 = sub2,
+    sub2Category = sub2Category,
+    sub3 = sub3,
+    sub3Category = sub3Category,
+    clover = clover,
+    vip = vip,
+    consortia = consortia,
+)
+
+/**
  * 按 Java 版的 recalculate 逐行移植：MAIN 定行、SUB 定列、副卡类型定表取出三路概率，
  * 合并成结果1（超过 100% 直接取 100%）→ 乘四叶草倍率并再次钳制 → 叠加 VIP 与公会加成得到结果2；
  * 三段显示值按字符串相加保证画面上的 A+B=C，保底按 120% 规则换算成次数。
  */
-private fun computeCardOdds(selection: CardOddsSelection): CardOddsResult {
-    val subSelected = intArrayOf(selection.sub1, selection.sub2, selection.sub3)
+private fun computeCardOdds(values: CardOddsValues): CardOddsResult {
+    val subSelected = intArrayOf(values.sub1, values.sub2, values.sub3)
     val categories = intArrayOf(
-        selection.sub1Category,
-        selection.sub2Category,
-        selection.sub3Category,
+        values.sub1Category,
+        values.sub2Category,
+        values.sub3Category,
     )
     // 三路取数：任一依赖未选中时该路返回 NaN（不参与合并）
-    val values = DoubleArray(subSelected.size) { index ->
-        fetchOdds(selection.main, subSelected[index], categories[index])
+    val odds = DoubleArray(subSelected.size) { index ->
+        fetchOdds(values.main, subSelected[index], categories[index])
     }
 
-    var result1 = mergeValues(values, subSelected)
+    var result1 = mergeValues(odds, subSelected)
     if (result1 > 1.0) result1 = 1.0
 
-    if (selection.clover in CardOddsData.FourLeafClover.indices) {
-        result1 *= CardOddsData.FourLeafClover[selection.clover]
+    if (values.clover in CardOddsData.FourLeafClover.indices) {
+        result1 *= CardOddsData.FourLeafClover[values.clover]
     }
     if (result1 > 1.0) result1 = 1.0
 
     var bonus = 0.0
-    if (selection.vip in CardOddsData.Vip.indices) {
-        bonus += CardOddsData.Vip[selection.vip]
+    if (values.vip in CardOddsData.Vip.indices) {
+        bonus += CardOddsData.Vip[values.vip]
     }
-    if (selection.consortia in CardOddsData.Consortia.indices) {
-        bonus += CardOddsData.Consortia[selection.consortia]
+    if (values.consortia in CardOddsData.Consortia.indices) {
+        bonus += CardOddsData.Consortia[values.consortia]
     }
     val result2 = result1 * bonus
 
@@ -1038,17 +1126,17 @@ private fun computeCardOdds(selection: CardOddsSelection): CardOddsResult {
     // 用 A、B 的显示值相加，保证画面上的 A+B 恒等于 C
     val percentC = BigDecimal(percentA).add(BigDecimal(percentB)).toPlainString()
 
-    val hasMainCost = selection.main >= 0 &&
-        selection.main < CardOddsData.Coin.size &&
-        selection.main < CardOddsData.Insurance.size
+    val hasMainCost = values.main >= 0 &&
+        values.main < CardOddsData.Coin.size &&
+        values.main < CardOddsData.Insurance.size
 
     return CardOddsResult(
         percentA = percentA,
         percentB = percentB,
         percentC = percentC,
         guarantee = guaranteeText(percentA, percentC),
-        coin = if (hasMainCost) CardOddsData.Coin[selection.main] else 0,
-        insurance = if (hasMainCost) CardOddsData.Insurance[selection.main] else 0,
+        coin = if (hasMainCost) CardOddsData.Coin[values.main] else 0,
+        insurance = if (hasMainCost) CardOddsData.Insurance[values.main] else 0,
     )
 }
 
