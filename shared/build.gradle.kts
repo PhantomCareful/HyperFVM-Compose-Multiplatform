@@ -23,7 +23,7 @@ kotlin {
     // 它只影响本库生成的 R/BuildConfig 与合并后的 manifest 包名，Kotlin 源码包名不受影响。
     android {
         namespace = "com.careful.hyperfvm.compose.shared"
-        // miuix 0.9.5-beta01 的 AAR 元数据要求 compileSdk >= 37.2：API 37 起平台哈希带小版本号
+        // miuix 0.9.5 的 AAR 元数据要求 compileSdk >= 37.2：API 37 起平台哈希带小版本号
         // （android-37.0 / android-37.2），而 compileSdk = 37 等价于 37.0。KMP 插件的 DSL 没有
         // compileSdkMinor 属性，只能用块式写法表达小版本。
         compileSdk {

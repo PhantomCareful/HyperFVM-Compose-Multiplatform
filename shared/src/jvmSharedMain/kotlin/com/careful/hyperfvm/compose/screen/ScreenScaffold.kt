@@ -351,9 +351,9 @@ private fun FrostedTopAppBar(
     bottomContent: (@Composable () -> Unit)?,
 ) {
     val bar: @Composable (Color) -> Unit = { color ->
-        // 宽屏固定小标题不用 miuix 的 SmallTopAppBar：0.9.5-beta01 的
-        // SmallTopAppBarLayout 量完 actions 从未摆放，宽屏右上角按钮会整体消失。
-        // demo 的 AdaptiveTopAppBar 已改用 TopAppBar(expandable = false)，这里跟随同一条路径。
+        // 宽屏 / 固定小标题不用 SmallTopAppBar，改用 TopAppBar(expandable = false)：
+        // demo 的 AdaptiveTopAppBar 就是这条路径，标题与按钮位置都跟它一致。
+        // （0.9.5-beta01 的 SmallTopAppBarLayout 会漏摆 actions，beta02 已修好，无需切回。）
         TopAppBar(
             title = title,
             subtitle = subtitle,
