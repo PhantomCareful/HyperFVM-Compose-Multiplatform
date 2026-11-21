@@ -13,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.data.meishi.MeishiAccount
 import com.careful.hyperfvm.compose.component.image.RemoteItemImage
@@ -26,6 +25,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Copy
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -133,9 +133,9 @@ internal fun MeishiTextCard(
 }
 
 /**
- * 账号列表里的一张卡：title 是角色 ID，summary 是所在区服。
+ * 账号列表里的一张卡：内部直接用 [ArrowPreference]，标题是角色 ID，摘要是所在区服，
+ * 右上角箭头由它自己画出来。
  *
- * 字号与颜色对齐 Miuix 的 BasicComponent：标题 17sp Medium、摘要 14sp 常规。
  * 点击进专属管理弹层，长按拖动排序由调用方的 `longPressDraggableHandle` 接管
  * （与仪表盘卡片一样，整张卡都是拖动手柄）。
  */
@@ -148,30 +148,18 @@ internal fun MeishiAccountCard(
     AppCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = MeishiCardCornerRadius,
-        insideMargin = BasicComponentDefaults.InsideMargin,
         colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
         pressFeedbackType = PressFeedbackType.Sink,
         showIndication = true,
         onClick = onClick,
     ) {
-        Column {
-            Text(
-                text = account.playerName.ifBlank { UnknownPlayerName },
-                fontSize = MiuixTheme.textStyles.headline1.fontSize,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurfaceContainer,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = account.serverName.ifBlank { UnknownServerName },
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        // 与查看器动作卡同一个写法：内边距、标题/摘要字号都交给 ArrowPreference，
+        // 点击与按压反馈留给外层 Card；内层不传 onClick，否则它会再挂一层
+        // clickable，把卡片的反馈和点击都挡掉。
+        ArrowPreference(
+            title = account.playerName.ifBlank { UnknownPlayerName },
+            summary = account.serverName.ifBlank { UnknownServerName },
+        )
     }
 }
 
