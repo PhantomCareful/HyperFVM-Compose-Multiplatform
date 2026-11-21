@@ -45,6 +45,8 @@ import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
+import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
+import com.careful.hyperfvm.compose.ui.topItemPosition
 import kotlinx.coroutines.CancellationException
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import com.careful.hyperfvm.compose.ui.AppCard
@@ -134,6 +136,12 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
     val scrollBehavior = MiuixScrollBehavior()
     val pullToRefreshState = rememberPullToRefreshState()
     val listState = rememberLazyListState()
+    // 筛选、排序会把列表瞬时拉回顶部，但程序化滚动不派发 nested scroll，
+    // 顶栏会停在折叠态；这里提供回顶同步入口，并按列表真实位置兜底校正。
+    val topBarSync = rememberTopBarScrollSync(
+        scrollBehavior = scrollBehavior,
+        topItem = { listState.topItemPosition() },
+    )
 
     var reloadToken by remember { mutableIntStateOf(0) }
     var state by remember { mutableStateOf<ArchiveUiState>(ArchiveUiState.Loading) }
@@ -197,6 +205,7 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
 
     // 换了排序或筛选后回到顶部，否则会停在上一份列表的滚动位置上。
     LaunchedEffect(newestFirst, selectedYears) {
+        topBarSync.syncExpanded()
         listState.scrollToItem(0)
     }
 
@@ -253,6 +262,8 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
         scrollBehavior = scrollBehavior,
+        // 模糊带与按钮浮起改按列表真实位置现算，不再依赖 miuix 被手势改写的 contentOffset。
+        contentScroll = topBarSync,
         // 顶栏的滚动连接交给 PullToRefresh 统一编排，两边都挂会让折叠速度翻倍。
         attachScrollBehavior = false,
         // 桌面端没有下拉手势，刷新入口挂在顶栏右侧的按钮上。

@@ -47,6 +47,8 @@ import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.screen.about.AboutContentCard
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
+import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
+import com.careful.hyperfvm.compose.ui.topItemPosition
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
@@ -139,6 +141,12 @@ fun OddsDisclosureIndexScreen(onBack: () -> Unit) {
     val boxListState = listStates[BoxDisclosurePageIndex]
     // 自己持有顶栏滚动状态，目录跳转时才能手动同步折叠。
     val scrollBehavior = MiuixScrollBehavior()
+    // 目录跳转不派发 nested scroll，顶栏不会自己动；这里提供「按下即折叠」的同步入口，
+    // 并按当前页列表的真实位置兜底校正（两页共用同一个顶栏状态，所以跟着页走）。
+    val topBarSync = rememberTopBarScrollSync(
+        scrollBehavior = scrollBehavior,
+        topItem = { listStates[pagerState.currentPage].topItemPosition() },
+    )
 
     // 来源弹层提到列表外面，列表项回收时弹层不会被一起销毁。
     var showSources by remember { mutableStateOf(false) }
@@ -151,10 +159,10 @@ fun OddsDisclosureIndexScreen(onBack: () -> Unit) {
                         text = category.title,
                         onClick = {
                             hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                            // animateScrollToItem 是程序化滚动，不派发 nested scroll，
-                            // 顶栏不会自己收起；先把折叠状态同步到目标位置，再滚。
+                            // animateScrollToItem 是程序化滚动，不派发 nested scroll：
+                            // 顶栏的折叠与柔光玻璃的模糊带都不会自己更新，先同步到位再滚。
                             // 列表位置按内容坐标计算，顶栏高度变化不影响落点。
-                            scrollBehavior.state.heightOffset = scrollBehavior.state.heightOffsetLimit
+                            topBarSync.syncCollapsed()
                             scope.launch { boxListState.animateScrollToItem(categoryIndices[index]) }
                         },
                     )
@@ -168,6 +176,8 @@ fun OddsDisclosureIndexScreen(onBack: () -> Unit) {
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
         scrollBehavior = scrollBehavior,
+        // 模糊带与按钮浮起改按列表真实位置现算，不再依赖 miuix 被手势改写的 contentOffset。
+        contentScroll = topBarSync,
         actions = {
             // 官方公示来源对两页都适用，放在最前面；目录菜单紧随其后，留在最右。
             AppTopBarIconButton(onClick = { showSources = true }) {

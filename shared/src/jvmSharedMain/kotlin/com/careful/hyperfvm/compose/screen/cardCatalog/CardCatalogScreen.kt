@@ -49,6 +49,8 @@ import com.careful.hyperfvm.compose.data.cardCatalog.DefenseCard
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppSearchCancelAction
+import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
+import com.careful.hyperfvm.compose.ui.topItemPosition
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.InputField
@@ -143,10 +145,20 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
     // 所以观察到的最大值就是展开态高度；0 表示还没测到，先用当前值。
     val indexTop = remember { mutableStateOf(0.dp) }
 
+    // 索引条跳转是程序化滚动，不派发 nested scroll，顶栏不会自己动；
+    // 这里提供「按下即折叠」的同步入口，并按列表真实位置兜底校正。
+    val topBarSync = rememberTopBarScrollSync(
+        scrollBehavior = scrollBehavior,
+        topItem = { catalogListState.topItemPosition() },
+        expandedBarHeight = { indexTop.value },
+    )
+
     ScreenScaffold(
         title = "防御卡全能数据库",
         outerPadding = outerPadding,
         scrollBehavior = scrollBehavior,
+        // 模糊带与按钮浮起改按列表真实位置现算，不再依赖 miuix 被手势改写的 contentOffset。
+        contentScroll = topBarSync,
         bottomContent = {
             CatalogSearchBar(
                 query = query,
@@ -175,10 +187,10 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
                     CardCatalogLetterIndex(
                         labels = labels,
                         onLabelPicked = { index ->
-                            // animateScrollToItem 是程序化滚动，不派发 nested scroll，
-                            // 顶栏不会自己收起；先把折叠状态同步到目标位置再滚。
-                            scrollBehavior.state.heightOffset =
-                                scrollBehavior.state.heightOffsetLimit
+                            // animateScrollToItem 是程序化滚动，不派发 nested scroll：
+                            // 顶栏的折叠与柔光玻璃的模糊带 / 按钮浮起都不会自己更新，
+                            // 先同步到位再滚，按下索引条就能看到顶栏收起。
+                            topBarSync.syncCollapsed()
                             jumpJob?.cancel()
                             jumpJob = scope.launch {
                                 catalogListState.animateScrollToItem(sectionItemIndices[index])

@@ -49,7 +49,9 @@ import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.rememberNotificationPermissionRequester
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.isTabletLayout
+import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
 import com.careful.hyperfvm.compose.ui.theme.isInDarkTheme
+import com.careful.hyperfvm.compose.ui.topItemPosition
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -151,6 +153,12 @@ private fun DataImagesPage(
     val gridState = rememberLazyStaggeredGridState()
     // 自己持有顶栏滚动状态：目录跳转是程序化滚动，要手动把折叠状态同步过去。
     val scrollBehavior = MiuixScrollBehavior()
+    // 目录跳转不派发 nested scroll，顶栏不会自己动；这里提供「按下即折叠」的同步入口，
+    // 并按瀑布流真实位置兜底校正（宽屏、恢复位置也覆盖得到）。
+    val topBarSync = rememberTopBarScrollSync(
+        scrollBehavior = scrollBehavior,
+        topItem = { gridState.topItemPosition() },
+    )
     // 目录跳转的目标条目下标；-1 表示没有待处理任务（落点还要减去顶栏高度，只能在 content 里算）。
     var jumpTarget by remember { mutableIntStateOf(-1) }
     // 目录菜单：条目与分类标题同源，天然一一对应；没有选中态，只是跳转入口。
@@ -162,9 +170,9 @@ private fun DataImagesPage(
                         text = category.title,
                         onClick = {
                             hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                            // animateScrollToItem 是程序化滚动，不派发 nested scroll。
-                            // 顶栏不会自己收起；先把折叠状态同步到目标位置，再交给下方滚动。
-                            scrollBehavior.state.heightOffset = scrollBehavior.state.heightOffsetLimit
+                            // animateScrollToItem 是程序化滚动，不派发 nested scroll：
+                            // 顶栏的折叠与柔光玻璃的模糊带都不会自己更新，先同步到位再滚。
+                            topBarSync.syncCollapsed()
                             jumpTarget = DataImageCategoryItemIndices[index]
                         },
                     )
@@ -407,6 +415,8 @@ private fun DataImagesPage(
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
         scrollBehavior = scrollBehavior,
+        // 模糊带与按钮浮起改按列表真实位置现算，不再依赖 miuix 被手势改写的 contentOffset。
+        contentScroll = topBarSync,
         // 顶栏的滚动连接这次不交给脚手架，改由下面的 PullToRefresh 统一编排。
         // 两者都挂会在滚动时把同一个 behavior 调用两次。
         attachScrollBehavior = false,

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +38,7 @@ import com.careful.hyperfvm.compose.ui.GlassMenuHostState
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.LocalGlassMenuHost
 import com.careful.hyperfvm.compose.ui.LocalRailTitleAlpha
+import com.careful.hyperfvm.compose.ui.TopBarScrollSync
 import com.careful.hyperfvm.compose.ui.isWideLayout
 import com.careful.hyperfvm.compose.ui.rememberAppBlurBackdrop
 import top.yukonga.miuix.kmp.basic.Icon
@@ -79,6 +81,11 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
  * [scrollBehavior] 默认由脚手架自己创建；需要程序化滚动时（如目录菜单跳转）
  * 可由调用方传入同一实例，手动同步顶栏的折叠状态。
  *
+ * [contentScroll] 由 `rememberTopBarScrollSync` 提供：柔光玻璃顶栏的模糊带与按钮浮起
+ * 改由它按列表真实位置现算（绘制阶段读），不再依赖 miuix 在手势与 fling 里改写的
+ * `contentOffset`——那条路径是先写脏、下一帧才修正，中间会闪一帧（前进惯性滚动时
+ * 尤其明显）。不传时退回读 `scrollBehavior.state`，与之前行为一致。
+ *
  * [attachScrollBehavior] 为 false 时脚手架不再自己挂顶栏的 nested scroll 连接，
  * 改由内容里的 PullToRefresh 接管：它需要在 post 阶段先展开顶栏、再把剩余的下拉量
  * 交给刷新指示器。两边都挂同一个 behavior 会让折叠速度翻倍。
@@ -110,6 +117,7 @@ fun ScreenScaffold(
     onBack: (() -> Unit)? = null,
     navigationIcon: (@Composable () -> Unit)? = null,
     scrollBehavior: ScrollBehavior = MiuixScrollBehavior(),
+    contentScroll: TopBarScrollSync? = null,
     attachScrollBehavior: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
     onRefresh: (() -> Unit)? = null,
@@ -150,6 +158,7 @@ fun ScreenScaffold(
                         subtitle = subtitle,
                         compactTitle = compactTitle,
                         scrollBehavior = scrollBehavior,
+                        contentScroll = contentScroll,
                         onBack = onBack,
                         leadingIcon = navigationIcon,
                         actions = actions,
@@ -213,6 +222,7 @@ private fun BlurredTopAppBar(
     subtitle: String,
     compactTitle: Boolean,
     scrollBehavior: ScrollBehavior,
+    contentScroll: TopBarScrollSync?,
     onBack: (() -> Unit)?,
     leadingIcon: (@Composable () -> Unit)?,
     actions: @Composable RowScope.() -> Unit,
@@ -301,13 +311,26 @@ private fun BlurredTopAppBar(
             // 顶栏底边收尾，未滚动时 alpha = 0、滚动 48dp 内渐入，只有真正钻进顶栏的内容
             // 才会被模糊。自己再叠一层比顶栏高出一截的常驻带，会把还没进顶栏的内容顶部
             // 一起糊掉——小标题状态下尤其明显。
+            // 有 contentScroll 时走显式重叠态重载：按钮浮起与模糊带强度都按列表真实位置
+            // 现算，绕开 miuix 在手势 / fling 中改写 contentOffset 的时序窗口——
+            // 那条路径会先写脏（如 onPostFling 清零），下一帧才被同步器修正，中间闪一帧。
+            val scrolledState = remember(contentScroll, scrollBehavior) {
+                derivedStateOf {
+                    contentScroll?.isContentScrolled() ?: (scrollBehavior.state.contentOffset < 0f)
+                }
+            }
+            val visualOffset: (() -> Float)? = contentScroll?.let { sync ->
+                { sync.visualOffsetPx() }
+            }
             GlassTopAppBar(
                 title = title,
+                isContentScrolled = scrolledState.value,
                 subtitle = subtitle,
                 expandable = !(isWide || compactTitle),
                 progressiveBlur = true,
                 backdrop = backdrop,
                 scrollBehavior = scrollBehavior,
+                visualContentOffset = visualOffset,
                 defaultWindowInsetsPadding = !isWide,
                 // 宽屏玻璃侧栏收起成胶囊后，胶囊就落在顶栏标题的位置上，
                 // 标题跟着展开进度淡出（默认 1f，窄屏与二级页不受影响）。

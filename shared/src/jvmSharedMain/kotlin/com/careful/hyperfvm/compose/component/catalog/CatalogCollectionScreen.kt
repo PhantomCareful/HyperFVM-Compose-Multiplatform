@@ -69,6 +69,8 @@ import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.isTabletLayout
+import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
+import com.careful.hyperfvm.compose.ui.topItemPosition
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import com.careful.hyperfvm.compose.ui.AppCard
@@ -165,6 +167,12 @@ fun CatalogCollectionScreen(
     val scrollBehavior = MiuixScrollBehavior()
     val gridState = rememberLazyStaggeredGridState()
     val scope = rememberCoroutineScope()
+    // 回顶按钮是程序化滚动，不派发 nested scroll，顶栏不会自己展开；
+    // 这里提供与回顶动画并行的展开入口，并按瀑布流真实位置兜底校正。
+    val topBarSync = rememberTopBarScrollSync(
+        scrollBehavior = scrollBehavior,
+        topItem = { gridState.topItemPosition() },
+    )
 
     var query by rememberSaveable { mutableStateOf("") }
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
@@ -274,6 +282,8 @@ fun CatalogCollectionScreen(
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
         scrollBehavior = scrollBehavior,
+        // 模糊带与按钮浮起改按列表真实位置现算，不再依赖 miuix 被手势改写的 contentOffset。
+        contentScroll = topBarSync,
         // 本页没有下拉刷新，滚动连接照旧由脚手架统一挂。
         actions = {
             AppTopBarIconButton(
@@ -312,8 +322,12 @@ fun CatalogCollectionScreen(
                 exit = fadeOut() + scaleOut(),
             ) {
                 val onFabClick: () -> Unit = {
-                    // animateScrollToItem 是弹簧动画，回顶过程有过渡而不是瞬移。
-                    scope.launch { gridState.animateScrollToItem(0) }
+                    // animateScrollToItem 是弹簧动画，回顶过程有过渡而不是瞬移；
+                    // 顶栏的展开要自己播，程序化滚动不会派发 nested scroll。
+                    scope.launch {
+                        launch { topBarSync.animateExpanded() }
+                        gridState.animateScrollToItem(0)
+                    }
                 }
                 if (LocalAppSettings.current.isGlassStyle) {
                     // 柔光玻璃：OS4 的玻璃圆钮；backdrop 为 null（模糊关或设备不支持）时它自己用主色填充。
