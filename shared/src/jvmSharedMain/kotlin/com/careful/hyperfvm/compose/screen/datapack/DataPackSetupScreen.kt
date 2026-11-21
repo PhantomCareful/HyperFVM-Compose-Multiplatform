@@ -35,17 +35,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.effect.BgEffectBackground
 import com.careful.hyperfvm.compose.data.datapack.DataPackState
+import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.ui.rememberAppBlurBackdrop
 import com.careful.hyperfvm.compose.ui.theme.isInDarkTheme
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurDefaults
@@ -77,8 +78,9 @@ private val TitleBlendDark = listOf(
  * 首次启动 / 数据包缺失时的引导页。
  *
  * 应用的所有图片与概率公示数据都在数据包里，没有它主界面只会是空白，
- * 所以这一页在数据包就绪前替代整个主界面。背景与会话页同款：整页铺一层
- * 背景效果，标题用前景模糊取玻璃质感；按钮贴底、左右下三边等距。
+ * 所以这一页在数据包就绪前替代整个主界面。背景与关于页同一规则：色块背景与颜色
+ * 动画都跟「高级材质」开关，关掉后整页回到纯色底；标题用前景模糊取玻璃质感；
+ * 按钮贴底、左右下三边等距。
  *
  * 下载与准备全部完成后不自动进主界面：停在「一切就绪」，由用户点按钮进入
  * （[onEnter]），下载中途失败则给「重试」回到 [onDownload]。
@@ -98,6 +100,7 @@ fun DataPackSetupScreen(
     update: Boolean = false,
 ) {
     val backdrop = rememberAppBlurBackdrop()
+    val settings = LocalAppSettings.current
     val isInDark = isInDarkTheme()
     val titleBlend = remember(isInDark) {
         if (isInDark) TitleBlendDark else TitleBlendLight
@@ -131,8 +134,11 @@ fun DataPackSetupScreen(
     }
 
     // 下载 / 准备期间由入口路由把侧滑方向换成 None（见 MainFrame 的 swipeBackDirection）。
+    // 色块背景与颜色动画都跟着「高级材质」走：关掉后不画色块、只剩 surface 纯色底，
+    // 与关于页一致；取样层自然也不会存在（backdrop 为 null），标题与按钮退回静态样式。
     BgEffectBackground(
-        dynamicBackground = true,
+        dynamicBackground = settings.enableBlur,
+        effectBackground = settings.enableBlur,
         isOs3Effect = true,
         isFullSize = true,
         modifier = modifier.fillMaxSize(),
@@ -192,7 +198,7 @@ fun DataPackSetupScreen(
                 }
             }
             Spacer(Modifier.weight(1f))
-            ActionOf(phase = phase, onDownload = beginDownload, onEnter = onEnter)
+            ActionOf(phase = phase, backdrop = backdrop, onDownload = beginDownload, onEnter = onEnter)
             Spacer(Modifier.height(SidePadding))
         }
     }
@@ -349,9 +355,54 @@ private enum class PackAction(val label: String) {
     Enter("开启新世界"),
 }
 
-/** 底部按钮：黑色半透明底、白字；出现与消失都带淡入上浮，内容不因按钮变化而跳动。 */
+/** 半透明实色 CTA 的填充浓度：浅色压黑、深色压白，让背景色块透出来。 */
+private const val GlassButtonFillLight = 0.55f
+private const val GlassButtonFillDark = 0.3f
+private const val GlassButtonFillLightDisabled = 0.3f
+private const val GlassButtonFillDarkDisabled = 0.15f
+
+/** 模糊按钮的取样半径：与标题同一口径（内部会被上限截到 100dp），底板的混色才和标题一致。 */
+private const val ButtonBlurRadius = 150f
+
+/**
+ * 底板的混合配方：标题那套（ColorBurn / LinearLight / Lab），浅色模式末尾再叠一层薄黑把暗度
+ * 压回标题的水平。原因：ColorBurn 对背景明暗是非线性放大，标题只是一行窄区域，按钮却横跨
+ * 左右半屏，按钮位置的背景稍亮就被放大成整板偏亮。深色模式两边明暗关系随色块流动左右摇摆，
+ * 不再额外压，否则轮到按钮偏暗。
+ */
+private val ButtonPlateBlendLight = TitleBlendLight + BlendColorEntry(Color.Black.copy(alpha = 0.15f))
+
+/** 按钮文字的取样半径：与标题同一口径，字身取到的颜色和标题一个感觉。 */
+private const val ButtonLabelBlurRadius = 150f
+
+/**
+ * 按钮文字的混合配方：结构与标题同源，但方向交叉（浅色底板配深色配方、深色底板
+ * 配浅色配方，保住字与底板的明度对比），强度也降到四成——满强度的 ColorDodge /
+ * ColorBurn 会把字身顶到纯白 / 纯黑，只剩明暗、没有色彩流动；降 alpha 后字身保留
+ * 背景色相的变化，与标题同一种玻璃感。
+ */
+private val ButtonLabelBlendLight = listOf(
+    BlendColorEntry(Color(0x5ca1a1a1), BlurBlendMode.ColorDodge),
+    BlendColorEntry(Color(0x1fe6e6e6), BlurBlendMode.LinearLight),
+    BlendColorEntry(Color(0x661af500), BlurBlendMode.Lab),
+)
+private val ButtonLabelBlendDark = listOf(
+    BlendColorEntry(Color(0x524a4a4a), BlurBlendMode.ColorBurn),
+    BlendColorEntry(Color(0x664f4f4f), BlurBlendMode.LinearLight),
+    BlendColorEntry(Color(0x661af200), BlurBlendMode.Lab),
+)
+
+/** 半透明 CTA 的文字色：实色形态下都是反白。 */
+private val GlassButtonText = Color.White
+
+/** 底部按钮：有取样层时底板与文字都走前景模糊，否则按高级材质开关退回半透明实色 / 标准配色。 */
 @Composable
-private fun ActionOf(phase: PackPhase, onDownload: () -> Unit, onEnter: () -> Unit) {
+private fun ActionOf(
+    phase: PackPhase,
+    backdrop: LayerBackdrop?,
+    onDownload: () -> Unit,
+    onEnter: () -> Unit,
+) {
     val action = when (phase) {
         PackPhase.Missing, PackPhase.Update -> PackAction.Download
         PackPhase.Failed -> PackAction.Retry
@@ -374,26 +425,88 @@ private fun ActionOf(phase: PackPhase, onDownload: () -> Unit, onEnter: () -> Un
         ) { target ->
             when (target) {
                 null -> Spacer(Modifier.fillMaxWidth().height(56.dp))
-                PackAction.Enter -> ActionButton(action = target, onClick = onEnter)
-                else -> ActionButton(action = target, onClick = onDownload)
+                PackAction.Enter -> ActionButton(action = target, backdrop = backdrop, onClick = onEnter)
+                else -> ActionButton(action = target, backdrop = backdrop, onClick = onDownload)
             }
         }
     }
 }
 
 @Composable
-private fun ActionButton(action: PackAction, onClick: () -> Unit) {
-    TextButton(
-        text = action.label,
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.textButtonColors(
-            color = Color.Black.copy(alpha = 0.55f),
-            disabledColor = Color.Black.copy(alpha = 0.3f),
-            textColor = Color.White,
-            disabledTextColor = Color.White.copy(alpha = 0.6f),
-        ),
-    )
+private fun ActionButton(action: PackAction, backdrop: LayerBackdrop?, onClick: () -> Unit) {
+    val settings = LocalAppSettings.current
+    val isInDark = isInDarkTheme()
+    // 底板沿用标题的配方（浅色末尾补一层薄黑对齐暗度）；文字用减配版交叉，避免字身与底板同色糊在一起。
+    val plateBlend = if (isInDark) TitleBlendDark else ButtonPlateBlendLight
+    val labelBlend = if (isInDark) ButtonLabelBlendDark else ButtonLabelBlendLight
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            // 底板：与标题同一套取样层 + 混合配方，整块玻璃随背景色块流动。
+            // 形状跟按钮的圆角对齐。
+            .then(
+                if (backdrop != null) {
+                    Modifier.textureBlur(
+                        backdrop = backdrop,
+                        shape = RoundedCornerShape(ButtonDefaults.CornerRadius),
+                        blurRadius = ButtonBlurRadius,
+                        colors = BlurDefaults.blurColors(blendColors = plateBlend),
+                    )
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
+        Button(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth(),
+            colors = when {
+                // 模糊底板自己就是底色，按钮本体保持透明，只留按压反馈与文字。
+                backdrop != null -> ButtonDefaults.buttonColors(
+                    color = Color.Transparent,
+                    disabledColor = Color.Transparent,
+                    contentColor = Color.Transparent,
+                    disabledContentColor = Color.Transparent,
+                )
+                // 高级材质开着但拿不到取样层（系统不支持模糊）：退回半透明实色。
+                settings.enableBlur -> ButtonDefaults.buttonColors(
+                    color = if (isInDark) {
+                        Color.White.copy(alpha = GlassButtonFillDark)
+                    } else {
+                        Color.Black.copy(alpha = GlassButtonFillLight)
+                    },
+                    disabledColor = if (isInDark) {
+                        Color.White.copy(alpha = GlassButtonFillDarkDisabled)
+                    } else {
+                        Color.Black.copy(alpha = GlassButtonFillLightDisabled)
+                    },
+                    contentColor = GlassButtonText,
+                    disabledContentColor = GlassButtonText.copy(alpha = 0.6f),
+                )
+                // 高级材质关掉后背景不再铺色块，半透明填充失去意义：回落到标准按钮配色。
+                else -> ButtonDefaults.buttonColorsPrimary()
+            },
+        ) {
+            Text(
+                text = action.label,
+                modifier = if (backdrop != null) {
+                    // 文字也走前景模糊：DstIn 用文字 alpha 当遮罩，字身取背景色 + 配方
+                    // （与标题同一套做法）；color 只提供遮罩的 alpha，实际颜色由模糊层决定。
+                    Modifier.textureBlur(
+                        backdrop = backdrop,
+                        shape = RoundedCornerShape(16.dp),
+                        blurRadius = ButtonLabelBlurRadius,
+                        colors = BlurDefaults.blurColors(blendColors = labelBlend),
+                        contentBlendMode = ComposeBlendMode.DstIn,
+                    )
+                } else {
+                    Modifier
+                },
+                color = if (backdrop != null) Color.White else Color.Unspecified,
+                style = MiuixTheme.textStyles.button,
+            )
+        }
+    }
 }
 
 /** 字节数的简短展示：只保留一位小数，超过 1 GB 时换成 GB。 */
