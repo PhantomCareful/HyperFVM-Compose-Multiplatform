@@ -15,15 +15,20 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,6 +47,7 @@ import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.isTabletLayout
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.TabRow
@@ -56,6 +62,17 @@ import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 /** TabRow 在顶栏 bottomContent 里的上下留白，与食神谱目录页的取值一致。 */
 private val TabRowVerticalPadding = 6.dp
+
+/**
+ * 数量输入的过滤：只保留数字。number 键盘之外还能粘贴进来任意文本，
+ * 统一在输入变换里滤掉，输入框显示与存档的值保持一致。
+ */
+private val ReserveDigitsOnlyInput = InputTransformation {
+    val digits = asCharSequence().filter { it in '0'..'9' }
+    if (digits.length != length) {
+        replace(0, length, digits)
+    }
+}
 
 /** 输入数值或计算结果超出 Long 范围时顶栏副标题的兜底文案，对应 Java 版的兜底分支。 */
 private const val ReserveOverflowText = "再玩就玩坏了"
@@ -202,6 +219,14 @@ private fun ReserveSectionPage(
         }
 
         itemsIndexed(section.fields, key = { index, _ -> "field-$index" }) { index, field ->
+            // 每行一个输入状态：行表固定，滚动复用时不串值；初始值取外部存档。
+            val textState = remember(field) { TextFieldState(inputs.getOrElse(index) { "" }) }
+            // 初始值已经在 inputs 里，跳过第一帧，避免每次重组都白白回写一次。
+            LaunchedEffect(textState) {
+                snapshotFlow { textState.text.toString() }
+                    .drop(1)
+                    .collect { digits -> onInputChange(index, digits) }
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -211,24 +236,22 @@ private fun ReserveSectionPage(
             ) {
                 ReserveFieldIcon(id = field.leadingIconRes)
                 TextField(
-                    value = inputs.getOrElse(index) { "" },
-                    onValueChange = { raw ->
-                        // 只保留数字：number 键盘之外还能粘贴进来任意文本
-                        onInputChange(index, raw.filter { it in '0'..'9' })
-                    },
+                    state = textState,
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 10.dp),
                     label = field.label,
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    inputTransformation = ReserveDigitsOnlyInput,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
                         imeAction = if (index == section.fields.lastIndex) ImeAction.Done else ImeAction.Next,
                     ),
-                    keyboardActions = if (index == section.fields.lastIndex) {
-                        KeyboardActions(onDone = { focusManager.clearFocus() })
+                    // 最后一行的「完成」收起键盘；其余行留空，Next 由默认行为把焦点挪到下一行。
+                    onKeyboardAction = if (index == section.fields.lastIndex) {
+                        KeyboardActionHandler { focusManager.clearFocus() }
                     } else {
-                        KeyboardActions.Default
+                        null
                     },
                 )
                 ReserveFieldIcon(id = field.trailingIconRes)

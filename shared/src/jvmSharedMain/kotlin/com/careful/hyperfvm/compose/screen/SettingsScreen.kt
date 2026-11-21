@@ -10,7 +10,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +48,11 @@ import kotlin.math.roundToInt
 private val PagerGestureOptions = listOf("默认", "跨轴拦截")
 /** 下标与 [com.careful.hyperfvm.compose.data.settings.CloseAction] 对应。 */
 private val CloseActionOptions = listOf("最小化至托盘", "直接退出")
+
+/** 缩放输入的过滤：只放行纯数字，留空是合法中间态；粘贴进来的其它字符整段回退。 */
+private val ScaleDigitsOnly = InputTransformation {
+    if (asCharSequence().any { !it.isDigit() }) revertAllChanges()
+}
 
 /** 转场样式名称，下标与 [com.careful.hyperfvm.compose.data.settings.AppSettings.navTransitionStyle] 对应。 */
 internal val NavTransitionStyleNames = listOf("默认", "安卓原生")
@@ -102,11 +112,10 @@ fun SettingsScreen(outerPadding: PaddingValues) {
             item(key = "appearance") {
                 SmallTitle("主题")
                 AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    // 配色、主题风格与底栏外观都收进二级页，这里只留一行入口与展示类设置。
                     ArrowPreference(
                         title = "主题设置",
                         // 静态描述，不跟当前配色联动：入口只说明里面有什么。
-                        summary = "配色、主题风格与底部导航栏",
+                        summary = "主题配色、主题风格、底栏样式等",
                         onClick = { navigator.push(Route.ThemeSettings) },
                     )
                     AppDropdownPreference(
@@ -144,16 +153,16 @@ fun SettingsScreen(outerPadding: PaddingValues) {
                     SmallTitle("交互")
                     AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         SwitchPreference(
-                            title = "滑动返回",
-                            summary = "从屏幕边缘滑动返回上一页",
-                            checked = settings.slideBackEnabled,
-                            onCheckedChange = { enabled -> update { it.copy(slideBackEnabled = enabled) } },
-                        )
-                        SwitchPreference(
                             title = "滑动到底振动",
                             summary = "列表滑到两端时给一次触感反馈",
                             checked = settings.scrollEndHaptic,
                             onCheckedChange = { enabled -> update { it.copy(scrollEndHaptic = enabled) } },
+                        )
+                        SwitchPreference(
+                            title = "允许横滑返回",
+                            summary = "允许通过横向滑动返回上一个界面",
+                            checked = settings.slideBackEnabled,
+                            onCheckedChange = { enabled -> update { it.copy(slideBackEnabled = enabled) } },
                         )
                         SwitchPreference(
                             title = "左右滑动切换页面",
@@ -164,7 +173,7 @@ fun SettingsScreen(outerPadding: PaddingValues) {
                         AnimatedVisibility(visible = settings.pageUserScroll) {
                             AppDropdownPreference(
                                 title = "切换手势模式",
-                                summary = "左右滑动翻页的接管方式",
+                                summary = "左右滑动切换页面的接管方式",
                                 items = PagerGestureOptions,
                                 selectedIndex = settings.pagerInterceptionMode,
                                 onSelectedIndexChange = { index -> update { it.copy(pagerInterceptionMode = index) } },
@@ -253,19 +262,18 @@ private fun ScaleDialog(
         onDismissRequest = onDismissRequest,
     ) {
         // 按 show 重置：每次打开都从当前缩放值重新填，不会留下上一次没提交的半截输入。
-        var text by remember(show) { mutableStateOf((currentScale * 100).roundToInt().toString()) }
+        val textState = rememberTextFieldState((currentScale * 100).roundToInt().toString())
+        LaunchedEffect(show) {
+            if (show) textState.setTextAndPlaceCursorAtEnd((currentScale * 100).roundToInt().toString())
+        }
         TextField(
-            value = text,
-            onValueChange = { input ->
-                // 只接受纯数字；留空是合法中间态，用户得先把旧值删掉再输。
-                if (input.isEmpty() || input.all { it.isDigit() }) {
-                    text = input
-                }
-            },
+            state = textState,
             modifier = Modifier.padding(bottom = 16.dp),
-            maxLines = 1,
             // 弹层里的输入框与内容卡同一套配色（柔光玻璃下是半透明的玻璃填充）。
             colors = sheetTextFieldColors(),
+            lineLimits = TextFieldLineLimits.SingleLine,
+            // 只接受纯数字；留空是合法中间态，用户得先把旧值删掉再输。
+            inputTransformation = ScaleDigitsOnly,
             trailingIcon = {
                 Text(
                     text = "%",
@@ -284,7 +292,7 @@ private fun ScaleDialog(
             AppDialogButton(
                 text = "确定",
                 onClick = {
-                    val percent = text.toIntOrNull()?.coerceIn(80, 110)
+                    val percent = textState.text.toString().toIntOrNull()?.coerceIn(80, 110)
                         ?: (currentScale * 100).roundToInt()
                     onScaleChange(percent / 100f)
                     onDismissRequest()

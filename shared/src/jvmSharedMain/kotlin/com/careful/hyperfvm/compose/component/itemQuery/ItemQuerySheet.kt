@@ -22,8 +22,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -128,7 +130,7 @@ fun ItemQuerySheet(show: Boolean, onDismissRequest: () -> Unit) {
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
-    var input by remember { mutableStateOf("") }
+    val inputState = remember { TextFieldState() }
     var keyword by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<ItemEntry>>(emptyList()) }
     var visibleCount by remember { mutableIntStateOf(ResultPageSize) }
@@ -140,7 +142,7 @@ fun ItemQuerySheet(show: Boolean, onDismissRequest: () -> Unit) {
     val enteredKeys = remember { mutableSetOf<String>() }
 
     fun submit() {
-        val text = input.trim()
+        val text = inputState.text.trim().toString()
         if (text.isEmpty() || querying) return
         focusManager.clearFocus()
         scope.launch {
@@ -196,7 +198,7 @@ fun ItemQuerySheet(show: Boolean, onDismissRequest: () -> Unit) {
         enableNestedScroll = false,
         onDismissFinished = {
             // 弹层彻底收起后才清空：收起动画期间内容还得在。
-            input = ""
+            inputState.setTextAndPlaceCursorAtEnd("")
             keyword = ""
             results = emptyList()
             searched = false
@@ -214,8 +216,7 @@ fun ItemQuerySheet(show: Boolean, onDismissRequest: () -> Unit) {
             // 列本身不加 weight，列表 weight(fill = false) 在内容不足一屏时贴合内容高度，
             // 弹层不会被撑满全屏。
             SearchRow(
-                input = input,
-                onInputChange = { input = it },
+                inputState = inputState,
                 onSubmit = { submit() },
             )
             Spacer(modifier = Modifier.size(SheetCardGap))
@@ -275,8 +276,7 @@ fun ItemQuerySheet(show: Boolean, onDismissRequest: () -> Unit) {
 /** 顶部输入行：输入框占满剩余宽度，右侧是查询按钮。 */
 @Composable
 private fun SearchRow(
-    input: String,
-    onInputChange: (String) -> Unit,
+    inputState: TextFieldState,
     onSubmit: () -> Unit,
 ) {
     Row(
@@ -286,24 +286,23 @@ private fun SearchRow(
         // 标准 Placeholder & SingleLine 用法：label 作为占位符、单行输入，
         // 内边距与高度都交给 TextFieldDefaults（上下各 16dp），不另外压矮。
         TextField(
-            value = input,
-            onValueChange = onInputChange,
+            state = inputState,
             modifier = Modifier.weight(1f),
             // 与其它弹层的输入框同款：柔光玻璃下是 miuix 给玻璃弹层准备的半透明配色，
             // 轻透磨砂下是内容卡底色。
             colors = sheetTextFieldColors(),
             label = "输入道具名称",
             useLabelAsPlaceholder = true,
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
+            onKeyboardAction = { onSubmit() },
         )
         Spacer(modifier = Modifier.width(SheetCardGap))
         // 查询中不禁用：禁用的瞬间会刷成灰底灰字，出结果再刷回主色，看起来像在闪；
         // 重复点击由 submit 里的 querying 守卫拦下。
         Button(
             onClick = onSubmit,
-            enabled = input.isNotBlank(),
+            enabled = inputState.text.isNotBlank(),
             insideMargin = SearchButtonInsideMargin,
             colors = ButtonDefaults.buttonColorsPrimary(),
         ) {

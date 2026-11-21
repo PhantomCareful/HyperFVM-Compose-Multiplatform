@@ -20,6 +20,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -105,7 +108,7 @@ internal fun MeishiAddLinkSheet(
     val scope = rememberCoroutineScope()
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    var input by remember { mutableStateOf("") }
+    val inputState = remember { TextFieldState() }
     var busy by remember { mutableStateOf(false) }
     // 最近一次解析出的结果与它对应的 openid：两样一起记，点「添加链接」时才能确认结果没过期。
     // 隐藏时只清 openid：结果本身留到弹层收起，否则收起动画还没播完，卡里就没内容可画了。
@@ -125,7 +128,7 @@ internal fun MeishiAddLinkSheet(
 
     fun submit(testOnly: Boolean) {
         if (busy) return
-        val text = input.trim()
+        val text = inputState.text.trim().toString()
         if (text.isEmpty()) {
             clearTested()
             toaster.show("链接不能为空")
@@ -177,7 +180,7 @@ internal fun MeishiAddLinkSheet(
         onDismissRequest = onDismissRequest,
         onDismissFinished = {
             // 弹层彻底收起后才清空：收起动画期间内容还得在。
-            input = ""
+            inputState.setTextAndPlaceCursorAtEnd("")
             shownResult = null
             shownOpenId = null
             busy = false
@@ -193,8 +196,7 @@ internal fun MeishiAddLinkSheet(
             // 请求期间用 readOnly 而不是 enabled=false：两个都会拦住输入，但后者会让输入框
             // 掉焦点、收起键盘，结果回来再重新点回去。
             TextField(
-                value = input,
-                onValueChange = { input = it },
+                state = inputState,
                 modifier = Modifier.fillMaxWidth(),
                 // 弹层里的输入框与其余内容卡同一套配色：柔光玻璃下是 miuix 给玻璃弹层
                 // 准备的半透明底色，轻透磨砂下是灰调 secondaryContainer。
@@ -202,8 +204,7 @@ internal fun MeishiAddLinkSheet(
                 label = AddLinkHint,
                 useLabelAsPlaceholder = true,
                 readOnly = busy,
-                minLines = 3,
-                maxLines = 5,
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 5),
             )
             AnimatedVisibility(
                 visible = shownOpenId != null,
@@ -273,7 +274,7 @@ internal fun MeishiAccountSheet(
     // 退出动画期间 account 仍然有值（调用方只翻 show），这里不用另存一份。
     val current = account ?: return
 
-    var playerName by remember(current.openId) { mutableStateOf(current.playerName) }
+    val nameState = remember(current.openId) { TextFieldState(current.playerName) }
 
     AppBottomSheet(
         show = show,
@@ -299,10 +300,9 @@ internal fun MeishiAccountSheet(
             )
             SmallTitle(text = "角色ID", insideMargin = SheetLabelMargin)
             TextField(
-                value = playerName,
-                onValueChange = { playerName = it },
+                state = nameState,
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 // 与添加链接弹层的输入框同款：弹层里统一用内容卡这一套配色。
                 colors = sheetTextFieldColors(),
             )
@@ -313,7 +313,7 @@ internal fun MeishiAccountSheet(
             AppDialogButton(
                 text = "保存更改",
                 onClick = {
-                    store.rename(current.openId, playerName.trim())
+                    store.rename(current.openId, nameState.text.trim().toString())
                     toaster.show("已保存更改")
                     onDismissRequest()
                 },
