@@ -4,8 +4,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -26,8 +29,10 @@ fun PackImage(
     placeholder: @Composable (Modifier) -> Unit = {},
 ) {
     // 缓存里已有就同步出图，避免滚动时闪一下空位。
-    val bitmap by produceState<ImageBitmap?>(initialValue = id?.let(PackImages::peek), id) {
-        if (id != null && value == null) value = PackImages.load(id)
+    // 位图状态按 id 记住：id 一变就换成新图（或重新解码），不会沿用上一张。
+    var bitmap by remember(id) { mutableStateOf<ImageBitmap?>(id?.let(PackImages::peek)) }
+    LaunchedEffect(id) {
+        if (id != null && bitmap == null) bitmap = PackImages.load(id)
     }
     val current = bitmap
     if (current != null) {

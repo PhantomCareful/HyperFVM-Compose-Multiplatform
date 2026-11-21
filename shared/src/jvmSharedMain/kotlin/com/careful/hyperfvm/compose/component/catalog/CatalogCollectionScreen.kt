@@ -37,7 +37,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -620,11 +619,12 @@ private fun CatalogCard(item: CatalogItem, onClick: () -> Unit) {
     val env = LocalAppEnv.current
     val imageFile = remember(item.id) { CatalogRepository.imageFile(env, item.id) }
     // 先同步取缓存：滚回屏幕的卡片不会闪一下占位再出图。
-    val bitmap by produceState<ImageBitmap?>(
-        initialValue = CatalogImages.peek(imageFile),
-        imageFile,
-    ) {
-        if (value == null) value = CatalogImages.load(imageFile)
+    // 位图状态按文件记住：同一槽位换到另一件服装时直接换成新图，不会沿用上一张。
+    var bitmap by remember(imageFile) {
+        mutableStateOf<ImageBitmap?>(CatalogImages.peek(imageFile))
+    }
+    LaunchedEffect(imageFile) {
+        if (bitmap == null) bitmap = CatalogImages.load(imageFile)
     }
 
     AppCard(

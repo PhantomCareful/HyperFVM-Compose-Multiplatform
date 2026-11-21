@@ -4,8 +4,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -56,14 +59,15 @@ fun RemoteItemImage(
     // 图床地址与落盘文件名都用小写 id，源数据大小写不一致时也不用单独特判。
     val key = id.lowercase()
     // 缓存里已有就同步出图，避免滚动时闪一下空位。
-    val bitmap by produceState<ImageBitmap?>(
-        initialValue = CatalogImages.peek(CatalogRepository.imageFile(env, key)),
-        key,
-    ) {
-        if (value != null) return@produceState
+    // 位图状态按 id 记住：id 一变就换成新图（或重新下载），不会沿用上一张。
+    var bitmap by remember(key, env) {
+        mutableStateOf<ImageBitmap?>(CatalogImages.peek(CatalogRepository.imageFile(env, key)))
+    }
+    LaunchedEffect(key, env) {
+        if (bitmap != null) return@LaunchedEffect
         val file = CatalogRepository.imageFile(env, key)
         CatalogRepository.ensureImage(env, key, preferHighRes)
-        value = CatalogImages.load(file)
+        bitmap = CatalogImages.load(file)
     }
     val current = bitmap
     if (current != null) {

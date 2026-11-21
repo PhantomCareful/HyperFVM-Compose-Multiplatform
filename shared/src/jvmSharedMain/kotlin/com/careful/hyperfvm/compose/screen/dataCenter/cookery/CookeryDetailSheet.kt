@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -301,8 +303,10 @@ private val RecipeImageHeight = 50.dp
  */
 @Composable
 private fun RecipeImage(id: String) {
-    val bitmap by produceState<ImageBitmap?>(initialValue = PackImages.peek(id), id) {
-        if (value == null) value = PackImages.load(id)
+    // 位图状态按 id 记住：同一槽位换到另一张配方图时直接换成新图，不会沿用上一张。
+    var bitmap by remember(id) { mutableStateOf<ImageBitmap?>(PackImages.peek(id)) }
+    LaunchedEffect(id) {
+        if (bitmap == null) bitmap = PackImages.load(id)
     }
     val current = bitmap ?: return
     val aspectRatio = if (current.height > 0) current.width.toFloat() / current.height else 1f
