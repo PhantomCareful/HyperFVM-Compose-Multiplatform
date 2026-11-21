@@ -432,21 +432,38 @@ private fun ItemCardBody(entry: ItemEntry) {
 }
 
 /**
- * 礼包（随机 / 几率掉落）的内容：首行说明（末尾的绑定说明并进括号里）+ 候选道具列表。
+ * 礼包（随机 / 概率 / 固定内容）的内容：首行说明（末尾的绑定说明并进括号里）+ 候选道具列表。
  *
  * 不再把「名称x数量」堆成一大段描述，每行拆成图标、名称与数量，长礼包也能一眼扫完。
  */
 @Composable
 private fun BagContent(bag: ItemBag) {
+    val header = bag.header
     val note = bag.note
-    Text(
-        text = if (note != null) "${bag.header}（$note）" else bag.header,
-        style = MiuixTheme.textStyles.body2,
-        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-    )
-    Spacer(modifier = Modifier.size(BagRowGap))
+    // 有首行说明时把「道具绑定」并进标题括号里；没有说明的固定内容礼包，
+    // 附注放到列表末尾，先看到的是内容而不是一句绑定声明。
+    val title = when {
+        header != null && note != null -> "$header（$note）"
+        else -> header
+    }
+    if (title != null) {
+        Text(
+            text = title,
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+        )
+        Spacer(modifier = Modifier.size(BagRowGap))
+    }
     Column(verticalArrangement = Arrangement.spacedBy(BagRowGap)) {
         bag.entries.forEach { BagRow(entry = it) }
+    }
+    if (header == null && note != null) {
+        Spacer(modifier = Modifier.size(BagRowGap))
+        Text(
+            text = note,
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+        )
     }
 }
 
@@ -508,7 +525,7 @@ private fun TypeTag(text: String) {
 
 /** 元信息行：能量 / 体力有值才显示，两项都没有时整行不渲染。 */
 private fun metaLine(entry: ItemEntry): String? = buildList {
-    entry.energy?.let { add("能量 $it") }
+    entry.energy?.let { add("耗能 $it") }
     entry.hp?.let { add("体力 $it") }
 }.joinToString(" · ").takeIf { it.isNotEmpty() }
 

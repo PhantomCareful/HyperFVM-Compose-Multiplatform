@@ -24,8 +24,8 @@ internal object ItemQueryCache {
     /** 文件头魔数（"IQU1"）：防止把别的文件误当成缓存。 */
     private const val Magic = 0x49515531
 
-    /** 条目序列化格式的版本：字段增删时 +1，旧缓存自动作废。 */
-    private const val FormatVersion = 1
+    /** 条目序列化格式与解析规则的版本：字段增删、礼包拆法或展示名处理变化时 +1，旧缓存自动作废。 */
+    private const val FormatVersion = 3
 
     /** 条数上限：文件损坏时不能按一个巨大的数字去预分配。 */
     private const val MaxEntries = 200_000
@@ -106,7 +106,7 @@ internal object ItemQueryCache {
         val bag = entry.bag
         output.writeBoolean(bag != null)
         if (bag != null) {
-            output.writeString(bag.header)
+            output.writeNullableString(bag.header)
             output.writeNullableString(bag.note)
             output.writeInt(bag.entries.size)
             for (row in bag.entries) {
@@ -126,7 +126,7 @@ internal object ItemQueryCache {
         val energy = input.readNullableString()
         val hp = input.readNullableString()
         val bag = if (input.readBoolean()) {
-            val header = input.readString()
+            val header = input.readNullableString()
             val note = input.readNullableString()
             val count = input.readInt()
             require(count in 0..MaxBagEntries) { "礼包行数异常：$count" }

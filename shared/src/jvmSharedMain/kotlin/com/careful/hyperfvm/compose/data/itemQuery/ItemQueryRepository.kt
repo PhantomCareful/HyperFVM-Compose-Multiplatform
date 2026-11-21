@@ -30,7 +30,12 @@ import kotlinx.coroutines.yield
  *
  * 礼包（描述首行提到「获得 / 开出」并以冒号结尾，如「打开有几率获得以下道具之一：」
  * 「随机开出以下物品之一:」）在解析时拆成 [ItemBag]，子项按名字反查道具表拿到图片 id，
- * 界面就能按「图标 + 名字 + 数量」逐行展示；行首的「0星」这类星级标记会在展示时去掉。
+ * 界面就能按「图标 + 名字 + 数量」逐行展示；行首的「0星」这类星级标记只在反查道具时剥掉，
+ * 展示时保留原文。
+ * 子项默认一行一个，少数礼包把整串子项写在同一行、用顿号隔开（如「雅典娜守护宝藏A」）。
+ *
+ * 还有一类礼包根本不写「获得 / 开出」的说明，描述里直接就是内容清单（如「壮壮牛技能书箱」
+ * 的四行「壮壮牛-初级技能书X1」），靠「连续多行都像道具」识别，见 [parseFixedBag]。
  *
  * 整表解析只在一处发生，预热与首次查询共用一把锁：预热会延迟 2 s 并降到后台线程优先级，
  * 避免启动首帧与解析抢 CPU。
@@ -71,20 +76,42 @@ object ItemQueryRepository {
     /** 首行长度上限：真实数据里最长的是「打开有几率获得雅典娜守护合成材料能量宝石或以下任意道具：」。 */
     private const val BagHeaderMaxLength = 40
 
-    /** 礼包行首的星级标记，如「0星四叶草」里的「0星」；只是礼包内的星级，不是名字。 */
+    /**
+     * 礼包行首的星级标记，如「0星四叶草」「2星四叶草」里的「0星」「2星」；
+     * 星级不止 0 星，任意数字都可能出现。它只是礼包内的星级、不是道具名的一部分，
+     * 反查道具时剥掉，展示时仍保留原文。
+     */
     private val StarPrefixRegex = Regex("^\\d+星")
 
     /** 末尾半截的左括号：数据里有「8周年蛋糕（30天，不绑」这种漏写右括号的写法。 */
     private val UnclosedQualifierRegex = Regex("[（(][^（）()]*$")
 
-    /** 礼包行尾的 `xN`，后面允许再跟 `（30天，绑定）` / `【男】` 这类后缀。 */
+    /**
+     * 礼包行尾的数量：`x1` / `X1` / `×1`，后面允许再跟 `（30天，绑定）` / `【男】` 这类后缀。
+     *
+     * 源数据的乘号并不统一：大写 `X` 甚至比小写 `x` 还多（一万六千余行），
+     * 另有 120 行用乘号 `×`（如「随机九星卡牌包×1」），都得认；
+     * 星号 `*` 不收——那 218 行全是「攻击范围扩大到5*7」这类数值描述，不是数量。
+     */
     private val BagQuantityRegex = Regex(
-        "^(.*?)x(\\d+)\\s*(?:[（(][^（）()]*[）)]|[【\\[][^【】\\[\\]]*[】\\]])*$",
-        RegexOption.IGNORE_CASE,
+        "^(.*?)[xX×](\\d+)\\s*(?:[（(][^（）()]*[）)]|[【\\[][^【】\\[\\]]*[】\\]])*$",
     )
 
     /** 货币行：`10点券` / `50礼券`，没有 `xN` 写法。 */
     private val BagCurrencyRegex = Regex("^\\d+(点券|礼券|金币)$")
+
+    /** 候选之间的顿号：少数礼包不换行，把整串候选写在同一行（如「雅典娜守护宝藏A」）。 */
+    private const val BagItemSeparator = '、'
+
+    /** 括号与方括号：只有在这一层外面的顿号才是候选分隔符，`（11星，30天，绑定）` 里的不算。 */
+    private const val BagOpenBrackets = "（(【["
+    private const val BagCloseBrackets = "）)】]"
+
+    /**
+     * 句子标点：固定内容礼包没有首行说明，只能靠「每行都像道具」来认，
+     * 名字里带这些标点的多是说明句（如「拥有该卡牌夹的人可消灭鼠军:6星三线酒架(30天)」）。
+     */
+    private const val BagProsePunctuation = ":：，。；"
 
     /** 道具名末尾的限定后缀，如 `(30天)`、`（35格）`、`(永久)`。 */
     private val TrailingQualifierRegex = Regex("[（(][^（）()]*[）)]\\s*$")
@@ -253,10 +280,12 @@ object ItemQueryRepository {
     /**
      * 把一个礼包的描述拆成「首行 + 候选列表 + 末尾说明」。
      *
-     * 首行不限固定句式，只要提到「获得 / 开出」并以冒号结尾就算（实测共 46 种写法）。
-     * 末尾说明从后往前识别：不像道具行的才当说明，因为 `钢钻`、`永久保鲜袋` 这类
-     * 真道具在礼包里可能没有 `xN`，只能拿名称索引区分。一行道具都没有或描述太短时
-     * 返回 null，界面按普通描述展示。
+     * 两种来源：
+     * - 首行提到「获得 / 开出」并以冒号结尾的随机 / 概率礼包，交给 [parseAnnouncedBag]；
+     * - 不写任何说明、描述里直接就是内容清单的固定礼包（如「壮壮牛技能书箱」），
+     *   交给 [parseFixedBag]。
+     *
+     * 一行道具都认不出来时返回 null，界面按普通描述展示。
      */
     private fun parseBag(description: String?, itemsByName: Map<String, ItemEntry>): ItemBag? {
         if (description == null) return null
@@ -265,9 +294,23 @@ object ItemQueryRepository {
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .toList()
-        if (lines.size < 3) return null
+        if (lines.size < 2) return null
+        return if (isBagHeader(lines.first())) {
+            parseAnnouncedBag(lines, itemsByName)
+        } else {
+            parseFixedBag(lines, itemsByName)
+        }
+    }
+
+    /**
+     * 有首行说明的礼包：首行不限固定句式，只要提到「获得 / 开出」并以冒号结尾就算
+     * （实测共 46 种写法）。末尾说明从后往前识别：不像道具行的才当说明，因为 `钢钻`、
+     * `永久保鲜袋` 这类真道具在礼包里可能没有 `xN`，只能拿名称索引区分。
+     *
+     * 候选默认一行一个，少数礼包把整串候选写在同一行、用顿号隔开，由 [splitBagLine] 拆开。
+     */
+    private fun parseAnnouncedBag(lines: List<String>, itemsByName: Map<String, ItemEntry>): ItemBag? {
         val header = lines.first()
-        if (!isBagHeader(header)) return null
         var lastItem = lines.lastIndex
         val notes = ArrayDeque<String>()
         while (lastItem >= 1 && !isBagItemLine(lines[lastItem], itemsByName)) {
@@ -275,10 +318,51 @@ object ItemQueryRepository {
             lastItem--
         }
         if (lastItem < 1) return null
+        val entries = (1..lastItem).flatMap { parseBagEntries(lines[it], itemsByName) }
+        // 只有一行候选、后面也没有说明时更像普通描述，不当礼包；带说明时仍按礼包处理，
+        // 免得丢掉「打开可以获得：」+ 单件道具 + 绑定说明这类只有一个候选的真礼包。
+        if (entries.size < 2 && lastItem == lines.lastIndex) return null
         return ItemBag(
             header = header,
             note = notes.joinToString("").takeIf { it.isNotEmpty() },
-            entries = (1..lastItem).map { parseBagEntry(lines[it], itemsByName) },
+            entries = entries,
+        )
+    }
+
+    /**
+     * 没有首行说明的固定内容礼包：整段描述就是内容清单，如「壮壮牛技能书箱」的
+     * 「壮壮牛-初级技能书X1 / 壮壮牛-高级技能书X1 / …」。
+     *
+     * 取最长的一段连续候选行：前面可能是「拥有该卡牌夹的人可消灭鼠军:…」这类说明，
+     * 后面可能是「【总价值800点券】」「道具不绑定」这类附注。拆出来至少要有两个候选，
+     * 否则不做拆分（单独一件道具的说明更像普通描述）——一行里用顿号列好几件的
+     * 「二哈汪(一转凭证A)x1、二哈汪(一转凭证B)x1」也算数。
+     */
+    private fun parseFixedBag(lines: List<String>, itemsByName: Map<String, ItemEntry>): ItemBag? {
+        var bestStart = -1
+        var bestEnd = -1
+        var index = 0
+        while (index < lines.size) {
+            if (!looksLikeFixedItem(lines[index], itemsByName)) {
+                index++
+                continue
+            }
+            var end = index
+            while (end + 1 < lines.size && looksLikeFixedItem(lines[end + 1], itemsByName)) end++
+            if (end - index > bestEnd - bestStart) {
+                bestStart = index
+                bestEnd = end
+            }
+            index = end + 1
+        }
+        if (bestStart < 0) return null
+        val entries = (bestStart..bestEnd).flatMap { parseBagEntries(lines[it], itemsByName) }
+        if (entries.size < 2) return null
+        return ItemBag(
+            // 清单前面的说明当首行（如「拥有该卡牌夹的人可消灭鼠军:」），后面的当附注。
+            header = lines.subList(0, bestStart).joinToString("").takeIf { it.isNotEmpty() },
+            note = lines.subList(bestEnd + 1, lines.size).joinToString("").takeIf { it.isNotEmpty() },
+            entries = entries,
         )
     }
 
@@ -288,11 +372,64 @@ object ItemQueryRepository {
             (line.endsWith('：') || line.endsWith(':')) &&
             BagHeaderKeywords.any { line.contains(it) }
 
-    /** 礼包行是不是候选道具：带 `xN`、是货币、或者能在道具表里找到这个名字。 */
+    /** 礼包行是不是候选道具：按 [splitBagLine] 拆开后，每一段都像候选。 */
     private fun isBagItemLine(line: String, itemsByName: Map<String, ItemEntry>): Boolean =
-        BagQuantityRegex.matches(line) ||
-            BagCurrencyRegex.matches(line) ||
-            resolveBagItem(line, itemsByName) != null
+        splitBagLine(line, itemsByName).all { looksLikeBagItem(it, itemsByName) }
+
+    /** 一段文字像不像候选道具：带 `xN`、是货币、或者能在道具表里找到这个名字。 */
+    private fun looksLikeBagItem(part: String, itemsByName: Map<String, ItemEntry>): Boolean =
+        BagQuantityRegex.matches(part) ||
+            BagCurrencyRegex.matches(part) ||
+            resolveBagItem(part, itemsByName) != null
+
+    /**
+     * 固定内容礼包的一行：货币行，或「名字 + 数量」且名字不像句子。
+     *
+     * 这里不能用 [looksLikeBagItem]：它只要行尾是 `xN` 就算，因为随机礼包的候选区间已经由
+     * 首行说明圈定；而固定礼包没有首行可依，只能自己判，把「拥有该卡牌夹的人可消灭鼠军:
+     * 6星三线酒架(30天)x1」这种说明和道具写在同一行的也放进来就会拆出奇怪的名字。
+     * 名字先试反查（能认出来就是道具，包含名字自带冒号的「食神谱：毛血旺」），
+     * 认不出时要求不带句子标点——数据里的错别字（如「壮壮牛-终级技能书」）仍然当作道具。
+     */
+    private fun looksLikeFixedItem(line: String, itemsByName: Map<String, ItemEntry>): Boolean {
+        if (BagCurrencyRegex.matches(line)) return true
+        val name = BagQuantityRegex.matchEntire(line)?.groupValues?.get(1)?.trim() ?: return false
+        if (name.isEmpty()) return false
+        if (resolveBagItem(name, itemsByName) != null) return true
+        return name.none { it in BagProsePunctuation }
+    }
+
+    /**
+     * 把礼包的一行拆成若干候选。
+     *
+     * 默认一行一个；少数礼包不换行，把整串候选写在同一行、用顿号隔开，如
+     * 「能量宝石x1、1级四叶草x1、…、终极古书箱Ax1」。同时满足两个条件才拆：顿号在
+     * 括号外面（`（11星，30天，绑定）`、`（内含A、B）` 里的不算），且拆出来的每一段
+     * 都像候选——否则「套装、武器、宝石不绑定」这类说明句、名字里真带顿号的道具都会被拆坏。
+     */
+    private fun splitBagLine(line: String, itemsByName: Map<String, ItemEntry>): List<String> {
+        if (BagItemSeparator !in line) return listOf(line)
+        val parts = ArrayList<String>(8)
+        var depth = 0
+        var start = 0
+        line.forEachIndexed { index, ch ->
+            when {
+                ch in BagOpenBrackets -> depth++
+                ch in BagCloseBrackets -> if (depth > 0) depth--
+                ch == BagItemSeparator && depth == 0 -> {
+                    line.substring(start, index).trim().takeIf { it.isNotEmpty() }?.let(parts::add)
+                    start = index + 1
+                }
+            }
+        }
+        line.substring(start).trim().takeIf { it.isNotEmpty() }?.let(parts::add)
+        if (parts.size < 2) return listOf(line)
+        return if (parts.all { looksLikeBagItem(it, itemsByName) }) parts else listOf(line)
+    }
+
+    /** 拆一行候选道具：一行可能拆出多个（见 [splitBagLine]）。 */
+    private fun parseBagEntries(line: String, itemsByName: Map<String, ItemEntry>): List<BagEntry> =
+        splitBagLine(line, itemsByName).map { parseBagEntry(it, itemsByName) }
 
     /** 拆一行候选道具：展示名、数量 `xN`、对应道具 id。 */
     private fun parseBagEntry(line: String, itemsByName: Map<String, ItemEntry>): BagEntry {
@@ -300,7 +437,7 @@ object ItemQueryRepository {
         val rawName = quantity?.groupValues?.get(1)?.trim() ?: line
         val item = resolveBagItem(rawName, itemsByName)
         return BagEntry(
-            name = bagDisplayName(rawName = rawName, resolved = item != null),
+            name = bagDisplayName(rawName),
             quantity = quantity?.groupValues?.get(2),
             itemId = item?.id,
             isWeapon = item?.type?.contains("武器") == true,
@@ -308,12 +445,13 @@ object ItemQueryRepository {
     }
 
     /**
-     * 列表里展示的名字：反查到道具时去掉「0星」这类星级前缀（名字本身不含它），
-     * 再截掉漏写右括号的半截说明与末尾方括号备注；没反查到就原样留着，免得把真名字改坏。
+     * 列表里展示的名字：只截掉漏写右括号的半截说明与末尾方括号备注。
+     *
+     * 行首的星级前缀（`0星` / `2星` …）原样留着——它标的是这份礼包里开出的星级，
+     * 反查道具时已在 [nextBagName] 里剥掉，展示时不能丢。
      */
-    private fun bagDisplayName(rawName: String, resolved: Boolean): String {
-        var name = if (resolved) rawName.replace(StarPrefixRegex, "").trim() else rawName
-        name = name.replace(UnclosedQualifierRegex, "").trim()
+    private fun bagDisplayName(rawName: String): String {
+        var name = rawName.replace(UnclosedQualifierRegex, "").trim()
         name = name.replace(TrailingBracketRegex, "").trim()
         return name.ifEmpty { rawName }
     }
