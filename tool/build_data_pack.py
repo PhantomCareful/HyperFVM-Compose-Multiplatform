@@ -18,11 +18,16 @@
 不再放进这里；数据包只保留图鉴 / 食神谱等页面离线展示要用的图。
 
 用法：
-    python tool/build_data_pack.py --version 1
+    python tool/build_data_pack.py                 # 版本号自动取号
+    python tool/build_data_pack.py --version 2026112101
 
 产物写到 tool/_datapack_out/：
     hyperfvm_data.zip               上传到 Gitee 仓库 DataPack/ 目录
     hyperfvm_data_version.json      同样上传（App 从这里读版本与地址）
+
+不传 --version 时自动取号：在上次产物版本（tool/_datapack_out 里的 JSON）基础上
+同日递增序号、跨天用「当天日期 + 01」。数据包版本只作 Release tag，和安装包的
+versionCode 互不影响（安装包版本由打正式版时自动 +1，见 AndroidRelease 运行配置）。
 """
 import argparse
 import datetime
@@ -76,11 +81,36 @@ def sha256_of(path):
     return digest.hexdigest()
 
 
+def read_last_packed():
+    """上次已生成的数据包版本；产物不存在或损坏时当作没有。"""
+    path = OUT / "hyperfvm_data_version.json"
+    if not path.is_file():
+        return 0
+    try:
+        return int(json.loads(path.read_text(encoding="utf-8")).get("version", 0))
+    except ValueError:
+        return 0
+
+
+def next_version(last):
+    """日期前缀 + 当日序号，且至少比上一次大 1（同一 tag 的 Release 附件不能覆盖）。"""
+    today = int(datetime.date.today().strftime("%Y%m%d"))
+    return max(today * 100 + 1, last + 1)
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--version", type=int, default=1, help="数据包版本号（整数递增，同时作为 Release 标签）")
+    parser.add_argument(
+        "--version",
+        type=int,
+        default=None,
+        help="数据包版本号（同时作为 Release 标签）；缺省在上次产物版本上自动取号",
+    )
     parser.add_argument("--url", default=None, help="zip 下载地址；缺省按 Release 标签拼")
     args = parser.parse_args()
+
+    if args.version is None:
+        args.version = next_version(read_last_packed())
     zip_url = args.url or ZIP_URL_TEMPLATE.format(tag=args.version)
 
     images = collect_images()
@@ -114,6 +144,7 @@ def main():
     version_path = OUT / "hyperfvm_data_version.json"
     version_path.write_text(json.dumps(version, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
+    print(f"数据包版本：{args.version}（zip 与 JSON 都按这个号作 Release tag）")
     print(f"图片 {len(images)} 张，数据文件 {len(DATA_FILES)} 个")
     print(f"zip: {zip_path}  ({size / 1024 / 1024:.1f} MB)")
     print(f"version: {version_path}")

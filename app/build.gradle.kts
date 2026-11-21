@@ -1,9 +1,12 @@
-// android.newDsl=false（见 gradle.properties）：miuix 0.9.4 需要 Kotlin 2.4，而 AGP 内置 Kotlin 仍为 2.2.10，
+// android.newDsl=false（见 gradle.properties）：miuix 0.9.5 需要 Kotlin 2.4，而 AGP 内置 Kotlin 仍为 2.2.10，
 // 外部 KGP 只能搭配旧 DSL，所以 android { } 的 BaseAppModuleExtension 入口被标记为 deprecated。
 // 这是有意的临时停用，等 AGP 内置 Kotlin >= 2.4 迁移到新 DSL 后连同本行一起删除。
 @file:Suppress("DEPRECATION")
 
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.io.File
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Properties
 import javax.inject.Inject
 
@@ -13,21 +16,64 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// 查黑系统接口的 Authorization KEY 不进仓库：从本机 local.properties 读取（该文件已被 .gitignore 排除），
-// 开源仓库里没有这个字段，构建出来的包也就不带 KEY，只是会受接口限流。
-val fraudAuthKey = Properties().apply {
+// 本机私有配置（该文件已被 .gitignore 排除，不入库）：查黑接口 KEY 与正式版签名都从这里读。
+val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
-}.getProperty("fraud.authKey").orEmpty()
+}
+val fraudAuthKey = localProperties.getProperty("fraud.authKey").orEmpty()
 
 // 版本号唯一来源在根目录的 gradle.properties，桌面端的安装包版本读的是同一组值。
 val appVersionName = providers.gradleProperty("app.versionName").get()
-val appVersionCode = providers.gradleProperty("app.versionCode").get().toInt()
+val configuredVersionCode = providers.gradleProperty("app.versionCode").get().toInt()
+
+// 打正式版（AndroidRelease 运行配置会带 -PreleaseBuild）：本次构建的 versionCode 自动 +1，
+// 并回写 gradle.properties，下一次构建沿用新号；数据包版本与它无关。
+val releaseBuild = providers.gradleProperty("releaseBuild").isPresent
+val appVersionCode = if (releaseBuild) {
+    val next = nextVersionCode(configuredVersionCode)
+    writeVersionCode(next)
+    logger.lifecycle("正式版版本号：$configuredVersionCode -> $next")
+    next
+} else {
+    configuredVersionCode
+}
+
+/** 日期式版本号 +1：同日递增当日序号，跨天换成「当天日期 + 01」，始终比旧值大。 */
+fun nextVersionCode(current: Int): Int {
+    val today = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE).toInt()
+    return maxOf(today * 100 + 1, current + 1)
+}
+
+/** 把新版本号写回根目录 gradle.properties 的 app.versionCode 行，其余内容与换行原样保留。 */
+fun writeVersionCode(version: Int) {
+    val file = rootProject.file("gradle.properties")
+    val text = file.readText()
+    val updated = Regex("(?m)^app\\.versionCode=\\d+").replace(text) { "app.versionCode=$version" }
+    if (updated != text) file.writeText(updated)
+}
+
+// 正式版签名：local.properties 里配齐下面四项才会启用。
+//   release.storeFile      keystore 路径（绝对路径或相对工程根目录）
+//   release.storePassword  keystore 密码
+//   release.keyAlias       密钥别名
+//   release.keyPassword    密钥密码
+val releaseStorePath = localProperties.getProperty("release.storeFile")?.takeIf { it.isNotBlank() }
+val releaseStoreFile = releaseStorePath?.let { path ->
+    val direct = File(path)
+    if (direct.isAbsolute) direct else rootProject.file(path)
+}
+if (releaseBuild && releaseStoreFile == null) {
+    throw GradleException(
+        "打正式版需要签名：请在 local.properties 填写 release.storeFile / release.storePassword " +
+            "/ release.keyAlias / release.keyPassword"
+    )
+}
 
 android {
     namespace = "com.careful.hyperfvm.compose"
     compileSdk = 37
-    // miuix 0.9.5-beta01 的 AAR 元数据要求 compileSdk >= 37.2（compileSdk = 37 等价于 37.0），
+    // miuix 0.9.5 的 AAR 元数据要求 compileSdk >= 37.2（compileSdk = 37 等价于 37.0），
     // 必须与 :shared 的小版本保持一致。targetSdk 不受影响，仍为 37。
     compileSdkMinor = 2
 
@@ -45,6 +91,18 @@ android {
         buildConfigField("String", "FRAUD_AUTH_KEY", "\"$fraudAuthKey\"")
     }
 
+    // 正式版签名：四项配齐才创建 release 签名配置，否则 release 仍是不签名产物。
+    signingConfigs {
+        if (releaseStoreFile != null) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = localProperties.getProperty("release.storePassword")
+                keyAlias = localProperties.getProperty("release.keyAlias")
+                keyPassword = localProperties.getProperty("release.keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             // 资源缩减只作用在 Android 的 res/ 上：res/drawable 是指向
@@ -58,6 +116,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (releaseStoreFile != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     lint {
