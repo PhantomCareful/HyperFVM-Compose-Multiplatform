@@ -58,6 +58,11 @@ internal val NormalCards: List<DefenseCard> = listOf(
         CardForm("加农玉米机枪", "x1193006f"),
     ),
     DefenseCard(
+        CardForm("石磨豆浆", "x11123010"),
+        CardForm("超空石磨豆浆", "x1112301e"),
+        CardForm("激流石磨豆浆", "x1112301f"),
+    ),
+    DefenseCard(
         CardForm("咖啡杯", "x11131034"),
         CardForm("花纹咖啡杯", "x1113103e"),
         CardForm("骨瓷咖啡杯", "x1113003f"),
@@ -117,6 +122,11 @@ internal val NormalCards: List<DefenseCard> = listOf(
         CardForm("8周年蛋糕", "x11131090"),
         CardForm("8周年慕斯", "x1113109e"),
         CardForm("8周年红丝绒", "x1113109f"),
+    ),
+    DefenseCard(
+        CardForm("酒酿圆子", "x11123020"),
+        CardForm("家常酒酿圆子", "x1112302e"),
+        CardForm("甜品酒酿圆子", "x1112302f"),
     ),
     DefenseCard(
         CardForm("生煎锅", "x11130260"),
@@ -222,6 +232,11 @@ internal val NormalCards: List<DefenseCard> = listOf(
         CardForm("高效节能灯", "x1111102f"),
     ),
     DefenseCard(CardForm("7周年蜡烛", "x11111034")),
+    DefenseCard(
+        CardForm("地心火栗", "x11123030"),
+        CardForm("碳烤地心火栗", "x1112303e"),
+        CardForm("焦糖地心火栗", "x1112303f"),
+    ),
     DefenseCard(
         CardForm("蛇羹煲", "x11390740"),
         CardForm("厨圣蛇羹煲", "x1139074e"),
@@ -569,6 +584,11 @@ internal val NormalCards: List<DefenseCard> = listOf(
         CardForm("珍馐计时器", "x1139080f"),
     ),
     DefenseCard(
+        CardForm("13周年时光机", "x11322040"),
+        CardForm("超载时光机", "x1132204e"),
+        CardForm("未来时光机", "x1132204f"),
+    ),
+    DefenseCard(
         CardForm("圣诞包裹", "x11390400"),
         CardForm("奢华圣诞包裹", "x1139040e"),
         CardForm("至尊圣诞包裹", "x1139040f"),
@@ -577,11 +597,6 @@ internal val NormalCards: List<DefenseCard> = listOf(
         CardForm("黯然销魂饭", "x11390600"),
         CardForm("培根香肠饭", "x1139060e"),
         CardForm("天妇罗盖饭", "x1139060f"),
-    ),
-    DefenseCard(
-        CardForm("13周年时光机", "x11322040"),
-        CardForm("超载时光机", "x1132204e"),
-        CardForm("未来时光机", "x1132204f"),
     ),
     DefenseCard(
         CardForm("油灯", "x11191160"),

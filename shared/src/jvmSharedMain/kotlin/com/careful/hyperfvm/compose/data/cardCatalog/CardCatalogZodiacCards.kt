@@ -1,7 +1,5 @@
 package com.careful.hyperfvm.compose.data.cardCatalog
 
-import com.careful.hyperfvm.compose.shared.*
-
 
 /**
  * 生肖卡与星座卡（Java 版 `card_data_4` 表）的静态卡表，共 158 张。
@@ -792,6 +790,11 @@ internal val ZodiacCards: List<DefenseCard> = listOf(
         CardForm("星穹马", "x11390610"),
         CardForm("璀璨星穹马", "x1139061e"),
         CardForm("浩瀚星穹马", "x1139061f"),
+    ),
+    DefenseCard(
+        CardForm("符文马", "x11390690"),
+        CardForm("赤霞符文马", "x1139069e"),
+        CardForm("琉光符文马", "x1139069f"),
     ),
     DefenseCard(
         CardForm("傀儡马", "x11122630"),

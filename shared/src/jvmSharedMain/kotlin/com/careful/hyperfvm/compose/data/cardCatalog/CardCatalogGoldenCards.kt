@@ -219,6 +219,12 @@ internal val GoldenCards: List<DefenseCard> = listOf(
         CardForm("至尊时间神", "x1139090d"),
     ),
     DefenseCard(
+        CardForm("克洛托神使", "x1132206a"),
+        CardForm("克洛托圣神", "x1132206b"),
+        CardForm("命运女神·克洛托", "x1132206c"),
+        CardForm("至尊命运女神", "x1132206d"),
+    ),
+    DefenseCard(
         CardForm("梵天神使", "x1139070a"),
         CardForm("梵天圣神", "x1139070b"),
         CardForm("创造神·梵天", "x1139070c"),
@@ -229,12 +235,6 @@ internal val GoldenCards: List<DefenseCard> = listOf(
         CardForm("奥西里斯圣神", "x1139067b"),
         CardForm("重生神·奥西里斯", "x1139067c"),
         CardForm("至尊重生神", "x1139067d"),
-    ),
-    DefenseCard(
-        CardForm("克洛托神使", "x1132206a"),
-        CardForm("克洛托圣神", "x1132206b"),
-        CardForm("命运女神·克洛托", "x1132206c"),
-        CardForm("至尊命运女神", "x1132206d"),
     ),
     DefenseCard(
         CardForm("赫拉神使", "x1124002a"),
