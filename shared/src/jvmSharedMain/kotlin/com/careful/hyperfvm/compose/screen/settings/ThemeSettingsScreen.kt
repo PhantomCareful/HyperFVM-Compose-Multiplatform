@@ -9,6 +9,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,9 +19,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -87,6 +90,15 @@ private const val ThemeRowRevealMillis = 240
 
 /** 底栏设置行消失的时长：切到柔光玻璃时收起，略快一点，免得顶栏已经换完样式这行还在往下坠。 */
 private const val ThemeRowHideMillis = 180
+
+/** 预览卡总宽上限：宽屏下两张卡收到这个宽度居中，插图不跟着页面一起铺满。 */
+private val PreviewPairMaxWidth = 640.dp
+
+/** 预览卡可用宽度超过这个值时，插图从正方形换成 2:1 的宽幅矩形。 */
+private val PreviewWideThreshold = 480.dp
+
+/** 宽屏插图的宽高比：手机上是正方形，宽屏上高度只取宽度的一半。 */
+private const val PreviewWideAspect = 2f
 
 /** 是否跟随系统明暗。 */
 internal fun isFollowSystem(colorMode: Int): Boolean =
@@ -311,23 +323,33 @@ private fun ThemePreviewPair(
     onSelect: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.selectableGroup(),
-        // 每张卡外侧还要留 6dp 给选中描边，视觉间距比这里的 4dp 要宽。
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    // 宽屏页宽是手机的好几倍，两张卡继续按权重铺满会把插图撑到整屏高：
+    // 可用宽度超过阈值后切成宽幅矩形，总宽再收到 [PreviewPairMaxWidth] 居中。
+    BoxWithConstraints(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        ThemePreviewCard(
-            dark = false,
-            isSelected = selectedLight,
-            onClick = { onSelect(false) },
-            modifier = Modifier.weight(1f),
-        )
-        ThemePreviewCard(
-            dark = true,
-            isSelected = selectedDark,
-            onClick = { onSelect(true) },
-            modifier = Modifier.weight(1f),
-        )
+        val wide = maxWidth > PreviewWideThreshold
+        Row(
+            modifier = Modifier.widthIn(max = PreviewPairMaxWidth).selectableGroup(),
+            // 每张卡外侧还要留 6dp 给选中描边，视觉间距比这里的 4dp 要宽。
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            ThemePreviewCard(
+                dark = false,
+                wide = wide,
+                isSelected = selectedLight,
+                onClick = { onSelect(false) },
+                modifier = Modifier.weight(1f),
+            )
+            ThemePreviewCard(
+                dark = true,
+                wide = wide,
+                isSelected = selectedDark,
+                onClick = { onSelect(true) },
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
@@ -341,6 +363,7 @@ private fun ThemePreviewPair(
 @Composable
 private fun ThemePreviewCard(
     dark: Boolean,
+    wide: Boolean,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -366,7 +389,7 @@ private fun ThemePreviewCard(
                 )
                 .padding(6.dp),
         ) {
-            ThemePreviewIllustration(dark = dark)
+            ThemePreviewIllustration(dark = dark, wide = wide)
         }
         Text(
             text = if (dark) "深色模式" else "浅色模式",
@@ -383,13 +406,14 @@ private fun ThemePreviewCard(
  * 卡片里的迷你画面：渐变壁纸上两块半透明面板，各两根左对齐文字条。
  *
  * 画法照抄 miuix demo 的 Canvas：整张图按 680 见方的逻辑坐标系定位，
- * 换设备或列表宽度变化时观感不走样。
+ * 换设备或列表宽度变化时观感不走样；宽屏下换成宽幅矩形，面板随之横向拉伸。
  */
 @Composable
-private fun ThemePreviewIllustration(dark: Boolean, modifier: Modifier = Modifier) {
+private fun ThemePreviewIllustration(dark: Boolean, wide: Boolean, modifier: Modifier = Modifier) {
     val panelColor = if (dark) Color.Black.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.2f)
     val lineColor = if (dark) Color.White.copy(alpha = 0.35f) else Color(0xFF285ABC).copy(alpha = 0.6f)
-    Canvas(modifier = modifier.fillMaxWidth().aspectRatio(1f).squircleClip(20.dp)) {
+    val aspect = if (wide) PreviewWideAspect else 1f
+    Canvas(modifier = modifier.fillMaxWidth().aspectRatio(aspect).squircleClip(20.dp)) {
         drawRect(brush = Brush.verticalGradient(PreviewWallpaper))
         val unitX = size.width / 680f
         val unitY = size.height / 680f
