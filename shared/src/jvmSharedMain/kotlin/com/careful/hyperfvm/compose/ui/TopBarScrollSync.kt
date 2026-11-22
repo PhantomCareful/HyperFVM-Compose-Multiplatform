@@ -16,9 +16,11 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 
 /**
- * 模糊带满强度所需的滚动距离，对齐 `GlassTopAppBarDefaults.ProgressiveBlurRampDistance`。
- * miuix 的 `collapseRamp` 用 `RampDistance`（32dp）算阴影，这里取两者较大的那个，
- * 给到这个距离两张渐变都到顶。
+ * 按钮浮起的重叠阈值：首项滚出这么多像素就认为内容压住了顶栏。
+ *
+ * 0.9.5-beta03 起模糊带不再按距离渐入：可折叠顶栏跟 `collapsedFraction`，固定小标题
+ * 走 100ms 的 mask 过渡，`ProgressiveBlurRampDistance` 在顶栏里也未被使用。
+ * 这里只保留按钮浮起所需的那点提前量，对齐 demo 用 `canScrollBackward` 的判定时机。
  */
 private val GlassRampDistance = 48.dp
 

@@ -109,7 +109,7 @@ private val CardBlendDark = listOf(
  * - 整页铺一层背景效果（OS3 变体、全屏、色块与颜色动画都跟「高级材质」开关）；滚动时按进度淡出，但**不跟着滚动位移**；
  * - logo 区（图标 / 标题 / 版本号）是固定层，随滚动渐隐缩小，不参与列表滚动；
  * - 卡片在 LazyColumn 里，通过一个与 logo 等高的透明占位项从下方滑上来；
- * - 顶栏初始透明，滚到底才出模糊与标题。
+ * - 顶栏：轻透磨砂初始透明、滚到底才出模糊与标题；柔光玻璃的渐进模糊带随「内容压住顶栏」出现。
  *
  * 背景效果和玻璃质感都依赖 RuntimeShader（Android 13+）。低版本由 [BgEffectBackground]
  * 自己回退成纯底色，图标退回纯色底盘，卡片退回不透明底色。
@@ -122,6 +122,12 @@ fun AboutScreen(onBack: () -> Unit) {
 
     val scrollBehavior = MiuixScrollBehavior()
     val lazyListState = rememberLazyListState()
+    // 内容是否压在顶栏下：玻璃顶栏没有大标题，模糊带与按钮浮起全靠这个开关。
+    // 与 demo 一致取 canScrollBackward，不读 contentOffset——后者会被 miuix 在回滚
+    // 手势结束时清零，列表仍压着顶栏时带会提前熄掉。
+    val contentUnderTopBar by remember(lazyListState) {
+        derivedStateOf { lazyListState.canScrollBackward }
+    }
 
     // 顶部占位项被滚过多少。驱动三件事：logo 渐隐、顶栏标题渐显、背景效果淡出。
     // 用 derivedStateOf 把逐帧的滚动读取挡在重组之外。
@@ -178,6 +184,7 @@ fun AboutScreen(onBack: () -> Unit) {
                     AboutTopBar(
                         scrollBehavior = scrollBehavior,
                         scrollProgress = { scrollProgress },
+                        isContentScrolled = contentUnderTopBar,
                         blurActive = blurActive,
                         collapsed = collapsed,
                         onBack = onBack,
@@ -201,13 +208,13 @@ fun AboutScreen(onBack: () -> Unit) {
 }
 
 /**
- * 顶栏：初始整条透明，只留返回键；滚到底才有底色与模糊，标题同时淡入。
+ * 顶栏：轻透磨砂初始整条透明，只留返回键；滚到底才有底色与模糊，标题同时淡入。
+ * 柔光玻璃换成 OS4 的 [GlassTopAppBar]：返回键是玻璃圆钮，滚动后浮起，
+ * 渐进模糊带随「内容压住顶栏」出现、标题跟着滚动进度渐显。
  *
- * 轻透磨砂沿用 demo 的 BlurredBar + SmallTopAppBar；柔光玻璃换成 OS4 的
- * [GlassTopAppBar]：返回键是玻璃圆钮，滚动后浮起，渐进模糊带与标题都跟着滚动进度渐显。
- *
- * 玻璃分支不传 `isContentScrolled`：按钮浮起与材质和 ScreenScaffold 的页面走同一条路径，
- * 统一由顶栏自己读 [scrollBehavior] 的真实位移（含越界回弹）。
+ * 玻璃分支的开关与 demo 一致，直接取 `canScrollBackward`：顶栏没有可折叠的大标题，
+ * 模糊带由 100ms 的 mask 过渡驱动；若退回读 `contentOffset`，miuix 在回滚手势结束时
+ * 会把它清零，列表还压在顶栏下时带会提前熄掉。
  *
  * 两种风格都必须拿到同一个 [scrollBehavior]：顶栏要借它的 pin 逻辑把 `heightOffset` 钉死在 0。
  * 漏传时 `MuiixScrollBehavior` 会把滚动手势全部消费在顶栏的折叠偏移上，列表根本滑不动。
@@ -216,6 +223,7 @@ fun AboutScreen(onBack: () -> Unit) {
 private fun AboutTopBar(
     scrollBehavior: ScrollBehavior,
     scrollProgress: () -> Float,
+    isContentScrolled: Boolean,
     blurActive: Boolean,
     collapsed: Boolean,
     onBack: () -> Unit,
@@ -228,13 +236,12 @@ private fun AboutTopBar(
         GlassTopAppBar(
             title = "关于",
             expandable = false,
+            isContentScrolled = isContentScrolled,
             progressiveBlur = true,
             backdrop = backdrop,
             scrollBehavior = scrollBehavior,
-            // expandable = false：顶栏走 100ms 的 mask 过渡，没有可注入的滚动位移；
-            // 渐进模糊带跟 scrollBehavior 的真实位移走（约 48dp 就满强度），与其它页面一致。
-            // 曾把它折算成 logo 区的 scrollProgress（分母是五百多 dp 的占位），
-            // 滚动大半屏都到不了满强度，模糊带看起来就偏弱。标题仍用 scrollProgress 渐显。
+            // expandable = false：顶栏走 100ms 的 mask 过渡，进度就是上面那个开关的 0/1，
+            // 没有可注入的滚动位移。标题仍用 scrollProgress 渐显。
             titleAlpha = { ((scrollProgress() - 0.35f) / 0.65f).coerceIn(0f, 1f) },
             navigationIcon = {
                 GlassIconButton(onClick = onBack) {

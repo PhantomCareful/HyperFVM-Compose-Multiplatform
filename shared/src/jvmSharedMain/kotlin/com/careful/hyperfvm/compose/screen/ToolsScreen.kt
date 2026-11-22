@@ -1,6 +1,7 @@
 package com.careful.hyperfvm.compose.screen
 
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.careful.hyperfvm.compose.shared.*
 
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,6 +16,9 @@ import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.screen.about.AboutContentCard
+import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
+import com.careful.hyperfvm.compose.ui.topItemPosition
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 /**
@@ -24,14 +28,25 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 @Composable
 fun ToolsScreen(outerPadding: PaddingValues) {
     val navigator = LocalNavigator.current
+    val scrollBehavior = MiuixScrollBehavior()
+    val listState = rememberLazyListState()
+    // 模糊带与按钮浮起按列表真实位置现算：宽屏没有大标题、带改由「内容压住顶栏」
+    // 开关驱动，必须绕开 miuix 在回滚手势结束时清零的 contentOffset。
+    val topBarSync = rememberTopBarScrollSync(
+        scrollBehavior = scrollBehavior,
+        topItem = { listState.topItemPosition() },
+    )
 
     ScreenScaffold(
         title = "实用工具",
         outerPadding = outerPadding,
+        scrollBehavior = scrollBehavior,
+        contentScroll = topBarSync,
     ) { padding ->
         LazyColumn(
             // 铺满内容区：只有一个入口卡时，空白处的手势也要能进列表，顶栏折叠才会响应。
             modifier = Modifier.fillMaxSize(),
+            state = listState,
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 12.dp,
                 bottom = padding.calculateBottomPadding(),

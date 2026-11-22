@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -30,6 +31,9 @@ import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.platform.rememberBiometricGate
 import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
+import com.careful.hyperfvm.compose.ui.topItemPosition
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
@@ -71,14 +75,25 @@ fun SettingsScreen(outerPadding: PaddingValues) {
     val biometricGate = rememberBiometricGate()
     // 弹窗状态提到列表外面，才能保证列表项被回收时弹窗不被一起销毁。
     var showScaleDialog by remember { mutableStateOf(false) }
+    val scrollBehavior = MiuixScrollBehavior()
+    val listState = rememberLazyListState()
+    // 模糊带与按钮浮起按列表真实位置现算：宽屏没有大标题、带改由「内容压住顶栏」
+    // 开关驱动，必须绕开 miuix 在回滚手势结束时清零的 contentOffset。
+    val topBarSync = rememberTopBarScrollSync(
+        scrollBehavior = scrollBehavior,
+        topItem = { listState.topItemPosition() },
+    )
 
     ScreenScaffold(
         title = "设置",
         outerPadding = outerPadding,
+        scrollBehavior = scrollBehavior,
+        contentScroll = topBarSync,
     ) { padding ->
         LazyColumn(
             // 铺满内容区：少数机型上列表不足一屏时，空白处的手势也要能进列表。
             modifier = Modifier.fillMaxSize(),
+            state = listState,
             contentPadding = padding,
         ) {
             // 窗口行为是桌面端专属：Android 没有「点关闭按钮」这个动作。

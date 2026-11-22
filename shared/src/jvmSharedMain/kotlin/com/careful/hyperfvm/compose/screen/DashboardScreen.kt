@@ -74,6 +74,8 @@ import com.careful.hyperfvm.compose.ui.sheetCardColor
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
+import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
+import com.careful.hyperfvm.compose.ui.topItemPosition
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.RichTooltipBox
@@ -278,6 +280,13 @@ fun DashboardScreen(outerPadding: PaddingValues) {
         slot.isVisible(preferences.hidden) && (slot != MonthEndSlot || monthEnd)
     }
     val lazyListState = rememberLazyListState()
+    // 模糊带与按钮浮起按列表真实位置现算：窄屏大标题折叠时带由折叠进度驱动，
+    // 宽屏没有大标题、带改由「内容压住顶栏」开关驱动，必须绕开 miuix 在回滚手势
+    // 结束时清零的 contentOffset，否则带回顶的半路模糊带会提前熄掉。
+    val topBarSync = rememberTopBarScrollSync(
+        scrollBehavior = scrollBehavior,
+        topItem = { lazyListState.topItemPosition() },
+    )
 
     val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
         if (orderState.move(from.key, to.key)) {
@@ -304,6 +313,7 @@ fun DashboardScreen(outerPadding: PaddingValues) {
         title = "仪表盘",
         outerPadding = outerPadding,
         scrollBehavior = scrollBehavior,
+        contentScroll = topBarSync,
         // 左上角是收件箱入口：有新通知时套一层角标，数字是「上次看过之后又到了几条」。
         navigationIcon = {
             val newNotifications = NotificationRepository.newCount

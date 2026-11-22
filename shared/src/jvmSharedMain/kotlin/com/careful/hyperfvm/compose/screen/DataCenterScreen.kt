@@ -31,8 +31,11 @@ import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.screen.about.AboutContentCard
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
+import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
+import com.careful.hyperfvm.compose.ui.topItemPosition
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Blocklist
@@ -215,6 +218,14 @@ fun DataCenterScreen(outerPadding: PaddingValues) {
     }
 
     val listState = rememberLazyListState()
+    // 滚动状态提到页面层：同步器要拿同一个实例按列表真实位置校正顶栏。
+    val scrollBehavior = MiuixScrollBehavior()
+    // 模糊带与按钮浮起按列表真实位置现算：宽屏没有大标题、带改由「内容压住顶栏」
+    // 开关驱动，必须绕开 miuix 在回滚手势结束时清零的 contentOffset。
+    val topBarSync = rememberTopBarScrollSync(
+        scrollBehavior = scrollBehavior,
+        topItem = { listState.topItemPosition() },
+    )
     val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
         val fromIndex = (from.key as? String)?.let(featureOrder::indexOf) ?: -1
         val toIndex = (to.key as? String)?.let(featureOrder::indexOf) ?: -1
@@ -228,6 +239,8 @@ fun DataCenterScreen(outerPadding: PaddingValues) {
     ScreenScaffold(
         title = "数据中心",
         outerPadding = outerPadding,
+        scrollBehavior = scrollBehavior,
+        contentScroll = topBarSync,
         actions = {
             AppTopBarIconButton(onClick = { navigator.push(Route.FraudList) }) {
                 AppTopBarIcon(
