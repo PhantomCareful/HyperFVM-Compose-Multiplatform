@@ -58,18 +58,20 @@ internal data class CardSection(
 )
 
 /**
- * 目录页顶部概览卡的数据口径（对应 Java 版 `CardDataLetterCatalogData.OverviewStats`）：
- * 总收录数是四张卡表之和，四个分表各取表长；
- * 生肖卡表里混着的星座卡（主名形如「白羊座精灵」）不算生肖卡，计数时剔除。
+ * 目录页的筛选类型，对应顶栏筛选菜单的六个选项。
+ *
+ * 各类型就是四张静态卡表本身；生肖卡表最前面混着星座卡（12 星座 + 雅典娜守护，
+ * 恰为前 [CardCatalog.ConstellationCount] 张），按固定张数切开，
+ * 生肖卡与星座卡各算各的，互不重复。
  */
-internal data class CardCatalogOverview(
-    val version: String,
-    val totalCount: Int,
-    val normalCount: Int,
-    val goldenCount: Int,
-    val fusionCount: Int,
-    val zodiacCount: Int,
-)
+internal enum class CardKind(val label: String) {
+    All("全部卡片"),
+    Normal("普通卡"),
+    Fusion("融合卡"),
+    Golden("金卡"),
+    Zodiac("生肖卡"),
+    Constellation("星座卡"),
+}
 
 /**
  * 目录页的数据源：把 4 张静态卡表拼起来，按主名拼音排序、分节，并给搜索建索引。
@@ -85,27 +87,48 @@ internal object CardCatalog {
     /** 无法归入 0-9 / A-Z 的分节标签。 */
     const val LabelOther = "#"
 
-    /** 全部防御卡，顺序即各表内的登记顺序。 */
+    /** 星座卡固定 13 张（12 星座 + 雅典娜守护），位于生肖卡表的最前面。 */
+    const val ConstellationCount = 13
+
+    /** 全部防御卡（四张卡表之和），顺序即各表内的登记顺序。 */
     val cards: List<DefenseCard> = NormalCards + FusionCards + GoldenCards + ZodiacCards
 
-    /** 概览统计，第一次读取时算一次。 */
-    val overview: CardCatalogOverview by lazy {
-        // 星座卡的主名里带「座」，生肖卡表内只有它们含这个字，按主名现算即可；
-        // Java 版写死的 13 已经和现表（12 张星座卡）对不上，这里不再沿用常量。
-        val constellationCount = ZodiacCards.count { it.primaryName.contains("座") }
-        CardCatalogOverview(
-            version = CardCatalogDataVersion,
-            totalCount = cards.size,
-            normalCount = NormalCards.size,
-            goldenCount = GoldenCards.size,
-            fusionCount = FusionCards.size,
-            zodiacCount = ZodiacCards.size - constellationCount,
-        )
+    /** 各筛选类型对应的卡表：生肖卡表前 [ConstellationCount] 张是星座卡，按张数切开。 */
+    private val cardsByKind: Map<CardKind, List<DefenseCard>> = mapOf(
+        CardKind.All to cards,
+        CardKind.Normal to NormalCards,
+        CardKind.Fusion to FusionCards,
+        CardKind.Golden to GoldenCards,
+        CardKind.Zodiac to ZodiacCards.drop(ConstellationCount),
+        CardKind.Constellation to ZodiacCards.take(ConstellationCount),
+    )
+
+    /** 某一筛选类型下的全部卡（表内登记顺序）；筛选菜单里的张数也取自这里。 */
+    fun cardsOf(kind: CardKind): List<DefenseCard> = cardsByKind.getValue(kind)
+
+    /** 每张卡所属的卡表（[CardKind.All] 除外），多选筛选按它把卡片分流。 */
+    private val kindOf: Map<DefenseCard, CardKind> by lazy {
+        buildMap {
+            cardsByKind.forEach { (kind, kindCards) ->
+                if (kind != CardKind.All) kindCards.forEach { put(it, kind) }
+            }
+        }
     }
 
     private val entries: List<IndexedCard> by lazy {
         cards.map(::IndexedCard).sortedBy { it.sortKey }
     }
+
+    /**
+     * 多选筛选后的排序索引：空集（或含 [CardKind.All]）表示全部卡片，
+     * 否则只留所选卡表。共用同一份 [IndexedCard]，换筛选不需要重算拼音。
+     */
+    private fun entriesFor(kinds: Set<CardKind>): List<IndexedCard> =
+        if (kinds.isEmpty() || CardKind.All in kinds) {
+            entries
+        } else {
+            entries.filter { kindOf.getValue(it.card) in kinds }
+        }
 
     /**
      * 形态卡图 id → 所属防御卡。图片 id 在数据表内唯一，同一张图不会出现在两张卡里，
@@ -132,13 +155,19 @@ internal object CardCatalog {
         return cards.firstOrNull { card -> card.forms.any { it.name == key } }
     }
 
-    /** 按标签排好的分节，顺序 0 → A-Z → #，空桶不会出现。 */
-    val sections: List<CardSection> by lazy {
+    /** 某一筛选范围下按标签排好的分节，顺序 0 → A-Z → #，空桶不会出现；空集表示全部卡片。 */
+    fun sectionsOf(kinds: Set<CardKind> = emptySet()): List<CardSection> =
+        if (kinds.isEmpty() || CardKind.All in kinds) allSections else buildSections(entriesFor(kinds))
+
+    private val allSections: List<CardSection> by lazy { buildSections(entries) }
+
+    /** 把排好序的索引按首字母分桶，桶按 0 → A-Z → # 排。 */
+    private fun buildSections(source: List<IndexedCard>): List<CardSection> {
         val buckets = LinkedHashMap<String, MutableList<DefenseCard>>()
-        entries.forEach { entry ->
+        source.forEach { entry ->
             buckets.getOrPut(entry.label) { mutableListOf() }.add(entry.card)
         }
-        buckets.entries
+        return buckets.entries
             .sortedBy { labelOrder(it.key) }
             .map { (label, sectionCards) -> CardSection(label, sectionCards) }
     }
@@ -148,12 +177,14 @@ internal object CardCatalog {
      * - 原文：任意形态名或 [DefenseCard.keywords] 包含输入（忽略大小写）；
      * - 拼音：任意形态名或关键字的紧凑拼音包含输入的紧凑形式，
      *   所以「小笼」命中原文、「xiaolong」命中拼音。
+     *
+     * [kinds] 指定时只在所选卡表里搜（多选），与顶栏的筛选保持一致。
      */
-    fun search(query: String): List<DefenseCard> {
+    fun search(query: String, kinds: Set<CardKind> = emptySet()): List<DefenseCard> {
         val text = query.trim().lowercase(Locale.ROOT)
         if (text.isEmpty()) return emptyList()
         val compact = compactOf(text)
-        return entries
+        return entriesFor(kinds)
             .filter { entry ->
                 entry.nameKeys.any { it.contains(text) } ||
                     (compact.isNotEmpty() && entry.pinyinKeys.any { it.contains(compact) })

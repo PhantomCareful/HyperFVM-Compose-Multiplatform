@@ -45,18 +45,26 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.careful.hyperfvm.compose.component.card.DefenseCardRow
 import com.careful.hyperfvm.compose.component.card.ErrataCard
 import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
+import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardCatalog.DefenseCard
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
+import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
 import com.careful.hyperfvm.compose.ui.AppSearchCancelAction
+import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
 import com.careful.hyperfvm.compose.ui.topItemPosition
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Filter
+import top.yukonga.miuix.kmp.icon.glass.Filter as GlassFilter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 搜索框上下留白；与 InputField 最小高度一起构成顶栏 bottomContent 的高度。 */
@@ -80,7 +88,9 @@ private const val CardDetailComingSoonHint = "开发中，敬请期待"
  * 「防御卡」Tab 的目录页，对应 Java 版 `CardDataIndexActivity`。
  *
  * 顶部的版本 / 收录数量概览区由 [CatalogOverview] 提供；概览卡上方是一张勘误提醒卡，
- * 说明详情页正在重写。详情页重制前，点击任意卡片只弹「开发中」提示，不做跳转。
+ * 说明详情页正在重写。顶栏右上角的筛选按钮可以只看某几类卡（全部 / 普通 / 融合 / 金 /
+ * 生肖 / 星座，可多选），列表与搜索都跟着筛选走，右侧字母索引条按筛选后的分节重排。
+ * 详情页重制前，点击任意卡片只弹「开发中」提示，不做跳转。
  *
  * 布局要点：
  * - 搜索框作为顶栏的 `bottomContent` 挂在标题下方，属于顶栏的一部分——顶栏的
@@ -102,12 +112,14 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
 
     var query by rememberSaveable { mutableStateOf("") }
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
+    // 卡片类型筛选：空集表示「全部卡片」，勾了哪些类型就只看哪些类型（可多选）。
+    var selectedKinds by rememberSaveable { mutableStateOf(setOf<CardKind>()) }
     val keyword = query.trim()
-    val results = remember(keyword) {
-        if (keyword.isEmpty()) emptyList() else CardCatalog.search(keyword)
+    val results = remember(keyword, selectedKinds) {
+        if (keyword.isEmpty()) emptyList() else CardCatalog.search(keyword, selectedKinds)
     }
 
-    val sections = CardCatalog.sections
+    val sections = remember(selectedKinds) { CardCatalog.sectionsOf(selectedKinds) }
     val labels = remember(sections) { sections.map { it.label } }
     // 每个分节的第一张卡在 LazyColumn 里的下标（分节标题已去掉，只剩卡片；
     // 下标 0 是勘误卡、1 是概览行，所以卡片从 2 开始）。
@@ -153,12 +165,62 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
         expandedBarHeight = { indexTop.value },
     )
 
+    // 换筛选后列表内容整份换掉，停在旧位置上没有意义：回到顶部，并把大标题展开。
+    // 程序化滚动不派发 nested scroll，顶栏要自己同步到位；搜索态下顶栏本来就要收起，
+    // 这时不能再展开，否则结果区会被顶栏抬走半截。
+    LaunchedEffect(selectedKinds) {
+        jumpJob?.cancel()
+        if (!searchExpanded) topBarSync.syncExpanded()
+        catalogListState.scrollToItem(0)
+    }
+
+    // 筛选菜单每次按当前选中态重建：子类型可多选，「全部卡片」就是清空筛选；
+    // 点完不收起菜单（collapseOnSelection 在下面关掉），多点几个类型可以一次选完。
+    val filterMenu = remember(selectedKinds) {
+        listOf(
+            DropdownEntry(
+                items = CardKind.entries.map { kind ->
+                    val selected = if (kind == CardKind.All) {
+                        selectedKinds.isEmpty()
+                    } else {
+                        kind in selectedKinds
+                    }
+                    DropdownItem(
+                        text = kind.label,
+                        summary = "共 ${CardCatalog.cardsOf(kind).size} 张",
+                        selected = selected,
+                        onClick = {
+                            selectedKinds = when {
+                                kind == CardKind.All -> emptySet()
+                                kind in selectedKinds -> selectedKinds - kind
+                                else -> selectedKinds + kind
+                            }
+                        },
+                    )
+                },
+            ),
+        )
+    }
+
     ScreenScaffold(
         title = "防御卡全能数据库",
         outerPadding = outerPadding,
         scrollBehavior = scrollBehavior,
         // 模糊带与按钮浮起改按列表真实位置现算，不再依赖 miuix 被手势改写的 contentOffset。
         contentScroll = topBarSync,
+        actions = {
+            // 类型可多选，点某项不收起菜单；点空白处或再点图标才收起。
+            AppIconDropdownMenu(
+                entries = filterMenu,
+                collapseOnSelection = false,
+            ) {
+                AppTopBarIcon(
+                    base = MiuixIcons.Filter,
+                    glass = MiuixIcons.Glass.GlassFilter,
+                    contentDescription = "筛选卡片类型",
+                )
+            }
+        },
         bottomContent = {
             CatalogSearchBar(
                 query = query,
