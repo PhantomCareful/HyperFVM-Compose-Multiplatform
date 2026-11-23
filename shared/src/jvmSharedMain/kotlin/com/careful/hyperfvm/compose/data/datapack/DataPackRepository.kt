@@ -119,6 +119,9 @@ object DataPackRepository {
 
     fun packDir(env: AppEnv): File = File(env.filesDir, "datapack")
 
+    /** 放进 files 根目录的这个 zip，会在下次启动时被 [check] 自动安装掉。 */
+    private const val IncomingPackName = "incoming.zip"
+
     fun dataDir(env: AppEnv): File = File(packDir(env), "data")
 
     fun imageDir(env: AppEnv): File = File(packDir(env), "images")
@@ -166,6 +169,12 @@ object DataPackRepository {
      * 失败状态也保留到用户主动重试。
      */
     suspend fun check(env: AppEnv) {
+        // 测试期旁路：把 zip 直接推到 files/incoming.zip，启动时就地装掉，不必再在设置里挑文件。
+        // 装成功才删，失败留在原地——状态已是 Error，本次启动不会再去修它，下次启动再试。
+        File(env.filesDir, IncomingPackName).takeIf { it.isFile }?.let { incoming ->
+            installLocal(env, incoming)
+            if (_state.value == DataPackState.Ready) incoming.delete()
+        }
         if (initialized) return
         when (_state.value) {
             DataPackState.Preparing -> if (preparing) return
@@ -294,6 +303,45 @@ object DataPackRepository {
                     // 旧协程已死，没人会把进度推下去，界面会卡死且锁住返回。
                     // 按本地是否存在数据包退回可重试的状态：首次安装回到 Missing，
                     // 已装包的更新回到 Ready（下次进更新页重新开始）。
+                    _state.value = if (isInstalled(env)) DataPackState.Ready else DataPackState.Missing
+                    throw e
+                } catch (e: Exception) {
+                    _state.value = DataPackState.Error(friendlyMessage(e))
+                }
+            }
+        }
+    }
+
+    /**
+     * 用本机上的 zip 直接安装数据包（开发测试用）。
+     *
+     * 唯一入口是 [check] 里的 `files/incoming.zip`：把包拷到那里重启进程就装好，
+     * 不用为每次改数据重发一遍网络包。
+     *
+     * 解压、建索引与准备合集全部复用网络下载那套流程，只少了下载与 sha256 校验：
+     * 文件就在本机，内容不对会在解压末尾的 manifest 检查里暴露。
+     *
+     * 索引与内存缓存会被整体替换，之后新进入的界面直接读新包；已经画在屏幕上的图片
+     * 仍然持着旧位图，要重新进一次那个界面才会变。
+     */
+    suspend fun installLocal(env: AppEnv, zip: File) {
+        mutex.withLock {
+            withContext(Dispatchers.IO) {
+                try {
+                    _state.value = DataPackState.Preparing
+                    installZip(env, zip)
+                    // 数据包换了，旧的条目缓存与就绪标记作废（XML 可能已更新）；预览图按 id 复用，不必删。
+                    CatalogRepository.invalidate(env)
+                    installIndex(env)
+                    ItemQueryRepository.invalidate(env)
+                    coroutineScope {
+                        val index = launch { ItemQueryRepository.prebuild(env) }
+                        prepare(env)
+                        index.join()
+                    }
+                    _state.value = DataPackState.Ready
+                    initialized = true
+                } catch (e: CancellationException) {
                     _state.value = if (isInstalled(env)) DataPackState.Ready else DataPackState.Missing
                     throw e
                 } catch (e: Exception) {

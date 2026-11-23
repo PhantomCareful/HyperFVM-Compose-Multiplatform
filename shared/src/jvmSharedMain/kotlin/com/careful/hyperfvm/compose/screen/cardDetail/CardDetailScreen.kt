@@ -1,0 +1,805 @@
+package com.careful.hyperfvm.compose.screen.cardDetail
+
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.careful.hyperfvm.compose.component.card.activeStatusCardBackgroundColor
+import com.careful.hyperfvm.compose.component.image.PackImage
+import com.careful.hyperfvm.compose.data.cardDetail.CalculationBonus
+import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardForm
+import com.careful.hyperfvm.compose.data.cardDetail.CardLibrary
+import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
+import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.applyCooldownReduction
+import com.careful.hyperfvm.compose.data.cardDetail.applyHealthScale
+import com.careful.hyperfvm.compose.data.cardDetail.calculationBonus
+import com.careful.hyperfvm.compose.data.cardDetail.calculationSources
+import com.careful.hyperfvm.compose.data.cardDetail.isSpecialCooldown
+import com.careful.hyperfvm.compose.data.cardDetail.isSpecialHealth
+import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
+import com.careful.hyperfvm.compose.data.settings.isGlassStyle
+import com.careful.hyperfvm.compose.navigation.LocalNavigator
+import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.screen.ScreenScaffold
+import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
+import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.AppTopBarIcon
+import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
+import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
+import com.careful.hyperfvm.compose.ui.isTabletLayout
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassTabRow
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Tune
+import top.yukonga.miuix.kmp.icon.glass.Tune as GlassTune
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
+
+/** TabRow 在顶栏 bottomContent 里的上下留白，与食神谱、概率公示等页面一致。 */
+private val TabRowVerticalPadding = 6.dp
+
+/** 内容区的左右边距：卡片与整块内容（大图区）共用，卡片内部再留 16dp。 */
+private val ContentSidePadding = 12.dp
+
+/** 大图单张的最大宽度，与 Java 版 `Image_View_Card_Big_*` 的 180dp 对齐。 */
+private val BigImageMaxWidth = 180.dp
+
+/** 大图宽高比：数据包里的 `_big` 图统一是 200×175。 */
+private const val BigImageAspectRatio = 200f / 175f
+
+/** 形态小图按原始尺寸显示：数据包里的卡图本身就是 40×50，与目录页的 DefenseCardRow 一致。 */
+private val FormThumbWidth = 40.dp
+private val FormThumbHeight = 50.dp
+
+/** 转职凭证图同样是原始尺寸（44×44）。 */
+private val CertificateImageSize = 44.dp
+
+/**
+ * 大图下方形态名的字号区间：整组统一取「最长名字放得下」的那一档，
+ * 不让某一张缩字、旁边的还是 20sp，一行里字号参差。
+ */
+private val FormNameMaxSize = 20.sp
+private val FormNameMinSize = 12.sp
+
+/** 属性卡里的值：与强卡成功率计算器的「需金币」卡同规格，单行放不下时缩字。 */
+private val ProfileValueAutoSize = TextAutoSize.StepBased(
+    minFontSize = 11.sp,
+    maxFontSize = 20.sp,
+    stepSize = 0.5.sp,
+)
+
+/** 详情页的两个版块。 */
+private enum class CardDetailTab(val label: String) {
+    Base("基本资料"),
+    Stats("各种数据"),
+}
+
+/**
+ * 单张防御卡的数据详情页。
+ *
+ * 顶栏固定小标题，标题取自这张卡的不转 / 初级融合名；下方用 TabRow 切成
+ * 「基本资料」与「各种数据」两版块。内容从 [CardLibrary] 按形态卡图 id 取，
+ * 目录页点卡时只把这张图传进来。
+ */
+@Composable
+internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
+    val card = remember(image) { CardLibrary.cardOf(image) }
+    // 「参与计算」的条目：食神谱逐条、图鉴逐行；卡还没重制完时为空列表。
+    val calculationSources = remember(card) { card?.calculationSources().orEmpty() }
+    val settings = LocalAppSettings.current
+    val pagerState = rememberPagerState(pageCount = { CardDetailTab.entries.size })
+    val scope = rememberCoroutineScope()
+    val navigator = LocalNavigator.current
+    // 三个弹层的开关：换卡（image 变化）时随 remember 一起重置。
+    var showAttributes by remember(image) { mutableStateOf(false) }
+    var showNotes by remember(image) { mutableStateOf(false) }
+    var showCalculation by remember(image) { mutableStateOf(false) }
+    // 记录「打开」而不是「关掉」：默认全关，没动过的卡就是空集合。
+    var enabledSources by remember(image) { mutableStateOf(emptySet<String>()) }
+    // 打开的食神谱 / 图鉴里能落到界面上的加成：体力、冷却时间与增幅倍率。
+    val bonus = remember(calculationSources, enabledSources) {
+        calculationSources.calculationBonus(enabledSources)
+    }
+
+    ScreenScaffold(
+        title = card?.primaryName ?: "防御卡",
+        // 带 TabRow 的页面统一固定小标题（与食神谱、概率公示、资源计算器一致）。
+        compactTitle = true,
+        outerPadding = PaddingValues(0.dp),
+        onBack = onBack,
+        // 右上角「参与计算」入口：没有可开关项的卡（如能量喵）不显示按钮，
+        // 否则点开只剩一句「没有其它参与计算的项目」的空态。
+        actions = {
+            if (calculationSources.isNotEmpty()) {
+                AppTopBarIconButton(onClick = { showCalculation = true }) {
+                    AppTopBarIcon(
+                        base = MiuixIcons.Tune,
+                        glass = MiuixIcons.Glass.GlassTune,
+                        contentDescription = "参与计算",
+                    )
+                }
+            }
+        },
+        bottomContent = {
+            CardDetailTabRow(
+                pagerState = pagerState,
+                onSelect = { index -> scope.launch { pagerState.springAnimateToPage(index) } },
+            )
+        },
+    ) { padding ->
+        if (card == null) {
+            // 目录页只在登记过的卡上跳转，这里兜住存档恢复失败之类的极端情况。
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "这张卡的数据还没有重制完成",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onBackgroundVariant,
+                )
+            }
+            return@ScreenScaffold
+        }
+
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            // 与主界面一致：只有设置里打开「左右滑动切换页面」才允许手势翻页，
+            // Tab 点击走的程序化动画不受影响。
+            userScrollEnabled = settings.pageUserScroll,
+            flingBehavior = PagerDefaults.flingBehavior(
+                state = pagerState,
+                snapAnimationSpec = PagerNavigationSpringSpec,
+            ),
+            key = { it },
+        ) { page ->
+            when (CardDetailTab.entries[page]) {
+                CardDetailTab.Base -> CardBaseInfoTab(
+                    card = card,
+                    padding = padding,
+                    // 食神谱开关的体力 / 冷却时间加成直接改这两张卡里的数值。
+                    bonus = bonus,
+                    // 食神谱卡点开是独立页面（原来是底部弹层）：弹层开合期间会盖一层
+                    // 满屏指针拦截层，紧接着的点击会被吞掉，所以改成入栈。
+                    // 同一张卡允许叠多层（见 Route.Repeatable），返回时按原路退。
+                    onOpenCookery = { cookery ->
+                        navigator.push(Route.CookeryDetail(cookery.image))
+                    },
+                    onOpenAttributes = { showAttributes = true },
+                    onOpenNotes = { showNotes = true },
+                )
+                CardDetailTab.Stats -> CardStatsTab(
+                    card = card,
+                    padding = padding,
+                    // 增幅倍率加成（毛血旺这类）直接加在星级倍率表的每一格上。
+                    amplifyBonus = bonus.amplify,
+                )
+            }
+        }
+
+        // 两个入口卡的弹层：弹层里不套卡，直接铺属性标签 / Markdown。
+        if (card.attributes.isNotEmpty()) {
+            CardAttributesSheet(
+                show = showAttributes,
+                attributes = card.attributes,
+                onDismissRequest = { showAttributes = false },
+            )
+        }
+        if (card.notes.isNotBlank()) {
+            CardNotesSheet(
+                show = showNotes,
+                notes = card.notes,
+                onDismissRequest = { showNotes = false },
+            )
+        }
+        CardCalculationSheet(
+            show = showCalculation,
+            sources = calculationSources,
+            enabled = enabledSources,
+            onToggle = { id, enabled ->
+                enabledSources = if (enabled) enabledSources + id else enabledSources - id
+            },
+            onDismissRequest = { showCalculation = false },
+        )
+    }
+}
+
+/** 顶栏下方的分段选择器：主题风格切换时与顶栏一起淡入淡出，不瞬间换形。 */
+@Composable
+private fun CardDetailTabRow(pagerState: PagerState, onSelect: (Int) -> Unit) {
+    val settings = LocalAppSettings.current
+    Box(modifier = Modifier.padding(horizontal = ContentSidePadding, vertical = TabRowVerticalPadding)) {
+        val tabs = CardDetailTab.entries.map { it.label }
+        Crossfade(
+            targetState = settings.isGlassStyle,
+            animationSpec = tween(ThemeStyleFadeMillis),
+            label = "cardDetailTabRowStyle",
+        ) { glassStyle ->
+            if (glassStyle) {
+                // 柔光玻璃：每个 Tab 一枚玻璃胶囊，材质自动继承顶栏。
+                GlassTabRow(
+                    tabs = tabs,
+                    selectedIndex = pagerState.targetPage,
+                    onSelect = onSelect,
+                    backdrop = LocalBlurBackdrop.current,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                // 取样层必须在这里读：`LocalBlurBackdrop` 由 ScreenScaffold 在自己的子组合里提供。
+                val blurAvailable = if (settings.enableBlur) LocalBlurBackdrop.current != null else false
+                val colors = TabRowDefaults.tabRowColors(
+                    backgroundColor = if (blurAvailable) Color.Transparent else MiuixTheme.colorScheme.surface,
+                )
+                // 选中态跟 targetPage 而不是 currentPage：弹簧动画跨页时 currentPage 途经中间页。
+                TabRow(
+                    tabs = tabs,
+                    selectedTabIndex = pagerState.targetPage,
+                    onTabSelected = onSelect,
+                    colors = colors,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 「基本资料」版块：大图墙 → 基础信息（各形态 + 耗能）→ 转职凭证 → 固定属性 → 人话解释
+ * → 食神谱 → 查看卡片属性入口 → 附加说明（小贴士入口卡）。
+ *
+ * 食神谱与附加说明就是 Java 版「属性」版块的内容：食神谱点开进入独立的详情页；
+ * 卡片属性（减速、穿透这类）与附加说明各收进一张入口卡的弹层里，
+ * 前者用标签 + 正文展示，后者按 Markdown 渲染。图鉴加成不在这里，留给「各种数据」版块。
+ *
+ * 相关卡片板块要等所有卡片的详情页都建完才做，先留空。
+ */
+@Composable
+private fun CardBaseInfoTab(
+    card: DefenseCard,
+    padding: PaddingValues,
+    bonus: CalculationBonus,
+    onOpenCookery: (CardCookery) -> Unit,
+    onOpenAttributes: () -> Unit,
+    onOpenNotes: () -> Unit,
+) {
+    LazyColumn(
+        // 铺满内容区：内容不满一屏时空白处的手势也能进列表，顶栏折叠与回弹才会响应。
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            top = padding.calculateTopPadding() + 12.dp,
+            bottom = padding.calculateBottomPadding() + 24.dp,
+        ),
+    ) {
+        item(key = "gallery") { FormGallery(card.forms) }
+        item(key = "baseInfoTitle") { SmallTitle("基础信息") }
+        item(key = "baseInfo") { FormListCard(card.forms, card.profile) }
+        items(card.certificates, key = { "certificate-${it.title}" }) { certificate ->
+            CertificateCard(certificate)
+        }
+        item(key = "profile") { ProfileCards(card.profile, bonus) }
+        if (card.traits.isNotEmpty()) {
+            item(key = "traitsTitle") { SmallTitle("人话解释") }
+            items(card.traits, key = { "trait-${it.fullText}" }) { trait ->
+                TraitCard(trait)
+            }
+        }
+        if (card.cookeries.isNotEmpty()) {
+            item(key = "cookeriesTitle") { SmallTitle("食神谱") }
+            items(card.cookeries, key = { "cookery-${it.image}" }) { cookery ->
+                CookeryCardRow(cookery = cookery, onClick = { onOpenCookery(cookery) })
+            }
+        }
+        if (card.attributes.isNotEmpty()) {
+            // 属性小节不在页面上铺开：一张入口卡，内容在弹层里用标签 + 正文展示。
+            item(key = "attributes") {
+                DetailEntryCard(title = "查看卡片属性", onClick = onOpenAttributes)
+            }
+        }
+        if (card.notes.isNotBlank()) {
+            // 小节名仍叫「附加说明」，入口卡与弹层标题用「小贴士」。
+            item(key = "notesTitle") { SmallTitle("附加说明") }
+            item(key = "notes") {
+                DetailEntryCard(title = "小贴士", onClick = onOpenNotes)
+            }
+        }
+    }
+}
+
+/**
+ * 顶部大图墙：每种形态一张 `_big` 大图，名称放在图下方居中。
+ *
+ * 1-3 种形态排一行，4 种（金卡）排两行，与 Java 版的四格容器一致。
+ * 单张最大 180dp：一行放三张时按可用宽度等分，避免窄屏被裁掉。
+ */
+@Composable
+private fun FormGallery(forms: List<CardForm>) {
+    val rows = if (forms.size <= 3) listOf(forms) else forms.chunked(2)
+    val nameMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    // 名称的基础样式：与 Text 默认的 style 同源，测量和渲染用同一份（字距 / 行高一致）。
+    val nameBaseStyle = MiuixTheme.textStyles.main
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ContentSidePadding)
+            .padding(bottom = 12.dp),
+    ) {
+        val gap = 8.dp
+        // 按「最宽那一行」算单张宽度：4 形态时是一行两张，不能被 3 除。
+        val perRow = rows.maxOf { it.size }
+        val itemWidth = minOf(BigImageMaxWidth, (maxWidth - gap * (perRow - 1)) / perRow)
+        // 整组形态名共用一档字号：按最长的那张算，算出来比 20sp 小就全部一起缩。
+        val nameSize = remember(forms, itemWidth, density, nameBaseStyle) {
+            unifiedFormNameSize(
+                names = forms.map { it.name },
+                maxWidthPx = with(density) { itemWidth.toPx() }.roundToInt(),
+                baseStyle = nameBaseStyle,
+                measurer = nameMeasurer,
+            )
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            rows.forEach { rowForms ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+                ) {
+                    rowForms.forEach { form ->
+                        FormPoster(form = form, width = itemWidth, nameSize = nameSize)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 形态名的统一字号：从 20sp 逐级试到 12sp，取第一个「最长的名字也放得下」的档位。
+ *
+ * 用真实的测量器量单行自然宽度（不限宽度），口径与 Text 的渲染一致
+ * （粗体、单行、同一份基础 TextStyle）。限宽测量会被截断成「永远放得下」，
+ * 判不出超宽，这也是之前长名字不缩字的原因。
+ */
+private fun unifiedFormNameSize(
+    names: List<String>,
+    maxWidthPx: Int,
+    baseStyle: TextStyle,
+    measurer: TextMeasurer,
+): TextUnit {
+    val minSize = FormNameMinSize.value.toInt()
+    var sizeSp = FormNameMaxSize.value.toInt()
+    while (sizeSp > minSize) {
+        val size = sizeSp.sp
+        val style = baseStyle.copy(fontSize = size, fontWeight = FontWeight.Bold)
+        val fits = names.all { name ->
+            measurer.measure(
+                text = name,
+                style = style,
+                maxLines = 1,
+                softWrap = false,
+            ).size.width <= maxWidthPx
+        }
+        if (fits) return size
+        sizeSp -= 1
+    }
+    return FormNameMinSize
+}
+
+/** 一张大图 + 形态名。 */
+@Composable
+private fun FormPoster(form: CardForm, width: Dp, nameSize: TextUnit) {
+    Column(
+        modifier = Modifier.width(width),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        PackImage(
+            id = form.bigImage,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(BigImageAspectRatio),
+            contentDescription = form.name,
+            contentScale = ContentScale.Fit,
+        )
+        Text(
+            text = form.name,
+            modifier = Modifier.padding(top = 4.dp),
+            fontSize = nameSize,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            // 极端长名在 12sp 仍放不下时出省略号，而不是硬切掉。
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** 基础信息：一张卡里依次列出每个形态的名字、能力与卡图，末尾一行是耗能。 */
+@Composable
+private fun FormListCard(forms: List<CardForm>, profile: CardProfile) {
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ContentSidePadding)
+            .padding(bottom = 10.dp),
+        cornerRadius = 20.dp,
+    ) {
+        forms.forEach { form ->
+            BasicComponent(
+                title = form.name,
+                summary = form.ability.ifEmpty { null },
+                // 空 onClick 只为拿按压反馈：这一行没有跳转目标。
+                onClick = {},
+                endActions = {
+                    PackImage(
+                        id = form.image,
+                        modifier = Modifier
+                            .padding(start = 12.dp)
+                            .size(width = FormThumbWidth, height = FormThumbHeight),
+                        contentDescription = form.name,
+                        contentScale = ContentScale.Fit,
+                    )
+                },
+            )
+        }
+        // 耗能跟着形态走（「10/15/20」），与凭证的总花费同一套左右排布。
+        LabelValueRow(title = "耗能", value = profile.energy)
+    }
+}
+
+/**
+ * 转职凭证。只有普通卡有凭证，且只在 `transfer_certificate_info` 不是「无」时才展示。
+ *
+ * 手机与 PAD 两种排法：手机上凭证图在竖屏里横向排不开，换成一张凭证一行。
+ */
+@Composable
+private fun CertificateCard(certificate: TransferCertificate) {
+    if (isTabletLayout()) {
+        CertificateCardTablet(certificate)
+    } else {
+        CertificateCardPhone(certificate)
+    }
+}
+
+/**
+ * PAD 版：左侧标题与「价格 / 解锁层数」，右侧并排这一步要用的几张凭证图。
+ *
+ * 宽度足够放下三张 44dp 的凭证，一张卡就能看全这一步的信息。
+ */
+@Composable
+private fun CertificateCardTablet(certificate: TransferCertificate) {
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ContentSidePadding)
+            .padding(bottom = 10.dp),
+        cornerRadius = 20.dp,
+    ) {
+        BasicComponent(
+            title = certificate.title,
+            summary = "价格：${certificate.priceSummary}\n解锁层数：${certificate.layerSummary}",
+            // 空 onClick 只为拿按压反馈：这一行没有跳转目标。
+            onClick = {},
+            endActions = {
+                Row(
+                    modifier = Modifier.padding(start = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    certificate.pieces.forEach { piece ->
+                        PackImage(
+                            id = piece.image,
+                            modifier = Modifier.size(CertificateImageSize),
+                            contentDescription = certificate.title,
+                            contentScale = ContentScale.Fit,
+                        )
+                    }
+                }
+            },
+        )
+    }
+}
+
+/**
+ * 手机版：一张凭证一条，最后一条单独说这一步的总花费。
+ *
+ * 三张图并排会把左侧文字挤成两三行；拆开之后每行只留一张 44dp 的图，
+ * 价格与解锁层数也能各自完整显示。
+ */
+@Composable
+private fun CertificateCardPhone(certificate: TransferCertificate) {
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ContentSidePadding)
+            .padding(bottom = 10.dp),
+        cornerRadius = 20.dp,
+    ) {
+        certificate.pieces.forEachIndexed { index, piece ->
+            val name = certificate.pieceName(index)
+            BasicComponent(
+                title = name,
+                summary = "价格：${certificate.unitPrice}威望，解锁层数：${piece.layer}",
+                // 空 onClick 只为拿按压反馈：这一行没有跳转目标。
+                onClick = {},
+                endActions = {
+                    PackImage(
+                        id = piece.image,
+                        modifier = Modifier
+                            .padding(start = 12.dp)
+                            .size(CertificateImageSize),
+                        contentDescription = name,
+                        contentScale = ContentScale.Fit,
+                    )
+                },
+            )
+        }
+        // 末尾汇总一条：这一步一共要花多少威望。
+        LabelValueRow(title = "总花费", value = "${certificate.totalPrice}威望")
+    }
+}
+
+/**
+ * 「标题在左、数值在右」的一行。
+ *
+ * 耗能在基础信息卡、总花费在凭证卡，两处放在页面不同位置，靠这一行保证排布一致：
+ * 标题不带冒号，数值靠行尾对齐。
+ *
+ * 右侧直接用 BasicComponent 标题那套排版（headline1 字号 + Medium + onBackground），
+ * 两边字号字重一模一样，看上去才是同一行的两半，而不是「标题 + 备注」。
+ */
+@Composable
+private fun LabelValueRow(title: String, value: String) {
+    BasicComponent(
+        title = title,
+        endActions = {
+            Text(
+                text = value,
+                fontSize = MiuixTheme.textStyles.headline1.fontSize,
+                fontWeight = FontWeight.Medium,
+                color = MiuixTheme.colorScheme.onBackground,
+                textAlign = TextAlign.End,
+            )
+        },
+        // 空 onClick 只为拿按压反馈：这一行没有跳转目标。
+        onClick = {},
+    )
+}
+
+/**
+ * 四张固定属性卡：体力 / 冷却时间 / 所属分类 / 作为副卡（耗能已并入基础信息卡）。
+ *
+ * 体力与冷却时间跟着「参与计算」里开着的食神谱变：体力逐形态乘倍率，冷却时间减秒数；
+ * 关掉对应食神谱就恢复原文，关全部开关（[bonus] 无加成）时与卡本身的数据完全一致。
+ *
+ * 体力与冷却并排：两个值都短，并排后一眼就能对上；分类与副卡的文案更长，
+ * 手机上一行一张，PAD 上宽度够，四张全部两列。
+ *
+ * 强调色跟着展示出来的数值走：开关把冷却从 7 秒减到 6 秒，这张卡就换成强调底色；
+ * 关掉开关回到 7 秒又恢复。体力同理。
+ */
+@Composable
+private fun ProfileCards(profile: CardProfile, bonus: CalculationBonus) {
+    // 先算出实际展示的值，再拿它判断强调色，两处用的是同一份数。
+    val healthValue = profile.health.applyHealthScale(bonus.healthScale)
+    val cooldownValue = profile.cooldown.applyCooldownReduction(bonus.cooldownReduction)
+    val health = ProfileEntry(
+        title = "体力",
+        value = healthValue,
+        highlighted = healthValue.isSpecialHealth(),
+    )
+    val cooldown = ProfileEntry(
+        title = "冷却时间",
+        value = cooldownText(cooldownValue),
+        highlighted = cooldownValue.isSpecialCooldown(),
+    )
+    val category = ProfileEntry(title = "所属分类", value = profile.category, highlighted = false)
+    val subCard = ProfileEntry(title = "作为副卡", value = profile.subCard, highlighted = false)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ContentSidePadding)
+            .padding(bottom = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ProfileCard(health, Modifier.weight(1f))
+            ProfileCard(cooldown, Modifier.weight(1f))
+        }
+        if (isTabletLayout()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ProfileCard(category, Modifier.weight(1f))
+                ProfileCard(subCard, Modifier.weight(1f))
+            }
+        } else {
+            ProfileCard(category, Modifier.fillMaxWidth())
+            ProfileCard(subCard, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** 属性卡的一行数据。 */
+private class ProfileEntry(val title: String, val value: String, val highlighted: Boolean)
+
+/**
+ * 单张属性卡，样式与「需金币 / 保险金」一致；强调色的两张是体力与冷却。
+ *
+ * 强调只换卡面：底色取美食悬赏开启声望翻倍时进度条那格的颜色
+ * （[activeStatusCardBackgroundColor]），标题与数值仍用普通卡那套配色。
+ */
+@Composable
+private fun ProfileCard(entry: ProfileEntry, modifier: Modifier = Modifier) {
+    val colors = if (entry.highlighted) {
+        CardDefaults.defaultColors(color = activeStatusCardBackgroundColor())
+    } else {
+        CardDefaults.defaultColors()
+    }
+    AppCard(
+        modifier = modifier,
+        insideMargin = BasicComponentDefaults.InsideMargin,
+        colors = colors,
+        pressFeedbackType = PressFeedbackType.Sink,
+        showIndication = true,
+        // showIndication = true 时必须给一个 onClick，按压反馈才会出现。
+        onClick = {},
+        cornerRadius = 20.dp,
+    ) {
+        Column {
+            Text(
+                text = entry.title,
+                modifier = Modifier.padding(bottom = 2.dp),
+                fontSize = 15.sp,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+            Text(
+                text = entry.value,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.Unspecified,
+                autoSize = ProfileValueAutoSize,
+                maxLines = 2,
+            )
+        }
+    }
+}
+
+/**
+ * 人话解释：每一条一张卡，内容以 title 的排版展示。
+ *
+ * 原文是 CSV 的 `transfer_change`（如「- 体力：50/250/250」），去掉列表符号后
+ * 「标题：内容」整句进 title 位。
+ */
+@Composable
+private fun TraitCard(trait: CardTrait) {
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ContentSidePadding)
+            .padding(bottom = 10.dp),
+        cornerRadius = 20.dp,
+    ) {
+        // 空 onClick 只为拿按压反馈：这一条没有跳转目标。
+        BasicComponent(title = trait.fullText, onClick = {})
+    }
+}
+
+/** 食神谱卡图按原始尺寸显示：数据包里的食神谱图是 44×44，与凭证图同规格。 */
+private val CookeryImageSize = 44.dp
+
+/**
+ * 食神谱：一张食神谱一条，右侧是它自己的卡图，点整张卡进入该食神谱的详情页。
+ *
+ * 详情页里是完整的获取途径、合成材料与增幅名单；这里只留食神谱名与这一条加成，
+ * 与 Java 版「食神谱：麻辣烫 / 体力提升20%」那一行的信息量一致。
+ */
+@Composable
+private fun CookeryCardRow(cookery: CardCookery, onClick: () -> Unit) {
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ContentSidePadding)
+            .padding(bottom = 10.dp),
+        pressFeedbackType = PressFeedbackType.Sink,
+        showIndication = true,
+        // 整卡下沉：点击域放到 AppCard 这一层，内部的 BasicComponent 不再单独吃点击，
+        // 否则只会在内层出现水波纹、外层不缩。
+        onClick = onClick,
+        cornerRadius = 20.dp,
+    ) {
+        BasicComponent(
+            title = cookery.name,
+            summary = cookery.effect,
+            endActions = {
+                PackImage(
+                    id = cookery.image,
+                    modifier = Modifier
+                        .padding(start = 12.dp)
+                        .size(CookeryImageSize),
+                    contentDescription = cookery.name,
+                    contentScale = ContentScale.Fit,
+                )
+            },
+        )
+    }
+}
+
+/**
+ * 弹层入口卡：标题 + 行尾箭头，整卡下沉，点了打开对应弹层。
+ *
+ * 点击域放在 AppCard 这一层，内部 ArrowPreference 不传 onClick，
+ * 否则内层会再挂一层 clickable，把整卡的按压反馈和点击都挡掉。
+ */
+@Composable
+private fun DetailEntryCard(title: String, onClick: () -> Unit) {
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ContentSidePadding)
+            .padding(bottom = 10.dp),
+        pressFeedbackType = PressFeedbackType.Sink,
+        showIndication = true,
+        onClick = onClick,
+        cornerRadius = 20.dp,
+    ) {
+        ArrowPreference(title = title)
+    }
+}
+
+/** 冷却时间：数字补上「秒」；「可强化」「技能可提升」这类原样展示，与 Java 版一致。 */
+private fun cooldownText(cooldown: String): String =
+    if (cooldown.toDoubleOrNull() != null) cooldown + "秒" else cooldown

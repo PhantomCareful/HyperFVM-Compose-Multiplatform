@@ -15,20 +15,18 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import com.careful.hyperfvm.compose.data.cookery.CookeryCard
 import com.careful.hyperfvm.compose.data.cookery.CookeryData
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.component.image.PackImage
+import com.careful.hyperfvm.compose.navigation.LocalNavigator
+import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.screen.about.AboutContentCard
@@ -48,7 +46,8 @@ private val TabRowVerticalPadding = 6.dp
 /**
  * 食神谱合集目录页，对应 Java 版 `CookeryIndexActivity`：
  * 按上等佳肴 / 秘制佳肴 / 极品佳肴分成三页，顶栏下方用 TabRow 横向切换，
- * 页面间也可以左右滑动（[HorizontalPager]）；点卡片从底部拉起详情弹层（[CookeryDetailSheet]）。
+ * 页面间也可以左右滑动（[HorizontalPager]）；点卡片进入独立详情页 [Route.CookeryDetail]
+ * （不用弹层：miuix 弹层开合期间会盖一层满屏指针拦截层，收起后紧接着的点击会被吞）。
  *
  * 分段选择器挂在 `ScreenScaffold` 的 `bottomContent` 槽位——与防御卡目录页的搜索框一样，
  * 属于顶栏的一部分：跟着大标题一起折叠，并处于顶栏的模糊区域内。
@@ -56,17 +55,16 @@ private val TabRowVerticalPadding = 6.dp
 @Composable
 fun CookeryIndexScreen(onBack: () -> Unit) {
     val settings = LocalAppSettings.current
+    val navigator = LocalNavigator.current
     val pagerState = rememberPagerState(pageCount = { CookeryData.sections.size })
     val scope = rememberCoroutineScope()
     // 每个分组各存各的滚动位置：切 Tab 再切回来仍停在原处。
     val listStates = remember { List(CookeryData.sections.size) { LazyListState() } }
 
-    // 详情卡与弹层开关分开存：收起动画期间卡片仍需有值，标题与内容才能正常滑出。
-    var openedCard by remember { mutableStateOf<CookeryCard?>(null) }
-    var showDetail by remember { mutableStateOf(false) }
-
     ScreenScaffold(
         title = "食神谱合集",
+        // 带 TabRow 的页面统一固定小标题：顶栏下方常驻分段选择器，大标题再折一次会让内容跳一截。
+        compactTitle = true,
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
         bottomContent = {
@@ -161,22 +159,13 @@ fun CookeryIndexScreen(onBack: () -> Unit) {
                                     )
                                 },
                                 onClick = {
-                                    openedCard = card
-                                    showDetail = true
+                                    navigator.push(Route.CookeryDetail(card.image))
                                 },
                             )
                         }
                     }
                 }
             }
-
-            // 详情弹层必须放在 Scaffold 的 content 里：miuix 的弹窗宿主由 Scaffold 提供，
-            // 声明在 Scaffold 外面会落进没人渲染的默认状态列表，点了等于没反应。
-            CookeryDetailSheet(
-                card = openedCard,
-                show = showDetail,
-                onDismissRequest = { showDetail = false },
-            )
         }
     }
 }

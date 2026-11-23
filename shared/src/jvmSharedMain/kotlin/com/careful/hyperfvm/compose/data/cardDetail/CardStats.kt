@@ -1,0 +1,133 @@
+package com.careful.hyperfvm.compose.data.cardDetail
+
+/**
+ * 星级。游戏内 [Max] / [Ultra] 分别叫 Max 级、Ultra 级，从数据角度看就是第 17、18 级，
+ * 所以下标直接取枚举序号，星级表按 19 格存。
+ *
+ * 目前只有部分金卡开放了这两级，其余卡片在这两格上留 [StatValue.Missing] 占位，
+ * 等游戏后续开放时补数据即可，不用改结构。
+ */
+internal enum class StarLevel(val label: String) {
+    S0("0"), S1("1"), S2("2"), S3("3"), S4("4"), S5("5"), S6("6"), S7("7"), S8("8"),
+    S9("9"), S10("10"), S11("11"), S12("12"), S13("13"), S14("14"), S15("15"), S16("16"),
+    Max("Max"), Ultra("Ultra");
+
+    /** 在星级表里的下标，0~18。 */
+    val index: Int get() = ordinal
+
+    companion object {
+        /** 常规可强化的 0~16 星，界面上的星级选择器用它。 */
+        val Standard: List<StarLevel> = entries.filter { it.ordinal <= S16.ordinal }
+
+        /** 星级表固定长度：0~16 + Max + Ultra。 */
+        const val Count = 19
+
+        fun of(index: Int): StarLevel = entries[index.coerceIn(0, entries.lastIndex)]
+    }
+}
+
+/** 数值单位，只用于展示与时序换算，不参与增幅运算。 */
+internal enum class StatUnit { Plain, Seconds, Percent, Times }
+
+/**
+ * 属性类别。这是「能不能算」的分界线：归入 [Other] 的属性一律不参与任何增幅，
+ * 后续发现某项需要参与运算时，把它移出 [Other] 即可。
+ */
+internal enum class StatKind(val label: String, val unit: StatUnit) {
+    Attack("攻击力", StatUnit.Plain),
+    Health("体力", StatUnit.Plain),
+    Amplify("增幅倍率", StatUnit.Times),
+    Cooldown("冷却时间", StatUnit.Seconds),
+    AttackInterval("攻击间隔", StatUnit.Seconds),
+    FireRate("产火间隔", StatUnit.Seconds),
+    FireValue("火苗单值", StatUnit.Plain),
+    Other("其他", StatUnit.Plain),
+}
+
+/**
+ * 一格数据。CSV 里同一个单元格混着数字、"∞"、"拉完了"、空串与 "null"，
+ * 这里分三态收口：能算的进 [Num]，只展示的进 [Text]，没有数据的进 [Missing]。
+ */
+internal sealed interface StatValue {
+    data class Num(val value: Double) : StatValue
+
+    data class Text(val text: String) : StatValue
+
+    data object Missing : StatValue
+}
+
+/**
+ * 属性行：一整条星级曲线。
+ *
+ * [label] 只用于展示（如「不转攻击力」），[kind] 才决定参与哪种运算。
+ * 同一个 Block 内可以有多行同类属性（如「不转攻击力」「二转攻击力」都算攻击力），
+ * 计算时这些行同时参与。
+ */
+internal class StatRow(
+    val label: String,
+    val kind: StatKind,
+    /** 固定 [StarLevel.Count] 格，缺数据的格填 [StatValue.Missing]。 */
+    val values: List<StatValue>,
+    /**
+     * 游戏内强制归零的上限：这一行倍率大于 [cap] 时按 0 展示。
+     *
+     * 火盆的附加说明说「倍率大于 3.2/3.2/3.52 会被强制修正为0」，对应
+     * 不转行 3.2、二转行 3.52；金牛座是 6 / 7.2001。null 表示没有这条规则。
+     */
+    val cap: Double? = null,
+) {
+    init {
+        require(values.size == StarLevel.Count) {
+            "「$label」的星级数据必须正好 ${StarLevel.Count} 格，实际 ${values.size} 格"
+        }
+    }
+
+    fun valueAt(star: StarLevel): StatValue = values[star.index]
+}
+
+/**
+ * 数据块：对应 CSV 的 `star` 单元格，即一个 SmallTitle 下的整张表。
+ *
+ * [title] 就是 `star` 列的原文（如「增幅倍率(不转、二转)」「体力」）。
+ * 能量喵这种一卡多类别的卡会有多个 Block：平射倍率、投手倍率、体力，
+ * 前两个用 [amplifierCategory] 标明这条倍率属于哪个增幅类别。
+ */
+internal class StatBlock(
+    val title: String,
+    val kind: StatKind,
+    val rows: List<StatRow>,
+    /**
+     * 仅「增幅倍率」类的 Block 需要：这条倍率落在哪个增幅类别上。
+     *
+     * CSV 的 `category` 有时只写到「子弹类增幅」这一层（如坩埚蛇），推不出具体类别，
+     * 这时留 null：该块照常展示，但不进攻击力计算。
+     */
+    val amplifierCategory: AmplifierCategory? = null,
+)
+
+/** 星级表构造辅助：只写有值的格子，剩余自动补 [StatValue.Missing]。 */
+internal fun stars(vararg values: Double?): List<StatValue> {
+    val filled = values.map { if (it == null) StatValue.Missing else StatValue.Num(it) }
+    require(filled.size <= StarLevel.Count) { "星级数据最多 ${StarLevel.Count} 格，实际 ${filled.size} 格" }
+    return filled + List(StarLevel.Count - filled.size) { StatValue.Missing }
+}
+
+/** 星级表构造辅助：整行都是非数值文案（用于彩蛋卡）。 */
+internal fun texts(vararg values: String): List<StatValue> {
+    val filled = values.map { if (it.isEmpty()) StatValue.Missing else StatValue.Text(it) }
+    require(filled.size <= StarLevel.Count) { "星级数据最多 ${StarLevel.Count} 格，实际 ${filled.size} 格" }
+    return filled + List(StarLevel.Count - filled.size) { StatValue.Missing }
+}
+
+/**
+ * 技能表构造辅助：Lv0 ~ Lv8 共 9 格，允许只写前几格，剩余补 [StatValue.Missing]。
+ *
+ * 与 [stars] 的区别只在长度：星级表固定 19 格，技能表固定 [CardSkill.LevelCount] 格。
+ */
+internal fun skillValues(vararg values: Double?): List<StatValue> {
+    val filled = values.map { if (it == null) StatValue.Missing else StatValue.Num(it) }
+    require(filled.size <= CardSkill.LevelCount) {
+        "技能数据最多 ${CardSkill.LevelCount} 格，实际 ${filled.size} 格"
+    }
+    return filled + List(CardSkill.LevelCount - filled.size) { StatValue.Missing }
+}

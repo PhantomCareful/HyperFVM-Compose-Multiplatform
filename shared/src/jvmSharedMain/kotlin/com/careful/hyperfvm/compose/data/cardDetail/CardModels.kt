@@ -1,0 +1,316 @@
+package com.careful.hyperfvm.compose.data.cardDetail
+
+import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
+
+/**
+ * 形态阶段。
+ *
+ * 普通卡 / 生肖卡 / 星座卡至多三种：不转、一转、二转；
+ * 金卡至多四种：不转、三转、四转、终转；融合卡固定三种：初级、深度、灵魂融合。
+ * 金卡的第一形态是「三转」而不是「一转」，所以阶段必须显式写，不能靠下标推。
+ */
+internal enum class CardStage(val label: String) {
+    Base("不转"),
+    First("一转"),
+    Second("二转"),
+    Third("三转"),
+    Fourth("四转"),
+    Final("终转"),
+    FusionInitial("初级融合"),
+    FusionDeep("深度融合"),
+    FusionSoul("灵魂融合"),
+}
+
+/** 一个形态：名字、小图、阶段、能力描述。 */
+internal class CardForm(
+    val name: String,
+    /** 小图 id（CSV 的 image_id_N）。 */
+    val image: String,
+    val stage: CardStage,
+    /** 该形态的能力描述，已去掉 CSV 里的「能力：」前缀。 */
+    val ability: String = "",
+) {
+    /** 大图 id：数据包里每张小图都配一张同名的 `_big` 图。 */
+    val bigImage: String get() = image + "_big"
+}
+
+/**
+ * 增幅类别，与游戏内 `category` 的「增幅类/…」一一对应。
+ *
+ * [lane] 决定这个类别落在攻击力公式的哪个倍率位：
+ * 子弹类进 `bulletAmplifier`，名单类进 `listAmplifier`，
+ * 全能增幅独立加在最外层，反弹是固定加值。
+ */
+internal enum class AmplifierCategory(val label: String, val lane: AmplifierLane) {
+    Straight("平射增幅", AmplifierLane.Bullet),
+    Throw("投掷增幅", AmplifierLane.Bullet),
+    Tracking("追踪增幅", AmplifierLane.Roster),
+    FiveWay("五向增幅", AmplifierLane.Roster),
+    Spray("喷壶增幅", AmplifierLane.Roster),
+    FixedPath("固定轨迹增幅", AmplifierLane.Roster),
+    Production("产能增幅", AmplifierLane.Roster),
+    Universal("全能增幅", AmplifierLane.Universal),
+    Rebound("反弹增伤", AmplifierLane.Rebound),
+}
+
+/** 增幅倍率在攻击力公式里的落点。 */
+internal enum class AmplifierLane { Bullet, Roster, Universal, Rebound }
+
+/**
+ * 一个可选增幅源：某张拐卡的某个类别。
+ *
+ * 能量喵同时是平射与投手两套数据，它会在两个类别下各出现一次，
+ * 两个引用互不冲突，可以同时选中。
+ */
+internal class AmplifierRef(
+    /** 拐卡的图片 id。 */
+    val cardId: String,
+    val category: AmplifierCategory,
+    /** 限定生效的形态下标；为空表示该拐的全部形态都能增幅本卡。 */
+    val forms: List<Int> = emptyList(),
+)
+
+/**
+ * 二维数组的一行：同一行内的候选互斥，只能选一个。
+ *
+ * 行数就是这张卡能吃几种拐。CSV 里「莓果点心 / 香料虎 / 塔利亚神使」这种多行值
+ * 是同一类别的备选，折成一行三个候选；「平射增幅卡 + 五向增幅卡」才是两行。
+ */
+internal class AmplifierSlot(
+    val category: AmplifierCategory,
+    val candidates: List<AmplifierRef>,
+    /**
+     * 互斥组。盖亚神使、导弹蛇能被两种拐增幅，但游戏里同时出现只取倍率大的那张，
+     * 所以这两个槽位标同一个组名，界面上选了一个另一个就禁用。
+     */
+    val exclusiveGroup: String? = null,
+)
+
+/**
+ * 一张转职凭证：图片 id 与它解锁的层数。
+ *
+ * 一转的 A/B 对应 75、85，二转的 A/B/C 对应 95、105、115——一张凭证抬一级层数上限，
+ * 所以图片与层数是绑定关系，必须成对存。手机上一张凭证一条 BasicComponent，
+ * 这里拆开存，两种排法都能拼回去。
+ */
+internal class TransferCertificatePiece(
+    /** 凭证图片 id（一转 A/B，二转 A/B/C）。 */
+    val image: String,
+    /** 这张凭证解锁的层数，如「75」。 */
+    val layer: String,
+)
+
+/**
+ * 一次转职的凭证。
+ *
+ * CSV 里是一整串（「价格：3000×2=6000威望 / 解锁层数：75、85」），这里拆成单张价格与
+ * 总花费两个数，PAD 上一行还原成原文，手机上一张凭证一条、末尾再补一条总花费。
+ */
+internal class TransferCertificate(
+    /** 「一转凭证」「二转凭证」。 */
+    val title: String,
+    /** 单张价格（威望），如「3000」。 */
+    val unitPrice: String,
+    /** 这一步的总花费（威望），如「6000」。 */
+    val totalPrice: String,
+    /** 按 A/B/C 顺序排的凭证，每张解锁一个层数。 */
+    val pieces: List<TransferCertificatePiece>,
+) {
+    /** PAD 版摘要里的「3000×2=6000威望」。 */
+    val priceSummary: String get() = "$unitPrice×${pieces.size}=${totalPrice}威望"
+
+    /** PAD 版摘要里的「75、85」。 */
+    val layerSummary: String get() = pieces.joinToString("、") { it.layer }
+
+    /** 第 [index] 张凭证的叫法，如「一转凭证A」。 */
+    fun pieceName(index: Int): String = "$title${'A' + index}"
+}
+
+/**
+ * 一张能增幅这张卡的食神谱。
+ *
+ * CSV 的 `additional_info` 里每条形如「麻辣烫；体力提升20%；card_data_cookery_1_5」，
+ * 分号切开的依次是食神谱名、这一条加成、数据包里的食神谱卡图。这里只记「吃哪几张
+ * 食神谱」，打开食神谱详情页时再用 [image] 去 CookeryData 反查完整内容——获取途径、
+ * 合成材料、增幅名单都只有那一份，不会在 379 张卡的数据里各抄一遍。
+ */
+internal class CardCookery(
+    /** 食神谱名，如「麻辣烫」。 */
+    val name: String,
+    /** 这一条加成的原文，如「体力提升20%」。 */
+    val effect: String,
+    /** 食神谱卡图 id（`card_data_cookery_*`），反查详情与列表缩略图都用它。 */
+    val image: String,
+)
+
+/**
+ * 技能数据：技能提升的对象与 Lv0~Lv8 的数值，外加升到下一级所需的技能点。
+ *
+ * CSV 的 `skill` 写「该防御卡不支持技能」时用 [Unsupported]；[supported] 为 false，
+ * 「技能数据」版块整块不出现。
+ */
+internal class CardSkill(
+    /** 技能提升的对象，如「冷却时间」「持续时间」。 */
+    val title: String,
+    /** 表头的第二行，如「攻击间隔」；CSV 没写时与 [title] 相同。 */
+    val detail: String,
+    /** Lv0 ~ Lv8 共 9 格技能数值；不支持技能时为空。 */
+    val values: List<StatValue>,
+    /** Lv1 ~ Lv8 升到下一级所需的技能点，共 8 格。 */
+    val costs: List<Int>,
+    /** 技能书图 id（CSV 的 `skill_image_id_1..4`），与技能点的四段一一对应。 */
+    val costImages: List<String> = emptyList(),
+) {
+    init {
+        require(values.isEmpty() || values.size == LevelCount) {
+            "技能数值必须正好 $LevelCount 格，实际 ${values.size} 格"
+        }
+        require(costs.isEmpty() || costs.size == LevelCount - 1) {
+            "技能点必须正好 ${LevelCount - 1} 格，实际 ${costs.size} 格"
+        }
+    }
+
+    val supported: Boolean get() = values.isNotEmpty()
+
+    /** 从 Lv0 升到 Lv8 一共要多少技能点。 */
+    val totalCost: Int get() = costs.sum()
+
+    companion object {
+        /** 技能等级数：Lv0 ~ Lv8。 */
+        const val LevelCount = 9
+
+        /** 这张卡不支持技能。 */
+        val Unsupported: CardSkill = CardSkill("", "", emptyList(), emptyList())
+    }
+}
+
+/** 一件可分解 / 兑换的物品。 */
+internal class DecomposeEntry(
+    /** 物品图 id。 */
+    val image: String,
+    /** 物品名，如「蓝焰能量喵」「一转凭证A」。 */
+    val name: String,
+    /** 分解可得数量；0 表示不能分解。 */
+    val decompose: Int,
+    /** 兑换所需数量；0 表示不能兑换。 */
+    val exchange: Int,
+)
+
+/**
+ * 分解兑换数据：分解得到、兑换消耗同一种货币（如「生肖宝珠」）。
+ *
+ * CSV 里 `decompose_*` 是分解所得，`get_*` 是兑换所需，成对的字段名共用同一张物品图。
+ */
+internal class CardDecompose(
+    /** 分解得到、兑换消耗的货币名。 */
+    val currency: String,
+    val entries: List<DecomposeEntry>,
+)
+
+/** 人话解释的一条。 */
+internal class CardTrait(
+    /** 冒号前的标题（如「体力」）；整句没有冒号时为 null。 */
+    val title: String?,
+    val content: String,
+) {
+    /** 整句原文（「体力：50/250/250」）：详情页把它整行当成 title 展示。 */
+    val fullText: String get() = if (title != null) "$title：$content" else content
+}
+
+/**
+ * 卡片属性的一节（CSV `additional_info` 里「食神谱 / 图鉴 / 附加说明」之外的小节）。
+ *
+ * 形如 `## 🧊减速` + `- 减速10秒`：标题去掉 emoji 后做标签，正文排在标签右侧。
+ * 详情页不直接铺开，而是收进「查看卡片属性」的弹层里。
+ */
+internal class CardAttribute(
+    /** 属性名，如「减速」「穿透」，已去掉标题前的 emoji。 */
+    val title: String,
+    /** 这一节的具体说明；多行时逐行展示。 */
+    val content: String,
+)
+
+/**
+ * 基础信息的五个固定属性。体力 50、冷却 7 秒是基准值，详情页据此决定两张卡要不要
+ * 换强调底色；判断放在展示值上（[isSpecialHealth] / [isSpecialCooldown]），
+ * 食神谱开关把数值改掉后底色会跟着变。
+ *
+ * 耗能跟着形态走，展示位置在基础信息卡的表尾；其余四个各自成卡。
+ */
+internal class CardProfile(
+    /** 体力，多形态用「/」分隔（如「50/250」）。 */
+    val health: String,
+    /** 冷却时间，原文；「可强化」「技能可提升」这类非数字值原样保留。 */
+    val cooldown: String,
+    val category: String,
+    val energy: String,
+    /** 作为副卡：好卡 / 中卡 / 差卡。 */
+    val subCard: String,
+)
+
+/**
+ * 一张防御卡的完整数据。
+ *
+ * 这里刻意用接口而不是抽象类：379 张卡的计算方式各不相同，没有任何一行实现值得共享；
+ * 接口只负责让详情页、目录页、增幅索引能把它们放进同一个列表。
+ */
+internal interface DefenseCard {
+    /** 图片 id（CSV 的 image_id_0），跨进程稳定的标识。 */
+    val id: String
+
+    val kind: CardKind
+
+    /** 各形态，第一个是不转 / 初级融合。 */
+    val forms: List<CardForm>
+
+    val profile: CardProfile
+
+    /** 星级数据块。 */
+    val blocks: List<StatBlock>
+
+    /** 品阶数据块（融合卡的 `star_fusion` 那套表）；为空表示这张卡没有品阶数据。 */
+    val tiers: List<StatBlock>
+
+    /** 技能数据；不支持技能时取值 [CardSkill.Unsupported]。 */
+    val skill: CardSkill
+
+    /** 分解兑换数据；null 表示这张卡没有这组数据。 */
+    val decompose: CardDecompose?
+
+    /** 转职凭证，普通卡专属；为空表示这张卡没有凭证信息。 */
+    val certificates: List<TransferCertificate>
+
+    /** 人话解释；为空表示不展示这一节。 */
+    val traits: List<CardTrait>
+
+    /** 能增幅这张卡的食神谱；为空表示不展示这一节。 */
+    val cookeries: List<CardCookery>
+
+    /**
+     * 图鉴加成（CSV 的 `## 图鉴` 小节），一条一行原文，如「收集14张卡片，增幅倍率提升0.1」。
+     *
+     * 详情页不铺开，只作为「参与计算」弹层里的开关项。
+     */
+    val collections: List<String>
+
+    /**
+     * 卡片属性小节（如「减速」「穿透」）；为空表示这张卡没有可列出的属性。
+     *
+     * 详情页只在非空时出一张「查看卡片属性」入口卡，内容在弹层里以标签 + 正文展示。
+     */
+    val attributes: List<CardAttribute>
+
+    /**
+     * 附加说明（Markdown）：CSV `additional_info` 里第一个以 🤔 开头的小节起的全部内容。
+     *
+     * 每个小节都保留为 `## ` 标题行（emoji 已去掉），正文里的 emoji 与 `**` 粗体标记保留；
+     * 空串表示不展示这一节。图鉴加成不在这里，留给「各种数据」版块。
+     */
+    val notes: String
+
+    /** 可用增幅来源，一行 = 一个互斥类别。 */
+    val amplifierSlots: List<AmplifierSlot>
+
+    /** 不转 / 初级融合的名字，页面标题用它。 */
+    val primaryName: String get() = forms.first().name
+}

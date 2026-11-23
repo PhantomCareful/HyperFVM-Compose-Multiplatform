@@ -47,6 +47,9 @@ import com.careful.hyperfvm.compose.component.card.ErrataCard
 import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardCatalog.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.CardLibrary
+import com.careful.hyperfvm.compose.navigation.LocalNavigator
+import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
@@ -70,18 +73,26 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /** 搜索框上下留白；与 InputField 最小高度一起构成顶栏 bottomContent 的高度。 */
 private val SearchFieldVerticalPadding = 6.dp
 
+/**
+ * 结果区内容与顶栏（含搜索框）的间距。
+ *
+ * 顶栏模糊层在底部还有一小段过渡，贴太近的文字会被压进模糊里；
+ * 留出 14dp，让「输入卡名或拼音开始搜索」完整露在模糊带下面。
+ */
+private val SearchResultTopGap = 14.dp
+
 /** 结果列表的左右内边距，状态小标题、计数行与卡片共用。 */
 private val ResultSidePadding = 12.dp
 
 /** 列表内文字的左侧缩进：叠在列表 12dp 上后与卡片内文字（12 + 16dp）对齐。 */
 private val SectionHeaderIndent = 16.dp
 
-/** 勘误提醒卡的文案：说明详情页重写中与后续的数据计算能力。 */
+/** 勘误提醒卡的文案：说明详情页重写进度与后续的数据计算能力。 */
 private const val CatalogErrataText =
-    "防御卡数据详情页正在重写中，因此点击卡片不会有任何反应。\n" +
+    "防御卡数据详情页正在重写中，目前只有部分卡片能点开。\n" +
         "重写完成后，将实现数据计算功能，包括但不限于：食神谱、结晶、各种拐，敬请期待。"
 
-/** 点击任意卡片时弹出的提示（详情页还未重制）。 */
+/** 点击还没重制完的卡时弹出的提示。 */
 private const val CardDetailComingSoonHint = "开发中，敬请期待"
 
 /**
@@ -90,7 +101,7 @@ private const val CardDetailComingSoonHint = "开发中，敬请期待"
  * 顶部的版本 / 收录数量概览区由 [CatalogOverview] 提供；概览卡上方是一张勘误提醒卡，
  * 说明详情页正在重写。顶栏右上角的筛选按钮可以只看某几类卡（全部 / 普通 / 融合 / 金 /
  * 生肖 / 星座，可多选），列表与搜索都跟着筛选走，右侧字母索引条按筛选后的分节重排。
- * 详情页重制前，点击任意卡片只弹「开发中」提示，不做跳转。
+ * 点击已重制完的卡进详情页，其余卡片仍然只弹「开发中」提示。
  *
  * 布局要点：
  * - 搜索框作为顶栏的 `bottomContent` 挂在标题下方，属于顶栏的一部分——顶栏的
@@ -109,6 +120,17 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val toaster = LocalToaster.current
+    val navigator = LocalNavigator.current
+
+    // 已重制的卡进详情页；还没重制的继续弹「开发中」。
+    val openCard: (DefenseCard) -> Unit = { card ->
+        val image = card.forms.first().image
+        if (CardLibrary.cardOf(image) != null) {
+            navigator.push(Route.CardDetail(image))
+        } else {
+            toaster.show(CardDetailComingSoonHint)
+        }
+    }
 
     var query by rememberSaveable { mutableStateOf("") }
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
@@ -168,7 +190,13 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
     // 换筛选后列表内容整份换掉，停在旧位置上没有意义：回到顶部，并把大标题展开。
     // 程序化滚动不派发 nested scroll，顶栏要自己同步到位；搜索态下顶栏本来就要收起，
     // 这时不能再展开，否则结果区会被顶栏抬走半截。
+    //
+    // 首次组合必须跳过：切到别的一级页再回来时，列表位置由 rememberLazyListState 恢复，
+    // 而 LaunchedEffect 也会重新跑一遍，不跳过就会把刚恢复的位置冲回顶部。
+    val lastSelectedKinds = remember { mutableStateOf(selectedKinds) }
     LaunchedEffect(selectedKinds) {
+        if (lastSelectedKinds.value == selectedKinds) return@LaunchedEffect
+        lastSelectedKinds.value = selectedKinds
         jumpJob?.cancel()
         if (!searchExpanded) topBarSync.syncExpanded()
         catalogListState.scrollToItem(0)
@@ -310,7 +338,7 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
                         ) { card ->
                             DefenseCardRow(
                                 card = card,
-                                onClick = { toaster.show(CardDetailComingSoonHint) },
+                                onClick = { openCard(card) },
                             )
                         }
                     }
@@ -330,8 +358,9 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
                     listState = resultListState,
                     // 结果列表同样铺满内容区，靠 top padding 让出顶栏，
                     // 否则展开时首屏卡片会钻到搜索框和顶栏背后。
-                    topPadding = padding.calculateTopPadding() + 2.dp,
+                    topPadding = padding.calculateTopPadding() + SearchResultTopGap,
                     bottomPadding = maxOf(padding.calculateBottomPadding(), imeBottomPadding),
+                    onCardClick = openCard,
                 )
             }
         }
@@ -415,8 +444,8 @@ private fun SearchResultList(
     listState: LazyListState,
     topPadding: Dp,
     bottomPadding: Dp,
+    onCardClick: (DefenseCard) -> Unit,
 ) {
-    val toaster = LocalToaster.current
     val state: SearchResultState = when {
         keyword.isEmpty() -> SearchResultState.Hint("输入卡名或拼音开始搜索")
         results.isEmpty() -> SearchResultState.Hint("没有找到与「$keyword」匹配的卡")
@@ -464,7 +493,7 @@ private fun SearchResultList(
                     DefenseCardRow(
                         card = card,
                         modifier = Modifier.animateItem(),
-                        onClick = { toaster.show(CardDetailComingSoonHint) },
+                        onClick = { onCardClick(card) },
                     )
                 }
             }

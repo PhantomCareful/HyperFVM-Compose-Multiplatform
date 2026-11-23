@@ -36,7 +36,7 @@ private val CardActionSpacing = 8.dp
  * 两处的卡片布局因此始终一致。
  *
  * @param colors 卡片配色；两处场景底色不同由调用方传入。
- * @param onClick 点击动作；默认只为按压反馈保留空实现（详情页还没重制）。
+ * @param onClick 点击动作；默认只为按压反馈保留空实现（只需展示的场景）。
  */
 @Composable
 internal fun DefenseCardRow(

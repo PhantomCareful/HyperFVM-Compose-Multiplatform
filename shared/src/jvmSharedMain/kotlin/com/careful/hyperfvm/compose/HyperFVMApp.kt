@@ -78,6 +78,7 @@ import com.careful.hyperfvm.compose.screen.about.ThanksAppScreen
 import com.careful.hyperfvm.compose.screen.about.ThanksGameScreen
 import com.careful.hyperfvm.compose.screen.announcement.AnnouncementArchiveScreen
 import com.careful.hyperfvm.compose.screen.announcement.AnnouncementScreen
+import com.careful.hyperfvm.compose.screen.cardDetail.CardDetailScreen
 import com.careful.hyperfvm.compose.screen.DashboardScreen
 import com.careful.hyperfvm.compose.screen.DataCenterScreen
 import com.careful.hyperfvm.compose.screen.DefenseCardScreen
@@ -92,6 +93,7 @@ import com.careful.hyperfvm.compose.screen.tools.TodayLuckyScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImagesScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.clothing.ClothingCollectionScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.wings.WingCollectionScreen
+import com.careful.hyperfvm.compose.screen.dataCenter.cookery.CookeryDetailScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.cookery.CookeryIndexScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.fraud.FraudListScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.fraud.IcuFraudScreen
@@ -524,11 +526,18 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                 entry<Route.CookeryIndex>(swipeDismiss = swipeBackDirection) {
                     CookeryIndexScreen(onBack = { navigator.pop() })
                 }
+                // 单个食神谱的详情页（原底部弹层）：与卡详情页一样允许叠多层。
+                entry<Route.CookeryDetail>(swipeDismiss = swipeBackDirection) { route ->
+                    CookeryDetailScreen(image = route.image, onBack = { navigator.pop() })
+                }
                 entry<Route.FraudList>(swipeDismiss = swipeBackDirection) {
                     FraudListScreen(onBack = { navigator.pop() })
                 }
                 entry<Route.IcuFraud>(swipeDismiss = swipeBackDirection) { route ->
                     IcuFraudScreen(qq = route.qq, onBack = { navigator.pop() })
+                }
+                entry<Route.CardDetail>(swipeDismiss = swipeBackDirection) { route ->
+                    CardDetailScreen(image = route.image, onBack = { navigator.pop() })
                 }
             }
 

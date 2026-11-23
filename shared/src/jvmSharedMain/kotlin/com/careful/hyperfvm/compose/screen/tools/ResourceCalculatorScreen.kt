@@ -107,6 +107,8 @@ fun ResourceCalculatorScreen(onBack: () -> Unit) {
         // 副标题跟着选中的子页走：用 targetPage 而不是 currentPage，弹簧动画跨页时
         // currentPage 会途经中间页，targetPage 在动画启动时就是终点（与 TabRow 选中态同源）。
         subtitle = computeReserveTotal(sections[pagerState.targetPage], inputs[pagerState.targetPage]),
+        // 带 TabRow 的页面统一固定小标题：顶栏下方常驻分段选择器，大标题再折一次会让内容跳一截。
+        compactTitle = true,
         // 二级页没有外层 Pager 的底栏，底部安全区由内层 Scaffold 自己吃。
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,

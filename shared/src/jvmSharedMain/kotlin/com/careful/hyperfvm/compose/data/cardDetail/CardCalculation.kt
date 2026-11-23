@@ -1,0 +1,155 @@
+package com.careful.hyperfvm.compose.data.cardDetail
+
+import kotlin.math.floor
+import kotlin.math.round
+
+/**
+ * 「参与计算」列表里的一项。
+ *
+ * 目前只有食神谱与图鉴加成两类：增幅卡不会被别的增幅卡增幅，所以这里不放增幅来源；
+ * 星级 / 品阶 / 技能是这张卡自己的主数据，不进这张列表。
+ * 每一项带一个开关，默认全关；打开的项才参与「各种数据」与基础资料里的计算。
+ */
+internal class CalculationSource(
+    /** 稳定 id，同时充当开关的 key：同名食神谱、同款图鉴都可能在一张卡上出现两次。 */
+    val id: String,
+    /** 分组名（「食神谱」「图鉴」），弹层里按它分卡展示。 */
+    val group: String,
+    /** 一项的标题：食神谱名 / 图鉴的收集条件。 */
+    val title: String,
+    /** 这一条的加成原文；没有摘要时为空串。 */
+    val summary: String,
+)
+
+/** 图鉴原文是「收集14张卡片，增幅倍率提升0.1」：中文逗号前是条件，后是加成。 */
+private const val CollectionSeparator = '，'
+
+/** 食神谱的加成是固定句式：「体力提升20%」，数字允许小数。 */
+private val HealthScalePattern = Regex("""体力提升(\d+(?:\.\d+)?)%""")
+
+/** 「冷却时间减少1秒」；原文里是中文量词，数字允许小数。 */
+private val CooldownReductionPattern = Regex("""冷却时间减少(\d+(?:\.\d+)?)秒""")
+
+/** 「增幅倍率提升0.1」：食神谱（毛血旺、塔拉萨神使）与图鉴都走这个句式。 */
+private val AmplifyBonusPattern = Regex("""增幅倍率提升(\d+(?:\.\d+)?)""")
+
+/**
+ * 这张卡「参与计算」的全部条目：食神谱一条一项，图鉴一行一项。
+ *
+ * 顺序与基础资料版块一致：先食神谱，后图鉴。
+ */
+internal fun DefenseCard.calculationSources(): List<CalculationSource> = buildList {
+    cookeries.forEachIndexed { index, cookery ->
+        add(
+            CalculationSource(
+                id = "cookery-$index",
+                group = "食神谱",
+                title = cookery.name,
+                summary = cookery.effect,
+            ),
+        )
+    }
+    collections.forEachIndexed { index, line ->
+        val separator = line.indexOf(CollectionSeparator)
+        add(
+            CalculationSource(
+                id = "collection-$index",
+                group = "图鉴",
+                // 原文没有逗号时整句都当标题，摘要留空，总比丢掉这句强。
+                title = if (separator > 0) line.substring(0, separator) else line,
+                summary = if (separator > 0) line.substring(separator + 1) else "",
+            ),
+        )
+    }
+}
+
+/**
+ * 「参与计算」里勾选出来的加成。
+ *
+ * 目前能落到界面上的有三类：体力倍率、冷却时间减免（基础资料的属性卡）与
+ * 增幅倍率加值（「各种数据」的倍率表）。「攻击力提升」这类还没有落脚点，
+ * 等攻击力计算器再接。
+ */
+internal class CalculationBonus(
+    /** 体力倍率：「体力提升20%」→ 1.2。 */
+    val healthScale: Double = 1.0,
+    /** 冷却时间减免秒数：「冷却时间减少1秒」→ 1.0。 */
+    val cooldownReduction: Double = 0.0,
+    /** 增幅倍率加值：「增幅倍率提升0.1」→ 0.1，直接加在倍率表每一格上。 */
+    val amplify: Double = 0.0,
+) {
+    /** 没有任何加成时不必重算，界面直接展示原文。 */
+    val active: Boolean get() = healthScale != 1.0 || cooldownReduction != 0.0 || amplify != 0.0
+
+    /** 把一条加成原文里的效果叠进来；这句解析不出相关效果时原样返回。 */
+    fun plus(effect: String): CalculationBonus {
+        val health = HealthScalePattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
+        val cooldown = CooldownReductionPattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
+        val amplify = AmplifyBonusPattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
+        if (health == null && cooldown == null && amplify == null) return this
+        return CalculationBonus(
+            // 多条「体力提升」按叠乘处理：这条卡集里还没出现过同卡两条体力加成，先立个口径。
+            healthScale = healthScale * (1.0 + (health ?: 0.0) / 100.0),
+            cooldownReduction = cooldownReduction + (cooldown ?: 0.0),
+            // 多条「增幅倍率提升」按加法叠加：0.1 + 0.05 就是 +0.15。
+            amplify = this.amplify + (amplify ?: 0.0),
+        )
+    }
+}
+
+/**
+ * 统计所有打开（在 [enabled] 里）的条目带来的 [CalculationBonus]。
+ *
+ * 解析不出这三类效果的条目由 [CalculationBonus.plus] 直接跳过。
+ */
+internal fun List<CalculationSource>.calculationBonus(enabled: Set<String>): CalculationBonus =
+    fold(CalculationBonus()) { bonus, source ->
+        if (source.id in enabled) bonus.plus(source.summary) else bonus
+    }
+
+/** 体力是「50/250/250」这种逐形态的写法：数字段逐个乘，非数字段原样保留。 */
+internal fun String.applyHealthScale(scale: Double): String {
+    if (scale == 1.0) return this
+    return split('/').joinToString("/") { part ->
+        val value = part.trim().toDoubleOrNull()
+        if (value == null) part else formatAmount(value * scale)
+    }
+}
+
+/** 冷却时间只有一个数字（「7」）；「可强化」这类文字原样保留，减到 0 就停在 0。 */
+internal fun String.applyCooldownReduction(seconds: Double): String {
+    if (seconds == 0.0) return this
+    val value = trim().toDoubleOrNull() ?: return this
+    return formatAmount((value - seconds).coerceAtLeast(0.0))
+}
+
+/** 保留两位小数，整数去掉小数点：60.0 → "60"、6.5 → "6.5"。 */
+private fun formatAmount(value: Double): String {
+    val rounded = round(value * 100) / 100
+    return if (rounded == floor(rounded)) rounded.toLong().toString() else rounded.toString()
+}
+
+/**
+ * 体力展示值里任一段不是 50（基准值）就算特殊，对应卡片用强调底色。
+ *
+ * 体力是多形态用「/」连起来的（如「50/250」），只要有一段不是 50 就算偏离——
+ * 火盆不转 50、二转 250，转职后体力翻了五倍，这种卡就该被指出来。
+ */
+internal fun String.isSpecialHealth(): Boolean =
+    split('/').any { it.trim().toDoubleOrNull() != 50.0 }
+
+/** 冷却展示值不是 7 秒（基准值）就算特殊；「可强化」这类转不成数字的同样算。 */
+internal fun String.isSpecialCooldown(): Boolean = trim().toDoubleOrNull() != 7.0
+
+/**
+ * 倍率加成与强制归零。
+ *
+ * 0 表示这一格已经被上限修正过（如 16 星），不再往上叠加成，保持 0；
+ * 加成后超过 [cap] 的格子同样按 0 展示（火盆 3.2 / 3.52、金牛座 6 / 7.2001）。
+ * [cap] 为 null 表示这一行没有上限规则。
+ */
+internal fun amplified(value: Double, bonus: Double, cap: Double?): Double {
+    if (value == 0.0) return 0.0
+    val result = value + bonus
+    return if (cap != null && result > cap) 0.0 else result
+}

@@ -82,6 +82,31 @@ sealed interface Route : NavKey {
      */
     data class LotteryOddsInfo(val categoryIndex: Int, val drawIndex: Int) : Route
 
+    /**
+     * 单张卡（防御卡 / 拐）的数据详情页。
+     *
+     * 只存形态卡图 id：详情内容从静态的
+     * [com.careful.hyperfvm.compose.data.cardDetail.CardLibrary] 里取，返回栈恢复时
+     * 只要有这张图就能拿到同一张卡。
+     */
+    data class CardDetail(val image: String, override val instance: Long = 0L) : Repeatable {
+        override val pageId: String get() = "$CardDetailIdPrefix$image"
+
+        override fun withInstance(instance: Long): CardDetail = copy(instance = instance)
+    }
+
+    /**
+     * 单个食神谱的数据详情页。
+     *
+     * 只存食神谱卡图 id：内容从静态的
+     * [com.careful.hyperfvm.compose.data.cookery.CookeryData] 里取。
+     */
+    data class CookeryDetail(val image: String, override val instance: Long = 0L) : Repeatable {
+        override val pageId: String get() = "$CookeryDetailIdPrefix$image"
+
+        override fun withInstance(instance: Long): CookeryDetail = copy(instance = instance)
+    }
+
     /** 数据图合集页：全部数据图的瀑布流，点开图片在看器覆盖层里浏览。 */
     data object DataImages : Route
 
@@ -154,6 +179,23 @@ sealed interface Route : NavKey {
      */
     data class BilibiliOpus(val opusId: String, val title: String) : Route
 
+    /**
+     * 允许在返回栈里同时存在多份的路由。
+     *
+     * 返回栈按 key 去重，同一张卡 / 同一张食神谱从不同路径点进来时会叠成多层，
+     * [instance] 只用来保证 key 唯一，页面内容取决于其它参数；[pageId] 是去掉
+     * 实例号之后的语义标识，恢复与「是不是同一个页面」的判断都用它。
+     */
+    sealed interface Repeatable : Route {
+        /** 本次入栈的实例号，只用来保证 key 唯一。 */
+        val instance: Long
+
+        /** 同一页面的语义标识（不含实例号）。 */
+        val pageId: String
+
+        fun withInstance(instance: Long): Repeatable
+    }
+
     /** 写进 Bundle 时用的稳定标识；新增页面必须在这里补一条。 */
     val id: String
         get() = when (this) {
@@ -183,6 +225,8 @@ sealed interface Route : NavKey {
             CookeryIndex -> "cookeryIndex"
             is IcuFraud -> "icuFraud/$qq"
             FraudList -> "fraudList"
+            is CardDetail -> repeatableId(pageId, instance)
+            is CookeryDetail -> repeatableId(pageId, instance)
         }
 
     companion object {
@@ -200,6 +244,25 @@ sealed interface Route : NavKey {
 
         /** [BilibiliOpus] 的 id 前缀，后面跟「opus id/标题」。 */
         private const val BilibiliOpusIdPrefix = "bilibiliOpus/"
+
+        /** [CardDetail] 的 id 前缀，后面跟形态卡图 id。 */
+        private const val CardDetailIdPrefix = "cardDetail/"
+
+        /** [CookeryDetail] 的 id 前缀，后面跟食神谱卡图 id。 */
+        private const val CookeryDetailIdPrefix = "cookeryDetail/"
+
+        /**
+         * 可重复路由的存档标识：实例号 0 只出现在老存档里，不带后缀；
+         * 真实入栈的实例号都大于 0，拼在 `#` 后面。
+         */
+        private fun repeatableId(pageId: String, instance: Long): String =
+            if (instance == 0L) pageId else "$pageId#$instance"
+
+        /** 从 `pageId#instance` 里拆出实例号；老存档没有 `#`，按 0 处理。 */
+        private fun splitInstance(rest: String): Pair<String, Long> {
+            val args = rest.split('#', limit = 2)
+            return args[0] to (args.getOrNull(1)?.toLongOrNull() ?: 0L)
+        }
 
         fun fromId(id: String): Route? {
             // 带参数的页面得先把下标拆出来，不能像 data object 那样直接比字符串。
@@ -229,6 +292,14 @@ sealed interface Route : NavKey {
                 val opusId = args.getOrNull(0)?.takeIf { it.isNotEmpty() } ?: return null
                 val title = args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: "哔哩哔哩"
                 return BilibiliOpus(opusId = opusId, title = title)
+            }
+            if (id.startsWith(CookeryDetailIdPrefix)) {
+                val (image, instance) = splitInstance(id.removePrefix(CookeryDetailIdPrefix))
+                return image.takeIf { it.isNotEmpty() }?.let { CookeryDetail(it, instance) }
+            }
+            if (id.startsWith(CardDetailIdPrefix)) {
+                val (image, instance) = splitInstance(id.removePrefix(CardDetailIdPrefix))
+                return image.takeIf { it.isNotEmpty() }?.let { CardDetail(it, instance) }
             }
             return when (id) {
                 "main" -> Main

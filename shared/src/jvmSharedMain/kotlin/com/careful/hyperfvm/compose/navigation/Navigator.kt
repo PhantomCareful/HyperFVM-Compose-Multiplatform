@@ -17,8 +17,30 @@ class Navigator(
     val backStack: NavBackStack,
 ) {
 
-    /** 入栈。已在栈里的 key 直接跳过，避免重复内容 key 被运行时拒绝。 */
+    /**
+     * 实例号发生器。用 [System.nanoTime] 起步再自增：进程重启后从存档恢复的旧实例号
+     * 一定小于新值，同一页面再入栈时不会和栈里已有的那一份撞 key。
+     */
+    private var instanceSeed = System.nanoTime()
+
+    private fun newInstance(): Long = instanceSeed++
+
+    /**
+     * 入栈。
+     *
+     * 可重复路由（[Route.Repeatable]）每次入栈都分配一个新实例号：同一张卡、同一张食神谱
+     * 可以从不同路径叠成多层，返回时按原路一层层退。栈顶已经是同一个页面时忽略，
+     * 避免连点叠出一模一样的两层。
+     *
+     * 其余路由保持去重：已在栈里的 key 直接跳过，避免重复内容 key 被运行时拒绝。
+     */
     fun push(key: NavKey) {
+        if (key is Route.Repeatable) {
+            val top = backStack.lastOrNull()
+            if (top is Route.Repeatable && top.pageId == key.pageId) return
+            backStack.add(key.withInstance(newInstance()))
+            return
+        }
         if (key !in backStack) {
             backStack.add(key)
         }

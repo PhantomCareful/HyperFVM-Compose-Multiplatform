@@ -5,7 +5,6 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -37,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +53,7 @@ import com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.TagLabel
 import com.careful.hyperfvm.compose.ui.sheetCardColor
 import com.careful.hyperfvm.compose.ui.sheetTextFieldColors
 import kotlinx.coroutines.Dispatchers
@@ -389,7 +387,7 @@ private fun ItemCardBody(entry: ItemEntry) {
                 )
                 if (entry.type.isNotEmpty()) {
                     Spacer(modifier = Modifier.size(4.dp))
-                    TypeTag(text = entry.type)
+                    TagLabel(text = entry.type)
                 }
             }
             Spacer(modifier = Modifier.width(12.dp))
@@ -497,27 +495,6 @@ private fun BagRow(entry: BagEntry) {
             )
         }
     }
-}
-
-/**
- * 类型标签：小圆角底色，长类型名（如「爱情徽章|5级」）单行截断。
- *
- * 配色跟着重要提示卡（TipsCard）走：miuix 静态色板下 TipsCard 用的就是 tertiaryContainer，
- * Monet 动态取色也统一落到 tertiary 系，两套主题都是「低饱和底色 + 同系深色文字」。
- */
-@Composable
-private fun TypeTag(text: String) {
-    Text(
-        text = text,
-        modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(MiuixTheme.colorScheme.tertiaryContainer)
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        style = MiuixTheme.textStyles.footnote1,
-        color = MiuixTheme.colorScheme.onTertiaryContainer,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
 }
 
 /** 元信息行：能量 / 体力有值才显示，两项都没有时整行不渲染。 */
