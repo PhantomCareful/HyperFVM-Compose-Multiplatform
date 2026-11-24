@@ -200,9 +200,9 @@ internal object TaurusElfCard : DefenseCard {
 
     override val cookeries: List<CardCookery> = emptyList()
 
-    // 图鉴：只做「参与计算」里的开关项，页面上不铺开。
+    // 图鉴（新版收集点口径，格式为「加成，激活条件」）：只做「参与计算」里的开关项，页面上不铺开。
     override val collections: List<String> = listOf(
-        "收集14张卡片，增幅倍率提升0.1",
+        "增幅倍率提升0.1，星座卡收集点≥42可激活",
     )
 
     override val attributes: List<CardAttribute> = emptyList()

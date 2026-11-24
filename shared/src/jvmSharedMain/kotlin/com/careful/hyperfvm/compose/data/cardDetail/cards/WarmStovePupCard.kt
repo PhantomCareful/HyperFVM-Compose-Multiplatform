@@ -198,9 +198,9 @@ internal object WarmStovePupCard : DefenseCard {
 
     override val cookeries: List<CardCookery> = emptyList()
 
-    // 图鉴：只做「参与计算」里的开关项，页面上不铺开。
+    // 图鉴（新版收集点口径，格式为「加成，激活条件」）：只做「参与计算」里的开关项，页面上不铺开。
     override val collections: List<String> = listOf(
-        "收集11张卡片，增幅倍率提升0.03",
+        "增幅倍率提升0.03，狗年生肖卡收集点≥44可激活",
     )
 
     override val attributes: List<CardAttribute> = emptyList()

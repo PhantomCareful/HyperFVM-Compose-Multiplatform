@@ -45,12 +45,12 @@ import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.activeStatusCardBackgroundColor
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.data.cardDetail.CalculationBonus
-import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardLibrary
 import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.applyCooldownReduction
 import com.careful.hyperfvm.compose.data.cardDetail.applyHealthScale
@@ -68,6 +68,7 @@ import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
+import com.careful.hyperfvm.compose.ui.emphasizedText
 import com.careful.hyperfvm.compose.ui.isTabletLayout
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -137,12 +138,13 @@ private enum class CardDetailTab(val label: String) {
 @Composable
 internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     val card = remember(image) { CardLibrary.cardOf(image) }
+    // 「售后服务」里的食神谱卡点开要进对应的食神谱详情页；弹层留在栈里不关。
+    val navigator = LocalNavigator.current
     // 「参与计算」的条目：食神谱逐条、图鉴逐行；卡还没重制完时为空列表。
     val calculationSources = remember(card) { card?.calculationSources().orEmpty() }
     val settings = LocalAppSettings.current
     val pagerState = rememberPagerState(pageCount = { CardDetailTab.entries.size })
     val scope = rememberCoroutineScope()
-    val navigator = LocalNavigator.current
     // 三个弹层的开关：换卡（image 变化）时随 remember 一起重置。
     var showAttributes by remember(image) { mutableStateOf(false) }
     var showNotes by remember(image) { mutableStateOf(false) }
@@ -152,6 +154,12 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     // 打开的食神谱 / 图鉴里能落到界面上的加成：体力、冷却时间与增幅倍率。
     val bonus = remember(calculationSources, enabledSources) {
         calculationSources.calculationBonus(enabledSources)
+    }
+    // 融合卡的品阶选择：两个开关默认全关，滑杆默认 I 级。
+    var fusionSelection by remember(image) { mutableStateOf(FusionSelection()) }
+    // 星级倍率表实际叠的加值：食神谱 / 图鉴的增幅 + 品阶按当前开关与滑杆选出来的融合附加倍率。
+    val amplifyBonus = remember(bonus.amplify, card, fusionSelection) {
+        bonus.amplify + (card?.fusion?.amplifyAt(fusionSelection) ?: 0.0)
     }
 
     ScreenScaffold(
@@ -163,9 +171,9 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
         // 右上角「参与计算」入口：没有可开关项的卡（如能量喵）不显示按钮，
-        // 否则点开只剩一句「没有其它参与计算的项目」的空态。
+        // 否则点开只剩一句「没有其它参与计算的项目」的空态；有品阶的融合卡只靠品阶也要能打开。
         actions = {
-            if (calculationSources.isNotEmpty()) {
+            if (calculationSources.isNotEmpty() || card?.fusion != null) {
                 AppTopBarIconButton(onClick = { showCalculation = true }) {
                     AppTopBarIcon(
                         base = MiuixIcons.Tune,
@@ -215,20 +223,14 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                     padding = padding,
                     // 食神谱开关的体力 / 冷却时间加成直接改这两张卡里的数值。
                     bonus = bonus,
-                    // 食神谱卡点开是独立页面（原来是底部弹层）：弹层开合期间会盖一层
-                    // 满屏指针拦截层，紧接着的点击会被吞掉，所以改成入栈。
-                    // 同一张卡允许叠多层（见 Route.Repeatable），返回时按原路退。
-                    onOpenCookery = { cookery ->
-                        navigator.push(Route.CookeryDetail(cookery.image))
-                    },
                     onOpenAttributes = { showAttributes = true },
                     onOpenNotes = { showNotes = true },
                 )
                 CardDetailTab.Stats -> CardStatsTab(
                     card = card,
                     padding = padding,
-                    // 增幅倍率加成（毛血旺这类）直接加在星级倍率表的每一格上。
-                    amplifyBonus = bonus.amplify,
+                    // 增幅倍率加成（毛血旺这类 + 品阶选出来的融合附加倍率）直接加在星级倍率表的每一格上。
+                    amplifyBonus = amplifyBonus,
                 )
             }
         }
@@ -252,9 +254,15 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             show = showCalculation,
             sources = calculationSources,
             enabled = enabledSources,
+            fusion = card?.fusion,
+            fusionSelection = fusionSelection,
+            onFusionSelectionChange = { fusionSelection = it },
             onToggle = { id, enabled ->
                 enabledSources = if (enabled) enabledSources + id else enabledSources - id
             },
+            // 跳到这条食神谱的详情页；弹层不跟着关（showCalculation 不动），
+            // 从详情页退回来还停在原来的售后服务里。
+            onOpenCookery = { cookeryImage -> navigator.push(Route.CookeryDetail(cookeryImage)) },
             onDismissRequest = { showCalculation = false },
         )
     }
@@ -300,11 +308,11 @@ private fun CardDetailTabRow(pagerState: PagerState, onSelect: (Int) -> Unit) {
 
 /**
  * 「基本资料」版块：大图墙 → 基础信息（各形态 + 耗能）→ 转职凭证 → 固定属性 → 人话解释
- * → 食神谱 → 查看卡片属性入口 → 附加说明（小贴士入口卡）。
+ * → 查看卡片属性入口 → 附加说明（小贴士入口卡）。
  *
- * 食神谱与附加说明就是 Java 版「属性」版块的内容：食神谱点开进入独立的详情页；
- * 卡片属性（减速、穿透这类）与附加说明各收进一张入口卡的弹层里，
- * 前者用标签 + 正文展示，后者按 Markdown 渲染。图鉴加成不在这里，留给「各种数据」版块。
+ * 食神谱的开关项已搬到「售后服务」弹层（与图鉴、品阶放在一起按来源分组），
+ * 这里不再铺食神谱卡；卡片属性（减速、穿透这类）与附加说明各收进一张入口卡的弹层里，
+ * 前者用标签 + 正文展示，后者按 Markdown 渲染。图鉴加成也不在这里，留给「各种数据」版块。
  *
  * 相关卡片板块要等所有卡片的详情页都建完才做，先留空。
  */
@@ -313,7 +321,6 @@ private fun CardBaseInfoTab(
     card: DefenseCard,
     padding: PaddingValues,
     bonus: CalculationBonus,
-    onOpenCookery: (CardCookery) -> Unit,
     onOpenAttributes: () -> Unit,
     onOpenNotes: () -> Unit,
 ) {
@@ -336,12 +343,6 @@ private fun CardBaseInfoTab(
             item(key = "traitsTitle") { SmallTitle("人话解释") }
             items(card.traits, key = { "trait-${it.fullText}" }) { trait ->
                 TraitCard(trait)
-            }
-        }
-        if (card.cookeries.isNotEmpty()) {
-            item(key = "cookeriesTitle") { SmallTitle("食神谱") }
-            items(card.cookeries, key = { "cookery-${it.image}" }) { cookery ->
-                CookeryCardRow(cookery = cookery, onClick = { onOpenCookery(cookery) })
             }
         }
         if (card.attributes.isNotEmpty()) {
@@ -724,7 +725,8 @@ private fun ProfileCard(entry: ProfileEntry, modifier: Modifier = Modifier) {
  * 人话解释：每一条一张卡，内容以 title 的排版展示。
  *
  * 原文是 CSV 的 `transfer_change`（如「- 体力：50/250/250」），去掉列表符号后
- * 「标题：内容」整句进 title 位。
+ * 「标题：内容」整句进 title 位。文案里的 `[寒气间隔]` 与 `**重点**` 是强调标记，
+ * 由 [emphasizedText] 去掉标记、换成强调色。
  */
 @Composable
 private fun TraitCard(trait: CardTrait) {
@@ -736,47 +738,15 @@ private fun TraitCard(trait: CardTrait) {
         cornerRadius = 20.dp,
     ) {
         // 空 onClick 只为拿按压反馈：这一条没有跳转目标。
-        BasicComponent(title = trait.fullText, onClick = {})
-    }
-}
-
-/** 食神谱卡图按原始尺寸显示：数据包里的食神谱图是 44×44，与凭证图同规格。 */
-private val CookeryImageSize = 44.dp
-
-/**
- * 食神谱：一张食神谱一条，右侧是它自己的卡图，点整张卡进入该食神谱的详情页。
- *
- * 详情页里是完整的获取途径、合成材料与增幅名单；这里只留食神谱名与这一条加成，
- * 与 Java 版「食神谱：麻辣烫 / 体力提升20%」那一行的信息量一致。
- */
-@Composable
-private fun CookeryCardRow(cookery: CardCookery, onClick: () -> Unit) {
-    AppCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = ContentSidePadding)
-            .padding(bottom = 10.dp),
-        pressFeedbackType = PressFeedbackType.Sink,
-        showIndication = true,
-        // 整卡下沉：点击域放到 AppCard 这一层，内部的 BasicComponent 不再单独吃点击，
-        // 否则只会在内层出现水波纹、外层不缩。
-        onClick = onClick,
-        cornerRadius = 20.dp,
-    ) {
-        BasicComponent(
-            title = cookery.name,
-            summary = cookery.effect,
-            endActions = {
-                PackImage(
-                    id = cookery.image,
-                    modifier = Modifier
-                        .padding(start = 12.dp)
-                        .size(CookeryImageSize),
-                    contentDescription = cookery.name,
-                    contentScale = ContentScale.Fit,
-                )
-            },
-        )
+        // 用 content 重载代替 title：行高与内边距一致，只把文字换成富文本。
+        BasicComponent(onClick = {}) {
+            Text(
+                text = emphasizedText(trait.fullText),
+                fontSize = MiuixTheme.textStyles.headline1.fontSize,
+                fontWeight = FontWeight.Medium,
+                color = MiuixTheme.colorScheme.onBackground,
+            )
+        }
     }
 }
 

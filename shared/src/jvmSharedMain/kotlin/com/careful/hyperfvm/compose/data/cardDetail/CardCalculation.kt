@@ -15,13 +15,19 @@ internal class CalculationSource(
     val id: String,
     /** 分组名（「食神谱」「图鉴」），弹层里按它分卡展示。 */
     val group: String,
-    /** 一项的标题：食神谱名 / 图鉴的收集条件。 */
+    /** 一项的标题：食神谱名 / 图鉴的加成（如「增幅倍率提升0.1」）。 */
     val title: String,
-    /** 这一条的加成原文；没有摘要时为空串。 */
+    /** 这一条的补充说明：食神谱效果 / 图鉴的激活条件（如「星座卡收集点≥42可激活」）；没有时为空串。 */
     val summary: String,
+    /** 行尾缩略图的图片 id：食神谱带自己的卡图；图鉴没有图，为空串。 */
+    val image: String = "",
 )
 
-/** 图鉴原文是「收集14张卡片，增幅倍率提升0.1」：中文逗号前是条件，后是加成。 */
+/** 分组名：食神谱先列，品阶小节插在它后面，图鉴在最后。 */
+internal const val CookerySourceGroup = "食神谱"
+internal const val CollectionSourceGroup = "图鉴"
+
+/** 图鉴新版是「增幅倍率提升0.1，星座卡收集点≥42可激活」：中文逗号前是加成，后是激活条件。 */
 private const val CollectionSeparator = '，'
 
 /** 食神谱的加成是固定句式：「体力提升20%」，数字允许小数。 */
@@ -43,9 +49,10 @@ internal fun DefenseCard.calculationSources(): List<CalculationSource> = buildLi
         add(
             CalculationSource(
                 id = "cookery-$index",
-                group = "食神谱",
+                group = CookerySourceGroup,
                 title = cookery.name,
                 summary = cookery.effect,
+                image = cookery.image,
             ),
         )
     }
@@ -54,8 +61,8 @@ internal fun DefenseCard.calculationSources(): List<CalculationSource> = buildLi
         add(
             CalculationSource(
                 id = "collection-$index",
-                group = "图鉴",
-                // 原文没有逗号时整句都当标题，摘要留空，总比丢掉这句强。
+                group = CollectionSourceGroup,
+                // 原文没有逗号时整句都当加成、条件留空，总比丢掉这句强。
                 title = if (separator > 0) line.substring(0, separator) else line,
                 summary = if (separator > 0) line.substring(separator + 1) else "",
             ),
@@ -100,11 +107,12 @@ internal class CalculationBonus(
 /**
  * 统计所有打开（在 [enabled] 里）的条目带来的 [CalculationBonus]。
  *
+ * 加成可能落在标题或摘要里（食神谱的效果在摘要，图鉴的加成在标题），两段都扫一遍；
  * 解析不出这三类效果的条目由 [CalculationBonus.plus] 直接跳过。
  */
 internal fun List<CalculationSource>.calculationBonus(enabled: Set<String>): CalculationBonus =
     fold(CalculationBonus()) { bonus, source ->
-        if (source.id in enabled) bonus.plus(source.summary) else bonus
+        if (source.id in enabled) bonus.plus(source.title).plus(source.summary) else bonus
     }
 
 /** 体力是「50/250/250」这种逐形态的写法：数字段逐个乘，非数字段原样保留。 */
@@ -126,6 +134,17 @@ internal fun String.applyCooldownReduction(seconds: Double): String {
 /** 保留两位小数，整数去掉小数点：60.0 → "60"、6.5 → "6.5"。 */
 private fun formatAmount(value: Double): String {
     val rounded = round(value * 100) / 100
+    return if (rounded == floor(rounded)) rounded.toLong().toString() else rounded.toString()
+}
+
+/**
+ * 表格与附加倍率的数字：保留至多三位小数再收口。
+ *
+ * 加上「提升0.1」这类小数后 double 会带出 1.7999999999999998 这种尾巴，
+ * 统一按三位小数收口（卡表里的小数最多三位）；整数去掉小数点。
+ */
+internal fun formatStatNumber(value: Double): String {
+    val rounded = round(value * 1000) / 1000
     return if (rounded == floor(rounded)) rounded.toLong().toString() else rounded.toString()
 }
 

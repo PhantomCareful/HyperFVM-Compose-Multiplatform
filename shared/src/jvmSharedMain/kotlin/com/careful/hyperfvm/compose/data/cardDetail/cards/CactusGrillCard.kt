@@ -7,6 +7,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
+import com.careful.hyperfvm.compose.data.cardDetail.CardFusion
 import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
@@ -24,7 +25,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * 形态：刺梨烧烤盘 → 冰榴莲烤盘 → 缤纷杂果冰盘。
  * 融合卡没有转职凭证，凭证一栏不展示。
  * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），`star_M` / `star_U` 没有数据的列在页面上自动隐藏。
- * 品阶数据只有融合卡的 `star_fusion` 才有，这张卡没有。
+ * 品阶数据取自 CSV 的 `star_fusion`：初级 / 灵魂附加倍率参与「售后服务」里的计算，
+ * 深度寒气威力与间隔只展示；`star_fusion_M` / `star_fusion_U`（XVII / XVIII）没开放，不迁移。
  * CSV 的 `skill` 写的是「该防御卡不支持技能」，技能一栏不展示。
  * 没有可展示的分解兑换数据。
  */
@@ -45,7 +47,7 @@ internal object CactusGrillCard : DefenseCard {
             name = "冰榴莲烤盘",
             image = "x1170008e",
             stage = CardStage.FusionDeep,
-            ability = "每隔一段时间，在周围5*5范围内召唤寒冰之气攻击鼠军",
+            ability = "每隔一段时间，在周围5×5范围内召唤寒冰之气攻击鼠军",
         ),
         CardForm(
             name = "缤纷杂果冰盘",
@@ -71,28 +73,37 @@ internal object CactusGrillCard : DefenseCard {
             amplifierCategory = AmplifierCategory.Straight,
             rows = listOf(
                 StatRow(
-                    label = "不转倍率",
-                    kind = StatKind.Amplify,
-                    values = stars(
-                        1.5, 1.5, 1.6, 1.6, 1.7, 1.7, 1.8, 1.8,
-                        1.9, 2.0, 2.2, 2.4, 2.6, 2.8, 3.0, 3.2,
-                        0.0,
-                    ),
-                ),
-                StatRow(
                     label = "二转倍率",
                     kind = StatKind.Amplify,
                     values = stars(
                         1.65, 1.65, 1.76, 1.76, 1.87, 1.87, 1.98, 1.98,
-                        2.09, 2.2, 2.42, 2.64, 2.86, 3.08, 3.3, 3.52,
-                        0.0,
+                        2.09, 2.2, 2.42, 2.64, 2.86, 3.08, 3.3, 3.52, 3.74,
                     ),
                 ),
             ),
         ),
     )
 
-    override val tiers: List<StatBlock> = emptyList()
+    // 品阶：CSV 的 star_fusion / star_fusion_detail / star_fusion_1..16。
+    // CSV 里的「附加倍率总和」是初级 + 灵魂手动相加的结果，不迁移，界面上按开关与滑杆现算。
+    override val fusion: CardFusion = CardFusion(
+        primaryAmplify = listOf(
+            0.66, 0.72, 0.77, 0.83, 0.88, 0.94, 0.99, 1.05,
+            1.1, 1.21, 1.32, 1.43, 1.54, 1.65, 1.76, 1.87,
+        ),
+        soulAmplify = listOf(
+            0.66, 0.72, 0.77, 0.83, 0.88, 0.94, 0.99, 1.05,
+            1.1, 1.21, 1.32, 1.43, 1.54, 1.65, 1.76, 1.87,
+        ),
+        frostPower = listOf(
+            48.0, 56.0, 64.0, 80.0, 96.0, 112.0, 136.0, 160.0,
+            184.0, 216.0, 248.0, 280.0, 312.0, 344.0, 376.0, 408.0,
+        ),
+        frostInterval = listOf(
+            45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0,
+            45.0, 42.0, 39.0, 36.0, 33.0, 30.0, 25.0, 18.0,
+        ),
+    )
 
     override val skill: CardSkill = CardSkill.Unsupported
 
@@ -101,7 +112,7 @@ internal object CactusGrillCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "初级融合后", content = "增加啃咬反伤"),
-        CardTrait(title = "深度融合后", content = "每[寒气间隔]秒释放5×5寒气，间隔1秒造成[寒气威力]伤害，减速4秒，共8次"),
+        CardTrait(title = "深度融合后", content = "每 [寒气间隔] 秒释放5×5寒气，间隔1秒造成 [寒气威力] 伤害，减速4秒，共8次"),
         CardTrait(title = "灵魂融合后", content = "子弹附加死亡碎冰效果"),
     )
 

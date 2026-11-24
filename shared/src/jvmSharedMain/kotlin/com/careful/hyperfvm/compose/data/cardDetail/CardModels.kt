@@ -268,8 +268,15 @@ internal interface DefenseCard {
     /** 星级数据块。 */
     val blocks: List<StatBlock>
 
-    /** 品阶数据块（融合卡的 `star_fusion` 那套表）；为空表示这张卡没有品阶数据。 */
-    val tiers: List<StatBlock>
+    /**
+     * 融合卡专属的品阶数据；null 表示这张卡没有品阶数据（普通卡、金卡都没有）。
+     *
+     * 品阶的附加倍率参与「售后服务」里的计算，星级表要叠上它选出来的加值。
+     */
+    val fusion: CardFusion? get() = null
+
+    /** 品阶数据块：融合卡由 [fusion] 生成「各种数据」里的品阶表；为空表示不展示这一节。 */
+    val tiers: List<StatBlock> get() = fusion?.tiers.orEmpty()
 
     /** 技能数据；不支持技能时取值 [CardSkill.Unsupported]。 */
     val skill: CardSkill
@@ -287,7 +294,8 @@ internal interface DefenseCard {
     val cookeries: List<CardCookery>
 
     /**
-     * 图鉴加成（CSV 的 `## 图鉴` 小节），一条一行原文，如「收集14张卡片，增幅倍率提升0.1」。
+     * 图鉴加成（CSV 的 `## 图鉴` 小节），一条一行原文，格式为「加成，激活条件」，
+     * 如「增幅倍率提升0.1，星座卡收集点≥42可激活」。
      *
      * 详情页不铺开，只作为「参与计算」弹层里的开关项。
      */

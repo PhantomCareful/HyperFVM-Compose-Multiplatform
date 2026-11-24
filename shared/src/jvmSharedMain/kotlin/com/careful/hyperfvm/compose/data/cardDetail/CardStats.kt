@@ -66,7 +66,12 @@ internal sealed interface StatValue {
 internal class StatRow(
     val label: String,
     val kind: StatKind,
-    /** 固定 [StarLevel.Count] 格，缺数据的格填 [StatValue.Missing]。 */
+    /**
+     * 逐级数据，缺数据的格填 [StatValue.Missing]。
+     *
+     * 星级表由 [stars] / [texts] 补齐 [StarLevel.Count] 格；品阶表（[CardFusion]）
+     * 按融合卡自己的品阶数走（目前 I~XVI 共 16 格），所以这里不锁死长度。
+     */
     val values: List<StatValue>,
     /**
      * 游戏内强制归零的上限：这一行倍率大于 [cap] 时按 0 展示。
@@ -77,12 +82,11 @@ internal class StatRow(
     val cap: Double? = null,
 ) {
     init {
-        require(values.size == StarLevel.Count) {
-            "「$label」的星级数据必须正好 ${StarLevel.Count} 格，实际 ${values.size} 格"
-        }
+        require(values.isNotEmpty()) { "「$label」至少要有 1 格数据" }
     }
 
-    fun valueAt(star: StarLevel): StatValue = values[star.index]
+    /** 按等级下标取这一格；星级表的下标即 [StarLevel.index]，品阶表从 0（品阶 I）开始。 */
+    fun valueAt(index: Int): StatValue = values[index]
 }
 
 /**

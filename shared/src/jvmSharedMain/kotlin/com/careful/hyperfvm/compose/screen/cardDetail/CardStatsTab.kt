@@ -48,9 +48,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.StatValue
 import com.careful.hyperfvm.compose.data.cardDetail.amplified
+import com.careful.hyperfvm.compose.data.cardDetail.formatStatNumber
+import com.careful.hyperfvm.compose.data.cardDetail.tierNumeral
 import com.careful.hyperfvm.compose.ui.AppCard
-import kotlin.math.floor
-import kotlin.math.round
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -80,6 +80,9 @@ private val StatTableRowHeight = 46.dp
 
 /** 数据包里的星级图是 57×55，表格里画 32dp 就够看清星数。 */
 private val StatStarImageSize = 32.dp
+
+/** 数据包里的品阶徽章是 80×60 的横幅，表格里画 40dp 宽、等比缩放进格子。 */
+private val StatTierImageSize = 40.dp
 
 /** 物品图与物品名之间的间隔。 */
 private val DecomposeNameGap = 10.dp
@@ -119,8 +122,8 @@ private val SectionTitleLineGap = 12.dp
 /**
  * 「各种数据」版块：星级数据 → 品阶数据 → 技能数据（含技能点）→ 分解兑换数据。
  *
- * 四节按数据有无自动显隐：28 张拐卡都没有品阶数据（品阶表只有融合卡的 `star_fusion`
- * 才有），这一节在这些卡上整块不出现；不支持技能的卡同样不出技能节。
+ * 四节按数据有无自动显隐：品阶数据只有融合卡的 `star_fusion` 才有（目前是刺梨烧烤盘），
+ * 其余卡上这一节整块不出现；不支持技能的卡同样不出技能节。
  *
  * 星级 / 品阶是同一套结构（[StatBlock]），共用 [StatTable]；技能数据是等级做行，
  * 技能数值与技能点各占一列（技能点列写「这一级升到下一级」的消耗，四段小计的
@@ -130,8 +133,9 @@ private val SectionTitleLineGap = 12.dp
  * 表格方向随屏幕转：手机竖屏时星级做行、每条数据一列；PAD 布局上整表转置，
  * 星级图横排成第一行的列头，每条数据各占一行、行首写数据名（见 [TransposedStatTable]）。
  *
- * [amplifyBonus] 是「参与计算」里打开的加成（如毛血旺的「增幅倍率提升0.1」）：
- * 只加在增幅倍率表的每一格上，体力、攻击力这类表不跟着变。
+ * [amplifyBonus] 是「售后服务」里算出来的加成（毛血旺这类食神谱项的 +0.1、
+ * 品阶选出来的融合附加倍率）：只加在增幅倍率表的每一格上，体力、攻击力这类表不跟着变；
+ * 品阶表展示的是这张卡自己的原始曲线，不重复叠加。
  */
 @Composable
 internal fun CardStatsTab(card: DefenseCard, padding: PaddingValues, amplifyBonus: Double) {
@@ -147,7 +151,7 @@ internal fun CardStatsTab(card: DefenseCard, padding: PaddingValues, amplifyBonu
             item(key = "starSection") { StarSection(card.blocks, amplifyBonus) }
         }
         if (card.tiers.isNotEmpty()) {
-            item(key = "tierSection") { TierSection(card.tiers, amplifyBonus) }
+            item(key = "tierSection") { TierSection(card.tiers) }
         }
         if (card.skill.supported) {
             item(key = "skillSection") { SkillSection(card.skill) }
@@ -219,15 +223,33 @@ private fun RowScope.SectionTitleLine(color: Color) {
 @Composable
 private fun StarSection(blocks: List<StatBlock>, amplifyBonus: Double) {
     StatSectionTitle("星级数据")
-    StatTable(blocks, amplifyBonus, levelHeader = "星级")
+    StatTable(
+        blocks = blocks,
+        amplifyBonus = amplifyBonus,
+        levelHeader = "星级",
+        levelCount = StarLevel.Count,
+        levelCell = { level ->
+            StatStarCell(StarLevel.of(level), modifier = Modifier.fillMaxWidth())
+        },
+    )
 }
 
-/** 品阶数据一节，结构同星级数据。 */
+/** 品阶数据一节，结构同星级数据，等级列换成品阶徽章。 */
 @Composable
-private fun TierSection(blocks: List<StatBlock>, amplifyBonus: Double) {
+private fun TierSection(blocks: List<StatBlock>) {
     StatSectionTitle("品阶数据")
-    // 品阶表的左列同样是星级图，首列标题与星级表一致。
-    StatTable(blocks, amplifyBonus, levelHeader = "星级")
+    StatTable(
+        blocks = blocks,
+        // 品阶表的附加倍率是这张卡自己的原始曲线：售后服务里选中的加值
+        // 只叠在星级表上，这里再叠一遍就成了同一个倍率算两次。
+        amplifyBonus = 0.0,
+        levelHeader = "品阶",
+        // 品阶列数由数据行长度决定（目前 I~XVI 共 16 格）。
+        levelCount = blocks.maxOf { block -> block.rows.maxOf { it.values.size } },
+        levelCell = { level ->
+            StatTierCell(level, modifier = Modifier.fillMaxWidth())
+        },
+    )
 }
 
 /** 分解兑换一节：居中标题 + 单元格表。 */
@@ -262,11 +284,19 @@ private fun DecomposeSection(card: DefenseCard) {
  * PAD 布局上整张表转置（见 [TransposedStatTable]）：星级图从左侧固定列变成
  * 顶行的列头，每条曲线从一列变成一行——宽屏上横着摆星级、竖着读一项项数据。
  *
- * [levelHeader] 是首列表头的标题（「星级」）：手机端写左列顶上，PAD 端写左上角。
+ * [levelHeader] 是首列表头的标题（「星级」/「品阶」）：手机端写左列顶上，PAD 端写左上角。
+ * [levelCount] 是等级的格数（星级 19 格、品阶 16 格），[levelCell] 画一格的等级标识：
+ * 星级格画星级图，品阶格画品阶徽章。
  */
 @Composable
-private fun StatTable(blocks: List<StatBlock>, amplifyBonus: Double, levelHeader: String) {
-    val levels = remember(blocks) { visibleStars(blocks) }
+private fun StatTable(
+    blocks: List<StatBlock>,
+    amplifyBonus: Double,
+    levelHeader: String,
+    levelCount: Int,
+    levelCell: @Composable (level: Int) -> Unit,
+) {
+    val levels = remember(blocks, levelCount) { visibleLevels(blocks, levelCount) }
     val columns = remember(blocks, levels, amplifyBonus) { buildColumns(blocks, levels, amplifyBonus) }
     val normalColors = CardDefaults.defaultColors()
     val amplifiedColors = importantCardColors()
@@ -281,7 +311,7 @@ private fun StatTable(blocks: List<StatBlock>, amplifyBonus: Double, levelHeader
             headerHeight = StatTableRowHeight,
             rowHeight = StatTableRowHeight,
             columnCount = levels.size,
-            headerCell = { column -> StatStarCell(levels[column], modifier = Modifier.fillMaxWidth()) },
+            headerCell = { column -> levelCell(levels[column]) },
             dataCell = { row, column ->
                 val statColumn = columns[row]
                 StatValueCell(
@@ -313,10 +343,10 @@ private fun StatTable(blocks: List<StatBlock>, amplifyBonus: Double, levelHeader
                 modifier = Modifier.width(StatLevelWidth),
                 verticalArrangement = Arrangement.spacedBy(StatCellGap),
             ) {
-                // 首列表头写「星级」：PAD 转置后左上角也是这个词，两种布局互相呼应。
+                // 首列表头写「星级」/「品阶」：PAD 转置后左上角也是这个词，两种布局互相呼应。
                 StatHeaderText(text = levelHeader, modifier = Modifier.fillMaxWidth())
                 levels.forEach { level ->
-                    StatStarCell(level, modifier = Modifier.fillMaxWidth())
+                    levelCell(level)
                 }
             }
             Row(
@@ -442,14 +472,16 @@ private class StatColumn(
 /** 把各 Block 的行按顺序摊平成列；增幅加成只作用在增幅倍率行上。 */
 private fun buildColumns(
     blocks: List<StatBlock>,
-    levels: List<StarLevel>,
+    levels: List<Int>,
     amplifyBonus: Double,
 ): List<StatColumn> = blocks.flatMap { block ->
     val bonus = if (block.kind == StatKind.Amplify) amplifyBonus else 0.0
     block.rows.map { row ->
         StatColumn(
             label = columnLabel(block, row),
-            values = levels.map { level -> statText(row.valueAt(level), bonus, row.cap) },
+            values = levels.map { level ->
+                statText(row.values.getOrNull(level) ?: StatValue.Missing, bonus, row.cap)
+            },
             amplified = bonus != 0.0,
         )
     }
@@ -563,6 +595,22 @@ private fun StatStarCell(level: StarLevel, modifier: Modifier = Modifier) {
                 contentScale = ContentScale.Fit,
             )
         }
+    }
+}
+
+/**
+ * 品阶格：品阶 I~XVI 画数据包里的 `fusion_image_1..16`，与卡面的品阶徽章同一套图。
+ * 品阶目前只到 XVI，没有星级那样的 M / U 文字回退。
+ */
+@Composable
+private fun StatTierCell(level: Int, modifier: Modifier = Modifier) {
+    StatLabelCell(modifier = modifier) {
+        PackImage(
+            id = "fusion_image_${level + 1}",
+            modifier = Modifier.size(StatTierImageSize),
+            contentDescription = "品阶${tierNumeral(level + 1)}",
+            contentScale = ContentScale.Fit,
+        )
     }
 }
 
@@ -810,12 +858,18 @@ private fun skillBookImageOf(skill: CardSkill, level: Int): String? {
 /** 没有数据的格子统一画这一横。 */
 private const val MissingCellText = "—"
 
-/** 表头只画有数据的星级行（取所有列的并集）；整块都没数据时退回 0~16 星。 */
-private fun visibleStars(blocks: List<StatBlock>): List<StarLevel> {
-    val levels = StarLevel.entries.filter { level ->
-        blocks.any { block -> block.rows.any { row -> row.valueAt(level) !is StatValue.Missing } }
+/** 表头只画有数据的等级列（取所有列的并集）；整块都没数据时退回全部等级。 */
+private fun visibleLevels(blocks: List<StatBlock>, levelCount: Int): List<Int> {
+    val levels = (0 until levelCount).filter { index ->
+        blocks.any { block -> block.rows.any { row -> row.hasValueAt(index) } }
     }
-    return levels.ifEmpty { StarLevel.Standard }
+    return levels.ifEmpty { (0 until levelCount).toList() }
+}
+
+/** 这一行在第 [index] 级是否有数据：缺格与越界都算没有。 */
+private fun StatRow.hasValueAt(index: Int): Boolean {
+    val value = values.getOrNull(index) ?: return false
+    return value !is StatValue.Missing
 }
 
 /**
@@ -829,17 +883,6 @@ private fun statText(value: StatValue, amplifyBonus: Double = 0.0, cap: Double? 
     is StatValue.Num -> formatStatNumber(amplified(value.value, amplifyBonus, cap))
     is StatValue.Text -> value.text
     StatValue.Missing -> "—"
-}
-
-/**
- * 表格里的数字：保留至多三位小数再收口。
- *
- * 加上「提升0.1」这类小数后 double 会带出 1.7999999999999998 这种尾巴，
- * 统一按三位小数收口（卡表里的小数最多三位）；整数去掉小数点。
- */
-private fun formatStatNumber(value: Double): String {
-    val rounded = round(value * 1000) / 1000
-    return if (rounded == floor(rounded)) rounded.toLong().toString() else rounded.toString()
 }
 
 /**
