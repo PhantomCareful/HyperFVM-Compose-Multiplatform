@@ -177,6 +177,8 @@ fun OddsDisclosureIndexScreen(onBack: () -> Unit) {
         title = "概率公示合集",
         // 带 TabRow 的页面统一固定小标题：顶栏下方常驻分段选择器，大标题再折一次会让内容跳一截。
         compactTitle = true,
+        // 两页各自滚动，切页后顶栏状态追不上内容位置：模糊索性常驻。
+        persistentTopBarBlur = true,
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
         scrollBehavior = scrollBehavior,

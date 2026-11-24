@@ -85,6 +85,11 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
  * [compactTitle] 为 true 时顶栏固定用小标题样式：内容不滚动的页面用，
  * 大标题永远不会折叠成小标题，直接用收起后的形态。
  *
+ * [persistentTopBarBlur] 为 true 时顶栏模糊带与按钮浮起常驻，不再跟内容滚动走。
+ * 带 TabRow 的页面每个 Tab 各有一份独立的滚动位置，顶栏状态却只有一份：
+ * 在一个 Tab 滑回顶部会把模糊清掉，切回另一个仍停在半截的 Tab 时模糊不会自己回来。
+ * 这类页面索性让模糊一直都在，不随任何一页的滚动状态切换。
+ *
  * [scrollBehavior] 默认由脚手架自己创建；需要程序化滚动时（如目录菜单跳转）
  * 可由调用方传入同一实例，手动同步顶栏的折叠状态。
  *
@@ -123,6 +128,7 @@ fun ScreenScaffold(
     outerPadding: PaddingValues,
     subtitle: String = "",
     compactTitle: Boolean = false,
+    persistentTopBarBlur: Boolean = false,
     onBack: (() -> Unit)? = null,
     navigationIcon: (@Composable () -> Unit)? = null,
     scrollBehavior: ScrollBehavior = MiuixScrollBehavior(),
@@ -192,6 +198,7 @@ fun ScreenScaffold(
                             title = title,
                             subtitle = subtitle,
                             compactTitle = compactTitle,
+                            persistentTopBarBlur = persistentTopBarBlur,
                             scrollBehavior = scrollBehavior,
                             contentScroll = contentScroll,
                             onBack = onBack,
@@ -271,6 +278,7 @@ private fun BlurredTopAppBar(
     title: String,
     subtitle: String,
     compactTitle: Boolean,
+    persistentTopBarBlur: Boolean,
     scrollBehavior: ScrollBehavior,
     contentScroll: TopBarScrollSync?,
     onBack: (() -> Unit)?,
@@ -380,9 +388,11 @@ private fun BlurredTopAppBar(
                     contentScroll?.isContentScrolled() ?: (scrollBehavior.state.contentOffset < -1f)
                 }
             }
+            // 带 TabRow 的页面模糊常驻：各 Tab 各自滚动，一份顶栏状态跟不上切页后的内容位置。
+            val isContentScrolled = persistentTopBarBlur || scrolledState.value
             GlassTopAppBar(
                 title = title,
-                isContentScrolled = scrolledState.value,
+                isContentScrolled = isContentScrolled,
                 subtitle = subtitle,
                 expandable = !(isWide || compactTitle),
                 progressiveBlur = true,

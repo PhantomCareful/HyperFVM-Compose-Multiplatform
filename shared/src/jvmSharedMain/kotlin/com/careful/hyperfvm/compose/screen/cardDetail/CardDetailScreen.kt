@@ -158,6 +158,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
         title = card?.primaryName ?: "防御卡",
         // 带 TabRow 的页面统一固定小标题（与食神谱、概率公示、资源计算器一致）。
         compactTitle = true,
+        // 两个版块各自滚动，切页后顶栏状态追不上内容位置：模糊索性常驻。
+        persistentTopBarBlur = true,
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
         // 右上角「参与计算」入口：没有可开关项的卡（如能量喵）不显示按钮，

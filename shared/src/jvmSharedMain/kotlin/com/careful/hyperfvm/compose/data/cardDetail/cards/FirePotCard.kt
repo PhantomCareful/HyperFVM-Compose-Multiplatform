@@ -75,7 +75,7 @@ internal object FirePotCard : DefenseCard {
                     kind = StatKind.Amplify,
                     values = stars(
                         1.5, 1.5, 1.6, 1.6, 1.7, 1.7, 1.8, 1.8, 1.9, 2.0,
-                        2.2, 2.4, 2.6, 2.8, 3.0, 3.2, 0.0,
+                        2.2, 2.4, 2.6, 2.8, 3.0, 3.2, 3.4,
                     ),
                     cap = 3.2,
                 ),
@@ -84,7 +84,7 @@ internal object FirePotCard : DefenseCard {
                     kind = StatKind.Amplify,
                     values = stars(
                         1.65, 1.65, 1.76, 1.76, 1.87, 1.87, 1.98, 1.98, 2.09, 2.2,
-                        2.42, 2.64, 2.86, 3.08, 3.3, 3.52, 0.0,
+                        2.42, 2.64, 2.86, 3.08, 3.3, 3.52, 3.74,
                     ),
                     cap = 3.52,
                 ),

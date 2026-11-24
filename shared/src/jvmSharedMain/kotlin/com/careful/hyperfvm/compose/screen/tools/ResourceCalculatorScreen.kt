@@ -109,6 +109,8 @@ fun ResourceCalculatorScreen(onBack: () -> Unit) {
         subtitle = computeReserveTotal(sections[pagerState.targetPage], inputs[pagerState.targetPage]),
         // 带 TabRow 的页面统一固定小标题：顶栏下方常驻分段选择器，大标题再折一次会让内容跳一截。
         compactTitle = true,
+        // 四页各自滚动，切页后顶栏状态追不上内容位置：模糊索性常驻。
+        persistentTopBarBlur = true,
         // 二级页没有外层 Pager 的底栏，底部安全区由内层 Scaffold 自己吃。
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,

@@ -115,7 +115,7 @@ internal object AuroraEnvoyCard : DefenseCard {
     )
 
     // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
-    override val decompose: CardDecompose? = CardDecompose(
+    override val decompose: CardDecompose = CardDecompose(
         currency = "神谕之石",
         entries = listOf(
             DecomposeEntry(
@@ -232,7 +232,7 @@ internal object AuroraEnvoyCard : DefenseCard {
     override val certificates: List<TransferCertificate> = emptyList()
 
     override val traits: List<CardTrait> = listOf(
-        CardTrait(title = null, content = "三转3×3反伤+3×3十字900灰烬爆炸"),
+        CardTrait(title = null, content = "三转后，3×3反伤+3×3十字900灰烬爆炸"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -243,10 +243,10 @@ internal object AuroraEnvoyCard : DefenseCard {
 
     override val notes: String = """
         ## 附加说明
-        - 此类卡还可增幅[大地女神&导弹蛇&生煎锅类]
+        - 此类卡还可增幅**[大地女神&导弹蛇&生煎锅类]**
         - 同行多个增幅时取最大为生效数值
         - 终转每个欧若拉均可为本行提供1倍加成，为侧行提供0.2倍加成（上限0.4倍），总倍率上限1.4倍
-        - 当增幅倍率＞5倍时(注意是大于)，造成0秒减速效果，可用于破火护盾BUFF
+        - 当增幅倍率＞5倍时**(注意是大于)**，造成0秒减速效果，可用于破火护盾BUFF
         """.trimIndent()
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()
