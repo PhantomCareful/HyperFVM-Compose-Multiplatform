@@ -419,130 +419,132 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
     }
 
     CompositionLocalProvider(LocalNavigator provides navigator) {
-        RootPopupHostLayer {
-            // 数据图查看器要盖在一级页面的悬浮底栏之上，所以它排在 NavDisplay 之后：
-            // 后绘制的在上层。
-            NavDisplay(
-                backStack = navigator.backStack,
-                // 数据包更新下载中不允许退回仪表盘。失败（Error）后回到重试界面，
-                // 这时放行返回：网络一直不通也不至于把人困死在更新页。
-                onBack = {
-                    val lockedHere = navigator.backStack.lastOrNull() == Route.DataPackUpdate && updateLocked
-                    if (!lockedHere) navigator.pop()
-                },
-                transition = transition,
-                effects = effects,
-            ) {
-                entry<Route.Main>(swipeDismiss = swipeBackDirection) { MainShell() }
-                entry<Route.MeishiWechat>(swipeDismiss = swipeBackDirection) {
-                    MeishiWechatScreen(onBack = { navigator.pop() })
-                }
-                entry<Route.NotificationInbox>(swipeDismiss = swipeBackDirection) {
-                    NotificationInboxScreen(onBack = { navigator.pop() })
-                }
-                entry<Route.About>(swipeDismiss = swipeBackDirection) { AboutScreen(onBack = { navigator.pop() }) }
-                entry<Route.ThemeSettings>(swipeDismiss = swipeBackDirection) {
-                    ThemeSettingsScreen(onBack = { navigator.pop() })
-                }
-                entry<Route.Announcement>(swipeDismiss = swipeBackDirection) {
-                    AnnouncementScreen(onBack = { navigator.pop() })
-                }
-                entry<Route.AnnouncementArchive>(swipeDismiss = swipeBackDirection) {
-                    AnnouncementArchiveScreen(onBack = { navigator.pop() })
-                }
-                entry<Route.AnnouncementArticle>(swipeDismiss = swipeBackDirection) { route ->
-                    AnnouncementScreen(
-                        articleCvId = route.cvId,
-                        onBack = { navigator.pop() },
-                    )
-                }
-                // 任意一条 B 站图文动态（巅峰对决的赛季规则 / 赛季奖励），
-                // 与公告页共用同一套解析与阅读界面。
-                entry<Route.BilibiliOpus>(swipeDismiss = swipeBackDirection) { route ->
-                    AnnouncementScreen(
-                        opusId = route.opusId,
-                        title = route.title,
-                        onBack = { navigator.pop() },
-                    )
-                }
-                entry<Route.Permission>(swipeDismiss = swipeBackDirection) {
-                    PermissionScreen(onBack = { navigator.pop() })
-                }
-                entry<Route.CoContributorTeam>(swipeDismiss = swipeBackDirection) {
-                    CoContributorTeamScreen(onBack = { navigator.pop() })
-                }
-                entry<Route.ThanksGame>(swipeDismiss = swipeBackDirection) {
-                    ThanksGameScreen(onBack = { navigator.pop() })
-                }
-                entry<Route.ThanksApp>(swipeDismiss = swipeBackDirection) {
-                    ThanksAppScreen(onBack = { navigator.pop() })
-                }
-                entry<Route.TodayLucky>(swipeDismiss = swipeBackDirection) {
-                    TodayLuckyScreen(onBack = { navigator.pop() })
-                }
-                entry<Route.ResourceCalculator>(swipeDismiss = swipeBackDirection) {
-                    ResourceCalculatorScreen(onBack = { navigator.pop() })
-                }
-                entry<Route.CardOddsCalculator>(swipeDismiss = swipeBackDirection) {
-                    CardOddsCalculatorScreen(onBack = { navigator.pop() })
-                }
-                entry<Route.OddsDisclosure>(swipeDismiss = swipeBackDirection) {
-                    OddsDisclosureIndexScreen(onBack = { navigator.pop() })
-                }
-                entry<Route.OddsDisclosureInfo>(swipeDismiss = swipeBackDirection) { route ->
-                    OddsDisclosureInfoScreen(
-                        categoryIndex = route.categoryIndex,
-                        boxIndex = route.boxIndex,
-                        onBack = { navigator.pop() },
-                    )
-                }
-                entry<Route.LotteryOddsInfo>(swipeDismiss = swipeBackDirection) { route ->
-                    LotteryOddsInfoScreen(
-                        categoryIndex = route.categoryIndex,
-                        drawIndex = route.drawIndex,
-                        onBack = { navigator.pop() },
-                    )
-                }
-                entry<Route.DataImages>(swipeDismiss = swipeBackDirection) {
-                    DataImagesScreen(onBack = { navigator.pop() })
-                }
-                // 下载 / 准备期间的侧滑由 swipeBackDirection 统一关掉（见上面的取值）。
-                entry<Route.DataPackUpdate>(swipeDismiss = swipeBackDirection) {
-                    // 进度状态在本页内部收集：只有这层跟着进度重组，仪表盘与其它页面不受影响。
-                    val packState by DataPackRepository.state.collectAsState()
-                    DataPackSetupScreen(
-                        state = packState,
-                        update = true,
-                        onDownload = { scope.launch { DataPackRepository.download(env) } },
-                        onEnter = { navigator.pop() },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-                entry<Route.ClothingCollection>(swipeDismiss = swipeBackDirection) {
-                    ClothingCollectionScreen(onBack = { navigator.pop() })
-                }
-                entry<Route.WingCollection>(swipeDismiss = swipeBackDirection) {
-                    WingCollectionScreen(onBack = { navigator.pop() })
-                }
-                entry<Route.CookeryIndex>(swipeDismiss = swipeBackDirection) {
-                    CookeryIndexScreen(onBack = { navigator.pop() })
-                }
-                // 单个食神谱的详情页（原底部弹层）：与卡详情页一样允许叠多层。
-                entry<Route.CookeryDetail>(swipeDismiss = swipeBackDirection) { route ->
-                    CookeryDetailScreen(image = route.image, onBack = { navigator.pop() })
-                }
-                entry<Route.FraudList>(swipeDismiss = swipeBackDirection) {
-                    FraudListScreen(onBack = { navigator.pop() })
-                }
-                entry<Route.IcuFraud>(swipeDismiss = swipeBackDirection) { route ->
-                    IcuFraudScreen(qq = route.qq, onBack = { navigator.pop() })
-                }
-                entry<Route.CardDetail>(swipeDismiss = swipeBackDirection) { route ->
-                    CardDetailScreen(image = route.image, onBack = { navigator.pop() })
+        Box(modifier = Modifier.fillMaxSize()) {
+            RootPopupHostLayer {
+                NavDisplay(
+                    backStack = navigator.backStack,
+                    // 数据包更新下载中不允许退回仪表盘。失败（Error）后回到重试界面，
+                    // 这时放行返回：网络一直不通也不至于把人困死在更新页。
+                    onBack = {
+                        val lockedHere = navigator.backStack.lastOrNull() == Route.DataPackUpdate && updateLocked
+                        if (!lockedHere) navigator.pop()
+                    },
+                    transition = transition,
+                    effects = effects,
+                ) {
+                    entry<Route.Main>(swipeDismiss = swipeBackDirection) { MainShell() }
+                    entry<Route.MeishiWechat>(swipeDismiss = swipeBackDirection) {
+                        MeishiWechatScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.NotificationInbox>(swipeDismiss = swipeBackDirection) {
+                        NotificationInboxScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.About>(swipeDismiss = swipeBackDirection) { AboutScreen(onBack = { navigator.pop() }) }
+                    entry<Route.ThemeSettings>(swipeDismiss = swipeBackDirection) {
+                        ThemeSettingsScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.Announcement>(swipeDismiss = swipeBackDirection) {
+                        AnnouncementScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.AnnouncementArchive>(swipeDismiss = swipeBackDirection) {
+                        AnnouncementArchiveScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.AnnouncementArticle>(swipeDismiss = swipeBackDirection) { route ->
+                        AnnouncementScreen(
+                            articleCvId = route.cvId,
+                            onBack = { navigator.pop() },
+                        )
+                    }
+                    // 任意一条 B 站图文动态（巅峰对决的赛季规则 / 赛季奖励），
+                    // 与公告页共用同一套解析与阅读界面。
+                    entry<Route.BilibiliOpus>(swipeDismiss = swipeBackDirection) { route ->
+                        AnnouncementScreen(
+                            opusId = route.opusId,
+                            title = route.title,
+                            onBack = { navigator.pop() },
+                        )
+                    }
+                    entry<Route.Permission>(swipeDismiss = swipeBackDirection) {
+                        PermissionScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.CoContributorTeam>(swipeDismiss = swipeBackDirection) {
+                        CoContributorTeamScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.ThanksGame>(swipeDismiss = swipeBackDirection) {
+                        ThanksGameScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.ThanksApp>(swipeDismiss = swipeBackDirection) {
+                        ThanksAppScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.TodayLucky>(swipeDismiss = swipeBackDirection) {
+                        TodayLuckyScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.ResourceCalculator>(swipeDismiss = swipeBackDirection) {
+                        ResourceCalculatorScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.CardOddsCalculator>(swipeDismiss = swipeBackDirection) {
+                        CardOddsCalculatorScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.OddsDisclosure>(swipeDismiss = swipeBackDirection) {
+                        OddsDisclosureIndexScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.OddsDisclosureInfo>(swipeDismiss = swipeBackDirection) { route ->
+                        OddsDisclosureInfoScreen(
+                            categoryIndex = route.categoryIndex,
+                            boxIndex = route.boxIndex,
+                            onBack = { navigator.pop() },
+                        )
+                    }
+                    entry<Route.LotteryOddsInfo>(swipeDismiss = swipeBackDirection) { route ->
+                        LotteryOddsInfoScreen(
+                            categoryIndex = route.categoryIndex,
+                            drawIndex = route.drawIndex,
+                            onBack = { navigator.pop() },
+                        )
+                    }
+                    entry<Route.DataImages>(swipeDismiss = swipeBackDirection) {
+                        DataImagesScreen(onBack = { navigator.pop() })
+                    }
+                    // 下载 / 准备期间的侧滑由 swipeBackDirection 统一关掉（见上面的取值）。
+                    entry<Route.DataPackUpdate>(swipeDismiss = swipeBackDirection) {
+                        // 进度状态在本页内部收集：只有这层跟着进度重组，仪表盘与其它页面不受影响。
+                        val packState by DataPackRepository.state.collectAsState()
+                        DataPackSetupScreen(
+                            state = packState,
+                            update = true,
+                            onDownload = { scope.launch { DataPackRepository.download(env) } },
+                            onEnter = { navigator.pop() },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    entry<Route.ClothingCollection>(swipeDismiss = swipeBackDirection) {
+                        ClothingCollectionScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.WingCollection>(swipeDismiss = swipeBackDirection) {
+                        WingCollectionScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.CookeryIndex>(swipeDismiss = swipeBackDirection) {
+                        CookeryIndexScreen(onBack = { navigator.pop() })
+                    }
+                    // 单个食神谱的详情页（原底部弹层）：与卡详情页一样允许叠多层。
+                    entry<Route.CookeryDetail>(swipeDismiss = swipeBackDirection) { route ->
+                        CookeryDetailScreen(image = route.image, onBack = { navigator.pop() })
+                    }
+                    entry<Route.FraudList>(swipeDismiss = swipeBackDirection) {
+                        FraudListScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.IcuFraud>(swipeDismiss = swipeBackDirection) { route ->
+                        IcuFraudScreen(qq = route.qq, onBack = { navigator.pop() })
+                    }
+                    entry<Route.CardDetail>(swipeDismiss = swipeBackDirection) { route ->
+                        CardDetailScreen(image = route.image, onBack = { navigator.pop() })
+                    }
                 }
             }
 
-            // 仪表盘详情里点开的「米鼠的图」由它统一展示，盖住底栏与所有二级页。
+            // 仪表盘详情里点开的「米鼠的图」由它统一展示。它必须排在弹层宿主**外面**：
+            // popupHost 画在整块 content 之上，留在里面会被挂在根 Scaffold 的弹层
+            // （一级主页的底部弹层）盖住。放在这里能盖住弹层、悬浮底栏与所有二级页。
             DataImageViewerHostOverlay()
         }
     }
