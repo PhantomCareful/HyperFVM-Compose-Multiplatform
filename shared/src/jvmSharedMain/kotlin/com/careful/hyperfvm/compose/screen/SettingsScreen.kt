@@ -30,6 +30,7 @@ import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.platform.rememberBiometricGate
+import com.careful.hyperfvm.compose.platform.supportsPredictiveBackToggle
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
 import com.careful.hyperfvm.compose.ui.topItemPosition
@@ -179,6 +180,15 @@ fun SettingsScreen(outerPadding: PaddingValues) {
                             checked = settings.slideBackEnabled,
                             onCheckedChange = { enabled -> update { it.copy(slideBackEnabled = enabled) } },
                         )
+                        // 预见式返回要 Android 14+ 才能运行时开关：更早的系统没有这个特性，整项隐藏。
+                        if (supportsPredictiveBackToggle) {
+                            SwitchPreference(
+                                title = "预见式返回动画",
+                                summary = "界面转场将和返回手势同时进行，部分设备可能会出现转场动画异常的情况，请按需启用",
+                                checked = settings.predictiveBack,
+                                onCheckedChange = { enabled -> update { it.copy(predictiveBack = enabled) } },
+                            )
+                        }
                         SwitchPreference(
                             title = "左右滑动切换页面",
                             summary = "允许在主界面和带有分类标签的界面通过左右滑动来切换页面",

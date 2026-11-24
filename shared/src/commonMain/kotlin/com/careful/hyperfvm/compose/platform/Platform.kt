@@ -14,3 +14,12 @@ expect val platformName: String
  * 按住鼠标拖动不会动，需要自己包一层。
  */
 expect val isDesktopPlatform: Boolean
+
+/**
+ * 系统是否支持运行时开关「预见式返回动画」。
+ *
+ * 该特性要求 Android 14（API 34）及以上：更早的系统没有
+ * `ApplicationInfo.setEnableOnBackInvokedCallback` 这个隐藏字段的写入入口，
+ * 桌面端更没有这个概念。设置页据此决定是否显示开关，不支持的设备整项隐藏。
+ */
+expect val supportsPredictiveBackToggle: Boolean

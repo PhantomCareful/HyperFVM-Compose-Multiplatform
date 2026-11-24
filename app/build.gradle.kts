@@ -230,6 +230,9 @@ dependencies {
     // LazyColumn 长按拖动排序，仪表盘卡片排序用。
     implementation(libs.reorderable)
 
+    // 预见式返回的运行时开关（Android 14+）：反射写 ApplicationInfo 的隐藏字段。
+    implementation(libs.hidden.api.bypass)
+
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

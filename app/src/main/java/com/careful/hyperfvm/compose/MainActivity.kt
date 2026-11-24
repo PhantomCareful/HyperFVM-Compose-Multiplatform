@@ -1,6 +1,7 @@
 package com.careful.hyperfvm.compose
 
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -10,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import com.careful.hyperfvm.compose.data.fraud.FraudAuthKey
 import com.careful.hyperfvm.compose.data.image.DataImageDownloadController
 import com.careful.hyperfvm.compose.data.image.ServiceDownloadRunner
@@ -22,6 +24,7 @@ import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_LIGHT
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_DARK
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_LIGHT
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.lsposed.hiddenapibypass.HiddenApiBypass
 
 class MainActivity : ComponentActivity() {
 
@@ -34,17 +37,23 @@ class MainActivity : ComponentActivity() {
     /** 平台环境：onNewIntent 里也要用它撤完成态通知，所以提升到字段。 */
     private lateinit var env: AndroidAppEnv
 
+    /** 已经写进 `ApplicationInfo` 的预见式返回取值；与设置同值时不再触发重建。 */
+    private var appliedPredictiveBack: Boolean? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // 平台环境与设置仓库在 setContent 之前建好，保证首帧就是用户上次选择的配色。
+        // 同时要赶在 super.onCreate 之前把预见式返回写进 ApplicationInfo：
+        // 系统在这一步决定返回手势走不走 OnBackInvokedDispatcher，晚写要等下次重建才生效。
+        env = AndroidAppEnv(applicationContext)
+        val store = SettingsStore(env)
+        applyPredictiveBack(store.settings.predictiveBack)
+
         super.onCreate(savedInstanceState)
 
         // 查黑接口的 KEY 由 BuildConfig 注入，共享层通过 FraudAuthKey 读取。
         FraudAuthKey.value = BuildConfig.FRAUD_AUTH_KEY
         // 下载通知要跳回当前 Activity：共享层拿不到这个类，启动时注入一次。
         AppLaunchTarget.activityClass = MainActivity::class.java
-
-        // 平台环境与设置仓库在 setContent 之前建好，保证首帧就是用户上次选择的配色。
-        env = AndroidAppEnv(applicationContext)
-        val store = SettingsStore(env)
 
         // 下载任务的执行者换成前台服务：需要通知栏进度与暂停/取消按钮。
         DataImageDownloadController.runner = ServiceDownloadRunner(applicationContext)
@@ -73,7 +82,43 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
 
+            // 预见式返回的运行时切换：写完 ApplicationInfo 后无转场重建一次。
+            // 重建出的新实例在 onCreate 开头读到同样的值，不会反复触发。
+            LaunchedEffect(store.settings.predictiveBack) {
+                val enabled = store.settings.predictiveBack
+                if (enabled == appliedPredictiveBack) return@LaunchedEffect
+                applyPredictiveBack(enabled)
+                // 重建自己会把整个界面再播一遍进出场，前后各压一次窗口动画。
+                @Suppress("DEPRECATION")
+                overridePendingTransition(0, 0)
+                recreate()
+                @Suppress("DEPRECATION")
+                overridePendingTransition(0, 0)
+            }
+
             HyperFVMApp(env = env, store = store, pendingRoute = pendingRoute)
+        }
+    }
+
+    /**
+     * 把预见式返回开关写进 [ApplicationInfo]。
+     *
+     * `enableOnBackInvokedCallback` 没有公开的 setter，只能反射隐藏方法
+     * `setEnableOnBackInvokedCallback(boolean)`；调用前先让 HiddenApiBypass 把这个
+     * 方法签名单列进豁免名单，反射才不会被打回。Android 14（API 34）起才有这个
+     * 运行时接口，更低版本直接跳过（设置页也不会显示这一项）。
+     */
+    private fun applyPredictiveBack(enabled: Boolean) {
+        appliedPredictiveBack = enabled
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+        HiddenApiBypass.addHiddenApiExemptions(
+            "Landroid/content/pm/ApplicationInfo;->setEnableOnBackInvokedCallback",
+        )
+        runCatching {
+            ApplicationInfo::class.java
+                .getDeclaredMethod("setEnableOnBackInvokedCallback", Boolean::class.javaPrimitiveType)
+                .apply { isAccessible = true }
+                .invoke(applicationInfo, enabled)
         }
     }
 

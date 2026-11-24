@@ -25,6 +25,9 @@ orgJson = "20250107"
 coroutines = "1.9.0"
 # 桌面端托盘菜单的全局点击探测：JDK 拿不到跨进程的鼠标事件，只能挂 Win32 低层钩子。
 jna = "5.14.0"
+# Android 14+ 预见式返回的运行时开关：ApplicationInfo.setEnableOnBackInvokedCallback
+# 是隐藏 API，需要 HiddenApiBypass 豁免后才能反射调用。
+hiddenApiBypass = "6.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -72,6 +75,8 @@ org-json = { group = "org.json", name = "json", version.ref = "orgJson" }
 kotlinx-coroutines-swing = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-swing", version.ref = "coroutines" }
 # 直接调 user32.dll：托盘菜单的全局鼠标钩子（SetWindowsHookEx）。
 jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
+# 预见式返回开关（仅 app 模块用）：豁免隐藏 API 后反射写 ApplicationInfo。
+hidden-api-bypass = { group = "org.lsposed.hiddenapibypass", name = "hiddenapibypass", version.ref = "hiddenApiBypass" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

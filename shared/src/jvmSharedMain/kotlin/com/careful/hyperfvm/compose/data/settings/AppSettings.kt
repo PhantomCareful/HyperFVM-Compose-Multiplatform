@@ -36,6 +36,14 @@ data class AppSettings(
     // 交互
     /** 从屏幕边缘滑动返回上一页；关掉后只能走系统返回键 / 返回手势。 */
     val slideBackEnabled: Boolean = true,
+    /**
+     * 预见式返回动画：转场跟返回手势同时进行。
+     *
+     * 仅 Android 14+ 可设置，默认开启；桌面端与低版本 Android 上设置页不显示这一项，
+     * 存着的值原样保留。开关写进 `ApplicationInfo.enableOnBackInvokedCallback`，
+     * 由 MainActivity 在启动时应用，切换后重建 Activity 生效。
+     */
+    val predictiveBack: Boolean = true,
     val scrollEndHaptic: Boolean = true,
     val pageUserScroll: Boolean = true,
     /** 左右滑动的接管方式：0 = 默认，1 = 跨轴拦截。 */
@@ -158,6 +166,7 @@ class SettingsStore(env: AppEnv) {
             themeStyle = themeStyle,
             uiScale = prefs.getFloat(KEY_UI_SCALE, d.uiScale),
             slideBackEnabled = prefs.getBoolean(KEY_SLIDE_BACK, d.slideBackEnabled),
+            predictiveBack = prefs.getBoolean(KEY_PREDICTIVE_BACK, d.predictiveBack),
             scrollEndHaptic = prefs.getBoolean(KEY_SCROLL_HAPTIC, d.scrollEndHaptic),
             pageUserScroll = prefs.getBoolean(KEY_PAGE_SCROLL, d.pageUserScroll),
             // 0.9.5 移除了 iOS 风格拦截档，旧值 2 统一落到「默认」。
@@ -180,6 +189,7 @@ class SettingsStore(env: AppEnv) {
         prefs.putInt(KEY_THEME_STYLE, s.themeStyle)
         prefs.putFloat(KEY_UI_SCALE, s.uiScale)
         prefs.putBoolean(KEY_SLIDE_BACK, s.slideBackEnabled)
+        prefs.putBoolean(KEY_PREDICTIVE_BACK, s.predictiveBack)
         prefs.putBoolean(KEY_SCROLL_HAPTIC, s.scrollEndHaptic)
         prefs.putBoolean(KEY_PAGE_SCROLL, s.pageUserScroll)
         prefs.putInt(KEY_PAGER_MODE, s.pagerInterceptionMode)
@@ -203,6 +213,7 @@ class SettingsStore(env: AppEnv) {
         private const val KEY_THEME_STYLE = "themeStyle"
         private const val KEY_UI_SCALE = "uiScale"
         private const val KEY_SLIDE_BACK = "slideBackEnabled"
+        private const val KEY_PREDICTIVE_BACK = "predictiveBack"
         private const val KEY_SCROLL_HAPTIC = "scrollEndHaptic"
         private const val KEY_PAGE_SCROLL = "pageUserScroll"
         private const val KEY_PAGER_MODE = "pagerInterceptionMode"
