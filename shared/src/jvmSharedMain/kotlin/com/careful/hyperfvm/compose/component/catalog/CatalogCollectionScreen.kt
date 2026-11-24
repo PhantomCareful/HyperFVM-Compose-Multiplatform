@@ -732,7 +732,10 @@ private fun CatalogSearchBar(
                 query = query,
                 onQueryChange = onQueryChange,
                 onSearch = { onSearch() },
-                expanded = expanded,
+                // 不把搜索态喂给输入框：miuix 的 InputField 在 expanded 为 true 时会主动
+                // requestFocus。本页被两层详情页压在下面时会被导航框架移出组合，返回时
+                // 展开态从保存状态恢复成 true，输入框一重建就把键盘弹出来。
+                expanded = false,
                 // 点击输入框获得焦点时由 InputField 回调 true，搜索态随之展开。
                 onExpandedChange = onExpandedChange,
                 label = "搜索${noun}名称",

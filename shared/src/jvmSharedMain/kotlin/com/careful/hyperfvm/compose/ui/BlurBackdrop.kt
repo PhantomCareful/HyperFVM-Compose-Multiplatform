@@ -20,17 +20,26 @@ import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 val LocalBlurBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
 /**
- * 弹层（对话框 / 底部弹层）取样用的整窗层：包含页面与所有栏（顶栏、底栏），
- * 排除弹层宿主与它自己的 scrim。
+ * 对话框取样用的整窗层：包含页面与所有栏（顶栏、底栏），排除弹层宿主与它自己的 scrim。
  *
  * 与 [LocalBlurBackdrop] 的区别是录制范围：内容区层从顶栏下方开始，玻璃栏采样它时坐标是对的；
- * 但弹层会盖住顶栏与底栏，取样整窗层才能得到完整的底图。
+ * 但对话框会盖住顶栏与底栏，取样整窗层才能得到完整的底图。
  *
- * 使用方（[GlassDialog][top.yukonga.miuix.kmp.glass.GlassDialog] 等）必须渲染在这一层**外面**：
- * 它由页面在 Scaffold 外层录制，而弹层宿主是应用最外层 Scaffold 的 popupHost，两者天然错开。
- * 菜单类面板挂在页面根宿主上，与这一层是兄弟但仍在同一棵树里，改用内容区层更稳妥。
+ * 使用方（[GlassDialog] 等）必须渲染在这一层**外面**：它由页面在 Scaffold 外层录制，
+ * 而对话框宿主是应用最外层 Scaffold 的 popupHost，两者天然错开。底部弹层默认挂在
+ * **本页** Scaffold 的 popupHost 里、落在这层录制范围内，所以改用内容区层（见 AppBottomSheet）；
+ * 菜单类面板挂在页面根宿主上，同样改用内容区层更稳妥。
  */
 val LocalOverlayBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
+
+/**
+ * 当前页面是否是一级主页（`MainPager` 里的 tab 页）。
+ *
+ * 一级主页的底部导航栏在页面自己的 Scaffold 之外：弹层若挂在本页 Scaffold 的 popupHost 里，
+ * 会被底栏压住（Scaffold 的 bottomBar 画在 popupHost 之上）。[AppBottomSheet] 读到 true 时
+ * 改挂最外层 Scaffold，并改采整窗层做背板。
+ */
+val LocalMainTabPage = staticCompositionLocalOf { false }
 
 @Composable
 fun rememberAppBlurBackdrop(): LayerBackdrop? {

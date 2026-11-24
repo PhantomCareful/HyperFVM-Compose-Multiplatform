@@ -102,6 +102,7 @@ import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclos
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclosureInfoScreen
 import com.careful.hyperfvm.compose.screen.meishi.MeishiWechatScreen
 import com.careful.hyperfvm.compose.screen.notification.NotificationInboxScreen
+import com.careful.hyperfvm.compose.ui.LocalMainTabPage
 import com.careful.hyperfvm.compose.ui.LocalOverlayBackdrop
 import com.careful.hyperfvm.compose.ui.LocalRailContentInset
 import com.careful.hyperfvm.compose.ui.LocalRailTitleAlpha
@@ -700,9 +701,10 @@ private fun MainPager(
     // 取样层由 [MainShell] 统一创建，底栏/侧栏与内容区是兄弟节点：一旦把底栏套在 Scaffold 外面，
     // 底栏就成了被采样内容的一部分，记录中的图层会引用自己，RenderThread 会无限递归到栈溢出。
     val pagerBackdrop = backdrop
-    // 弹层整窗层：包住整个 Scaffold（顶栏 + 底栏 + 全部页面）。玻璃弹层渲染在最外层
-    // Scaffold 的 popupHost 里，位于这一层之外，所以不会采到自己；宽屏时 [MainShell]
-    // 已经提供了整窗取样层，这里不再重复录制。
+    // 弹层整窗层：包住整个 Scaffold（顶栏 + 底栏 + 全部页面）。玻璃对话框渲染在最外层
+    // Scaffold 的 popupHost 里，位于这一层之外，所以不会采到自己；底部弹层默认挂在本页
+    // Scaffold 里，改用内容区层取样（见 AppBottomSheet），不碰这一层；
+    // 宽屏时 [MainShell] 已经提供了整窗取样层，这里不再重复录制。
     val outerOverlayBackdrop = LocalOverlayBackdrop.current
     val windowBackdrop = if (outerOverlayBackdrop == null && settings.isGlassStyle) {
         rememberAppBlurBackdrop()
@@ -758,12 +760,16 @@ private fun MainPager(
                         }
                         Box(modifier = pageModifier) {
                             val contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding())
-                            when (MainTab.entries[page]) {
-                                MainTab.Dashboard -> DashboardScreen(contentPadding)
-                                MainTab.DefenseCard -> DefenseCardScreen(contentPadding)
-                                MainTab.DataCenter -> DataCenterScreen(contentPadding)
-                                MainTab.Tools -> ToolsScreen(contentPadding)
-                                MainTab.Settings -> SettingsScreen(contentPadding)
+                            // 一级主页的底栏在这一层：弹层必须改挂最外层 Scaffold，
+                            // 否则会被底栏压住（见 AppBottomSheet / LocalMainTabPage）。
+                            CompositionLocalProvider(LocalMainTabPage provides true) {
+                                when (MainTab.entries[page]) {
+                                    MainTab.Dashboard -> DashboardScreen(contentPadding)
+                                    MainTab.DefenseCard -> DefenseCardScreen(contentPadding)
+                                    MainTab.DataCenter -> DataCenterScreen(contentPadding)
+                                    MainTab.Tools -> ToolsScreen(contentPadding)
+                                    MainTab.Settings -> SettingsScreen(contentPadding)
+                                }
                             }
                         }
                     }

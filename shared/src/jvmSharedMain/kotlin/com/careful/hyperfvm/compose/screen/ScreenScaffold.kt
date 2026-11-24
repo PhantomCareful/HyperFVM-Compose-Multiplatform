@@ -152,8 +152,9 @@ fun ScreenScaffold(
     // 两者一旦变成父子，记录中的图层就会引用自己，RenderThread 栈溢出。
     val backdrop = rememberAppBlurBackdrop()
     // 弹层整窗层：包住整块 Scaffold（顶栏、内容、snackbar、FAB）。
-    // 玻璃弹层会被抬到应用最外层 Scaffold 的 popupHost 里渲染，位于这一层之外，
-    // 所以既能采到顶栏，又不会把弹层自己录进去（取样环会直接栈溢出）。
+    // 玻璃对话框会被抬到应用最外层 Scaffold 的 popupHost 里渲染，位于这一层之外，
+    // 所以既能采到顶栏，又不会把弹层自己录进去（取样环会直接栈溢出）；
+    // 底部弹层默认挂在本页 Scaffold 里、落在这层的录制范围内，改用内容区层取样。
     // 主 tab 页由 MainPager 在外层统一提供一层含底栏的整窗层，这里不再重复录；
     // 轻透磨砂没有玻璃弹层，也不必多录一层。
     val outerOverlayBackdrop = LocalOverlayBackdrop.current

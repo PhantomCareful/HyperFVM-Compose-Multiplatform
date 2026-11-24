@@ -1,10 +1,15 @@
 package com.careful.hyperfvm.compose.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.errataContentColor
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
@@ -17,7 +22,6 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
-import top.yukonga.miuix.kmp.glass.GlassDialogButtonDefaults
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassTextFieldDefaults
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
@@ -26,9 +30,9 @@ import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 对话框 / 底部弹层取样用的页面背板。
+ * 对话框取样用的页面背板。
  *
- * 它们会被抬到应用最外层 Scaffold 的 popupHost 里，盖住顶栏与底栏，所以优先用
+ * 对话框会被抬到应用最外层 Scaffold 的 popupHost 里，盖住顶栏与底栏，所以优先用
  * [LocalOverlayBackdrop]（含页面与所有栏）；没有页面提供整窗层时（如图片查看器、
  * 链接中转页这类独立根）退回内容区层。
  *
@@ -56,13 +60,39 @@ internal fun menuBackdrop(): Backdrop? {
 }
 
 /**
+ * 渲染在本页 Scaffold 里的弹层取样用的内容区层。
+ *
+ * 这种弹层挂在页面自己的 popupHost 上，与页面共用一个 Scaffold：整窗层
+ * （[LocalOverlayBackdrop]）包住了整个 Scaffold（含弹层宿主），弹层若采整窗层就会
+ * 把自己也录进去，RenderThread 递归到栈溢出；内容区层只包内容，弹层在页面 popupHost
+ * 里、位于它之外，采样安全。代价是采不到顶栏与底栏——半屏弹层贴着屏幕下半，影响很小。
+ */
+@Composable
+private fun pageSheetBackdrop(): Backdrop? {
+    val settings = LocalAppSettings.current
+    if (!settings.enableBlur || !isRuntimeShaderSupported()) return null
+    return LocalBlurBackdrop.current
+}
+
+/**
  * 全站统一的底部弹层：柔光玻璃下换成 OS4 Glass 面板，轻透磨砂下保持原生
  * [OverlayBottomSheet]。
  *
  * 参数取两个实现共有的交集，调用方换名字即可。
  *
+ * 弹层默认渲染在当前 Screen 自己的 Scaffold 里：遮罩只盖本页，从本页再跳详情页时
+ * 弹层随本页一起被新页面盖住（不会浮在它之上），退回来又原样在，接着操作即可。
+ * 一级主页例外：底部导航栏在页面 Scaffold 之外，弹层挂本页会被底栏压住，
+ * 读到 [LocalMainTabPage] 时改挂最外层 Scaffold。
+ *
  * @param enableNestedScroll 内容区滚到尽头后是否把剩余的向下滑动转给弹层（继续下滑即关闭）。
  *   内容很长的弹层传 false，避免滑列表时误把弹层拖下去；拖顶部手柄和返回手势仍可关闭。
+ * @param maxHeightFraction 弹层整体高度的上限，按窗口高度的比例计（0f~1f）。null 表示不另加限制，
+ *   沿用库自己的「窗口高 - 顶部安全区」。库没有接高度参数，这里在内容外面包一层限高：
+ *   拖拽手柄与标题行占的固定高度已扣掉，内容在这个高度内自己滚动。
+ * @param renderInRootScaffold 弹层挂到哪层 Scaffold 的 popupHost 上。默认 false（当前页的
+ *   Scaffold）；一级主页（[LocalMainTabPage]，底栏在页面 Scaffold 之外）与不在任何页面
+ *   Scaffold 里的独立根会自动挂最外层，盖住顶栏与底栏。
  */
 @Composable
 fun AppBottomSheet(
@@ -71,18 +101,44 @@ fun AppBottomSheet(
     title: String? = null,
     onDismissFinished: (() -> Unit)? = null,
     enableNestedScroll: Boolean = true,
+    maxHeightFraction: Float? = null,
+    renderInRootScaffold: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val settings = LocalAppSettings.current
+    // 一级主页的底栏在本页 Scaffold 之外（MainPager 那一层）：弹层挂本页会被底栏压住，
+    // 读到 LocalMainTabPage 时改挂最外层 Scaffold，弹层才能盖住顶栏与底栏。
+    val hostInRootScaffold = renderInRootScaffold || LocalMainTabPage.current
+    // 挂本页 Scaffold 的弹层不能采整窗层：它自己就在整窗层的录制范围内；
+    // 挂最外层时弹层在录制层之外，改采整窗层才能连栏一起当背板。
+    val backdrop = if (hostInRootScaffold) overlayBackdrop() else pageSheetBackdrop()
+    val sheetContent: @Composable () -> Unit = if (maxHeightFraction == null) {
+        content
+    } else {
+        {
+            val windowHeight = LocalWindowInfo.current.containerDpSize.height
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(
+                        max = (windowHeight * maxHeightFraction - BottomSheetChromeHeight)
+                            .coerceAtLeast(BottomSheetMinContentHeight),
+                    ),
+            ) {
+                content()
+            }
+        }
+    }
     if (settings.isGlassStyle) {
         GlassBottomSheet(
             onDismissRequest = onDismissRequest,
             show = show,
-            backdrop = overlayBackdrop(),
+            backdrop = backdrop,
             title = title,
             onDismissFinished = onDismissFinished,
             enableNestedScroll = enableNestedScroll,
-            content = content,
+            renderInRootScaffold = hostInRootScaffold,
+            content = sheetContent,
         )
         return
     }
@@ -92,9 +148,16 @@ fun AppBottomSheet(
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
         enableNestedScroll = enableNestedScroll,
-        content = content,
+        renderInRootScaffold = hostInRootScaffold,
+        content = sheetContent,
     )
 }
+
+/** 弹层里拖拽手柄（24dp）与标题行（约 40dp）占掉的固定高度。 */
+private val BottomSheetChromeHeight = 64.dp
+
+/** 限高算出的内容区下限：窗口再矮（如分屏）也至少留这么多。 */
+private val BottomSheetMinContentHeight = 96.dp
 
 /**
  * 全站统一的对话框：柔光玻璃下换成 OS4 Glass 面板，轻透磨砂下保持原生 [OverlayDialog]。
@@ -141,32 +204,14 @@ enum class AppDialogButtonRole {
 }
 
 /**
- * 我们自己摆的动作按钮在柔光玻璃下的填充深度。
- *
- * miuix 给 [GlassDialogButton] 的默认 tonal 只有 onBackground 的 6%（浅色 15/255、
- * 深色 36/255）——那是给 demo 那种彩色背板上的弹窗调的一档，叠到我们偏亮的弹层面板上
- * 几乎看不出边界，按钮看着像一段纯文字。这里比默认再深一档（约 12% / 16%，深浅两档
- * 实际的明度差基本一致），仍是 onBackground 的半透明填充，跟着主题走。
- */
-private val GlassActionFillAlphaLight = 31f / 255f
-private val GlassActionFillAlphaDark = 0.16f
-
-/** [AppDialogButton] 在柔光玻璃下的半透明 tonal 底。 */
-@Composable
-private fun glassActionFillColor(): Color {
-    val scheme = MiuixTheme.colorScheme
-    val isDark = scheme.background.luminance() < 0.5f
-    return scheme.onBackground.copy(
-        alpha = if (isDark) GlassActionFillAlphaDark else GlassActionFillAlphaLight,
-    )
-}
-
-/**
  * 对话框与底部弹层里的动作按钮。
  *
- * 柔光玻璃下换成 OS4 的 [GlassDialogButton]：普通操作是半透明的 tonal 底 + 正文色文字，
- * 主操作是实心主色，破坏性操作是勘误红文字——和原生磨砂下「纯文字按钮」的观感完全不同，
- * 所以不能直接沿用 [TextButton]。轻透磨砂下保持原来的 [TextButton]。
+ * 柔光玻璃下换成 OS4 的 [GlassDialogButton]：普通 / 破坏性操作用 miuix 的默认半透明
+ * tonal 底（onBackground 浅色 15/255、深色 36/255），主操作是实心主色，破坏性操作是
+ * 勘误红文字——和 demo 的弹窗按钮一致。之前自定义过一档更深的填充（浅色 31/255、
+ * 深色 0.16），实机上比 demo 实很多；用户对照 demo 后要求回到默认的半透明。
+ *
+ * 轻透磨砂下保持原来的 [TextButton]。
  */
 @Composable
 fun AppDialogButton(
@@ -182,17 +227,12 @@ fun AppDialogButton(
             AppDialogButtonRole.Primary -> GlassDialogButtonRole.Primary
             AppDialogButtonRole.Destructive -> GlassDialogButtonRole.Destructive
         }
-        // 主操作保持 miuix 的实心主色；普通 / 破坏性操作用我们自己加深一档的 tonal 底，
-        // 叠在弹层面板上才看得出是一颗带半透明背景的按钮。
-        val colors = GlassDialogButtonDefaults.buttonColors(glassRole).let { defaults ->
-            if (glassRole == GlassDialogButtonRole.Primary) defaults else defaults.copy(color = glassActionFillColor())
-        }
+        // 与 demo 一致：不覆盖 colors，普通 / 破坏性操作直接用 miuix 的默认半透明 tonal。
         GlassDialogButton(
             onClick = onClick,
             modifier = modifier,
             enabled = enabled,
             role = glassRole,
-            colors = colors,
         ) {
             Text(
                 text = text,
