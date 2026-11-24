@@ -80,6 +80,10 @@ private const val DataPackUpdateSummary = "点击更新，获取最新的道具�
 /** 月末提醒卡的文案，同 Java 版 `text_dashboard_last_day_of_month`。 */
 private const val MonthEndText = "月末了，请注意清空积分和金券"
 
+/** 数据刷新失败、本轮由本地备份模拟时的提示文案。 */
+private const val SimulatedDataWarningText =
+    "数据刷新失败，已通过上一次获取到的数据进行本地模拟。数据可能不准确，请尽快刷新。"
+
 /**
  * 仪表盘上「温馨礼包 + 更新公告」并排的一行：两张半宽卡，固定成对出现。
  *
@@ -209,7 +213,8 @@ internal fun DashboardStatusCard(
  * [PressFeedbackType.Tilt] 也是 KernelSU 原样的按压倾斜反馈：`pressable` 自己解析按压手势，
  * 不依赖 `onClick`，点击与长按拖动的分工互不干扰。
  *
- * [failed] 为 true 时（这一轮领取出错）右下角换成错误态图标，与状态文案保持一致。
+ * [failed] 为 true 时（这一轮领取出错）整卡换成勘误卡那套配色（淡粉底 + 亮红字），
+ * 右下角的图标同时换成错误态，与左下那句状态文案保持一致。
  */
 @Composable
 internal fun DashboardGiftCard(
@@ -219,11 +224,16 @@ internal fun DashboardGiftCard(
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val contentColor = CardDefaults.defaultColors(color = statusCardBackgroundColor()).contentColor
+    val colors = if (failed) {
+        errataCardColors()
+    } else {
+        CardDefaults.defaultColors(color = statusCardBackgroundColor())
+    }
+    val contentColor = colors.contentColor
     AppCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = CardCornerRadius,
-        colors = CardDefaults.defaultColors(color = statusCardBackgroundColor()),
+        colors = colors,
         pressFeedbackType = PressFeedbackType.Tilt,
         showIndication = true,
         // 点击进温馨礼包链接管理页（进页前已做过保护锁验证）。
@@ -247,7 +257,7 @@ internal fun DashboardGiftCard(
                     .align(Alignment.BottomEnd)
                     .offset(x = GiftIconOffsetX, y = GiftIconOffsetY)
                     .size(GiftIconSize),
-                tint = if (failed) MiuixTheme.colorScheme.error else statusCardAccentColor(),
+                tint = if (failed) contentColor else statusCardAccentColor(),
             )
             Text(
                 text = title,
@@ -441,6 +451,35 @@ internal fun DashboardMonthEndCard(modifier: Modifier = Modifier) {
                 .padding(horizontal = CardHorizontalPadding, vertical = CardVerticalPadding),
             style = MiuixTheme.textStyles.headline2,
             fontWeight = FontWeight.Bold,
+            color = colors.contentColor,
+        )
+    }
+}
+
+/**
+ * 「本轮数据由本地备份模拟」警示卡：配色同勘误卡，内容是一整段提醒。
+ *
+ * 只要有数据源没连上、本轮启用了本地备份，它就出现在仪表盘最顶部；
+ * 一次都没成功获取过数据时没有备份可用，卡片们照旧显示「获取失败」，这张卡不出现。
+ */
+@Composable
+internal fun DashboardSimulationWarningCard(modifier: Modifier = Modifier) {
+    val colors = errataCardColors()
+    AppCard(
+        modifier = modifier.fillMaxWidth(),
+        cornerRadius = CardCornerRadius,
+        colors = colors,
+        pressFeedbackType = PressFeedbackType.Sink,
+        showIndication = true,
+        // 纯提示，没有点击行为，但仍给一个空 onClick 才能拿到按压反馈。
+        onClick = {},
+    ) {
+        Text(
+            text = SimulatedDataWarningText,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = CardHorizontalPadding, vertical = CardVerticalPadding),
+            style = MiuixTheme.textStyles.body2,
             color = colors.contentColor,
         )
     }

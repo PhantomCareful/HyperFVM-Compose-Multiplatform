@@ -11,7 +11,8 @@ import java.time.format.DateTimeFormatter
  *
  * 同一份字段现在既算卡片状态，也拼出点击卡片后的详情弹层：
  * 双爆时段、活动起止时间、抢红包与甜蜜岛的开放场次。
- * 单个数据源失败时返回空 Map，由 [DashboardRepository] 决定是否整体判失败。
+ * 单个数据源失败时返回空 Map，由 [DashboardRepository] 决定是否整体判失败；
+ * 报文取数统一走 [DashboardBackup]，网络失败时自动回退到上一次的本地备份。
  */
 internal object DashboardGameSources {
 
@@ -48,8 +49,8 @@ internal object DashboardGameSources {
      * 全天双爆且整段超过 2 天的那一行转绿底（文字改走版本卡配色）。
      * 今天完全不在双爆段里（多是跨年时数据提供方还没更新次年配置）就写「暂无」。
      */
-    fun doubleExplosion(): Map<DashboardCardId, DashboardEntry> {
-        val body = DashboardNetwork.fetch(ActivityUrl) ?: return emptyMap()
+    fun doubleExplosion(backup: DashboardBackup): Map<DashboardCardId, DashboardEntry> {
+        val body = backup.fetch(ActivityUrl) ?: return emptyMap()
         return try {
             val activities = parseActivities(body)
             val today = DashboardDates.today()
@@ -146,8 +147,8 @@ internal object DashboardGameSources {
     )
 
     /** 施肥活动：任务 id=39 的起止时间戳，进度固定按 21 天算。 */
-    fun fertilization(): Map<DashboardCardId, DashboardEntry> {
-        val body = DashboardNetwork.fetch(FertilizationUrl) ?: return emptyMap()
+    fun fertilization(backup: DashboardBackup): Map<DashboardCardId, DashboardEntry> {
+        val body = backup.fetch(FertilizationUrl) ?: return emptyMap()
         return try {
             val match = FertilizationTask.find(body) ?: return emptyMap()
             val start = timestampToDate(match.groupValues[1]) ?: return emptyMap()
@@ -177,8 +178,8 @@ internal object DashboardGameSources {
      * 声望翻倍不再单独成卡，它的状态挂在美食悬赏的副标题上，开启时整张卡转绿底。
      * 各卡各自 try 一次，某一段格式变了不影响另外两张。
      */
-    fun newYear(): Map<DashboardCardId, DashboardEntry> {
-        val body = DashboardNetwork.fetch(NewYearUrl) ?: return emptyMap()
+    fun newYear(backup: DashboardBackup): Map<DashboardCardId, DashboardEntry> {
+        val body = backup.fetch(NewYearUrl) ?: return emptyMap()
         val result = mutableMapOf<DashboardCardId, DashboardEntry>()
         val bountyDouble = runCatching { bountyDouble(body) }.getOrNull()
         result.putIfPresent(DashboardCardId.Bounty, runCatching { bounty(body, bountyDouble) }.getOrNull())
@@ -188,8 +189,8 @@ internal object DashboardGameSources {
     }
 
     /** 甜蜜岛 / 走马观花：共用 `sweetisland.xml`，也是各自 try 一次。 */
-    fun sweetIsland(): Map<DashboardCardId, DashboardEntry> {
-        val body = DashboardNetwork.fetch(SweetIslandUrl) ?: return emptyMap()
+    fun sweetIsland(backup: DashboardBackup): Map<DashboardCardId, DashboardEntry> {
+        val body = backup.fetch(SweetIslandUrl) ?: return emptyMap()
         val result = mutableMapOf<DashboardCardId, DashboardEntry>()
         result.putIfPresent(
             DashboardCardId.SweetIsland,

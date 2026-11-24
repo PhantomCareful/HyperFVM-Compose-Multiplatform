@@ -37,6 +37,7 @@ import com.careful.hyperfvm.compose.component.dashboard.DashboardDataPackUpdateC
 import com.careful.hyperfvm.compose.component.dashboard.DashboardDetailSheet
 import com.careful.hyperfvm.compose.component.dashboard.DashboardGiftPairRow
 import com.careful.hyperfvm.compose.component.dashboard.DashboardMonthEndCard
+import com.careful.hyperfvm.compose.component.dashboard.DashboardSimulationWarningCard
 import com.careful.hyperfvm.compose.component.dashboard.DashboardStatusCard
 import com.careful.hyperfvm.compose.component.dialog.openUrl
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerHost
@@ -139,6 +140,9 @@ private const val DataImageUpdateCardKey = "dashboardDataImageUpdate"
 /** 数据包更新提示卡在 LazyColumn 里的 key。 */
 private const val DataPackUpdateCardKey = "dashboardDataPackUpdate"
 
+/** 「本轮数据由本地备份模拟」警示卡在 LazyColumn 里的 key。 */
+private const val SimulatedDataCardKey = "dashboardSimulatedData"
+
 /**
  * 本次进程里首屏那次「自动刷新 + 进度条喷出」是否已经做过。
  * 底栏是 HorizontalPager，切到别的页面再切回来，DashboardScreen 会整页重建，
@@ -158,7 +162,8 @@ private object LaunchRefresh {
  *
  * 列表顶部另有三张不参与排序的卡：数据包有新版本时的更新提示（点进去是首次更新那套界面），
  * 数据图有新版本时的更新提示（进页面、回前台、从二级页返回与下拉刷新时都会检查），
- * 以及每月最后一天的月末提醒。
+ * 以及每月最后一天的月末提醒。此外，某次刷新有数据源没连上、改用本地备份模拟时，
+ * 最顶部会多出一张勘误配色的警示卡，提醒数据可能不准确。
  */
 @Composable
 fun DashboardScreen(outerPadding: PaddingValues) {
@@ -174,8 +179,10 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     val biometricGate = rememberBiometricGate()
 
     // 首屏先用上次的结果渲染；一次都没成功过时卡片显示「请等待…」。
-    var entries by remember { mutableStateOf(DashboardRepository.cached().orEmpty()) }
+    var entries by remember { mutableStateOf(DashboardRepository.cached()?.entries.orEmpty()) }
     var loaded by remember { mutableStateOf(DashboardRepository.cached() != null) }
+    // 这一轮有没有数据源没连上、改用本地备份重新推算：为 true 时列表顶部给一张警示卡。
+    var simulated by remember { mutableStateOf(DashboardRepository.cached()?.simulated == true) }
     var reloadToken by remember { mutableIntStateOf(0) }
     // 进页面就刷一次数据（每个进程只刷首屏这一回），不展开下拉指示器。
     var refreshing by remember { mutableStateOf(false) }
@@ -228,7 +235,10 @@ fun DashboardScreen(outerPadding: PaddingValues) {
         // 新卡会在第一帧就画出满进度，下一帧才被归零重播，看起来就是先闪一下再喷。
         if (spray) progressReveal.snapTo(0f)
         // 新数据、进度条起点、指示器收合放在同一帧：卡片不会先跳到新宽度再重播。
-        if (result != null) entries = result
+        if (result != null) {
+            entries = result.entries
+            simulated = result.simulated
+        }
         loaded = true
         refreshing = false
         LaunchRefresh.done = true
@@ -390,6 +400,23 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                     bottom = padding.calculateBottomPadding() + 12.dp,
                 ),
             ) {
+                // 本轮有数据源没连上、卡片内容由本地备份模拟：最顶部先给一张警示卡，
+                // 提醒数据可能不准、尽快重新刷新。与其它条件卡一样不参与排序与卡片管理。
+                item(key = SimulatedDataCardKey) {
+                    AnimatedVisibility(
+                        visible = simulated,
+                        enter = expandVertically(animationSpec = tween(DataImageUpdateRevealMillis)) +
+                            fadeIn(animationSpec = tween(DataImageUpdateRevealMillis)),
+                        exit = shrinkVertically(animationSpec = tween(DataImageUpdateHideMillis)) +
+                            fadeOut(animationSpec = tween(DataImageUpdateHideMillis)),
+                    ) {
+                        DashboardSimulationWarningCard(
+                            modifier = Modifier
+                                .padding(horizontal = CardSidePadding)
+                                .padding(bottom = CardGap),
+                        )
+                    }
+                }
                 // 数据包有新版本：点整卡直接进更新页（首次更新那套界面）。
                 // 与数据图卡一样，条件出现的提醒不参与拖动排序，也不进「卡片管理」。
                 item(key = DataPackUpdateCardKey) {

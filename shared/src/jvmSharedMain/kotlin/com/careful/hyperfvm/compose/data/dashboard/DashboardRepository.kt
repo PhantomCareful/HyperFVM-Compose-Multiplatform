@@ -17,6 +17,10 @@ import java.time.LocalDate
  * 每个源自己兜底（失败只是它对应的几张卡缺项），所以这里不需要 try：
  * 缺项由界面按 [DashboardStatus.Failed] 显示。月末提醒不在这里：它是一句固定文案，
  * 由卡片自己带着（同 Java 版）。
+ *
+ * 每次刷新都会建一份 [DashboardBackup]：成功拿到的原始报文存一份，连不上时拿上一次的
+ * 报文重新解析（日期相关的状态按当天重算）。只要有源回退了，结果就标成本地模拟，
+ * 仪表盘顶部会提示数据可能不准确；一次都没成功过时没有备份，卡片照旧显示「获取失败」。
  */
 object DashboardRepository {
 
@@ -25,25 +29,26 @@ object DashboardRepository {
 
     /** 上一次刷新出来的结果：切换 Tab 回来先用它渲染，不必等网络。 */
     @Volatile
-    private var cache: Map<DashboardCardId, DashboardEntry>? = null
+    private var cache: DashboardSnapshot? = null
 
-    fun cached(): Map<DashboardCardId, DashboardEntry>? = cache
+    fun cached(): DashboardSnapshot? = cache
 
-    /** 全量刷新一次，返回值同时写进 [cached]。
+    /** 全量刷新一次，返回值同时写进 [cache]。
      *
-     * [env] 只用于拿温馨礼包的账号表：领取是刷新的一部分，与 Java 版一致——
+     * [env] 用于拿温馨礼包的账号表与本地备份目录：领取是刷新的一部分，与 Java 版一致——
      * 每次进页面的自动刷新手动刷新都会顺手把礼包领了。
      */
-    suspend fun refresh(env: AppEnv): Map<DashboardCardId, DashboardEntry> = withContext(Dispatchers.IO) {
+    suspend fun refresh(env: AppEnv): DashboardSnapshot = withContext(Dispatchers.IO) {
+        val backup = DashboardBackup(env)
         val merged = coroutineScope {
             // 五个请求各自独立，并行发出去。全部在 Dispatchers.IO 上跑，
             // 阻塞式的 HttpURLConnection 不会占用主线程。
             val gift = async { sweetGift(env) }
-            val git = async { DashboardGitSource.fetch() }
-            val doubleExplosion = async { DashboardGameSources.doubleExplosion() }
-            val fertilization = async { DashboardGameSources.fertilization() }
-            val newYear = async { DashboardGameSources.newYear() }
-            val sweetIsland = async { DashboardGameSources.sweetIsland() }
+            val git = async { DashboardGitSource.fetch(backup) }
+            val doubleExplosion = async { DashboardGameSources.doubleExplosion(backup) }
+            val fertilization = async { DashboardGameSources.fertilization(backup) }
+            val newYear = async { DashboardGameSources.newYear(backup) }
+            val sweetIsland = async { DashboardGameSources.sweetIsland(backup) }
             val sources = listOf(
                 gift.await(),
                 git.await(),
@@ -57,8 +62,11 @@ object DashboardRepository {
             result[DashboardCardId.DailyCheckIn] = dailyCheckIn()
             result
         }
-        cache = merged
-        merged
+        // 全部拿到再落盘：本轮成功的报文替换旧备份，失败的沿用旧值。
+        backup.save()
+        val snapshot = DashboardSnapshot(entries = merged, simulated = backup.simulated)
+        cache = snapshot
+        snapshot
     }
 
     /**

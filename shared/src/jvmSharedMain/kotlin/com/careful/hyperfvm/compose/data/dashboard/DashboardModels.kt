@@ -230,6 +230,19 @@ data class DashboardEntry(
         }
 }
 
+/**
+ * 一轮刷新的结果：卡片数据，以及这一轮有没有回退到本地备份。
+ *
+ * [simulated] 为 true 表示有数据源没连上，卡片内容是由上一次成功拿到的原始报文
+ * 重新解析、按当天重新推算出来的。仪表盘顶部据此显示一张「数据可能不准确」的警示卡，
+ * 提示用户尽快重新刷新。
+ */
+@Immutable
+data class DashboardSnapshot(
+    val entries: Map<DashboardCardId, DashboardEntry>,
+    val simulated: Boolean = false,
+)
+
 /** 「没有的时候也展示」时，弹层顶部说明看到的是上一轮。 */
 internal const val DashboardPreviousRoundHint = "活动已结束，以下是上一轮的安排"
 

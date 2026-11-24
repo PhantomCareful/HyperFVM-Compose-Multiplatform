@@ -30,8 +30,9 @@ internal object DashboardGitSource {
     /** 福利打卡的新卡分组标题。 */
     private const val NewCardSection = "本期新卡"
 
-    fun fetch(): Map<DashboardCardId, DashboardEntry> {
-        val body = DashboardNetwork.fetch(GitUrl) ?: return networkError()
+    fun fetch(backup: DashboardBackup): Map<DashboardCardId, DashboardEntry> {
+        // 优先走网络；连不上时 backup 会回退到上一次成功拿到的报文，重新解析一遍。
+        val body = backup.fetch(GitUrl) ?: return networkError()
         val array = try {
             JSONArray(body)
         } catch (_: Exception) {
