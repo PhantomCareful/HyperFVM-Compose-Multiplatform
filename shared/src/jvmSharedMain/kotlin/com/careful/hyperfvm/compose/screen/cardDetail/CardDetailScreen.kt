@@ -50,6 +50,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardLibrary
 import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalSelection
 import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.applyCooldownReduction
@@ -155,11 +156,14 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     val bonus = remember(calculationSources, enabledSources) {
         calculationSources.calculationBonus(enabledSources)
     }
-    // 融合卡的品阶选择：两个开关默认全关，滑杆默认 I 级。
+    // 融合卡的品阶选择：两个开关默认全关，滑杆默认 I 级；有结晶的卡另有自己的开关与滑杆。
     var fusionSelection by remember(image) { mutableStateOf(FusionSelection()) }
-    // 星级倍率表实际叠的加值：食神谱 / 图鉴的增幅 + 品阶按当前开关与滑杆选出来的融合附加倍率。
-    val amplifyBonus = remember(bonus.amplify, card, fusionSelection) {
-        bonus.amplify + (card?.fusion?.amplifyAt(fusionSelection) ?: 0.0)
+    var crystalSelection by remember(image) { mutableStateOf(CrystalSelection()) }
+    // 星级倍率表实际叠的加值：食神谱 / 图鉴的增幅 + 品阶附加倍率 + 结晶的增幅倍率。
+    val amplifyBonus = remember(bonus.amplify, card, fusionSelection, crystalSelection) {
+        bonus.amplify +
+            (card?.fusion?.amplifyAt(fusionSelection) ?: 0.0) +
+            (card?.crystal?.amplifyBonusAt(crystalSelection) ?: 0.0)
     }
 
     ScreenScaffold(
@@ -171,9 +175,9 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
         // 右上角「参与计算」入口：没有可开关项的卡（如能量喵）不显示按钮，
-        // 否则点开只剩一句「没有其它参与计算的项目」的空态；有品阶的融合卡只靠品阶也要能打开。
+        // 否则点开只剩一句「没有其它参与计算的项目」的空态；有品阶 / 结晶的卡只靠它们也要能打开。
         actions = {
-            if (calculationSources.isNotEmpty() || card?.fusion != null) {
+            if (calculationSources.isNotEmpty() || card?.fusion != null || card?.crystal != null) {
                 AppTopBarIconButton(onClick = { showCalculation = true }) {
                     AppTopBarIcon(
                         base = MiuixIcons.Tune,
@@ -257,6 +261,9 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             fusion = card?.fusion,
             fusionSelection = fusionSelection,
             onFusionSelectionChange = { fusionSelection = it },
+            crystal = card?.crystal,
+            crystalSelection = crystalSelection,
+            onCrystalSelectionChange = { crystalSelection = it },
             onToggle = { id, enabled ->
                 enabledSources = if (enabled) enabledSources + id else enabledSources - id
             },

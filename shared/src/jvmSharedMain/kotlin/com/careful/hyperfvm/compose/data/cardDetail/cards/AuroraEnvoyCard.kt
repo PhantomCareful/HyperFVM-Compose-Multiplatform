@@ -5,12 +5,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
@@ -94,6 +97,16 @@ internal object AuroraEnvoyCard : DefenseCard {
                         2.99, 3.12, 3.25, 3.38, 3.51, 3.77, 4.03, 4.29,
                         4.55, 4.81, 5.2, 5.59, 5.98, 6.5, 7.02, 7.67,
                         8.32, 8.97, 9.62,
+                    ),
+                ),
+                // 终转倍率 = 四转倍率 × 1.4（附加说明里的「总倍率上限 1.4 倍」直接算进表里）。
+                StatRow(
+                    label = "终转×1.4",
+                    kind = StatKind.Amplify,
+                    values = stars(
+                        4.186, 4.368, 4.55, 4.732, 4.914, 5.278, 5.642, 6.006,
+                        6.37, 6.734, 7.28, 7.826, 8.372, 9.1, 9.828, 10.738,
+                        11.648, 12.558, 13.468,
                     ),
                 ),
             ),
@@ -238,6 +251,14 @@ internal object AuroraEnvoyCard : DefenseCard {
     override val cookeries: List<CardCookery> = emptyList()
 
     override val collections: List<String> = emptyList()
+
+    // 真爱结晶：曙光女神结晶给增幅倍率加固定值（0.06~1.92，欧若拉神使数值表）。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "曙光女神结晶",
+        image = "x14900105",
+        kind = CrystalKind.Amplify,
+        values = CrystalValues.Aurora,
+    )
 
     override val attributes: List<CardAttribute> = emptyList()
 

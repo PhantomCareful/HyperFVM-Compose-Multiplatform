@@ -302,6 +302,13 @@ internal interface DefenseCard {
     val collections: List<String>
 
     /**
+     * 真爱结晶（只有部分增幅卡有）；null 表示这张卡没有结晶。
+     *
+     * 结晶的增幅倍率参与「售后服务」里的计算，星级倍率表要叠上它选出来的加值。
+     */
+    val crystal: CardCrystal? get() = null
+
+    /**
      * 卡片属性小节（如「减速」「穿透」）；为空表示这张卡没有可列出的属性。
      *
      * 详情页只在非空时出一张「查看卡片属性」入口卡，内容在弹层里以标签 + 正文展示。

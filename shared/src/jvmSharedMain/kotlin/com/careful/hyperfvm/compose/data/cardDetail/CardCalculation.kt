@@ -13,7 +13,7 @@ import kotlin.math.round
 internal class CalculationSource(
     /** 稳定 id，同时充当开关的 key：同名食神谱、同款图鉴都可能在一张卡上出现两次。 */
     val id: String,
-    /** 分组名（「食神谱」「图鉴」），弹层里按它分卡展示。 */
+    /** 分组名（「食神谱」「图鉴加成」），弹层里按它分卡展示。 */
     val group: String,
     /** 一项的标题：食神谱名 / 图鉴的加成（如「增幅倍率提升0.1」）。 */
     val title: String,
@@ -23,9 +23,9 @@ internal class CalculationSource(
     val image: String = "",
 )
 
-/** 分组名：食神谱先列，品阶小节插在它后面，图鉴在最后。 */
+/** 分组名：食神谱先列，品阶小节插在它后面，图鉴加成在最后。 */
 internal const val CookerySourceGroup = "食神谱"
-internal const val CollectionSourceGroup = "图鉴"
+internal const val CollectionSourceGroup = "图鉴加成"
 
 /** 图鉴新版是「增幅倍率提升0.1，星座卡收集点≥42可激活」：中文逗号前是加成，后是激活条件。 */
 private const val CollectionSeparator = '，'

@@ -1,6 +1,7 @@
 package com.careful.hyperfvm.compose.screen.cardDetail
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,8 +27,12 @@ import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.data.cardDetail.CalculationSource
 import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardFusion
+import com.careful.hyperfvm.compose.data.cardDetail.CollectionSourceGroup
 import com.careful.hyperfvm.compose.data.cardDetail.CookerySourceGroup
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalSelection
 import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.formatStatNumber
 import com.careful.hyperfvm.compose.data.cardDetail.tierNumeral
@@ -44,6 +49,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.pressable
 
 /**
  * 「查看卡片属性」弹层：一行一条属性。
@@ -97,12 +103,18 @@ private val SheetCardBottomPadding = 10.dp
 /** 食神谱缩略图：数据包里的食神谱图是 44×44，与凭证图同规格。 */
 private val CookeryThumbSize = 44.dp
 
+/** 图鉴标识图（数据包里的 handbook）：114×55 的横幅，按图片原始像素尺寸显示。 */
+private const val HandbookImageId = "handbook"
+private val HandbookBadgeWidth = 114.dp
+private val HandbookBadgeHeight = 55.dp
+
 /**
  * 计算项弹层（标题按需求叫「售后服务」）：这张卡所有可开关的计算项，按来源分组逐项列出。
  *
  * 增幅卡不会被别的增幅卡增幅，所以来源里只有食神谱与图鉴；开关默认全关，只有打开的项
  * 才参与「各种数据」与基础资料里的计算。融合卡的品阶小节固定夹在食神谱与图鉴之间
- * （[fusion] 为 null 时整段不出现）：品阶选出来的附加倍率与食神谱项一样会叠到星级倍率表上。
+ * （[fusion] 为 null 时整段不出现）：品阶选出来的附加倍率与食神谱项一样会叠到星级倍率表上；
+ * 有真爱结晶的增幅卡在品阶位置换成结晶小节（同样叠到倍率表上）。
  *
  * 食神谱卡的上半截可点，点开直接跳到那条食神谱的详情页（[onOpenCookery] 传它的卡图 id）；
  * 弹层默认挂在本页的 Scaffold 上：跳过去时它会随本页一起被新页面盖住，
@@ -118,6 +130,9 @@ internal fun CardCalculationSheet(
     fusion: CardFusion?,
     fusionSelection: FusionSelection,
     onFusionSelectionChange: (FusionSelection) -> Unit,
+    crystal: CardCrystal?,
+    crystalSelection: CrystalSelection,
+    onCrystalSelectionChange: (CrystalSelection) -> Unit,
     onToggle: (String, Boolean) -> Unit,
     onOpenCookery: (String) -> Unit,
     onDismissRequest: () -> Unit,
@@ -134,8 +149,8 @@ internal fun CardCalculationSheet(
         // 最高只占半屏：弹层里都是逐条开关，铺满整屏反而把底下的卡片页盖没了。
         maxHeightFraction = 0.5f,
     ) {
-        if (sources.isEmpty() && fusion == null) {
-            // 能量喵这类没有食神谱、也没有图鉴的卡：说明为什么这里是空的。
+        if (sources.isEmpty() && fusion == null && crystal == null) {
+            // 能量喵这类没有食神谱、没有图鉴也没有结晶的卡：说明为什么这里是空的。
             Text(
                 text = "这张卡目前没有其它参与计算的项目",
                 modifier = Modifier
@@ -152,7 +167,7 @@ internal fun CardCalculationSheet(
             // 左右边距由弹层自己的 insideMargin 负责，这里只留上下。
             contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp + navigationBarBottom),
         ) {
-            // 食神谱 → 品阶 → 图鉴：品阶小节固定紧跟在食神谱后面。
+            // 食神谱 → 品阶 / 真爱结晶 → 图鉴：品阶与结晶都是这张卡自己的计算项。
             groups[CookerySourceGroup]?.let { cookerySources ->
                 calculationGroup(CookerySourceGroup, cookerySources, enabled, onToggle, onOpenCookery)
             }
@@ -165,6 +180,18 @@ internal fun CardCalculationSheet(
                         fusion = fusion,
                         selection = fusionSelection,
                         onSelectionChange = onFusionSelectionChange,
+                    )
+                }
+            }
+            if (crystal != null) {
+                item(key = "crystalTitle") {
+                    SmallTitle(text = "真爱结晶", insideMargin = SheetSectionTitleMargin)
+                }
+                item(key = "crystalCard") {
+                    CrystalCard(
+                        crystal = crystal,
+                        selection = crystalSelection,
+                        onSelectionChange = onCrystalSelectionChange,
                     )
                 }
             }
@@ -224,10 +251,25 @@ private fun LazyListScope.calculationGroup(
                 )
             } else {
                 // 图鉴：上半截是加成与激活条件（新版收集点口径），下半截才是开关；
-                // 与食神谱卡同一结构，只是没有配图、不能点开。
+                // 与食神谱卡同一结构，只是配图换成统一的图鉴标识、不能点开。
                 BasicComponent(
+                    // 纯展示项不能点开：用 pressable 补点按阴影，不挂 onClick 的点击语义。
+                    modifier = Modifier.pressable(
+                        interactionSource = null,
+                        indication = LocalIndication.current,
+                    ),
                     title = source.title,
                     summary = source.summary.ifBlank { null },
+                    endActions = {
+                        PackImage(
+                            id = HandbookImageId,
+                            modifier = Modifier
+                                .padding(start = 12.dp)
+                                .size(width = HandbookBadgeWidth, height = HandbookBadgeHeight),
+                            contentDescription = CollectionSourceGroup,
+                            contentScale = ContentScale.Fit,
+                        )
+                    },
                 )
                 SwitchPreference(
                     title = "启用图鉴加成",
@@ -276,15 +318,12 @@ private fun FusionCard(
                     checked = selection.soulEnabled,
                     onCheckedChange = { checked -> onSelectionChange(selection.copy(soulEnabled = checked)) },
                 )
-                BasicComponent(
-                    title = "当前品阶：${tierNumeral(selection.level)}，总附加倍率：" +
-                        formatStatNumber(fusion.amplifyAt(selection)),
-                )
                 SliderPreference(
                     value = selection.level.toFloat(),
                     onValueChange = { value -> onSelectionChange(selection.copy(level = value.roundToInt())) },
-                    title = "品阶等级",
-                    valueText = tierNumeral(selection.level),
+                    // 状态行直接当滑杆标题：与滑杆同属一个组件，间距最紧凑。
+                    title = "当前品阶：${tierNumeral(selection.level)}，总附加倍率：" +
+                        formatStatNumber(fusion.amplifyAt(selection)),
                     valueRange = 1f..fusion.maxLevel.toFloat(),
                     // 1~16 共 16 档：两端之外再插 14 个离散档位，拖动只能停在整档上。
                     steps = fusion.maxLevel - 2,
@@ -295,6 +334,77 @@ private fun FusionCard(
             }
         }
     }
+}
+
+/**
+ * 真爱结晶卡：结晶说明 + 开关 + 带档位点的滑杆（0~16）。
+ *
+ * 开关默认关、滑杆停在 0 级；关掉时整段收起，选择回到默认值。
+ * 当前等级状态行是滑杆的标题，与品阶卡同一套间距。
+ * 结晶选出来的增幅倍率与品阶附加倍率同口径，叠在星级倍率表上。
+ */
+@Composable
+private fun CrystalCard(
+    crystal: CardCrystal,
+    selection: CrystalSelection,
+    onSelectionChange: (CrystalSelection) -> Unit,
+) {
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = SheetCardBottomPadding),
+        cornerRadius = 20.dp,
+        colors = CardDefaults.defaultColors(color = sheetCardColor()),
+    ) {
+        BasicComponent(
+            // 纯展示项：与图鉴加成卡一样只补点按阴影，不挂点击语义。
+            modifier = Modifier.pressable(
+                interactionSource = null,
+                indication = LocalIndication.current,
+            ),
+            title = crystal.name,
+            summary = crystal.summary,
+            endActions = {
+                PackImage(
+                    id = crystal.image,
+                    modifier = Modifier
+                        .padding(start = 12.dp)
+                        .size(CookeryThumbSize),
+                    contentDescription = crystal.name,
+                    contentScale = ContentScale.Fit,
+                )
+            },
+        )
+        SwitchPreference(
+            title = "启用该结晶",
+            summary = "将自动计算出启用后的数据",
+            checked = selection.enabled,
+            onCheckedChange = { checked -> onSelectionChange(selection.copy(enabled = checked)) },
+        )
+        AnimatedVisibility(visible = selection.enabled) {
+            Column {
+                SliderPreference(
+                    value = selection.level.toFloat(),
+                    onValueChange = { value -> onSelectionChange(selection.copy(level = value.roundToInt())) },
+                    // 状态行直接当滑杆标题：与滑杆同属一个组件，间距最紧凑。
+                    title = "当前结晶等级：${selection.level}，${crystal.kind.label}提升：" +
+                        crystalLevelValueText(crystal, selection.level),
+                    valueRange = 0f..(CardCrystal.LevelCount - 1).toFloat(),
+                    // 0~16 共 17 档：两端之外再插 15 个离散档位。
+                    steps = CardCrystal.LevelCount - 2,
+                    // 每档画一个点：17 个点与 0~16 级一一对应。
+                    showKeyPoints = true,
+                    keyPoints = (0 until CardCrystal.LevelCount).map { it.toFloat() },
+                )
+            }
+        }
+    }
+}
+
+/** 状态行里的数值：攻击型是倍率，带上「倍」；其余两类是固定加值，直接写数。 */
+private fun crystalLevelValueText(crystal: CardCrystal, level: Int): String {
+    val value = formatStatNumber(crystal.valueAt(level))
+    return if (crystal.kind == CrystalKind.Attack) "${value}倍" else value
 }
 
 /**
