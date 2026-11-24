@@ -1,0 +1,6 @@
+<component name="ArtifactManager">
+  <artifact type="jar" name="miuix-glass-local">
+    <output-path>$PROJECT_DIR$/miuix-glass-local/build/libs</output-path>
+    <root id="archive" name="miuix-glass-local.jar" />
+  </artifact>
+</component>

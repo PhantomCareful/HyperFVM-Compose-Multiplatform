@@ -104,8 +104,8 @@ private const val CardDetailComingSoonHint = "开发中，敬请期待"
  * 点击已重制完的卡进详情页，其余卡片仍然只弹「开发中」提示。
  *
  * 布局要点：
- * - 搜索框作为顶栏的 `bottomContent` 挂在标题下方，属于顶栏的一部分——顶栏的
- *   模糊层把搜索框一起盖住，列表穿过搜索框时背后是模糊的。
+ * - 搜索框作为顶栏的 `bottomContent` 挂在标题下方，属于顶栏的一部分：内容从它
+ *   底下穿过，柔光玻璃下渐进模糊带盖住它的上半截。
  * - 搜索交互与动画照搬 miuix 官方 `SearchBar`：取消按钮用
  *   `expandHorizontally + slideInHorizontally` 从右侧滑出、结果区用
  *   `AnimatedVisibility` 从搜索框下方展开。

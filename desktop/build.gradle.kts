@@ -42,7 +42,8 @@ dependencies {
     // 托盘右键菜单用 Miuix 的 Surface/Text/主题色画（:shared 用的是 implementation 依赖，不对外暴露）。
     implementation(libs.miuix.ui)
     implementation(libs.miuix.icons)
-    implementation(libs.miuix.glass)
+    // 玻璃组件用本地 vendored 源码（含 beta04 之后的关闭回弹修复），不用 Maven 的 miuix-glass。
+    implementation(project(":miuix-glass-local"))
     implementation(libs.miuix.material)
     // 托盘菜单的全局鼠标钩子：JDK 没有跨进程的鼠标事件，只能自己调 user32.dll。
     implementation(libs.jna)

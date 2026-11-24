@@ -109,8 +109,9 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
  *
  * [bottomContent] 挂在顶栏标题下方、属于顶栏的一部分：它会跟着大标题一起折叠，
  * 并且同样落在顶栏的模糊层里（搜索框这类需要悬浮感又不失去模糊的控件放这里）。
- * 顶栏高度（含 bottomContent）会算进内容区的 top padding。柔光玻璃下由
- * [GlassTopAppBar] 自己把渐进模糊带向下外延盖过它。
+ * 顶栏高度（含 bottomContent）会算进内容区的 top padding。柔光玻璃下
+ * [GlassTopAppBar] 的渐变模糊带恰好盖到 bottomContent 底边（`bandOverhang = 0`），
+ * TabRow 下方没有再外延一段渐隐。
  *
  * [overlay] 是内容区上方的悬浮层，但**不参与越界回弹位移**：overScrollVertical
  * 会用 placeWithLayer 平移内容，需要绝对固定位置的控件（如目录页的字母索引条）
@@ -407,6 +408,11 @@ private fun BlurredTopAppBar(
                 titleAlpha = LocalRailTitleAlpha.current,
                 navigationIcon = navigationIcon,
                 actions = spacedActions,
+                // 带子高度在库内是「覆盖高度 + bandOverhang（默认 36dp）」：这里把外延
+                // 收成 0，模糊恰好止于 bottomContent（TabRow）底边——demo 靠折叠态高度 +
+                // 0.25 的衰减曲线把这段吃掉，我们的页面是固定小标题、常驻满强度，
+                // 36dp 会直接露出来。带子本身仍盖满标题 + TabRow，不会变短。
+                bandOverhang = 0.dp,
                 bottomContent = bottomContent ?: {},
             )
         } else {
