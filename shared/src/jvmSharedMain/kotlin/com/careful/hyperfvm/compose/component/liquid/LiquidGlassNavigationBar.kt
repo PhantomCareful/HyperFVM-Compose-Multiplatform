@@ -10,6 +10,8 @@ import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,6 +61,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -73,6 +77,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.fastFirstOrNull
+import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.lerp
 import com.careful.hyperfvm.compose.component.animation.DampedDragAnimation
 import com.careful.hyperfvm.compose.component.animation.InteractiveHighlight
@@ -134,6 +140,44 @@ private const val GRAVITY_DIR_THRESHOLD_SQ = 0.01f // |g_xy| > 0.1, ≈ 6° tilt
 
 // 3° quantization step for the gravity direction: finer changes are imperceptible.
 private const val GRAVITY_ANGLE_STEP_RAD = (3.0 * PI / 180.0).toFloat()
+
+/**
+ * 拖动时替胶囊抢下手势。
+ *
+ * miuix 的整页滑动返回在 Final pass 里按「子节点有没有消费指针事件」判断该不该让位
+ * （NavSwipeArbitrator 的子节点优先仲裁），而这里的拖动只读事件、从不消费，于是横拖
+ * 胶囊会被返回手势整个吃掉，直接退回上一页。
+ *
+ * 这一层挂在拖动层的外侧：Main pass 里后于拖动执行，两个拖动照旧拿到完整事件；
+ * 横向移动超过 touch slop 后由这里消费，返回手势随即认出「子节点接管了」而放弃。
+ * 轻微抖动不消费，所以点按切换照旧。
+ */
+private fun Modifier.claimHorizontalDrag(): Modifier = pointerInput(Unit) {
+    val touchSlop = viewConfiguration.touchSlop
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        var travelX = 0f
+        var travelY = 0f
+        var claimed = false
+        while (true) {
+            val event = awaitPointerEvent()
+            val change = event.changes.fastFirstOrNull { it.id == down.id } ?: break
+            if (!change.pressed) break
+            if (claimed) {
+                event.changes.fastForEach { it.consume() }
+                continue
+            }
+            val delta = change.positionChangeIgnoreConsumed()
+            travelX += delta.x
+            travelY += delta.y
+            // 只认横向：竖向拖动留给页面的竖向手势（返回 / 滚动）。
+            if (abs(travelX) > touchSlop && abs(travelX) > abs(travelY)) {
+                claimed = true
+                event.changes.fastForEach { it.consume() }
+            }
+        }
+    }
+}
 
 /** 指示器按下时的缩放：常规档 78/56 ≈ 1.39x，「Q弹」档再鼓一点。 */
 private val PressedScaleNormal = 78f / 56f
@@ -422,6 +466,9 @@ internal fun IosLiquidGlassNavigationBar(
                             tabWidthPx = (contentWidthPx / tabsCount).coerceAtLeast(0f)
                         }
                         .graphicsLayer { translationX = panelOffset }
+                        // 挂在拖动层的外侧：Main pass 里晚于两个拖动执行，不影响拖动本身，
+                        // 但能把事件消费掉，让整页返回手势让位（见 claimHorizontalDrag）。
+                        .claimHorizontalDrag()
                         .dropShadow(
                             shape = pillShape,
                             shadow = Shadow(
