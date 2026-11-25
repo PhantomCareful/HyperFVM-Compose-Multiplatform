@@ -55,6 +55,7 @@ import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
 import com.careful.hyperfvm.compose.ui.AppSearchCancelAction
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
+import com.careful.hyperfvm.compose.ui.flingTapFallback
 import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
 import com.careful.hyperfvm.compose.ui.topItemPosition
 import kotlinx.coroutines.Job
@@ -336,9 +337,15 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
                             items = section.cards,
                             key = { "card-${it.primaryName}" },
                         ) { card ->
+                            val open = { openCard(card) }
                             DefenseCardRow(
                                 card = card,
-                                onClick = { openCard(card) },
+                                // 滑完立刻点会被列表滚动吃掉 down（见 flingTapFallback）。
+                                modifier = Modifier.flingTapFallback(
+                                    isScrolling = { catalogListState.isScrollInProgress },
+                                    onClick = open,
+                                ),
+                                onClick = open,
                             )
                         }
                     }
@@ -495,10 +502,17 @@ private fun SearchResultList(
                     items = target.cards,
                     key = { "result-${it.primaryName}" },
                 ) { card ->
+                    val open = { onCardClick(card) }
                     DefenseCardRow(
                         card = card,
-                        modifier = Modifier.animateItem(),
-                        onClick = { onCardClick(card) },
+                        // 滑完立刻点会被列表滚动吃掉 down（见 flingTapFallback）。
+                        modifier = Modifier
+                            .animateItem()
+                            .flingTapFallback(
+                                isScrolling = { listState.isScrollInProgress },
+                                onClick = open,
+                            ),
+                        onClick = open,
                     )
                 }
             }

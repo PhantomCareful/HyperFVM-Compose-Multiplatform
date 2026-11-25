@@ -144,7 +144,6 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     val navigator = LocalNavigator.current
     // 「参与计算」的条目：食神谱逐条、图鉴逐行；卡还没重制完时为空列表。
     val calculationSources = remember(card) { card?.calculationSources().orEmpty() }
-    val settings = LocalAppSettings.current
     val pagerState = rememberPagerState(pageCount = { CardDetailTab.entries.size })
     val scope = rememberCoroutineScope()
     // 三个弹层的开关：换卡（image 变化）时随 remember 一起重置。
@@ -220,9 +219,10 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
-            // 与主界面一致：只有设置里打开「左右滑动切换页面」才允许手势翻页，
-            // Tab 点击走的程序化动画不受影响。
-            userScrollEnabled = settings.pageUserScroll,
+            // 「各种数据」里的横向数据表会先一步接管手势，Pager 只靠 nested scroll 被推着走，
+            // 原生 snap 会判反方向、边界回弹还会吃掉 fling 速度：横滑翻页在这里直接关掉，
+            // 只保留 TabRow 点击切换（程序化动画不受 userScrollEnabled 影响）。
+            userScrollEnabled = false,
             flingBehavior = PagerDefaults.flingBehavior(
                 state = pagerState,
                 snapAnimationSpec = PagerNavigationSpringSpec,
