@@ -300,11 +300,12 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
 
 /**
  * 「基本资料」版块：大图墙 → 基础信息（各形态 + 耗能）→ 转职凭证 → 固定属性 → 人话解释
- * → 相关卡片 → 查看卡片属性入口 → 附加说明（小贴士入口卡）。
+ * → 相关卡片 → 附加说明（查看卡片属性、小贴士两张入口卡）。
  *
  * 食神谱的开关项已搬到「售后服务」弹层（与图鉴、品阶放在一起按来源分组），
- * 这里不再铺食神谱卡；卡片属性（减速、穿透这类）与附加说明各收进一张入口卡的弹层里，
- * 前者用标签 + 正文展示，后者按 Markdown 渲染。图鉴加成也不在这里，留给「各种数据」版块。
+ * 这里不再铺食神谱卡；卡片属性（减速、穿透这类）与小贴士都收进「附加说明」小节的
+ * 入口卡弹层，前者用标签 + 正文展示，后者按 Markdown 渲染。图鉴加成也不在这里，
+ * 留给「各种数据」版块。
  *
  * 相关卡片按合成关系的两个方向展示：金卡页列两张原材料（二转形态），原材料页反过来列
  * 它合成的那张金卡（不转形态），点击都进对应详情页；融合卡的合成材料等材料卡详情页建完再接。
@@ -322,7 +323,9 @@ private fun CardBaseInfoTab(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             top = padding.calculateTopPadding() + 12.dp,
-            bottom = padding.calculateBottomPadding() + 24.dp,
+            // 末尾留白与一级页（目录页也是 12dp）一致：Scaffold 的 bottom padding
+            // 已经含底栏高度，这里只补底栏与最后一张卡之间那一点缝隙。
+            bottom = padding.calculateBottomPadding() + 12.dp,
         ),
     ) {
         item(key = "gallery") { FormGallery(card.forms) }
@@ -342,17 +345,21 @@ private fun CardBaseInfoTab(
             item(key = "relatedCardsTitle") { SmallTitle("相关卡片") }
             item(key = "relatedCards") { RelatedCardsCard(card.relatedCards) }
         }
-        if (card.attributes.isNotEmpty()) {
-            // 属性小节不在页面上铺开：一张入口卡，内容在弹层里用标签 + 正文展示。
-            item(key = "attributes") {
-                DetailEntryCard(title = "查看卡片属性", onClick = onOpenAttributes)
-            }
-        }
-        if (card.notes.isNotBlank()) {
-            // 小节名仍叫「附加说明」，入口卡与弹层标题用「小贴士」。
+        // 「附加说明」小节收两张入口卡：查看卡片属性在前，小贴士在后；
+        // 任一存在就出小节标题，两张卡的内容都在弹层里，页面上不铺正文。
+        if (card.attributes.isNotEmpty() || card.notes.isNotBlank()) {
             item(key = "notesTitle") { SmallTitle("附加说明") }
-            item(key = "notes") {
-                DetailEntryCard(title = "小贴士", onClick = onOpenNotes)
+            if (card.attributes.isNotEmpty()) {
+                // 属性小节不在页面上铺开：弹层里用标签 + 正文展示。
+                item(key = "attributes") {
+                    DetailEntryCard(title = "查看卡片属性", onClick = onOpenAttributes)
+                }
+            }
+            if (card.notes.isNotBlank()) {
+                // 入口卡与弹层标题用「小贴士」，小节名仍是「附加说明」。
+                item(key = "notes") {
+                    DetailEntryCard(title = "小贴士", onClick = onOpenNotes)
+                }
             }
         }
     }

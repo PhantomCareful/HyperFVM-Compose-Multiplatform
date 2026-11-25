@@ -156,7 +156,8 @@ internal fun CardStatsTab(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             top = padding.calculateTopPadding() + 12.dp,
-            bottom = padding.calculateBottomPadding() + 24.dp,
+            // 末尾留白与一级页、「基本资料」版块一致：Scaffold 的 bottom padding 已含底栏高度。
+            bottom = padding.calculateBottomPadding() + 12.dp,
         ),
     ) {
         if (card.blocks.isNotEmpty()) {
