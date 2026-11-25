@@ -112,6 +112,7 @@ internal object GrainHarvestCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "增幅范围", content = "3×3"),
+        CardTrait(title = "一转", content = "可与自身或其他五向增幅卡叠加一次倍率**（两个倍率相加后再减1）**"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -120,11 +121,7 @@ internal object GrainHarvestCard : DefenseCard {
 
     override val attributes: List<CardAttribute> = emptyList()
 
-    override val notes: String = """
-        ## 叠加机制说明
-        - 倍率叠加是两个倍率相加后再减1
-        - 可与其他卡片一同叠加
-        """.trimIndent()
+    override val notes: String = ""
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()
 }

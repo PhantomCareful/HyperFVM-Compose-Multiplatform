@@ -22,6 +22,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
+import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
  * 精灵龙：生肖卡，CSV `card_data_4.csv` 的「精灵龙」一行。
@@ -50,7 +51,7 @@ internal object SpiritDragonCard : DefenseCard {
             name = "蛋筒精灵龙",
             image = "x1112227e",
             stage = CardStage.First,
-            ability = "范围扩大到5*5",
+            ability = "范围扩大到5×5",
         ),
         CardForm(
             name = "樱桃精灵龙",
@@ -112,78 +113,67 @@ internal object SpiritDragonCard : DefenseCard {
     )
 
     // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
-    override val decompose: CardDecompose? = CardDecompose(
+    override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
+        forms = forms,
         entries = listOf(
             DecomposeEntry(
                 image = "x11122270",
-                name = "精灵龙",
                 decompose = 5,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1112227e",
-                name = "蛋筒精灵龙",
                 decompose = 15,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1112227f",
-                name = "樱桃精灵龙",
                 decompose = 39,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12264710",
-                name = "精灵龙-初级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12264720",
-                name = "精灵龙-高级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12264730",
-                name = "精灵龙-终极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12264740",
-                name = "精灵龙-究极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13611237",
-                name = "精灵龙(一转凭证A)",
                 decompose = 5,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13612237",
-                name = "精灵龙(一转凭证B)",
                 decompose = 5,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13621237",
-                name = "精灵龙(二转凭证A)",
                 decompose = 8,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13622237",
-                name = "精灵龙(二转凭证B)",
                 decompose = 8,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13623237",
-                name = "精灵龙(二转凭证C)",
                 decompose = 8,
                 exchange = 0,
             ),

@@ -19,6 +19,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
+import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
  * 炎焱兔：生肖卡，CSV `card_data_4.csv` 的「炎焱兔」一行。
@@ -109,78 +110,67 @@ internal object FlameRabbitCard : DefenseCard {
     )
 
     // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
-    override val decompose: CardDecompose? = CardDecompose(
+    override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
+        forms = forms,
         entries = listOf(
             DecomposeEntry(
                 image = "x11120790",
-                name = "炎焱兔",
                 decompose = 8,
                 exchange = 66,
             ),
             DecomposeEntry(
                 image = "x1112079e",
-                name = "火火炎焱兔",
                 decompose = 32,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1112079f",
-                name = "燚燚炎焱兔",
                 decompose = 80,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12261210",
-                name = "炎焱兔-初级技能书",
                 decompose = 4,
                 exchange = 21,
             ),
             DecomposeEntry(
                 image = "x12261220",
-                name = "炎焱兔-高级技能书",
                 decompose = 8,
                 exchange = 42,
             ),
             DecomposeEntry(
                 image = "x12261230",
-                name = "炎焱兔-终极技能书",
                 decompose = 16,
                 exchange = 84,
             ),
             DecomposeEntry(
                 image = "x12261240",
-                name = "炎焱兔-究极技能书",
                 decompose = 32,
                 exchange = 168,
             ),
             DecomposeEntry(
                 image = "x13611199",
-                name = "炎焱兔(一转凭证A)",
                 decompose = 12,
                 exchange = 99,
             ),
             DecomposeEntry(
                 image = "x13612199",
-                name = "炎焱兔(一转凭证B)",
                 decompose = 12,
                 exchange = 99,
             ),
             DecomposeEntry(
                 image = "x13621199",
-                name = "炎焱兔(二转凭证A)",
                 decompose = 16,
                 exchange = 132,
             ),
             DecomposeEntry(
                 image = "x13622199",
-                name = "炎焱兔(二转凭证B)",
                 decompose = 16,
                 exchange = 132,
             ),
             DecomposeEntry(
                 image = "x13623199",
-                name = "炎焱兔(二转凭证C)",
                 decompose = 16,
                 exchange = 132,
             ),
@@ -200,8 +190,8 @@ internal object FlameRabbitCard : DefenseCard {
     override val attributes: List<CardAttribute> = emptyList()
 
     override val notes: String = """
-        ## 增幅方式说明
-        - 火苗单值×增幅倍率，结果向下取整
+        ## 增幅计算方式
+        - 火苗单值×增幅倍率，结果**向下取整**
         """.trimIndent()
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()

@@ -17,6 +17,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.constellationDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
@@ -116,78 +117,67 @@ internal object TaurusElfCard : DefenseCard {
     override val skill: CardSkill = CardSkill.Unsupported
 
     // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
-    override val decompose: CardDecompose? = CardDecompose(
+    override val decompose: CardDecompose = constellationDecompose(
         currency = "星座碎片",
+        forms = forms,
         entries = listOf(
             DecomposeEntry(
                 image = "x11190154",
-                name = "金牛座精灵",
                 decompose = 8,
                 exchange = 24,
             ),
             DecomposeEntry(
                 image = "x1119015e",
-                name = "金牛座战将",
                 decompose = 12,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1119015f",
-                name = "金牛座星宿",
                 decompose = 24,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "card_data_x",
-                name = "金牛座精灵-初级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "card_data_x",
-                name = "金牛座精灵-高级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "card_data_x",
-                name = "金牛座精灵-终极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "card_data_x",
-                name = "金牛座精灵-究极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13611071",
-                name = "金牛座精灵(一转凭证A)",
                 decompose = 8,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13612071",
-                name = "金牛座精灵(一转凭证B)",
                 decompose = 8,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13621071",
-                name = "金牛座精灵(二转凭证A)",
                 decompose = 8,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13622071",
-                name = "金牛座精灵(二转凭证B)",
                 decompose = 8,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13623071",
-                name = "金牛座精灵(二转凭证C)",
                 decompose = 8,
                 exchange = 0,
             ),
@@ -209,8 +199,8 @@ internal object TaurusElfCard : DefenseCard {
 
     override val notes: String = """
         ## 附加说明
-        - 金牛座倍率大于6/6/7.2001，会被强制修正为0
-        - 同行多个增幅时取最大为生效数值；附上火的子弹穿过倍率更高的火盆类卡时，移除之前的过火情况并附上新的
+        - 金牛座倍率大于**6/6/7.2001**，会被强制修正为0
+        - 同行多个增幅时取最大为生效数值
         """.trimIndent()
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()

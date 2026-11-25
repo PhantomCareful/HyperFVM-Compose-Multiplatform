@@ -18,6 +18,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.stars
+import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
  * 暖炉汪：生肖卡，CSV `card_data_4.csv` 的「暖炉汪」一行。
@@ -114,78 +115,67 @@ internal object WarmStovePupCard : DefenseCard {
     override val skill: CardSkill = CardSkill.Unsupported
 
     // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
-    override val decompose: CardDecompose? = CardDecompose(
+    override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
+        forms = forms,
         entries = listOf(
             DecomposeEntry(
                 image = "x11190164",
-                name = "暖炉汪",
                 decompose = 4,
                 exchange = 12,
             ),
             DecomposeEntry(
                 image = "x1119016e",
-                name = "高温暖炉汪",
                 decompose = 16,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1119016f",
-                name = "火热暖炉汪",
                 decompose = 40,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "card_data_x",
-                name = "暖炉汪-初级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "card_data_x",
-                name = "暖炉汪-高级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "card_data_x",
-                name = "暖炉汪-终极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "card_data_x",
-                name = "暖炉汪-究极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13611105",
-                name = "暖炉汪(一转凭证A)",
                 decompose = 6,
                 exchange = 18,
             ),
             DecomposeEntry(
                 image = "x13612105",
-                name = "暖炉汪(一转凭证B)",
                 decompose = 6,
                 exchange = 18,
             ),
             DecomposeEntry(
                 image = "x13621105",
-                name = "暖炉汪(二转凭证A)",
                 decompose = 8,
                 exchange = 24,
             ),
             DecomposeEntry(
                 image = "x13622105",
-                name = "暖炉汪(二转凭证B)",
                 decompose = 8,
                 exchange = 24,
             ),
             DecomposeEntry(
                 image = "x13623105",
-                name = "暖炉汪(二转凭证C)",
                 decompose = 8,
                 exchange = 24,
             ),
@@ -207,7 +197,7 @@ internal object WarmStovePupCard : DefenseCard {
 
     override val notes: String = """
         ## 附加说明
-        - 同行多个增幅时取最大为生效数值；附上火的子弹穿过倍率更高的火盆类卡时，移除之前的过火情况并附上新的
+        - 同行多个增幅时取最大为生效数值
         """.trimIndent()
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()

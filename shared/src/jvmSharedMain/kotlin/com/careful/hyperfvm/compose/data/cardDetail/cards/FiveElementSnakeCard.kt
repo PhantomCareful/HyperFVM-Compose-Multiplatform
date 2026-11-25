@@ -22,6 +22,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
+import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
  * 五行蛇：生肖卡，CSV `card_data_4.csv` 的「五行蛇」一行。
@@ -121,78 +122,67 @@ internal object FiveElementSnakeCard : DefenseCard {
     )
 
     // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
-    override val decompose: CardDecompose? = CardDecompose(
+    override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
+        forms = forms,
         entries = listOf(
             DecomposeEntry(
                 image = "x11122380",
-                name = "五行蛇",
                 decompose = 12,
                 exchange = 102,
             ),
             DecomposeEntry(
                 image = "x1112238e",
-                name = "通灵五行蛇",
                 decompose = 48,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1112238f",
-                name = "泰斗五行蛇",
                 decompose = 120,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12265610",
-                name = "五行蛇-初级技能书",
                 decompose = 6,
                 exchange = 21,
             ),
             DecomposeEntry(
                 image = "x12265620",
-                name = "五行蛇-高级技能书",
                 decompose = 10,
                 exchange = 42,
             ),
             DecomposeEntry(
                 image = "x12265630",
-                name = "五行蛇-终极技能书",
                 decompose = 18,
                 exchange = 84,
             ),
             DecomposeEntry(
                 image = "x12265640",
-                name = "五行蛇-究极技能书",
                 decompose = 32,
                 exchange = 168,
             ),
             DecomposeEntry(
                 image = "x13611249",
-                name = "五行蛇(一转凭证A)",
                 decompose = 18,
                 exchange = 135,
             ),
             DecomposeEntry(
                 image = "x13612249",
-                name = "五行蛇(一转凭证B)",
                 decompose = 18,
                 exchange = 135,
             ),
             DecomposeEntry(
                 image = "x13621249",
-                name = "五行蛇(二转凭证A)",
                 decompose = 24,
                 exchange = 165,
             ),
             DecomposeEntry(
                 image = "x13622249",
-                name = "五行蛇(二转凭证B)",
                 decompose = 24,
                 exchange = 165,
             ),
             DecomposeEntry(
                 image = "x13623249",
-                name = "五行蛇(二转凭证C)",
                 decompose = 24,
                 exchange = 165,
             ),

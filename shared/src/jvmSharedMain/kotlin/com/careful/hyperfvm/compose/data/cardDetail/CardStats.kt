@@ -80,6 +80,13 @@ internal class StatRow(
      * 不转行 3.2、二转行 3.52；金牛座是 6 / 7.2001。null 表示没有这条规则。
      */
     val cap: Double? = null,
+    /**
+     * 这一行是同一张卡的几份叠加（终转叠加一次 = 2 份、叠加两次 = 3 份）。
+     *
+     * [values] 里已经是叠加后的总和；售后服务算出的增幅加值要按份数逐份加，
+     * 相当于「先把每份的增幅算完，再相加」：[copies] 用来补这个差额。
+     */
+    val copies: Int = 1,
 ) {
     init {
         require(values.isNotEmpty()) { "「$label」至少要有 1 格数据" }

@@ -19,6 +19,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
+import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
  * 战旗马：生肖卡，CSV `card_data_4.csv` 的「战旗马」一行。
@@ -109,78 +110,67 @@ internal object WarBannerHorseCard : DefenseCard {
     )
 
     // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
-    override val decompose: CardDecompose? = CardDecompose(
+    override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
+        forms = forms,
         entries = listOf(
             DecomposeEntry(
                 image = "x11122610",
-                name = "战旗马",
                 decompose = 12,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1139062e",
-                name = "飞天战旗马",
                 decompose = 48,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1139062f",
-                name = "燎原战旗马",
                 decompose = 120,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12274210",
-                name = "战旗马-初级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12274220",
-                name = "战旗马-高级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12274230",
-                name = "战旗马-终极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12274240",
-                name = "战旗马-究极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13611298",
-                name = "战旗马(一转凭证A)",
                 decompose = 18,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13612298",
-                name = "战旗马(一转凭证B)",
                 decompose = 18,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13621298",
-                name = "战旗马(二转凭证A)",
                 decompose = 24,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13622298",
-                name = "战旗马(二转凭证B)",
                 decompose = 24,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13623298",
-                name = "战旗马(二转凭证C)",
                 decompose = 24,
                 exchange = 0,
             ),
@@ -191,7 +181,7 @@ internal object WarBannerHorseCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "增幅范围", content = "5×5/5×5/全屏"),
-        CardTrait(title = null, content = "一转后，无需格子"),
+        CardTrait(title = "一转", content = "无需格子"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -202,8 +192,9 @@ internal object WarBannerHorseCard : DefenseCard {
 
     override val notes: String = """
         ## 附加说明
-        - 单独在场时倍率+1
-        - 与其他名单增幅卡共同在场时倍率相加
+        - 单独在场时，倍率+1
+        - 与其他增幅卡共同在场时，倍率相加
+        - 仅为范围内的**攻击卡**提升倍率，且每张攻击卡只能吃到一只战旗马的增幅
         """.trimIndent()
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()

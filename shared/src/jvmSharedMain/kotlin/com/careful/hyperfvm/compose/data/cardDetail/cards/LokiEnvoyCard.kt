@@ -20,6 +20,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.goldenDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
@@ -123,114 +124,97 @@ internal object LokiEnvoyCard : DefenseCard {
     override val skill: CardSkill = CardSkill.Unsupported
 
     // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
-    override val decompose: CardDecompose? = CardDecompose(
+    override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
+        forms = forms,
         entries = listOf(
             DecomposeEntry(
                 image = "x1119015a",
-                name = "洛基神使",
                 decompose = 10,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1119015b",
-                name = "洛基圣神",
                 decompose = 40,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1119015c",
-                name = "火神·洛基",
                 decompose = 55,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1119015d",
-                name = "至尊火神",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "card_data_x",
-                name = "火神-初级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "card_data_x",
-                name = "火神-高级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "card_data_x",
-                name = "火神-终极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "card_data_x",
-                name = "火神-究极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13631086",
-                name = "火神(三转凭证A)",
                 decompose = 10,
                 exchange = 30,
             ),
             DecomposeEntry(
                 image = "x13632086",
-                name = "火神(三转凭证B)",
                 decompose = 10,
                 exchange = 30,
             ),
             DecomposeEntry(
                 image = "x13633086",
-                name = "火神(三转凭证C)",
                 decompose = 10,
                 exchange = 30,
             ),
             DecomposeEntry(
                 image = "x13641086",
-                name = "火神(四转凭证A)",
                 decompose = 15,
                 exchange = 45,
             ),
             DecomposeEntry(
                 image = "x13642086",
-                name = "火神(四转凭证B)",
                 decompose = 15,
                 exchange = 45,
             ),
             DecomposeEntry(
                 image = "x13643086",
-                name = "火神(四转凭证C)",
                 decompose = 15,
                 exchange = 45,
             ),
             DecomposeEntry(
                 image = "x13651086",
-                name = "火神(终转凭证A)",
                 decompose = 32,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13652086",
-                name = "火神(终转凭证B)",
                 decompose = 0,
                 exchange = 125,
             ),
             DecomposeEntry(
                 image = "x13653086",
-                name = "火神(终转凭证C)",
                 decompose = 0,
                 exchange = 125,
             ),
             DecomposeEntry(
                 image = "x12100400",
-                name = "火神洛基进化凭证",
                 decompose = 10,
                 exchange = 30,
             ),
@@ -239,7 +223,10 @@ internal object LokiEnvoyCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    override val traits: List<CardTrait> = emptyList()
+    override val traits: List<CardTrait> = listOf(
+        CardTrait("四转", "子弹对命中格陆、空鼠军造成100%伤害溅射"),
+        CardTrait("终转", "子弹额外对3×3十字范围内（不含命中格）的陆、空鼠军造成30%伤害溅射，多路可叠加"),
+    )
 
     override val cookeries: List<CardCookery> = emptyList()
 
@@ -260,11 +247,9 @@ internal object LokiEnvoyCard : DefenseCard {
 
     override val notes: String = """
         ## 附加说明
-        - 同行多个增幅时取最大为生效数值；附上火的子弹穿过倍率更高的火盆类卡时，移除之前的过火情况并附上新的
+        - 同行多个增幅时取最大为生效数值
         - 穿透类卡片不享受四转火神的单格群伤以及终转火神的十字溅射效果
-        - 四转子弹对命中格陆、空鼠军造成100%伤害溅射
-        - 终转子弹额外对3×3十字范围(不含命中格)陆、空鼠军造成30%伤害溅射，多路可叠加
-        - 当增幅倍率＞5倍时(注意是大于)，造成0秒减速效果，可用于破火护盾BUFF
+        - 当增幅倍率＞5倍时**（注意是大于）**，造成0秒减速效果，可用于破火护盾BUFF
         """.trimIndent()
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()

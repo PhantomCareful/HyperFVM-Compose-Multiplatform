@@ -19,6 +19,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
+import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
  * 音盒马：生肖卡，CSV `card_data_4.csv` 的「音盒马」一行。
@@ -109,78 +110,67 @@ internal object MusicBoxHorseCard : DefenseCard {
     )
 
     // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
-    override val decompose: CardDecompose? = CardDecompose(
+    override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
+        forms = forms,
         entries = listOf(
             DecomposeEntry(
                 image = "x11122830",
-                name = "音盒马",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1112283e",
-                name = "叮咚音盒马",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1112283f",
-                name = "玲珑音盒马",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12295210",
-                name = "音盒马-初级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12295220",
-                name = "音盒马-高级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12295230",
-                name = "音盒马-终极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12295240",
-                name = "音盒马-究极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13611325",
-                name = "音盒马(一转凭证A)",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13612325",
-                name = "音盒马(一转凭证B)",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13621325",
-                name = "音盒马(二转凭证A)",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13622325",
-                name = "音盒马(二转凭证B)",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13623325",
-                name = "音盒马(二转凭证C)",
                 decompose = 0,
                 exchange = 0,
             ),

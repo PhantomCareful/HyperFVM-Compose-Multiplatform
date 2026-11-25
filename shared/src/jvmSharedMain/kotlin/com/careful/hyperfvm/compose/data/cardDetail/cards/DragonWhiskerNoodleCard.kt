@@ -46,7 +46,7 @@ internal object DragonWhiskerNoodleCard : DefenseCard {
             name = "三鲜龙须面",
             image = "x1112213e",
             stage = CardStage.First,
-            ability = "范围扩大到5*5",
+            ability = "范围扩大到5×5",
         ),
         CardForm(
             name = "佛跳墙龙须面",
@@ -103,6 +103,7 @@ internal object DragonWhiskerNoodleCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "增幅范围", content = "3×3/5×5/5×5"),
+        CardTrait(title = "二转", content = "增幅名单追加怪味鱿鱼及其融合卡"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()

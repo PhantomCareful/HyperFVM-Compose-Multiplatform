@@ -188,8 +188,6 @@ internal class CardSkill(
 internal class DecomposeEntry(
     /** 物品图 id。 */
     val image: String,
-    /** 物品名，如「蓝焰能量喵」「一转凭证A」。 */
-    val name: String,
     /** 分解可得数量；0 表示不能分解。 */
     val decompose: Int,
     /** 兑换所需数量；0 表示不能兑换。 */
@@ -199,12 +197,33 @@ internal class DecomposeEntry(
 /**
  * 分解兑换数据：分解得到、兑换消耗同一种货币（如「生肖宝珠」）。
  *
- * CSV 里 `decompose_*` 是分解所得，`get_*` 是兑换所需，成对的字段名共用同一张物品图。
+ * CSV 里 `decompose_*` 是分解所得，`get_*` 是兑换所需，成对的字段名共用同一张物品图；
+ * 行结构由卡种决定，用 [goldenDecompose] / [constellationDecompose] / [zodiacDecompose]
+ * 三个模板构造，展示名按行自动补齐。
  */
 internal class CardDecompose(
     /** 分解得到、兑换消耗的货币名。 */
     val currency: String,
     val entries: List<DecomposeEntry>,
+    /** 与 [entries] 同序的展示名（如「三转凭证A」「初级技能书」），由卡种模板按行填好。 */
+    val labels: List<String>,
+)
+
+/**
+ * 售后服务里的独立开关小节，目前用于「四转后每多放一张卡叠倍率」这类规则。
+ *
+ * 卡片自己的固定规则（不含可选项），所以只有一份 [title] / [summary] 文案与一个固定加值；
+ * 开关默认关，打开后 [bonus] 叠到星级倍率表的每一格上。
+ */
+internal class CardAmplifyToggle(
+    /** 小节标题（弹层里的 SmallTitle 文案）。 */
+    val section: String,
+    /** 开关标题。 */
+    val title: String,
+    /** 开关摘要。 */
+    val summary: String,
+    /** 打开后叠到星级倍率表上的加值。 */
+    val bonus: Double,
 )
 
 /** 人话解释的一条。 */
@@ -307,6 +326,13 @@ internal interface DefenseCard {
      * 结晶的增幅倍率参与「售后服务」里的计算，星级倍率表要叠上它选出来的加值。
      */
     val crystal: CardCrystal? get() = null
+
+    /**
+     * 售后服务里的独立开关小节（如阿斯特神使的「四转攻击力提升」）；null 表示没有这一节。
+     *
+     * 打开后把 [CardAmplifyToggle.bonus] 直接加到星级倍率表每一格上，与食神谱、结晶同一口径。
+     */
+    val amplifyToggle: CardAmplifyToggle? get() = null
 
     /**
      * 卡片属性小节（如「减速」「穿透」）；为空表示这张卡没有可列出的属性。

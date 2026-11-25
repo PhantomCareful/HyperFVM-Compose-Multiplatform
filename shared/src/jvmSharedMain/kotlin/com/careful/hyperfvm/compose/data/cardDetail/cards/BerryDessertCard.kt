@@ -47,7 +47,7 @@ internal object BerryDessertCard : DefenseCard {
             name = "薄荷莓果点心",
             image = "x1112047e",
             stage = CardStage.First,
-            ability = "范围增加到5*5",
+            ability = "范围增加到5×5",
         ),
         CardForm(
             name = "流心莓果点心",
@@ -136,7 +136,7 @@ internal object BerryDessertCard : DefenseCard {
     )
 
     override val cookeries: List<CardCookery> = listOf(
-        CardCookery(name = "雷城全家桶", effect = "冷却时间减少3秒、攻击力提升15%", image = "card_data_cookery_3_31"),
+        CardCookery(name = "雷城全家桶", effect = "冷却时间减少3秒", image = "card_data_cookery_3_31"),
     )
 
     override val collections: List<String> = emptyList()

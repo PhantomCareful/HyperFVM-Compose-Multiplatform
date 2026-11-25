@@ -38,10 +38,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.importantCardColors
 import com.careful.hyperfvm.compose.component.image.PackImage
-import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
-import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
 import com.careful.hyperfvm.compose.data.cardDetail.StarLevel
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
@@ -123,7 +122,7 @@ private val SectionTitleLineGap = 12.dp
  * 「各种数据」版块：星级数据 → 品阶数据 → 技能数据（含技能点）→ 分解兑换数据。
  *
  * 四节按数据有无自动显隐：品阶数据只有融合卡的 `star_fusion` 才有（目前是刺梨烧烤盘），
- * 其余卡上这一节整块不出现；不支持技能的卡同样不出技能节。
+ * 其余卡上这一节整块不出现；不支持技能的卡保留技能节，只换成一句说明。
  *
  * 星级 / 品阶是同一套结构（[StatBlock]），共用 [StatTable]；技能数据是等级做行，
  * 技能数值与技能点各占一列（技能点列写「这一级升到下一级」的消耗，四段小计的
@@ -134,11 +133,19 @@ private val SectionTitleLineGap = 12.dp
  * 星级图横排成第一行的列头，每条数据各占一行、行首写数据名（见 [TransposedStatTable]）。
  *
  * [amplifyBonus] 是「售后服务」里算出来的加成（毛血旺这类食神谱项的 +0.1、
- * 品阶选出来的融合附加倍率）：只加在增幅倍率表的每一格上，体力、攻击力这类表不跟着变；
- * 品阶表展示的是这张卡自己的原始曲线，不重复叠加。
+ * 品阶选出来的融合附加倍率、真爱结晶与四转攻击力提升）：只加在增幅倍率表的每一格上，
+ * 体力、攻击力这类表不跟着变；品阶表展示的是这张卡自己的原始曲线，不重复叠加。
+ *
+ * [cooldownReduction] 是食神谱「冷却时间减少N秒」的减免：只在技能表的目标是冷却时间时，
+ * 从每一格的数值里减掉（减到 0 为止）；基础资料里的冷却属性卡另走 [CalculationBonus]。
  */
 @Composable
-internal fun CardStatsTab(card: DefenseCard, padding: PaddingValues, amplifyBonus: Double) {
+internal fun CardStatsTab(
+    card: DefenseCard,
+    padding: PaddingValues,
+    amplifyBonus: Double,
+    cooldownReduction: Double,
+) {
     LazyColumn(
         // 铺满内容区：内容不满一屏时空白处的手势也能进列表，折叠与回弹才会响应。
         modifier = Modifier.fillMaxSize(),
@@ -153,9 +160,8 @@ internal fun CardStatsTab(card: DefenseCard, padding: PaddingValues, amplifyBonu
         if (card.tiers.isNotEmpty()) {
             item(key = "tierSection") { TierSection(card.tiers) }
         }
-        if (card.skill.supported) {
-            item(key = "skillSection") { SkillSection(card.skill) }
-        }
+        // 技能节始终保留：支持技能的卡铺表，不支持的卡显示一句说明。
+        item(key = "skillSection") { SkillSection(card.skill, cooldownReduction) }
         if (card.decompose != null) {
             item(key = "decomposeSection") { DecomposeSection(card) }
         }
@@ -480,7 +486,7 @@ private fun buildColumns(
         StatColumn(
             label = columnLabel(block, row),
             values = levels.map { level ->
-                statText(row.values.getOrNull(level) ?: StatValue.Missing, bonus, row.cap)
+                statText(row.values.getOrNull(level) ?: StatValue.Missing, bonus, row.copies, row.cap)
             },
             amplified = bonus != 0.0,
         )
@@ -663,19 +669,28 @@ private fun rememberStatAutoSize(): TextAutoSize {
     }
 }
 
+/** 技能表头写「冷却时间」时，食神谱的冷却减免才作用在这一列上。 */
+private const val CooldownSkillTitle = "冷却时间"
+
 /**
  * 技能数据一节：等级做左侧固定列，右侧是技能数值与技能点两列，
  * 与星级表同一套单元格语言；技能点数据完整时，表下方再补一张总计卡。
  *
  * 表头直接用技能名（如「冷却时间」），不再另起「技能提升：xxx」一行——
  * 那行会和上面的「技能数据」小标题抢位置。
+ *
+ * 不支持技能的卡也保留这一节：标题照旧，内容换成一张提示卡（[SkillUnsupportedCard]）。
  */
 @Composable
-private fun SkillSection(skill: CardSkill) {
+private fun SkillSection(skill: CardSkill, cooldownReduction: Double) {
     StatSectionTitle("技能数据")
+    if (!skill.supported) {
+        SkillUnsupportedCard()
+        return
+    }
     // 个别卡只记了技能数值、没记技能点，这时不铺最后一列与总计卡。
     val hasCosts = skill.costs.size == CardSkill.LevelCount - 1
-    SkillValueTable(skill = skill, showCosts = hasCosts)
+    SkillValueTable(skill = skill, showCosts = hasCosts, cooldownReduction = cooldownReduction)
     // 糖人马、星穹马这类一个技能提升两项，`skill_detail` 里逐行列出；
     // 表头只放得下一个名字，多出来的说明补在表尾。
     if (skill.detail != skill.title) {
@@ -691,6 +706,25 @@ private fun SkillSection(skill: CardSkill) {
     if (hasCosts) SkillCostCard(skill)
 }
 
+/** 不支持技能的卡：与技能点总计卡同规格的一张单行卡，只写一句说明。 */
+@Composable
+private fun SkillUnsupportedCard() {
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = StatsSidePadding)
+            .padding(bottom = 16.dp),
+        insideMargin = PaddingValues(0.dp),
+        cornerRadius = 20.dp,
+        pressFeedbackType = PressFeedbackType.Sink,
+        showIndication = true,
+        // 空 onClick 只为拿按压反馈：这张卡没有跳转目标。
+        onClick = {},
+    ) {
+        BasicComponent(title = "该防御卡不支持技能")
+    }
+}
+
 /**
  * 技能数值表：Lv0~Lv8 从上到下一行一级，右侧依次是技能数值与技能点两列。
  * 与星级表一致：等级列卡片与右侧第一列数据卡之间留一个 8dp 的格子缝。
@@ -701,17 +735,33 @@ private fun SkillSection(skill: CardSkill) {
  * 行高跟分解兑换表一致（[SkillRowHeight] = 40dp 图 + 上下 16dp）：
  * 等级列里的技能书不贴卡片上下缘，三列格子逐行齐平。
  *
+ * 两列数据共用同一个宽度（按整表最长内容定宽），与星级表的列宽口径一致，
+ * 不出现一列长一列短；冷却时间被减免时，数值列换成 Important 强调色。
+ *
  * PAD 布局上整张表转置（见 [TransposedStatTable]）：Lv0~Lv8 横排成列头行，
  * 技能数值与技能点各占一行、行首写行名。
  */
 @Composable
-private fun SkillValueTable(skill: CardSkill, showCosts: Boolean) {
-    val values = remember(skill) { skill.values.map { statText(it) } }
+private fun SkillValueTable(skill: CardSkill, showCosts: Boolean, cooldownReduction: Double) {
+    // 食神谱的「冷却时间减少N秒」只作用在冷却时间这一列上，减到 0 就停住。
+    val reduction = if (skill.title.contains(CooldownSkillTitle)) cooldownReduction else 0.0
+    val values = remember(skill, reduction) {
+        skill.values.map { value ->
+            if (reduction > 0.0 && value is StatValue.Num) {
+                formatStatNumber((value.value - reduction).coerceAtLeast(0.0))
+            } else {
+                statText(value)
+            }
+        }
+    }
     // Lv0~Lv7 是「升到下一级」的消耗，最后一行满级没有下一级。
     val costTexts = remember(skill, showCosts) {
         if (showCosts) skill.costs.map { it.toString() } + MissingCellText else emptyList()
     }
     val normalColors = CardDefaults.defaultColors()
+    // 冷却被减免时，数值列换成 Important 强调色：与星级表里吃过增幅的格子同一套语言，
+    // 一眼看出这一列是按开关算过的结果；技能点列从未参与运算，始终用普通色。
+    val valueColors = if (reduction > 0.0) importantCardColors() else normalColors
     if (useRowDirectionTable()) {
         // PAD 布局：Lv0~Lv8 横排成列头行，技能数值与技能点各占一行。
         val rows = if (showCosts) listOf(values, costTexts) else listOf(values)
@@ -733,14 +783,18 @@ private fun SkillValueTable(skill: CardSkill, showCosts: Boolean) {
                 StatValueCell(
                     text = rows[row][level],
                     modifier = Modifier.fillMaxWidth(),
-                    colors = normalColors,
+                    // 第 0 行是技能数值（冷却时间这一列按开关算过），第 1 行是技能点。
+                    colors = if (row == 0) valueColors else normalColors,
                 )
             },
         )
         return
     }
-    val valueWidth = rememberStatCellWidth(labels = listOf(skill.title), values = values)
-    val costWidth = rememberStatCellWidth(labels = listOf(SkillCostHeader), values = costTexts)
+    // 两列共用同一个宽度：与星级表一致，整表按最长的那一格定宽，不出现长的长短的短。
+    val cellWidth = rememberStatCellWidth(
+        labels = listOf(skill.title, SkillCostHeader),
+        values = values + costTexts,
+    )
     val scrollState = rememberScrollState()
     BoxWithConstraints(
         modifier = Modifier
@@ -775,7 +829,7 @@ private fun SkillValueTable(skill: CardSkill, showCosts: Boolean) {
                 horizontalArrangement = Arrangement.spacedBy(StatCellGap),
             ) {
                 Column(
-                    modifier = Modifier.width(valueWidth),
+                    modifier = Modifier.width(cellWidth),
                     verticalArrangement = Arrangement.spacedBy(StatCellGap),
                 ) {
                     StatHeaderText(text = skill.title, modifier = Modifier.fillMaxWidth())
@@ -783,14 +837,14 @@ private fun SkillValueTable(skill: CardSkill, showCosts: Boolean) {
                         StatValueCell(
                             text = text,
                             modifier = Modifier.fillMaxWidth(),
-                            colors = normalColors,
+                            colors = valueColors,
                             height = SkillRowHeight,
                         )
                     }
                 }
                 if (showCosts) {
                     Column(
-                        modifier = Modifier.width(costWidth),
+                        modifier = Modifier.width(cellWidth),
                         verticalArrangement = Arrangement.spacedBy(StatCellGap),
                     ) {
                         StatHeaderText(text = SkillCostHeader, modifier = Modifier.fillMaxWidth())
@@ -876,11 +930,18 @@ private fun StatRow.hasValueAt(index: Int): Boolean {
  * 格子里的文字：能算的数字去掉多余的小数点（2.0 → 2、550.0 → 550），
  * 只有文案的格子原样展示（如「1%」），没有数据的格子画「—」。
  *
- * [amplifyBonus] 是倍率表专用的加成，非倍率表传入 0；[cap] 是这一行的强制归零上限，
- * 加成后超过上限的格子按 0 展示（火盆 3.2 / 3.52、金牛座 6 / 7.2001）。
+ * [amplifyBonus] 是倍率表专用的加成，非倍率表传入 0；[copies] 是这一行叠了几份，
+ * 加起来是「先把每份的增幅算完，再相乘/相加」：两份叠加时加成也要算两份；
+ * [cap] 是这一行的强制归零上限，加成后超过上限的格子按 0 展示
+ * （火盆 3.2 / 3.52、金牛座 6 / 7.2001）。
  */
-private fun statText(value: StatValue, amplifyBonus: Double = 0.0, cap: Double? = null): String = when (value) {
-    is StatValue.Num -> formatStatNumber(amplified(value.value, amplifyBonus, cap))
+private fun statText(
+    value: StatValue,
+    amplifyBonus: Double = 0.0,
+    copies: Int = 1,
+    cap: Double? = null,
+): String = when (value) {
+    is StatValue.Num -> formatStatNumber(amplified(value.value, amplifyBonus * copies, cap))
     is StatValue.Text -> value.text
     StatValue.Missing -> "—"
 }
@@ -908,9 +969,9 @@ private fun statText(value: StatValue, amplifyBonus: Double = 0.0, cap: Double? 
 @Composable
 private fun DecomposeTable(card: DefenseCard) {
     val decompose = card.decompose ?: return
-    // 本体行的图与 forms 是同一套 id，能反查出这一行是哪个阶段；金卡第一形态就是
-    // 「三转」，阶段不能按行号推，所以直接读形态自己的阶段。
-    val labels = remember(decompose, card.forms) { decompose.entries.map { it.labelOf(card.forms) } }
+    // 展示名由卡种模板（goldenDecompose / constellationDecompose / zodiacDecompose）
+    // 按行拼好：本体行取形态阶段，其余取卡种固定模板。
+    val labels = remember(decompose) { decompose.labels }
     val values = remember(decompose) {
         decompose.entries.flatMap { entry ->
             listOf(decomposeText(entry.decompose), decomposeText(entry.exchange))
@@ -1094,29 +1155,6 @@ private val DecomposeHeaders = listOf("分解", "兑换")
 
 /** 分解 / 兑换的数量：0 表示这条路走不通，画禁止图标而不是 0。 */
 private fun decomposeText(value: Int): String = if (value == 0) "🚫" else value.toString()
-
-/**
- * 物品名的展示文本：去掉前面重复的卡名，只留道具本身。
- *
- * 「猪猪加强器-初级技能书」→「初级技能书」，「火神(三转凭证A)」→「三转凭证A」，
- * 「曙光女神欧若拉进化凭证」→「进化凭证」；防御卡各形态自身（「猪猪信号塔」）原样保留。
- */
-private fun DecomposeEntry.displayName(): String = when {
-    name.contains("(") -> name.substringAfter("(").removeSuffix(")")
-    name.contains("（") -> name.substringAfter("（").removeSuffix("）")
-    name.contains("-") -> name.substringAfterLast("-")
-    name.endsWith("进化凭证") -> "进化凭证"
-    else -> name
-}
-
-/**
- * 一行的展示名：防御卡本体写形态（不转 / 三转 / 终转），其余道具写去掉卡名后的名字。
- *
- * 本体的判定靠图片 id：分解表里卡本体行的图与 [CardForm] 是同一套，
- * 而金卡第一形态就是「三转」，不能按行号推，所以直接读形态自己的阶段。
- */
-private fun DecomposeEntry.labelOf(forms: List<CardForm>): String =
-    forms.firstOrNull { it.image == image }?.stage?.label ?: displayName()
 
 /** 技能点的分段：与 Java 版一致，Lv0→3、Lv3→5、Lv5→7、Lv7→8 各一段。 */
 private val SkillCostGroups = listOf(0..2, 3..4, 5..6, 7..7)

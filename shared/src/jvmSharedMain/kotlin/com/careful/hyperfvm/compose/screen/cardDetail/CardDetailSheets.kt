@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.data.cardDetail.CalculationSource
+import com.careful.hyperfvm.compose.data.cardDetail.CardAmplifyToggle
 import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardFusion
@@ -114,7 +115,8 @@ private val HandbookBadgeHeight = 55.dp
  * 增幅卡不会被别的增幅卡增幅，所以来源里只有食神谱与图鉴；开关默认全关，只有打开的项
  * 才参与「各种数据」与基础资料里的计算。融合卡的品阶小节固定夹在食神谱与图鉴之间
  * （[fusion] 为 null 时整段不出现）：品阶选出来的附加倍率与食神谱项一样会叠到星级倍率表上；
- * 有真爱结晶的增幅卡在品阶位置换成结晶小节（同样叠到倍率表上）。
+ * 有真爱结晶的增幅卡在品阶位置换成结晶小节（同样叠到倍率表上）；
+ * 有独立规则开关的卡（阿斯特神使的「四转攻击力提升」）在结晶之后再加一节。
  *
  * 食神谱卡的上半截可点，点开直接跳到那条食神谱的详情页（[onOpenCookery] 传它的卡图 id）；
  * 弹层默认挂在本页的 Scaffold 上：跳过去时它会随本页一起被新页面盖住，
@@ -133,6 +135,9 @@ internal fun CardCalculationSheet(
     crystal: CardCrystal?,
     crystalSelection: CrystalSelection,
     onCrystalSelectionChange: (CrystalSelection) -> Unit,
+    amplifyToggle: CardAmplifyToggle?,
+    amplifyToggleEnabled: Boolean,
+    onAmplifyToggleChange: (Boolean) -> Unit,
     onToggle: (String, Boolean) -> Unit,
     onOpenCookery: (String) -> Unit,
     onDismissRequest: () -> Unit,
@@ -149,7 +154,7 @@ internal fun CardCalculationSheet(
         // 最高只占半屏：弹层里都是逐条开关，铺满整屏反而把底下的卡片页盖没了。
         maxHeightFraction = 0.5f,
     ) {
-        if (sources.isEmpty() && fusion == null && crystal == null) {
+        if (sources.isEmpty() && fusion == null && crystal == null && amplifyToggle == null) {
             // 能量喵这类没有食神谱、没有图鉴也没有结晶的卡：说明为什么这里是空的。
             Text(
                 text = "这张卡目前没有其它参与计算的项目",
@@ -167,7 +172,7 @@ internal fun CardCalculationSheet(
             // 左右边距由弹层自己的 insideMargin 负责，这里只留上下。
             contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp + navigationBarBottom),
         ) {
-            // 食神谱 → 品阶 / 真爱结晶 → 图鉴：品阶与结晶都是这张卡自己的计算项。
+            // 食神谱 → 品阶 / 真爱结晶 → 独立开关小节 → 图鉴：前面几项都是这张卡自己的计算项。
             groups[CookerySourceGroup]?.let { cookerySources ->
                 calculationGroup(CookerySourceGroup, cookerySources, enabled, onToggle, onOpenCookery)
             }
@@ -192,6 +197,18 @@ internal fun CardCalculationSheet(
                         crystal = crystal,
                         selection = crystalSelection,
                         onSelectionChange = onCrystalSelectionChange,
+                    )
+                }
+            }
+            if (amplifyToggle != null) {
+                item(key = "amplifyToggleTitle") {
+                    SmallTitle(text = amplifyToggle.section, insideMargin = SheetSectionTitleMargin)
+                }
+                item(key = "amplifyToggleCard") {
+                    AmplifyToggleCard(
+                        toggle = amplifyToggle,
+                        enabled = amplifyToggleEnabled,
+                        onEnabledChange = onAmplifyToggleChange,
                     )
                 }
             }
@@ -405,6 +422,34 @@ private fun CrystalCard(
 private fun crystalLevelValueText(crystal: CardCrystal, level: Int): String {
     val value = formatStatNumber(crystal.valueAt(level))
     return if (crystal.kind == CrystalKind.Attack) "${value}倍" else value
+}
+
+/**
+ * 独立开关小节卡：只有一条开关（如阿斯特神使的「四转攻击力提升」）。
+ *
+ * 打开后把固定加值叠到星级倍率表每一格上，与食神谱、结晶同一口径；
+ * 卡片自己的固定规则只给一份文案，不再按形态细分。
+ */
+@Composable
+private fun AmplifyToggleCard(
+    toggle: CardAmplifyToggle,
+    enabled: Boolean,
+    onEnabledChange: (Boolean) -> Unit,
+) {
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = SheetCardBottomPadding),
+        cornerRadius = 20.dp,
+        colors = CardDefaults.defaultColors(color = sheetCardColor()),
+    ) {
+        SwitchPreference(
+            title = toggle.title,
+            summary = toggle.summary,
+            checked = enabled,
+            onCheckedChange = onEnabledChange,
+        )
+    }
 }
 
 /**

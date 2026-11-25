@@ -17,6 +17,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.goldenDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
@@ -41,7 +42,7 @@ internal object FreyrEnvoyCard : DefenseCard {
             name = "弗雷神使",
             image = "x1112258a",
             stage = CardStage.Base,
-            ability = "可为5*5范围内5方向卡片增加攻击力，同类卡片效果不叠加",
+            ability = "可为5×5范围内5方向卡片增加攻击力，同类卡片效果不叠加",
         ),
         CardForm(
             name = "弗雷圣神",
@@ -96,6 +97,18 @@ internal object FreyrEnvoyCard : DefenseCard {
                         5.51, 6.0, 6.5,
                     ),
                 ),
+                // 终转后可与自身叠加两次（倍率直接相加）：四转倍率 ×3；
+                // 叠加的每一份各自吃增幅，所以 copies = 3。
+                StatRow(
+                    label = "终转叠加两次",
+                    kind = StatKind.Amplify,
+                    values = stars(
+                        6.48, 6.54, 6.6, 6.66, 6.81, 6.96, 7.14, 7.32,
+                        7.5, 7.68, 8.43, 9.78, 11.13, 12.48, 13.83, 15.18,
+                        16.53, 18.0, 19.5,
+                    ),
+                    copies = 3,
+                ),
             ),
         ),
     )
@@ -115,114 +128,97 @@ internal object FreyrEnvoyCard : DefenseCard {
     )
 
     // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
-    override val decompose: CardDecompose? = CardDecompose(
+    override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
+        forms = forms,
         entries = listOf(
             DecomposeEntry(
                 image = "x1112258a",
-                name = "弗雷神使",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1112258b",
-                name = "弗雷圣神",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1112258c",
-                name = "丰饶神·弗雷",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1112258d",
-                name = "至尊丰饶神",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12269110",
-                name = "丰饶神-初级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12269120",
-                name = "丰饶神-高级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12269130",
-                name = "丰饶神-终极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12269140",
-                name = "丰饶神-究极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13611290",
-                name = "丰饶神(三转凭证A)",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13612290",
-                name = "丰饶神(三转凭证B)",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13613290",
-                name = "丰饶神(三转凭证C)",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13621290",
-                name = "丰饶神(四转凭证A)",
                 decompose = 0,
                 exchange = 92,
             ),
             DecomposeEntry(
                 image = "x13622290",
-                name = "丰饶神(四转凭证B)",
                 decompose = 0,
                 exchange = 92,
             ),
             DecomposeEntry(
                 image = "x13623290",
-                name = "丰饶神(四转凭证C)",
                 decompose = 0,
                 exchange = 92,
             ),
             DecomposeEntry(
                 image = "x13631290",
-                name = "丰饶神(终转凭证A)",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13632290",
-                name = "丰饶神(终转凭证B)",
                 decompose = 0,
                 exchange = 115,
             ),
             DecomposeEntry(
                 image = "x13633290",
-                name = "丰饶神(终转凭证C)",
                 decompose = 0,
                 exchange = 115,
             ),
             DecomposeEntry(
                 image = "x12101b00",
-                name = "丰饶神弗雷进化凭证",
                 decompose = 0,
                 exchange = 0,
             ),
@@ -233,6 +229,7 @@ internal object FreyrEnvoyCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "增幅范围", content = "5×5"),
+        CardTrait(title = "终转", content = "可与自身或其他五向增幅卡叠加两次倍率**（三个倍率直接相加）**；为方便起见，本App计算增幅倍率时仅考虑与自身叠加的场景"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -241,11 +238,7 @@ internal object FreyrEnvoyCard : DefenseCard {
 
     override val attributes: List<CardAttribute> = emptyList()
 
-    override val notes: String = """
-        ## 叠加机制说明
-        - 倍率叠加就是倍率直接相加
-        - 可与其他卡片一同叠加
-        """.trimIndent()
+    override val notes: String = ""
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()
 }

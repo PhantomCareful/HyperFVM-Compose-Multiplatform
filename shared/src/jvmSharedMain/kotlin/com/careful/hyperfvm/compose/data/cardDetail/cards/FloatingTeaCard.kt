@@ -142,8 +142,8 @@ internal object FloatingTeaCard : DefenseCard {
     override val attributes: List<CardAttribute> = emptyList()
 
     override val notes: String = """
-        ## 附加说明
-        - 唯一一个有范围增幅特效的平民卡
+        ## 以防你不知道
+        - 这是唯一一个有范围增幅特效的平民卡
         """.trimIndent()
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()

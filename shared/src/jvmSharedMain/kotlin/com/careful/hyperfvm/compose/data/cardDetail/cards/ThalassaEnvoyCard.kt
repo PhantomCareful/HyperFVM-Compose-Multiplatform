@@ -17,6 +17,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.goldenDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
@@ -124,114 +125,97 @@ internal object ThalassaEnvoyCard : DefenseCard {
     )
 
     // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
-    override val decompose: CardDecompose? = CardDecompose(
+    override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
+        forms = forms,
         entries = listOf(
             DecomposeEntry(
                 image = "x1112277a",
-                name = "塔拉萨神使",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1139065b",
-                name = "塔拉萨圣神",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1139065c",
-                name = "海洋女神·塔拉萨",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1139065d",
-                name = "至尊海洋女神",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12289210",
-                name = "海洋女神-初级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12289220",
-                name = "海洋女神-高级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12289230",
-                name = "海洋女神-终极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12289240",
-                name = "海洋女神-究极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13611316",
-                name = "海洋女神(三转凭证A)",
                 decompose = 15,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13612316",
-                name = "海洋女神(三转凭证B)",
                 decompose = 15,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13613316",
-                name = "海洋女神(三转凭证C)",
                 decompose = 15,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13621316",
-                name = "海洋女神(四转凭证A)",
                 decompose = 0,
                 exchange = 95,
             ),
             DecomposeEntry(
                 image = "x13622316",
-                name = "海洋女神(四转凭证B)",
                 decompose = 0,
                 exchange = 95,
             ),
             DecomposeEntry(
                 image = "x13623316",
-                name = "海洋女神(四转凭证C)",
                 decompose = 0,
                 exchange = 95,
             ),
             DecomposeEntry(
                 image = "x13631316",
-                name = "海洋女神(终转凭证A)",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13632316",
-                name = "海洋女神(终转凭证B)",
                 decompose = 0,
                 exchange = 115,
             ),
             DecomposeEntry(
                 image = "x13633316",
-                name = "海洋女神(终转凭证C)",
                 decompose = 0,
                 exchange = 115,
             ),
             DecomposeEntry(
                 image = "x12101e00",
-                name = "海洋女神塔拉萨进化凭证",
                 decompose = 12,
                 exchange = 0,
             ),
@@ -242,8 +226,8 @@ internal object ThalassaEnvoyCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "增幅范围", content = "5×5范围的旋转喷壶类，5×1范围的附加类，以及本行的咖啡喷壶类"),
-        CardTrait(title = null, content = "三转后，变为悬浮卡"),
-        CardTrait(title = null, content = "终转后，任意放置4张卡片后，旋转喷壶类的增幅范围变为全屏"),
+        CardTrait(title = "三转", content = "变为悬浮卡"),
+        CardTrait(title = "终转", content = "放置4张后，增幅范围变为全屏"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -254,7 +238,10 @@ internal object ThalassaEnvoyCard : DefenseCard {
 
     override val attributes: List<CardAttribute> = emptyList()
 
-    override val notes: String = ""
+    override val notes: String = """
+        ## 附加说明
+        - 当增幅倍率＞5倍时**（注意是大于）**，造成0秒减速效果，可用于破火护盾BUFF
+    """.trimIndent()
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()
 }

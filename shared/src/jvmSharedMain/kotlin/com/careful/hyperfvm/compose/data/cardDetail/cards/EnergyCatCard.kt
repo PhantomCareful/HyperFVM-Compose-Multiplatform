@@ -18,6 +18,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.stars
+import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
  * 能量喵：生肖卡，CSV `card_data_4.csv` 的「能量喵」一行。
@@ -147,78 +148,67 @@ internal object EnergyCatCard : DefenseCard {
     override val skill: CardSkill = CardSkill.Unsupported
 
     // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
-    override val decompose: CardDecompose? = CardDecompose(
+    override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
+        forms = forms,
         entries = listOf(
             DecomposeEntry(
                 image = "x11190254",
-                name = "能量喵",
                 decompose = 8,
                 exchange = 30,
             ),
             DecomposeEntry(
                 image = "x1119025e",
-                name = "蓝焰能量喵",
                 decompose = 32,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1119025f",
-                name = "樱红能量喵",
                 decompose = 80,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "card_data_x",
-                name = "能量喵-初级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "card_data_x",
-                name = "能量喵-高级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "card_data_x",
-                name = "能量喵-终极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "card_data_x",
-                name = "能量喵-究极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13611142",
-                name = "能量喵(一转凭证A)",
                 decompose = 12,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13612142",
-                name = "能量喵(一转凭证B)",
                 decompose = 12,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13621142",
-                name = "能量喵(二转凭证A)",
                 decompose = 16,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13622142",
-                name = "能量喵(二转凭证B)",
                 decompose = 16,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13623142",
-                name = "能量喵(二转凭证C)",
                 decompose = 16,
                 exchange = 0,
             ),

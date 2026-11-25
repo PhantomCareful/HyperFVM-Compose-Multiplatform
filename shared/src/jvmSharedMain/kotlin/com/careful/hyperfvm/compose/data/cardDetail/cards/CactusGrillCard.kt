@@ -128,7 +128,8 @@ internal object CactusGrillCard : DefenseCard {
 
     override val notes: String = """
         ## 附加说明
-        - 同行多个增幅时取最大为生效数值；附上火的子弹穿过倍率更高的火盆类卡时，移除之前的过火情况并附上新的
+        - 同行多个增幅时取最大为生效数值
+        - 当增幅倍率＞5倍时**（注意是大于）**，造成0秒减速效果，可用于破火护盾BUFF
         """.trimIndent()
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()

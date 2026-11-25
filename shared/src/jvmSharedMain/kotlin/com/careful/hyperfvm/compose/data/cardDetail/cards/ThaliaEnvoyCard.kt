@@ -20,6 +20,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.goldenDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
@@ -62,7 +63,7 @@ internal object ThaliaEnvoyCard : DefenseCard {
             name = "至尊宴飨女神",
             image = "x1112215d",
             stage = CardStage.Final,
-            ability = "范围扩大到5*7，同类增幅叠加1次",
+            ability = "范围扩大到5×7，同类增幅叠加1次",
         ),
     )
 
@@ -99,6 +100,18 @@ internal object ThaliaEnvoyCard : DefenseCard {
                         4.6, 5.1, 5.9,
                     ),
                 ),
+                // 终转后可叠加一次（倍率直接相加）：三转倍率 ×2；
+                // 叠加的每一份各自吃增幅，所以 copies = 2。
+                StatRow(
+                    label = "终转叠加一次",
+                    kind = StatKind.Amplify,
+                    values = stars(
+                        3.8, 3.8, 4.0, 4.0, 4.4, 4.6, 4.8, 5.0,
+                        5.2, 5.6, 6.0, 6.4, 6.8, 7.4, 8.0, 8.6,
+                        9.2, 10.2, 11.8,
+                    ),
+                    copies = 2,
+                ),
             ),
         ),
     )
@@ -118,114 +131,97 @@ internal object ThaliaEnvoyCard : DefenseCard {
     )
 
     // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
-    override val decompose: CardDecompose? = CardDecompose(
+    override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
+        forms = forms,
         entries = listOf(
             DecomposeEntry(
                 image = "x1112215a",
-                name = "塔利亚神使",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1112215b",
-                name = "塔利亚圣神",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1112215c",
-                name = "宴飨女神·塔利亚",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1112215d",
-                name = "至尊宴飨女神",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12263810",
-                name = "宴飨女神-初级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12263820",
-                name = "宴飨女神-高级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12263830",
-                name = "宴飨女神-终极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12263840",
-                name = "宴飨女神-究极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13611227",
-                name = "宴飨女神(三转凭证A)",
                 decompose = 15,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13612227",
-                name = "宴飨女神(三转凭证B)",
                 decompose = 15,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13613227",
-                name = "宴飨女神(三转凭证C)",
                 decompose = 15,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13621227",
-                name = "宴飨女神(四转凭证A)",
                 decompose = 0,
                 exchange = 95,
             ),
             DecomposeEntry(
                 image = "x13622227",
-                name = "宴飨女神(四转凭证B)",
                 decompose = 0,
                 exchange = 95,
             ),
             DecomposeEntry(
                 image = "x13623227",
-                name = "宴飨女神(四转凭证C)",
                 decompose = 0,
                 exchange = 95,
             ),
             DecomposeEntry(
                 image = "x13631227",
-                name = "宴飨女神(终转凭证A)",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13632227",
-                name = "宴飨女神(终转凭证B)",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13633227",
-                name = "宴飨女神(终转凭证C)",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12101100",
-                name = "宴飨女神塔利亚进化凭证",
                 decompose = 12,
                 exchange = 0,
             ),
@@ -235,7 +231,8 @@ internal object ThaliaEnvoyCard : DefenseCard {
     override val certificates: List<TransferCertificate> = emptyList()
 
     override val traits: List<CardTrait> = listOf(
-        CardTrait(title = "增幅范围", content = "5×5"),
+        CardTrait(title = "增幅范围", content = "5×5/5×5/5×5/5×7"),
+        CardTrait(title = "终转", content = "可叠加一次**（倍率直接相加）**"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -252,10 +249,7 @@ internal object ThaliaEnvoyCard : DefenseCard {
 
     override val attributes: List<CardAttribute> = emptyList()
 
-    override val notes: String = """
-        ## 叠加机制说明
-        - 终转可叠加1次(相加)
-        """.trimIndent()
+    override val notes: String = ""
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()
 }

@@ -3,6 +3,7 @@ package com.careful.hyperfvm.compose.data.cardDetail.cards
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
+import com.careful.hyperfvm.compose.data.cardDetail.CardAmplifyToggle
 import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -17,6 +18,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.goldenDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
@@ -115,114 +117,97 @@ internal object AsterEnvoyCard : DefenseCard {
     )
 
     // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
-    override val decompose: CardDecompose? = CardDecompose(
+    override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
+        forms = forms,
         entries = listOf(
             DecomposeEntry(
                 image = "x1139068a",
-                name = "阿斯特神使",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1139068b",
-                name = "阿斯特圣神",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1139068c",
-                name = "星轨神·阿斯特",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1139068d",
-                name = "至尊星轨神",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x122a0c10",
-                name = "星轨神-初级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x122a0c20",
-                name = "星轨神-高级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x122a0c30",
-                name = "星轨神-终极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x122a0c40",
-                name = "星轨神-究极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13611342",
-                name = "星轨神(三转凭证A)",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13612342",
-                name = "星轨神(三转凭证B)",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13613342",
-                name = "星轨神(三转凭证C)",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13621342",
-                name = "星轨神(四转凭证A)",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13622342",
-                name = "星轨神(四转凭证B)",
                 decompose = 0,
                 exchange = 96,
             ),
             DecomposeEntry(
                 image = "x13623342",
-                name = "星轨神(四转凭证C)",
                 decompose = 0,
                 exchange = 96,
             ),
             DecomposeEntry(
                 image = "x13631342",
-                name = "星轨神(终转凭证A)",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13632342",
-                name = "星轨神(终转凭证B)",
                 decompose = 0,
                 exchange = 118,
             ),
             DecomposeEntry(
                 image = "x13633342",
-                name = "星轨神(终转凭证C)",
                 decompose = 0,
                 exchange = 118,
             ),
             DecomposeEntry(
                 image = "x12102200",
-                name = "星轨神阿斯特进化凭证",
                 decompose = 0,
                 exchange = 0,
             ),
@@ -233,13 +218,22 @@ internal object AsterEnvoyCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "增幅范围", content = "5×5，终转后，放4张后全屏"),
-        CardTrait(title = null, content = "三转后，变悬浮卡"),
-        CardTrait(title = null, content = "四转后，每多放置1张四转/终转则倍率+0.7，上限2.1倍"),
+        CardTrait(title = "三转", content = "变为悬浮卡"),
+        CardTrait(title = "四转", content = "每多放置1张四转/终转，倍率+0.7，上限2.1"),
+        CardTrait(title = "终转", content = "放置4张后，增幅范围变为全屏"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
 
     override val collections: List<String> = emptyList()
+
+    // 四转规则：每多放置1张四转/终转，倍率 +0.7，上限 2.1（叠满三张）。
+    override val amplifyToggle: CardAmplifyToggle = CardAmplifyToggle(
+        section = "四转攻击力提升",
+        title = "四转后，每多放置1张四转/终转，倍率+0.7，上限2.1",
+        summary = "启用后，表中所有倍率+2.1，将自动计算出启用后的数据",
+        bonus = 2.1,
+    )
 
     override val attributes: List<CardAttribute> = emptyList()
 

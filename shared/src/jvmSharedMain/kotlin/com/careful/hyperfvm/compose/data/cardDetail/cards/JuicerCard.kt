@@ -53,7 +53,7 @@ internal object JuicerCard : DefenseCard {
             name = "大菠萝榨汁机",
             image = "x1112250f",
             stage = CardStage.Second,
-            ability = "加成范围扩大至5*5",
+            ability = "加成范围扩大至5×5",
         ),
     )
 
@@ -141,7 +141,10 @@ internal object JuicerCard : DefenseCard {
 
     override val attributes: List<CardAttribute> = emptyList()
 
-    override val notes: String = ""
+    override val notes: String = """
+        ## 附加说明
+        - 当增幅倍率＞5倍时**（注意是大于）**，造成0秒减速效果，可用于破火护盾BUFF
+    """.trimIndent()
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()
 }

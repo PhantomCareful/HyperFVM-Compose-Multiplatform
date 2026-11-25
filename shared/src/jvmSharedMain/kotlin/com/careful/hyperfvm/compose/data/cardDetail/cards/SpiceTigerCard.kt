@@ -19,6 +19,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
+import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
  * 香料虎：生肖卡，CSV `card_data_4.csv` 的「香料虎」一行。
@@ -47,7 +48,7 @@ internal object SpiceTigerCard : DefenseCard {
             name = "海洋香料虎",
             image = "x1112056e",
             stage = CardStage.First,
-            ability = "范围增加到5*5",
+            ability = "范围增加到5×5",
         ),
         CardForm(
             name = "魔力香料虎",
@@ -109,78 +110,67 @@ internal object SpiceTigerCard : DefenseCard {
     )
 
     // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
-    override val decompose: CardDecompose? = CardDecompose(
+    override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
+        forms = forms,
         entries = listOf(
             DecomposeEntry(
                 image = "x11120560",
-                name = "香料虎",
                 decompose = 2,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1112056e",
-                name = "海洋香料虎",
                 decompose = 6,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1112056f",
-                name = "魔力香料虎",
                 decompose = 15,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12259310",
-                name = "香料虎-初级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12259320",
-                name = "香料虎-高级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12259330",
-                name = "香料虎-终极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12259340",
-                name = "香料虎-究极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13611181",
-                name = "香料虎(一转凭证A)",
                 decompose = 2,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13612181",
-                name = "香料虎(一转凭证B)",
                 decompose = 2,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13621181",
-                name = "香料虎(二转凭证A)",
                 decompose = 3,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13622181",
-                name = "香料虎(二转凭证B)",
                 decompose = 3,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13623181",
-                name = "香料虎(二转凭证C)",
                 decompose = 3,
                 exchange = 0,
             ),

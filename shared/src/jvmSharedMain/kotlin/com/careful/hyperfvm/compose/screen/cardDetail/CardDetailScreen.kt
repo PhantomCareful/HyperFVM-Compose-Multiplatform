@@ -159,12 +159,21 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     // 融合卡的品阶选择：两个开关默认全关，滑杆默认 I 级；有结晶的卡另有自己的开关与滑杆。
     var fusionSelection by remember(image) { mutableStateOf(FusionSelection()) }
     var crystalSelection by remember(image) { mutableStateOf(CrystalSelection()) }
-    // 星级倍率表实际叠的加值：食神谱 / 图鉴的增幅 + 品阶附加倍率 + 结晶的增幅倍率。
-    val amplifyBonus = remember(bonus.amplify, card, fusionSelection, crystalSelection) {
+    // 「四转攻击力提升」这类独立开关小节：默认关，打开后固定加值直接叠到星级倍率表。
+    var amplifyToggleEnabled by remember(image) { mutableStateOf(false) }
+    // 星级倍率表实际叠的加值：食神谱 / 图鉴的增幅 + 品阶附加倍率 + 结晶的增幅倍率
+    // + 独立开关小节的固定加值。
+    val amplifyBonus = remember(bonus.amplify, card, fusionSelection, crystalSelection, amplifyToggleEnabled) {
         bonus.amplify +
             (card?.fusion?.amplifyAt(fusionSelection) ?: 0.0) +
-            (card?.crystal?.amplifyBonusAt(crystalSelection) ?: 0.0)
+            (card?.crystal?.amplifyBonusAt(crystalSelection) ?: 0.0) +
+            (if (amplifyToggleEnabled) card?.amplifyToggle?.bonus ?: 0.0 else 0.0)
     }
+
+    // 售后服务里至少要有一项能开关，右上角入口才有意义：食神谱 / 图鉴、品阶、结晶、独立开关。
+    // 一项都没有的卡（如能量喵）不显示按钮，否则点开只剩一句空态。
+    val hasCalculationItems = calculationSources.isNotEmpty() ||
+        card?.fusion != null || card?.crystal != null || card?.amplifyToggle != null
 
     ScreenScaffold(
         title = card?.primaryName ?: "防御卡",
@@ -174,10 +183,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
         persistentTopBarBlur = true,
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
-        // 右上角「参与计算」入口：没有可开关项的卡（如能量喵）不显示按钮，
-        // 否则点开只剩一句「没有其它参与计算的项目」的空态；有品阶 / 结晶的卡只靠它们也要能打开。
         actions = {
-            if (calculationSources.isNotEmpty() || card?.fusion != null || card?.crystal != null) {
+            if (hasCalculationItems) {
                 AppTopBarIconButton(onClick = { showCalculation = true }) {
                     AppTopBarIcon(
                         base = MiuixIcons.Tune,
@@ -235,6 +242,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                     padding = padding,
                     // 增幅倍率加成（毛血旺这类 + 品阶选出来的融合附加倍率）直接加在星级倍率表的每一格上。
                     amplifyBonus = amplifyBonus,
+                    // 食神谱的冷却减免也作用在技能表的「冷却时间」列上。
+                    cooldownReduction = bonus.cooldownReduction,
                 )
             }
         }
@@ -264,6 +273,9 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             crystal = card?.crystal,
             crystalSelection = crystalSelection,
             onCrystalSelectionChange = { crystalSelection = it },
+            amplifyToggle = card?.amplifyToggle,
+            amplifyToggleEnabled = amplifyToggleEnabled,
+            onAmplifyToggleChange = { amplifyToggleEnabled = it },
             onToggle = { id, enabled ->
                 enabledSources = if (enabled) enabledSources + id else enabledSources - id
             },

@@ -22,6 +22,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
+import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
  * 魔杖蛇：生肖卡，CSV `card_data_4.csv` 的「魔杖蛇」一行。
@@ -44,13 +45,13 @@ internal object WandSnakeCard : DefenseCard {
             name = "魔杖蛇",
             image = "x11122530",
             stage = CardStage.Base,
-            ability = "给周围3*3范围旋转攻击卡片和本行直线喷射类卡片提高攻击力",
+            ability = "给周围3×3范围旋转攻击卡片和本行直线喷射类卡片提高攻击力",
         ),
         CardForm(
             name = "青木魔杖蛇",
             image = "x1112253e",
             stage = CardStage.First,
-            ability = "旋转类卡片加成范围扩大到5*5",
+            ability = "旋转类卡片加成范围扩大到5×5",
         ),
         CardForm(
             name = "凤羽魔杖蛇",
@@ -112,78 +113,67 @@ internal object WandSnakeCard : DefenseCard {
     )
 
     // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
-    override val decompose: CardDecompose? = CardDecompose(
+    override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
+        forms = forms,
         entries = listOf(
             DecomposeEntry(
                 image = "x11122530",
-                name = "魔杖蛇",
                 decompose = 5,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1112253e",
-                name = "青木魔杖蛇",
                 decompose = 15,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1112253f",
-                name = "凤羽魔杖蛇",
                 decompose = 39,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12267610",
-                name = "魔杖蛇-初级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12267620",
-                name = "魔杖蛇-高级技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12267630",
-                name = "魔杖蛇-终极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12267640",
-                name = "魔杖蛇-究极技能书",
                 decompose = 0,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13611280",
-                name = "魔杖蛇(一转凭证A)",
                 decompose = 5,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13612280",
-                name = "魔杖蛇(一转凭证B)",
                 decompose = 5,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13621280",
-                name = "魔杖蛇(二转凭证A)",
                 decompose = 8,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13622280",
-                name = "魔杖蛇(二转凭证B)",
                 decompose = 8,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x13623280",
-                name = "魔杖蛇(二转凭证C)",
                 decompose = 8,
                 exchange = 0,
             ),
@@ -212,7 +202,12 @@ internal object WandSnakeCard : DefenseCard {
 
     override val attributes: List<CardAttribute> = emptyList()
 
-    override val notes: String = ""
+    override val notes: String = """
+        ## 本行增幅机制
+        - 类似于投掷增幅的**单行增幅**，即：仅增幅直线喷射卡片**落在魔杖蛇所在行的子弹**
+        ## 附加说明
+        - 当增幅倍率＞5倍时**（注意是大于）**，造成0秒减速效果，可用于破火护盾BUFF
+    """.trimIndent()
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()
 }

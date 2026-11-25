@@ -56,12 +56,12 @@ internal object Anniversary11BoxCard : DefenseCard {
     // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
-            title = "增幅百分比",
+            title = "增幅倍率",
             kind = StatKind.Amplify,
             amplifierCategory = AmplifierCategory.Universal,
             rows = listOf(
                 StatRow(
-                    label = "增幅百分比",
+                    label = "增幅倍率",
                     kind = StatKind.Amplify,
                     values = stars(
                         1.01, 1.01, 1.01, 1.01, 1.01, 1.01, 1.02, 1.02,
@@ -115,7 +115,7 @@ internal object Anniversary11BoxCard : DefenseCard {
     override val attributes: List<CardAttribute> = emptyList()
 
     override val notes: String = """
-        ## 增幅方式
+        ## 增幅叠加方式
         - 多个叠加时为倍乘关系
         """.trimIndent()
 

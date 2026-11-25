@@ -111,7 +111,7 @@ internal object FruitTowerCard : DefenseCard {
     override val certificates: List<TransferCertificate> = emptyList()
 
     override val traits: List<CardTrait> = listOf(
-        CardTrait(title = null, content = "一转后，放置对3×3范围造成1000物理伤害"),
+        CardTrait(title = "一转", content = "放置时，对3×3范围造成1000物理伤害"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -124,6 +124,7 @@ internal object FruitTowerCard : DefenseCard {
         ## 附加说明
         - 此类卡还可增幅[大地女神&导弹蛇&生煎锅类]
         - 同行多个增幅时取最大为生效数值
+        - 当增幅倍率＞5倍时**（注意是大于）**，造成0秒减速效果，可用于破火护盾BUFF
         """.trimIndent()
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()

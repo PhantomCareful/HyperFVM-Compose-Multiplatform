@@ -19,6 +19,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
+import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
  * 猪猪加强器：生肖卡，CSV `card_data_4.csv` 的「猪猪加强器」一行。
@@ -134,78 +135,67 @@ internal object PigBoosterCard : DefenseCard {
     )
 
     // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
-    override val decompose: CardDecompose? = CardDecompose(
+    override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
+        forms = forms,
         entries = listOf(
             DecomposeEntry(
                 image = "x11120110",
-                name = "猪猪加强器",
                 decompose = 8,
                 exchange = 24,
             ),
             DecomposeEntry(
                 image = "x1112011e",
-                name = "猪猪信号塔",
                 decompose = 32,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x1112011f",
-                name = "猪猪发射站",
                 decompose = 80,
                 exchange = 0,
             ),
             DecomposeEntry(
                 image = "x12244510",
-                name = "猪猪加强器-初级技能书",
                 decompose = 4,
                 exchange = 12,
             ),
             DecomposeEntry(
                 image = "x12244520",
-                name = "猪猪加强器-高级技能书",
                 decompose = 8,
                 exchange = 24,
             ),
             DecomposeEntry(
                 image = "x12244530",
-                name = "猪猪加强器-终极技能书",
                 decompose = 16,
                 exchange = 48,
             ),
             DecomposeEntry(
                 image = "x12244540",
-                name = "猪猪加强器-究极技能书",
                 decompose = 32,
                 exchange = 96,
             ),
             DecomposeEntry(
                 image = "x13611123",
-                name = "猪猪加强器(一转凭证A)",
                 decompose = 12,
                 exchange = 36,
             ),
             DecomposeEntry(
                 image = "x13612123",
-                name = "猪猪加强器(一转凭证B)",
                 decompose = 12,
                 exchange = 36,
             ),
             DecomposeEntry(
                 image = "x13621123",
-                name = "猪猪加强器(二转凭证A)",
                 decompose = 16,
                 exchange = 48,
             ),
             DecomposeEntry(
                 image = "x13622123",
-                name = "猪猪加强器(二转凭证B)",
                 decompose = 16,
                 exchange = 48,
             ),
             DecomposeEntry(
                 image = "x13623123",
-                name = "猪猪加强器(二转凭证C)",
                 decompose = 16,
                 exchange = 48,
             ),
@@ -229,7 +219,7 @@ internal object PigBoosterCard : DefenseCard {
         ## 附加说明
         - 此类卡还可增幅[大地女神&导弹蛇&生煎锅类]
         - 同行多个增幅时取最大为生效数值
-        - 当增幅倍率＞5倍时(注意是大于)，造成0秒减速效果，可用于破火护盾BUFF
+        - 当增幅倍率＞5倍时**（注意是大于）**，造成0秒减速效果，可用于破火护盾BUFF
         """.trimIndent()
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()
