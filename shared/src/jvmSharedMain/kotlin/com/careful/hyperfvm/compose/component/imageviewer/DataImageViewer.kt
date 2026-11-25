@@ -223,6 +223,12 @@ internal fun DataImageViewer(
     // 占位图不能因此重新冒出来闪一下。
     var displayedPages by remember { mutableStateOf(emptySet<Int>()) }
 
+    // 用户是否放大过：占位层不跟随缩放变换，一旦放大就会静止在原地与放大后的
+    // 画面叠成两张图，所以必须让位（见下面 placeholderAlpha）。只增不减——
+    // 缩回 1x 时也不能再冒出来；那时底层有 Telephoto 内部的整图预览兜底。
+    var zoomedOnce by remember { mutableStateOf(false) }
+    LaunchedEffect(zoomedIn) { if (zoomedIn) zoomedOnce = true }
+
     // 转场占位用的整图低清图：命中预热缓存就是第一帧内容；没命中（刚进页面就点）
     // 则在转场期间补解一张，就绪后与条带占位交叉淡入。
     var fullPreview by remember { mutableStateOf(state.fullPreview) }
@@ -585,6 +591,16 @@ internal fun DataImageViewer(
                             // 但用户已经开始翻页（拖动中）时不再等，直接组合。
                             active = loadActive && (prefetchActive ||
                                 page == pagerState.currentPage || pagerState.isScrollInProgress),
+                            // 整图低清预览交给 Telephoto 当 base 瓦片的兜底：它按当前
+                            // 缩放/平移绘制，瓦片没就绪、放大后前景瓦片重解期间都不会
+                            // 出现「静止的预览图叠着放大的画面」。startIndex 页用查看器
+                            // 手里的那张（转场时补解出来的会随状态更新），其余页同步
+                            // 碰一下预热缓存。
+                            preview = if (page == state.startIndex) {
+                                fullPreview
+                            } else {
+                                DataImageThumbnails.peekViewerPreview(items[page].file)
+                            },
                             onTap = { dismissViewer() },
                             onLongPress = {
                                 // 拉起操作面板前给一下震动：长按手势靠触觉确认已识别。
@@ -619,7 +635,11 @@ internal fun DataImageViewer(
                     ) {
                         val density = LocalDensity.current
                         val placeholderAlpha by animateFloatAsState(
-                            targetValue = if (currentPage in displayedPages) 0f else 1f,
+                            // 放大过就永久让位：占位层没有缩放变换，放大后它只会
+                            // 静止在原地露出下面的画面。Telephoto 的整图预览
+                            // （ViewerPage 传进去的 preview）是同一张图且跟随缩放，
+                            // 让位后画面不断层。
+                            targetValue = if (currentPage in displayedPages || zoomedOnce) 0f else 1f,
                             animationSpec = tween(200),
                         )
                         val full = if (currentPage == state.startIndex) fullPreview else null
@@ -730,9 +750,14 @@ internal fun DataImageViewer(
  *
  * 图片加载走 `SubSamplingImageSource.contentUri`（file:// 会被解析成最快的文件描述符
  * 路径）＋区域解码：瓦片逐帧就绪，[onImageDisplayed] 把「这张已经画出来了」上报给
- * 查看器，由它决定什么时候撤掉缩略图占位。上报用 `isImageDisplayedInFullQuality`：
- * `isImageDisplayed` 在 base 瓦片开始解码时就为 true（painter 还是空的），提前撤占位
- * 会闪黑底；1x 缩放下前者等价于 base 瓦片已就绪。
+ * 查看器，由它决定什么时候撤掉缩略图占位。
+ *
+ * [preview] 是同一张图的整图低清版，交给 Telephoto 当 base 瓦片的兜底内容：瓦片
+ * 就绪前、以及放大后前景瓦片重解期间，它都按**当前缩放/平移**绘制——预览图跟着
+ * 画面走，不会静止在原地与放大后的图叠成两层。也因此 [onImageDisplayed] 改报
+ * `isImageDisplayedInFullQuality` 在「有 preview」时的含义变成「兜底内容已经画得
+ * 出来」：外层占位此时让位给同一张图，不会闪黑；没有 preview 时它才等价于
+ * base 瓦片已就绪。
  *
  * 缩放：上限 1.5 倍。`ZoomSpec.maximum` 是相对**原图像素**的倍数，不是相对眼前
  * fit 后的画面：数据图原宽接近 5000，fit 到窄屏只有约 0.19 倍，原先的 4 倍原图
@@ -749,6 +774,7 @@ private fun ViewerPage(
     page: Int,
     pagerState: PagerState,
     active: Boolean,
+    preview: ImageBitmap?,
     onTap: () -> Unit,
     onLongPress: () -> Unit,
     onZoomChanged: (Boolean) -> Unit,
@@ -781,6 +807,9 @@ private fun ViewerPage(
             contentDescription = item.title,
             zoomableState = zoomableState,
             modifier = Modifier.fillMaxSize(),
+            // 整图低清预览：瓦片就绪前、放大重采样期间由 Telephoto 按当前
+            // 变换绘制，预览图跟着缩放走（见 ViewerSubSamplingImage 注释）。
+            preview = preview,
             onClick = { onTap() },
             onLongClick = { onLongPress() },
             // 离屏页不上报，避免影响当前页的占位处理。

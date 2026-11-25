@@ -2,6 +2,7 @@ package com.careful.hyperfvm.compose.component.imageviewer
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import me.saket.telephoto.zoomable.ZoomableState
 
 /**
@@ -18,6 +19,14 @@ expect fun ViewerSubSamplingImage(
     contentDescription: String?,
     zoomableState: ZoomableState,
     modifier: Modifier,
+    /**
+     * 整图低清预览（与 [path] 同一张图、维持原图比例）。
+     *
+     * Android 侧会把它交给 Telephoto 当 base 瓦片的兜底内容：瓦片就绪前、
+     * 以及放大后前景瓦片重解期间，它都按**当前缩放/平移**绘制——预览图跟着
+     * 画面走，不会静止在原地与放大后的图叠成两层。
+     */
+    preview: ImageBitmap?,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     /** 图真的画出来了（不是「开始解码」），调用方据此撤掉缩略图占位。 */

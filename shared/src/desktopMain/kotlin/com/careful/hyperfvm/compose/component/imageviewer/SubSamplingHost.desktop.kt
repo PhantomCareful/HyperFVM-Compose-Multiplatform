@@ -36,6 +36,7 @@ actual fun ViewerSubSamplingImage(
     contentDescription: String?,
     zoomableState: ZoomableState,
     modifier: Modifier,
+    preview: ImageBitmap?,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onDisplayed: (Boolean) -> Unit,
@@ -60,7 +61,9 @@ actual fun ViewerSubSamplingImage(
         }
     }
 
-    val image = bitmap
+    // 解码完成前用整图低清预览顶着：它与最终画面同比例、同在 zoomable 之内，
+    // 放大 / 平移时跟着一起动，不会是「放大的图 + 静止的预览」两层叠加。
+    val image = bitmap ?: preview
     if (image != null) {
         Image(
             bitmap = image,
@@ -73,7 +76,7 @@ actual fun ViewerSubSamplingImage(
             ),
         )
     } else {
-        // 解码没回来之前保留手势区域，点击 / 长按行为与 Android 一致。
+        // 解码还没回来、也没有整图预览时，保留手势区域，点击 / 长按行为与 Android 一致。
         Box(
             modifier = modifier.zoomable(
                 state = zoomableState,

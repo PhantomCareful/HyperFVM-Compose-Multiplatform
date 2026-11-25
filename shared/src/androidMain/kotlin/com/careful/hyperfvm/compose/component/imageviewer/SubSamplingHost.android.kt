@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import me.saket.telephoto.subsamplingimage.SubSamplingImage
 import me.saket.telephoto.subsamplingimage.SubSamplingImageSource
 import me.saket.telephoto.subsamplingimage.rememberSubSamplingImageState
@@ -19,13 +20,22 @@ actual fun ViewerSubSamplingImage(
     contentDescription: String?,
     zoomableState: ZoomableState,
     modifier: Modifier,
+    preview: ImageBitmap?,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onDisplayed: (Boolean) -> Unit,
 ) {
     // file:// 会被解析成最快的文件描述符路径，比 content:// 少一层代理。
-    val imageSource = remember(path) {
-        SubSamplingImageSource.contentUri(uri = Uri.fromFile(File(path)))
+    //
+    // preview 交给 Telephoto 当 base 瓦片的兜底：它按当前变换绘制，瓦片解码完
+    // 之前、放大后前景瓦片重新采样期间，画面上始终是「同一张图的一份低清版」，
+    // 不会出现静止的预览图叠在放大后的画面之上。preview 晚到（转场期间才补解
+    // 出来）时重建 source，瓦片从头再解一次，换来的是之后全程跟随缩放。
+    val imageSource = remember(path, preview) {
+        SubSamplingImageSource.contentUri(
+            uri = Uri.fromFile(File(path)),
+            preview = preview,
+        )
     }
     val imageState = rememberSubSamplingImageState(
         imageSource = imageSource,
