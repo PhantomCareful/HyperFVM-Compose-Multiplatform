@@ -1,7 +1,5 @@
 package com.careful.hyperfvm.compose.screen.cardDetail
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
@@ -60,12 +57,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.calculationBonus
 import com.careful.hyperfvm.compose.data.cardDetail.calculationSources
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialCooldown
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialHealth
-import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
-import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
-import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
+import com.careful.hyperfvm.compose.ui.AppBottomBar
+import com.careful.hyperfvm.compose.ui.AppBottomBarItem
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
@@ -78,21 +74,19 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TabRow
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Album
+import top.yukonga.miuix.kmp.icon.extended.Notes
 import top.yukonga.miuix.kmp.icon.extended.Tune
+import top.yukonga.miuix.kmp.icon.glass.Album as GlassAlbum
+import top.yukonga.miuix.kmp.icon.glass.NotesOutline as GlassNotesOutline
 import top.yukonga.miuix.kmp.icon.glass.Tune as GlassTune
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
-
-/** TabRow 在顶栏 bottomContent 里的上下留白，与食神谱、概率公示等页面一致。 */
-private val TabRowVerticalPadding = 6.dp
 
 /** 内容区的左右边距：卡片与整块内容（大图区）共用，卡片内部再留 16dp。 */
 private val ContentSidePadding = 12.dp
@@ -131,9 +125,18 @@ private enum class CardDetailTab(val label: String) {
 }
 
 /**
+ * 底栏的两项：基本资料用 Album，各种数据用 Notes。
+ * 图标与主界面同一套（基础 24dp + 玻璃 28dp），换主题时底栏样式完全一致。
+ */
+private val CardDetailBottomBarItems: List<AppBottomBarItem> = listOf(
+    AppBottomBarItem(CardDetailTab.Base.label, MiuixIcons.Album, MiuixIcons.Glass.GlassAlbum),
+    AppBottomBarItem(CardDetailTab.Stats.label, MiuixIcons.Notes, MiuixIcons.Glass.GlassNotesOutline),
+)
+
+/**
  * 单张防御卡的数据详情页。
  *
- * 顶栏固定小标题，标题取自这张卡的不转 / 初级融合名；下方用 TabRow 切成
+ * 顶栏固定小标题，标题取自这张卡的不转 / 初级融合名；底栏切成
  * 「基本资料」与「各种数据」两版块。内容从 [CardLibrary] 按形态卡图 id 取，
  * 目录页点卡时只把这张图传进来。
  */
@@ -177,9 +180,9 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
 
     ScreenScaffold(
         title = card?.primaryName ?: "防御卡",
-        // 带 TabRow 的页面统一固定小标题（与食神谱、概率公示、资源计算器一致）。
+        // 两个版块各有一份滚动位置、顶栏状态却只有一份：固定小标题，
+        // 切页后标题与模糊不会和内容位置对不上。
         compactTitle = true,
-        // 两个版块各自滚动，切页后顶栏状态追不上内容位置：模糊索性常驻。
         persistentTopBarBlur = true,
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
@@ -194,10 +197,15 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                 }
             }
         },
-        bottomContent = {
-            CardDetailTabRow(
-                pagerState = pagerState,
+        // 版块切换放底栏：单手也够得到，且跟随主题设置与主界面共用同一套底栏
+        // （玻璃胶囊 / 液态玻璃 / 悬浮胶囊 / 贴底导航栏）。横滑翻页已在 Pager 上关闭，
+        // 只能点底栏切换（点击仍走弹簧过渡）。
+        bottomBar = {
+            AppBottomBar(
+                items = CardDetailBottomBarItems,
+                selectedIndex = pagerState.targetPage,
                 onSelect = { index -> scope.launch { pagerState.springAnimateToPage(index) } },
+                backdrop = LocalBlurBackdrop.current,
             )
         },
     ) { padding ->
@@ -221,7 +229,7 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             modifier = Modifier.fillMaxSize(),
             // 「各种数据」里的横向数据表会先一步接管手势，Pager 只靠 nested scroll 被推着走，
             // 原生 snap 会判反方向、边界回弹还会吃掉 fling 速度：横滑翻页在这里直接关掉，
-            // 只保留 TabRow 点击切换（程序化动画不受 userScrollEnabled 影响）。
+            // 只保留底栏点击切换（程序化动画不受 userScrollEnabled 影响）。
             userScrollEnabled = false,
             flingBehavior = PagerDefaults.flingBehavior(
                 state = pagerState,
@@ -287,44 +295,6 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             onOpenCookery = { cookeryImage -> navigator.push(Route.CookeryDetail(cookeryImage)) },
             onDismissRequest = { showCalculation = false },
         )
-    }
-}
-
-/** 顶栏下方的分段选择器：主题风格切换时与顶栏一起淡入淡出，不瞬间换形。 */
-@Composable
-private fun CardDetailTabRow(pagerState: PagerState, onSelect: (Int) -> Unit) {
-    val settings = LocalAppSettings.current
-    Box(modifier = Modifier.padding(horizontal = ContentSidePadding, vertical = TabRowVerticalPadding)) {
-        val tabs = CardDetailTab.entries.map { it.label }
-        Crossfade(
-            targetState = settings.isGlassStyle,
-            animationSpec = tween(ThemeStyleFadeMillis),
-            label = "cardDetailTabRowStyle",
-        ) { glassStyle ->
-            if (glassStyle) {
-                // 柔光玻璃：每个 Tab 一枚玻璃胶囊，材质自动继承顶栏。
-                GlassTabRow(
-                    tabs = tabs,
-                    selectedIndex = pagerState.targetPage,
-                    onSelect = onSelect,
-                    backdrop = LocalBlurBackdrop.current,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            } else {
-                // 取样层必须在这里读：`LocalBlurBackdrop` 由 ScreenScaffold 在自己的子组合里提供。
-                val blurAvailable = if (settings.enableBlur) LocalBlurBackdrop.current != null else false
-                val colors = TabRowDefaults.tabRowColors(
-                    backgroundColor = if (blurAvailable) Color.Transparent else MiuixTheme.colorScheme.surface,
-                )
-                // 选中态跟 targetPage 而不是 currentPage：弹簧动画跨页时 currentPage 途经中间页。
-                TabRow(
-                    tabs = tabs,
-                    selectedTabIndex = pagerState.targetPage,
-                    onTabSelected = onSelect,
-                    colors = colors,
-                )
-            }
-        }
     }
 }
 

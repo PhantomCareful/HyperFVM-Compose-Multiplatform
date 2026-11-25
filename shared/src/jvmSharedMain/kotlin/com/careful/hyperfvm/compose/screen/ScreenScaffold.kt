@@ -113,6 +113,11 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
  * [GlassTopAppBar] 的渐变模糊带恰好盖到 bottomContent 底边（`bandOverhang = 0`），
  * TabRow 下方没有再外延一段渐隐。
  *
+ * [bottomBar] 是贴屏幕底部的常驻栏（如详情页的版块切换）：由 Scaffold 摆放，
+ * 属于内容区的相反一端，栏高会算进内容区的 bottom padding。存在 bottomBar 时
+ * miuix 不再替它处理底部安全区，栏要自己吃：导航类底栏直接用 `AppBottomBar`，
+ * 四种样式都自带系统栏避让。
+ *
  * [overlay] 是内容区上方的悬浮层，但**不参与越界回弹位移**：overScrollVertical
  * 会用 placeWithLayer 平移内容，需要绝对固定位置的控件（如目录页的字母索引条）
  * 必须放在这里，否则回弹时会被一起拖动。
@@ -139,6 +144,7 @@ fun ScreenScaffold(
     onRefresh: (() -> Unit)? = null,
     refreshing: Boolean = false,
     bottomContent: (@Composable () -> Unit)? = null,
+    bottomBar: (@Composable () -> Unit)? = null,
     overlay: @Composable BoxScope.(PaddingValues) -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
     floatingActionButton: (@Composable () -> Unit)? = null,
@@ -212,6 +218,7 @@ fun ScreenScaffold(
                         )
                     },
                     snackbarHost = snackbarHost,
+                    bottomBar = { bottomBar?.invoke() },
                     floatingActionButton = { floatingActionButton?.invoke() },
                 ) { innerPadding ->
                     val padding = PaddingValues(

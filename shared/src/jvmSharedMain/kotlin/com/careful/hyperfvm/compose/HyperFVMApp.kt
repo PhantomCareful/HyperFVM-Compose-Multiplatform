@@ -1,15 +1,10 @@
 package com.careful.hyperfvm.compose
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -26,7 +21,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -40,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -51,7 +44,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerHostOverlay
-import com.careful.hyperfvm.compose.component.liquid.IosLiquidGlassNavigationBar
 import com.careful.hyperfvm.compose.data.datapack.DataPackRepository
 import com.careful.hyperfvm.compose.data.datapack.DataPackState
 import com.careful.hyperfvm.compose.screen.datapack.DataPackSetupScreen
@@ -63,9 +55,7 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.LocalUpdateSettings
 import com.careful.hyperfvm.compose.data.settings.SettingsStore
-import com.careful.hyperfvm.compose.data.settings.isBouncyGlassBar
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
-import com.careful.hyperfvm.compose.data.settings.isLiquidGlassBar
 import com.careful.hyperfvm.compose.navigation.CrossActivityTransition
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.MainTab
@@ -102,6 +92,8 @@ import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclos
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclosureInfoScreen
 import com.careful.hyperfvm.compose.screen.meishi.MeishiWechatScreen
 import com.careful.hyperfvm.compose.screen.notification.NotificationInboxScreen
+import com.careful.hyperfvm.compose.ui.AppBottomBar
+import com.careful.hyperfvm.compose.ui.AppBottomBarItem
 import com.careful.hyperfvm.compose.ui.LocalMainTabPage
 import com.careful.hyperfvm.compose.ui.LocalOverlayBackdrop
 import com.careful.hyperfvm.compose.ui.LocalRailContentInset
@@ -116,32 +108,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
-import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
-import top.yukonga.miuix.kmp.basic.FloatingToolbarDefaults
-import top.yukonga.miuix.kmp.basic.NavigationBar
-import top.yukonga.miuix.kmp.basic.NavigationBarDisplayMode
-import top.yukonga.miuix.kmp.basic.NavigationBarItem
-import top.yukonga.miuix.kmp.basic.NavigationItem
 import top.yukonga.miuix.kmp.basic.NavigationRail
 import top.yukonga.miuix.kmp.basic.NavigationRailDefaults
 import top.yukonga.miuix.kmp.basic.NavigationRailItem
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import top.yukonga.miuix.kmp.blur.BlendColorEntry
-import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.textureBlur
-import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.glass.GlassNavigationRail
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailState
 import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
-import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
-import top.yukonga.miuix.kmp.material.edgeStroke
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
@@ -161,12 +140,6 @@ import top.yukonga.miuix.kmp.utils.PagerInterceptionMode
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.pagerGestureOverride
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
-
-/** 悬浮导航栏「玻璃」样式使用的圆角，比默认胶囊更圆润。 */
-private val GlassBarCornerRadius = 32.dp
-
-/** 柔光玻璃底栏的左右边距：胶囊不贴屏幕边，与 demo 一致。 */
-private val GlassBottomBarSidePadding = 24.dp
 
 /**
  * 应用主题与根容器。
@@ -837,195 +810,25 @@ private fun MainGlassNavigationRail(
     )
 }
 
-/** 一级导航的导航项，顺序与 [MainTab] 一致；枚举不变，所以只求值一次。 */
-private val NavigationItems: List<NavigationItem> =
-    MainTab.entries.map { NavigationItem(label = it.label, icon = it.icon) }
-
 /** 柔光玻璃导航栏的导航项，顺序与 [MainTab] 一致；图标用 28dp 的 Glass 集。 */
 private val GlassNavigationItems: List<GlassNavigationItem> =
     MainTab.entries.map { GlassNavigationItem(icon = it.glassIcon, label = it.label) }
 
-/**
- * 底栏的四种实现，切换时整体淡入淡出。
- *
- * 柔光玻璃的「默认」是 OS4 玻璃胶囊；「液态玻璃」两档与轻透磨砂共用同一套实现，
- * 磨砂路线下则按悬浮开关落「高光描边」胶囊或贴底导航栏。
- */
-private enum class MainBottomBarKind { GlassCapsule, LiquidGlass, Floating, Flat }
+/** 一级导航的底栏项，顺序与 [MainTab] 一致；枚举不变，所以只求值一次。 */
+private val MainBottomBarItems: List<AppBottomBarItem> =
+    MainTab.entries.map { AppBottomBarItem(label = it.label, icon = it.icon, glassIcon = it.glassIcon) }
 
+/**
+ * 主界面底栏：四种样式（玻璃胶囊 / 液态玻璃 / 悬浮 / 贴底）与二级页面共用
+ * [AppBottomBar]，这里只把 Pager 的翻页动作接上去。
+ */
 @Composable
 private fun MainBottomBar(pagerState: PagerState, backdrop: LayerBackdrop?) {
-    val settings = LocalAppSettings.current
-    // 柔光玻璃固定使用悬浮底栏（设置页那行开关只展示状态），所以玻璃下不再看
-    // useFloatingNavigationBar；选择结果只决定胶囊用哪套外观。
-    val floating = settings.isGlassStyle || settings.useFloatingNavigationBar
-    val kind = when {
-        settings.isGlassStyle && !settings.isLiquidGlassBar -> MainBottomBarKind.GlassCapsule
-        floating && settings.isLiquidGlassBar -> MainBottomBarKind.LiquidGlass
-        floating -> MainBottomBarKind.Floating
-        else -> MainBottomBarKind.Flat
-    }
-    // 切换样式时底栏整体淡入淡出。这里不能用 Crossfade：各档的胶囊高度不同（玻璃 54dp，
-    // 磨砂浮动 52dp、液态玻璃 64dp，再叠上各自的底部安全区），而 Crossfade 的过渡容器取两档中较大的
-    // 尺寸、子项默认顶部对齐——矮的那档先被顶在上方，淡出结束瞬间容器收缩，看起来就是「先偏高、
-    // 再猛然掉下去一截」。
-    //
-    // AnimatedContent 把子项统一贴底对齐：底栏在整个过渡里始终贴着屏幕底部不动，只有容器的
-    // 顶部边界随尺寸动画平滑升降（表现为内容区底部留白渐变），配合 clip = false 不让高的那档被裁切。
-    AnimatedContent(
-        targetState = kind,
-        transitionSpec = {
-            (fadeIn(tween(ThemeStyleFadeMillis)) togetherWith fadeOut(tween(ThemeStyleFadeMillis)))
-                .using(SizeTransform(clip = false) { _, _ -> tween(ThemeStyleFadeMillis) })
-        },
-        contentAlignment = Alignment.BottomCenter,
-        label = "mainBottomBarStyle",
-    ) { barKind ->
-        when (barKind) {
-            MainBottomBarKind.GlassCapsule -> MainGlassBottomBar(pagerState = pagerState, backdrop = backdrop)
-            MainBottomBarKind.LiquidGlass -> MainLiquidGlassBottomBar(pagerState = pagerState, backdrop = backdrop)
-            MainBottomBarKind.Floating -> MainFloatingBottomBar(pagerState = pagerState, backdrop = backdrop)
-            MainBottomBarKind.Flat -> MainFlatBottomBar(pagerState = pagerState, backdrop = backdrop)
-        }
-    }
-}
-
-/** 柔光玻璃路线的「默认」悬浮样式：固定为 OS4 的悬浮胶囊；「液态玻璃」两档走 [MainLiquidGlassBottomBar]。 */
-@Composable
-private fun MainGlassBottomBar(pagerState: PagerState, backdrop: LayerBackdrop?) {
     val scope = rememberCoroutineScope()
-    GlassNavigationBar(
-        items = GlassNavigationItems,
+    AppBottomBar(
+        items = MainBottomBarItems,
         selectedIndex = pagerState.targetPage,
         onSelect = { index -> scope.launch { pagerState.springAnimateToPage(index) } },
         backdrop = backdrop,
-        // 玻璃胶囊不贴边：与 demo 一致，左右各留 24dp。
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = GlassBottomBarSidePadding),
     )
 }
-
-/**
- * 液态玻璃底栏：高级材质开时是玻璃材质，关掉（或设备不支持着色器）时退成滑块。
- * 柔光玻璃与轻透磨砂共用这一套，只是玻璃下高级材质必然开着、backdrop 必然可用。
- */
-@Composable
-private fun MainLiquidGlassBottomBar(pagerState: PagerState, backdrop: LayerBackdrop?) {
-    val settings = LocalAppSettings.current
-    val scope = rememberCoroutineScope()
-    val blurActive = settings.enableBlur && backdrop != null
-    IosLiquidGlassNavigationBar(
-        items = NavigationItems,
-        selectedIndex = pagerState.targetPage,
-        onItemClick = { index -> scope.launch { pagerState.springAnimateToPage(index) } },
-        backdrop = backdrop,
-        isBlurActive = blurActive,
-        // 只有高级材质真的生效时才有「Q弹」这一档；关掉时一律退回滑块的常规手感。
-        bouncy = blurActive && settings.isBouncyGlassBar,
-    )
-}
-
-/** 轻透磨砂的悬浮底栏：高级材质开是高光描边，关是实色默认栏。 */
-@Composable
-private fun MainFloatingBottomBar(pagerState: PagerState, backdrop: LayerBackdrop?) {
-    val settings = LocalAppSettings.current
-    val scope = rememberCoroutineScope()
-    FloatingBottomBar(
-        // 高级材质关掉时没有模糊层，底栏退回实色。
-        backdrop = backdrop?.takeIf { settings.enableBlur },
-        current = pagerState.targetPage,
-        onSelect = { index -> scope.launch { pagerState.springAnimateToPage(index) } },
-    )
-}
-
-/** 轻透磨砂的贴底导航栏：高级材质开时走模糊，关时是 surface 实色栏。 */
-@Composable
-private fun MainFlatBottomBar(pagerState: PagerState, backdrop: LayerBackdrop?) {
-    val settings = LocalAppSettings.current
-    val scope = rememberCoroutineScope()
-    val current = pagerState.targetPage
-    // 高级材质开且拿得到取样层才铺模糊，否则退回 surface 实色栏。
-    val blurBackdrop = backdrop?.takeIf { settings.enableBlur }
-    val barColor = if (blurBackdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface
-
-    NavigationBar(
-        modifier = if (blurBackdrop != null) {
-            Modifier.textureBlur(
-                backdrop = blurBackdrop,
-                shape = RectangleShape,
-                blurRadius = 25f,
-                colors = BlurDefaults.blurColors(
-                    blendColors = listOf(
-                        BlendColorEntry(color = MiuixTheme.colorScheme.surface.copy(0.8f)),
-                    ),
-                ),
-            )
-        } else {
-            Modifier
-        },
-        color = barColor,
-        mode = NavigationBarDisplayMode.entries[settings.navigationBarMode],
-    ) {
-        MainTab.entries.forEachIndexed { index, tab ->
-            NavigationBarItem(
-                selected = current == index,
-                onClick = { scope.launch { pagerState.springAnimateToPage(index) } },
-                icon = tab.icon,
-                label = tab.label,
-            )
-        }
-    }
-}
-
-@Composable
-private fun FloatingBottomBar(
-    backdrop: LayerBackdrop?,
-    current: Int,
-    onSelect: (Int) -> Unit,
-) {
-    val blurActive = backdrop != null
-    // 模糊开启时固定用高光描边：更圆的角、描边高光、底色更透；关闭时退回 miuix 的实色默认栏。
-    val cornerRadius = if (blurActive) GlassBarCornerRadius else FloatingToolbarDefaults.CornerRadius
-    val shape = RoundedCornerShape(cornerRadius)
-    val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surfaceContainer
-    // 模糊开启时固定用玻璃材质的高光描边，等价于旧版 Highlight.GlassStrokeMiddle*。
-    val stroke = if (isInDarkTheme()) GlassEdgeStrokes.MiddleDark else GlassEdgeStrokes.MiddleLight
-
-    Box(modifier = Modifier.fillMaxWidth()) {
-        FloatingNavigationBar(
-            modifier = if (blurActive) {
-                Modifier
-                    .textureBlur(
-                        backdrop = backdrop,
-                        shape = shape,
-                        blurRadius = 25f,
-                        colors = BlurDefaults.blurColors(
-                            blendColors = listOf(
-                                BlendColorEntry(
-                                    color = MiuixTheme.colorScheme.surfaceContainer.copy(0.45f),
-                                ),
-                            ),
-                        ),
-                    )
-                    .edgeStroke(shape = shape, stroke = stroke)
-            } else {
-                Modifier
-            },
-            color = barColor,
-            cornerRadius = cornerRadius,
-            // 悬浮位置固定居中，不再提供菜单。
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            MainTab.entries.forEachIndexed { index, tab ->
-                FloatingNavigationBarItem(
-                    selected = current == index,
-                    onClick = { onSelect(index) },
-                    icon = tab.icon,
-                    label = tab.label,
-                )
-            }
-        }
-    }
-}
-
