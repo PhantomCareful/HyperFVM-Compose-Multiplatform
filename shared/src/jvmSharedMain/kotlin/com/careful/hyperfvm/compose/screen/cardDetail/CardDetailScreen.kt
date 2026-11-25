@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.activeStatusCardBackgroundColor
 import com.careful.hyperfvm.compose.component.image.PackImage
+import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSelection
 import com.careful.hyperfvm.compose.data.cardDetail.CalculationBonus
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardLibrary
@@ -53,8 +54,10 @@ import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.applyCooldownReduction
 import com.careful.hyperfvm.compose.data.cardDetail.applyHealthScale
+import com.careful.hyperfvm.compose.data.cardDetail.amplifierValues
 import com.careful.hyperfvm.compose.data.cardDetail.calculationBonus
 import com.careful.hyperfvm.compose.data.cardDetail.calculationSources
+import com.careful.hyperfvm.compose.data.cardDetail.defaultSelection
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialCooldown
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialHealth
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
@@ -164,6 +167,15 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     var crystalSelection by remember(image) { mutableStateOf(CrystalSelection()) }
     // 「四转攻击力提升」这类独立开关小节：默认关，打开后固定加值直接叠到星级倍率表。
     var amplifyToggleEnabled by remember(image) { mutableStateOf(false) }
+    // 增幅源：这张卡能吃的每一类增幅（平射 / 五向 / 反弹）各选一张拐卡。
+    // 默认选 0 星下倍率最大的那张（与游戏里「同类同时出现只取大的」一致），玩家可以换成自己实际持有的。
+    var amplifierSelection by remember(image) {
+        mutableStateOf(card?.amplifierSlots?.defaultSelection() ?: AmplifierSelection())
+    }
+    // 当前生效的增幅源，按类别索引：攻击力计算表用它算每一路的最终攻击力。
+    val amplifiers = remember(card, amplifierSelection) {
+        card?.amplifierValues(amplifierSelection).orEmpty()
+    }
     // 星级倍率表实际叠的加值：食神谱 / 图鉴的增幅 + 品阶附加倍率 + 结晶的增幅倍率
     // + 独立开关小节的固定加值。
     val amplifyBonus = remember(bonus.amplify, card, fusionSelection, crystalSelection, amplifyToggleEnabled) {
@@ -173,10 +185,11 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             (if (amplifyToggleEnabled) card?.amplifyToggle?.bonus ?: 0.0 else 0.0)
     }
 
-    // 售后服务里至少要有一项能开关，右上角入口才有意义：食神谱 / 图鉴、品阶、结晶、独立开关。
+    // 售后服务里至少要有一项能调，右上角入口才有意义：食神谱 / 图鉴、品阶、结晶、独立开关、增幅源。
     // 一项都没有的卡（如能量喵）不显示按钮，否则点开只剩一句空态。
     val hasCalculationItems = calculationSources.isNotEmpty() ||
-        card?.fusion != null || card?.crystal != null || card?.amplifyToggle != null
+        card?.fusion != null || card?.crystal != null || card?.amplifyToggle != null ||
+        !card?.amplifierSlots.isNullOrEmpty()
 
     ScreenScaffold(
         title = card?.primaryName ?: "防御卡",
@@ -251,10 +264,10 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                     padding = padding,
                     // 增幅倍率加成（毛血旺这类 + 品阶选出来的融合附加倍率）直接加在星级倍率表的每一格上。
                     amplifyBonus = amplifyBonus,
-                    // 食神谱的冷却减免也作用在技能表的「冷却时间」列上。
-                    cooldownReduction = bonus.cooldownReduction,
-                    // 食神谱的体力倍率作用在星级表的体力行上：体力是「可强化」的卡只在这里有数值。
-                    healthScale = bonus.healthScale,
+                    // 食神谱 / 图鉴的体力倍率、冷却减免与两段攻击力倍率都在这里。
+                    bonus = bonus,
+                    // 增幅源小节选出来的拐卡：攻击力计算表用它算每一路的最终攻击力。
+                    amplifiers = amplifiers,
                 )
             }
         }
@@ -278,15 +291,18 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             show = showCalculation,
             sources = calculationSources,
             enabled = enabledSources,
-            fusion = card?.fusion,
+            fusion = card.fusion,
             fusionSelection = fusionSelection,
             onFusionSelectionChange = { fusionSelection = it },
-            crystal = card?.crystal,
+            crystal = card.crystal,
             crystalSelection = crystalSelection,
             onCrystalSelectionChange = { crystalSelection = it },
-            amplifyToggle = card?.amplifyToggle,
+            amplifyToggle = card.amplifyToggle,
             amplifyToggleEnabled = amplifyToggleEnabled,
             onAmplifyToggleChange = { amplifyToggleEnabled = it },
+            amplifierSlots = card.amplifierSlots,
+            amplifierSelection = amplifierSelection,
+            onAmplifierSelectionChange = { amplifierSelection = it },
             onToggle = { id, enabled ->
                 enabledSources = if (enabled) enabledSources + id else enabledSources - id
             },

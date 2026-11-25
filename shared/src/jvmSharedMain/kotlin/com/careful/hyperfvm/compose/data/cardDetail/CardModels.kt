@@ -364,6 +364,24 @@ internal interface DefenseCard {
     /** 可用增幅来源，一行 = 一个互斥类别。 */
     val amplifierSlots: List<AmplifierSlot>
 
+    /**
+     * 金卡援护数据（金卡专属，目前只有阿瑞斯神使有）；null 表示没有这一节。
+     *
+     * 援护加值在游戏里直接加在总攻击力上（[AttackFactors.goldenSupport]），但加值取决于
+     * 两张材料卡各自的技能等级，界面上还没接两把技能等级选择器，所以目前只在「各种数据」
+     * 里把表格原样展示出来，暂不并入攻击力计算。
+     */
+    val goldenSupport: CardGoldenSupport? get() = null
+
+    /**
+     * 这张卡子弹的攻击路线；为空表示不做攻击力计算，「各种数据」里不出现这一节。
+     *
+     * 水管类只有前后两路（[AttackRoutes.ForwardBack]），一路吃平射增幅；四方向卡把水平（前后）
+     * 与垂直（左右）拆成两路（[AttackRoutes.FourDirection]）：水平吃平射、垂直不吃；
+     * 五向卡的水平方向同时吃五向与平射，其余方向只吃五向（[AttackRoutes.FiveWay]）。
+     */
+    val attackRoutes: List<AttackRoute> get() = emptyList()
+
     /** 不转 / 初级融合的名字，页面标题用它。 */
     val primaryName: String get() = forms.first().name
 

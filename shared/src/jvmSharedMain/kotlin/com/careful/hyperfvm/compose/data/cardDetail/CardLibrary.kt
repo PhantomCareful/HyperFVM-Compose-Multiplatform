@@ -1,6 +1,7 @@
 package com.careful.hyperfvm.compose.data.cardDetail
 
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary11BoxCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.AresEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AsterEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AuroraEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BerryDessertCard
@@ -8,7 +9,10 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.BlueberrySignalTowerCa
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusGrillCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CauldronSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CherryPuddingCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DizzyChickenCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleWaterPipeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonWhiskerNoodleCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DualGunCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EnergyCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FirePotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FiveElementSnakeCard
@@ -17,13 +21,17 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.FloatingTeaCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FreyrEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FruitTowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrainHarvestCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.HuskyDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JellyCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JuicerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.LibraElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LokiEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MajesticTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MugwortCakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MusicBoxHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigBoosterCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PuddingDogCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ShotgunCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiceTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TaurusElfCard
@@ -48,6 +56,8 @@ internal object CardLibrary {
      * 目前是「增幅类」的全部 28 张拐卡：火盆在 [FirePotCard] 里手写（带星级曲线），
      * 其余 27 张由 `tool/_gen_amplifier_cards.py` 从 CSV 生成；后面跟着「反弹类」的 5 张卡
      * （樱桃反弹布丁 / 艾草粑粑 / 布丁汪 / 凉粉牛 / 忒提丝神使），形态与星级曲线都手写。
+     * 最后是「管线类/水管类」的 8 张防御卡（7 张突破卡 + 金卡阿瑞斯神使），
+     * 带增幅源槽位与攻击路线，是攻击力计算表的第一个样本组。
      */
     val cards: List<DefenseCard> = listOf(
         FirePotCard,
@@ -84,6 +94,15 @@ internal object CardLibrary {
         PuddingDogCard,
         JellyCowCard,
         ThetisEnvoyCard,
+        // 管线类/水管类：子弹都是「前后直飞」或「四方向 / 五向」，全部可吃反弹附伤。
+        DoubleWaterPipeCard,
+        DizzyChickenCard,
+        HuskyDogCard,
+        DualGunCatCard,
+        ShotgunCowCard,
+        MajesticTigerCard,
+        LibraElfCard,
+        AresEnvoyCard,
     )
 
     /**

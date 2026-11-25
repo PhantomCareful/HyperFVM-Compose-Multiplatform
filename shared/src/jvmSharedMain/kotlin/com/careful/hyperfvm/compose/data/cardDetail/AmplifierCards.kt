@@ -5,27 +5,37 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.AuroraEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BlueberrySignalTowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusGrillCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CauldronSnakeCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CherryPuddingCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonWhiskerNoodleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EnergyCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FirePotCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.FiveElementSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FloatingTeaCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.FreyrEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FruitTowerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.GrainHarvestCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.JellyCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LokiEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MugwortCakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MusicBoxHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigBoosterCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.PuddingDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TaurusElfCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ThetisEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WarmStovePupCard
 
 /**
- * 名单口径统一的四类增幅卡：平射 / 投掷 / 固定轨迹 / 产能。
+ * 名单口径统一的增幅卡组。
  *
  * 攻击卡做「售后服务」时，只需要知道自己吃哪一类增幅，就能按类别一次取到整组候选，
  * 不必在每张攻击卡里重复抄一遍拐卡名单：
  * - 平射 / 投掷 是子弹类增幅，按子弹弹道整类生效；
- * - 固定轨迹 / 产能 是名单类增幅，按卡片类别整类生效。
+ * - 固定轨迹 / 产能 / 五向 是名单类增幅，按卡片类别整类生效；
+ * - 反弹增伤是固定加值：子弹被反弹时额外附伤，不分方向。
  *
- * 追踪 / 五向 / 喷壶 / 全能 / 反弹不在这里分组——它们的增幅名单在每张卡之间都有
- * 细微差别（限定形态、限定弹道、只认某几张卡），仍由攻击卡自己的
+ * 追踪 / 喷壶 / 全能不在这里分组——它们的增幅名单在每张卡之间都有细微差别
+ * （限定形态、限定弹道、只认某几张卡），仍由攻击卡自己的
  * [DefenseCard.amplifierSlots] 逐张声明。
  */
 internal object AmplifierCards {
@@ -65,12 +75,41 @@ internal object AmplifierCards {
     /** 产能增幅卡。 */
     val production: List<DefenseCard> = listOf(FlameRabbitCard)
 
-    /** 按类别取整组增幅卡；四类之外的类别没有统一名单，返回空表。 */
+    /**
+     * 五向增幅卡。
+     *
+     * 五向增幅按「5 方向类型卡片」整类生效，四方向卡（散弹牛 / 威风虎）与五向卡都能吃到；
+     * 水管卡只往前后打，不在五向名单里。
+     */
+    val fiveWay: List<DefenseCard> = listOf(
+        DragonWhiskerNoodleCard,
+        GrainHarvestCard,
+        FreyrEnvoyCard,
+        FiveElementSnakeCard,
+    )
+
+    /**
+     * 反弹增伤卡。
+     *
+     * 子弹被反弹时按卡片自己的星级曲线附加固定伤害，落在攻击力公式外层的「反弹」一项；
+     * 本文只排「反弹类」的 1 张金卡与 4 张原材料卡，游戏里还要求它们至少二转。
+     */
+    val rebound: List<DefenseCard> = listOf(
+        CherryPuddingCard,
+        MugwortCakeCard,
+        PuddingDogCard,
+        JellyCowCard,
+        ThetisEnvoyCard,
+    )
+
+    /** 按类别取整组增幅卡；没有统一名单的类别（追踪 / 喷壶 / 全能）返回空表。 */
     fun of(category: AmplifierCategory): List<DefenseCard> = when (category) {
         AmplifierCategory.Straight -> straight
         AmplifierCategory.Throw -> thrown
         AmplifierCategory.FixedPath -> fixedPath
         AmplifierCategory.Production -> production
+        AmplifierCategory.FiveWay -> fiveWay
+        AmplifierCategory.Rebound -> rebound
         else -> emptyList()
     }
 
@@ -81,6 +120,8 @@ internal object AmplifierCards {
             AmplifierCategory.Throw to thrown,
             AmplifierCategory.FixedPath to fixedPath,
             AmplifierCategory.Production to production,
+            AmplifierCategory.FiveWay to fiveWay,
+            AmplifierCategory.Rebound to rebound,
         ).forEach { (category, cards) ->
             cards.forEach { card ->
                 require(card.blocks.any { it.amplifierCategory == category }) {

@@ -40,6 +40,13 @@ private val CooldownReductionPattern = Regex("""冷却时间减少(\d+(?:\.\d+)?
 private val AmplifyBonusPattern = Regex("""增幅倍率提升(\d+(?:\.\d+)?)""")
 
 /**
+ * 「攻击力提升10%」：食神谱（水煮鱼、菲丽水、川香冒菜）与图鉴（阿瑞斯神使）都走这个句式。
+ *
+ * 与「攻速提升5%」不是一回事：攻速没有落地计算，不归这条正则管。
+ */
+private val AttackScalePattern = Regex("""攻击力提升(\d+(?:\.\d+)?)%""")
+
+/**
  * 这张卡「参与计算」的全部条目：食神谱一条一项，图鉴一行一项。
  *
  * 顺序与基础资料版块一致：先食神谱，后图鉴。
@@ -73,9 +80,12 @@ internal fun DefenseCard.calculationSources(): List<CalculationSource> = buildLi
 /**
  * 「参与计算」里勾选出来的加成。
  *
- * 目前能落到界面上的有三类：体力倍率（基础资料的属性卡与星级表的体力行）、
- * 冷却时间减免（基础资料的属性卡与技能表）与增幅倍率加值（「各种数据」的倍率表）。
- * 「攻击力提升」这类还没有落脚点，等攻击力计算器再接。
+ * 能落到界面上的有五类：体力倍率（基础资料的属性卡与星级表的体力行）、冷却时间减免
+ * （基础资料的属性卡与技能表）、增幅倍率加值（「各种数据」的倍率表），以及两段攻击力倍率
+ * （食神谱一段、图鉴一段，乘在「各种数据」里新加的攻击力计算表上）。
+ *
+ * 两段攻击力倍率必须分开存：游戏内的公式是先乘食神谱再乘图鉴，每一步都向下取整，
+ * 合并成一个倍率会差出几点。
  */
 internal class CalculationBonus(
     /** 体力倍率：「体力提升20%」→ 1.2。 */
@@ -84,22 +94,37 @@ internal class CalculationBonus(
     val cooldownReduction: Double = 0.0,
     /** 增幅倍率加值：「增幅倍率提升0.1」→ 0.1，直接加在倍率表每一格上。 */
     val amplify: Double = 0.0,
+    /** 食神谱的攻击力倍率：「攻击力提升10%」→ 1.1，乘在攻击力公式的食神谱一段。 */
+    val cookeryAttack: Double = 1.0,
+    /** 图鉴的攻击力倍率：「攻击力提升5%」→ 1.05，乘在攻击力公式的图鉴一段。 */
+    val collectionAttack: Double = 1.0,
 ) {
     /** 没有任何加成时不必重算，界面直接展示原文。 */
-    val active: Boolean get() = healthScale != 1.0 || cooldownReduction != 0.0 || amplify != 0.0
+    val active: Boolean
+        get() = healthScale != 1.0 || cooldownReduction != 0.0 || amplify != 0.0 ||
+            cookeryAttack != 1.0 || collectionAttack != 1.0
 
-    /** 把一条加成原文里的效果叠进来；这句解析不出相关效果时原样返回。 */
-    fun plus(effect: String): CalculationBonus {
+    /**
+     * 把一条加成原文里的效果叠进来；这句解析不出相关效果时原样返回。
+     *
+     * [group] 是这条原文的归属（[CookerySourceGroup] / [CollectionSourceGroup]）：
+     * 同一句「攻击力提升」落到攻击力公式的不同乘位上，只看原文区分不出来。
+     */
+    fun plus(effect: String, group: String): CalculationBonus {
         val health = HealthScalePattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
         val cooldown = CooldownReductionPattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
         val amplify = AmplifyBonusPattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
-        if (health == null && cooldown == null && amplify == null) return this
+        val attack = AttackScalePattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
+        if (health == null && cooldown == null && amplify == null && attack == null) return this
+        val attackScale = 1.0 + (attack ?: 0.0) / 100.0
         return CalculationBonus(
             // 多条「体力提升」按叠乘处理：这条卡集里还没出现过同卡两条体力加成，先立个口径。
             healthScale = healthScale * (1.0 + (health ?: 0.0) / 100.0),
             cooldownReduction = cooldownReduction + (cooldown ?: 0.0),
             // 多条「增幅倍率提升」按加法叠加：0.1 + 0.05 就是 +0.15。
             amplify = this.amplify + (amplify ?: 0.0),
+            cookeryAttack = if (group == CookerySourceGroup) cookeryAttack * attackScale else cookeryAttack,
+            collectionAttack = if (group == CollectionSourceGroup) collectionAttack * attackScale else collectionAttack,
         )
     }
 }
@@ -108,11 +133,11 @@ internal class CalculationBonus(
  * 统计所有打开（在 [enabled] 里）的条目带来的 [CalculationBonus]。
  *
  * 加成可能落在标题或摘要里（食神谱的效果在摘要，图鉴的加成在标题），两段都扫一遍；
- * 解析不出这三类效果的条目由 [CalculationBonus.plus] 直接跳过。
+ * 解析不出这几类效果的条目由 [CalculationBonus.plus] 直接跳过。
  */
 internal fun List<CalculationSource>.calculationBonus(enabled: Set<String>): CalculationBonus =
     fold(CalculationBonus()) { bonus, source ->
-        if (source.id in enabled) bonus.plus(source.title).plus(source.summary) else bonus
+        if (source.id in enabled) bonus.plus(source.title, source.group).plus(source.summary, source.group) else bonus
     }
 
 /** 体力是「50/250/250」这种逐形态的写法：数字段逐个乘，非数字段原样保留。 */
