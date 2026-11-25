@@ -16,10 +16,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
 import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.relatedGoldenCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
@@ -208,6 +210,11 @@ internal object WandSnakeCard : DefenseCard {
         ## 附加说明
         - 当增幅倍率＞5倍时**（注意是大于）**，造成0秒减速效果，可用于破火护盾BUFF
     """.trimIndent()
+
+    // 相关卡片：这张卡是「塔拉萨神使」的原材料，反向入口用金卡的不转形态；
+    // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedGoldenCard(ThalassaEnvoyCard)
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()
 }

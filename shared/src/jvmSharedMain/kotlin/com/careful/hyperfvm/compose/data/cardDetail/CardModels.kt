@@ -349,9 +349,47 @@ internal interface DefenseCard {
      */
     val notes: String
 
+    /**
+     * 相关卡片：合成关系的两个方向。
+     *
+     * 金卡页一定恰好两张原材料（二转名 + 二转卡图）；原材料页反过来只有一张金卡
+     * （不转名 + 不转卡图）。CSV 的 `corresponding_golden_card_name` 记在原材料那一行，
+     * 两边分别用 [relatedMaterials] / [relatedGoldenCard] 拼出来，展示形态与文案都只在那处定。
+     * 融合卡的合成材料等材料卡详情页建完再接，先留空。
+     *
+     * 覆盖时必须写成 getter：金卡与原材料互相引用，写成初始化值会在 object 初始化时互相触发。
+     */
+    val relatedCards: List<RelatedCard> get() = emptyList()
+
     /** 可用增幅来源，一行 = 一个互斥类别。 */
     val amplifierSlots: List<AmplifierSlot>
 
     /** 不转 / 初级融合的名字，页面标题用它。 */
     val primaryName: String get() = forms.first().name
+
+    /** 二转形态（金卡页的相关卡片用它展示二转名与二转卡图）；没有二转的卡退回第一个形态。 */
+    val secondForm: CardForm get() = forms.firstOrNull { it.stage == CardStage.Second } ?: forms.first()
 }
+
+/**
+ * 相关卡片的一条：指向哪张卡、用哪个形态展示、下面那句说明。
+ *
+ * 金卡页与原材料页的方向不同：金卡列两张原材料（二转形态），原材料反过来列它合成的那张
+ * 金卡（不转形态）。形态与文案都由 [relatedMaterials] / [relatedGoldenCard] 定，界面只按条目渲染。
+ */
+internal class RelatedCard(
+    /** 要跳转过去的那张卡。 */
+    val card: DefenseCard,
+    /** 展示名与卡图用的形态。 */
+    val form: CardForm,
+    /** 这一行的小字说明。 */
+    val summary: String,
+)
+
+/** 金卡页的两张原材料：用二转形态展示。 */
+internal fun relatedMaterials(vararg materials: DefenseCard): List<RelatedCard> =
+    materials.map { RelatedCard(it, it.secondForm, "此卡片是合成本金卡的必要素材") }
+
+/** 原材料页合成出的那张金卡：用不转形态展示。 */
+internal fun relatedGoldenCard(golden: DefenseCard): List<RelatedCard> =
+    listOf(RelatedCard(golden, golden.forms.first(), "本卡片是合成此金卡的必要素材"))
