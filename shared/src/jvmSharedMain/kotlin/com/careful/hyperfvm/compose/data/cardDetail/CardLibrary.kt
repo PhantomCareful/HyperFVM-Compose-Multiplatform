@@ -7,6 +7,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.BerryDessertCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BlueberrySignalTowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusGrillCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CauldronSnakeCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CherryPuddingCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonWhiskerNoodleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EnergyCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FirePotCard
@@ -16,15 +17,19 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.FloatingTeaCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FreyrEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FruitTowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrainHarvestCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.JellyCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JuicerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LokiEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MugwortCakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MusicBoxHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigBoosterCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.PuddingDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiceTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TaurusElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThaliaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThalassaEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ThetisEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WandSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WarBannerHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WarmStovePupCard
@@ -41,7 +46,8 @@ internal object CardLibrary {
      * 已登记的全部卡。
      *
      * 目前是「增幅类」的全部 28 张拐卡：火盆在 [FirePotCard] 里手写（带星级曲线），
-     * 其余 27 张由 `tool/_gen_amplifier_cards.py` 从 CSV 生成。
+     * 其余 27 张由 `tool/_gen_amplifier_cards.py` 从 CSV 生成；后面跟着「反弹类」的 5 张卡
+     * （樱桃反弹布丁 / 艾草粑粑 / 布丁汪 / 凉粉牛 / 忒提丝神使），形态与星级曲线都手写。
      */
     val cards: List<DefenseCard> = listOf(
         FirePotCard,
@@ -72,6 +78,12 @@ internal object CardLibrary {
         WandSnakeCard,
         MusicBoxHorseCard,
         WarBannerHorseCard,
+        // 反弹类：4 张原材料 + 1 张金卡。
+        CherryPuddingCard,
+        MugwortCakeCard,
+        PuddingDogCard,
+        JellyCowCard,
+        ThetisEnvoyCard,
     )
 
     /**

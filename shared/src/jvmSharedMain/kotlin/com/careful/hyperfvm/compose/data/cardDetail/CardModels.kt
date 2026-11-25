@@ -352,10 +352,10 @@ internal interface DefenseCard {
     /**
      * 相关卡片：合成关系的两个方向。
      *
-     * 金卡页一定恰好两张原材料（二转名 + 二转卡图）；原材料页反过来只有一张金卡
-     * （不转名 + 不转卡图）。CSV 的 `corresponding_golden_card_name` 记在原材料那一行，
-     * 两边分别用 [relatedMaterials] / [relatedGoldenCard] 拼出来，展示形态与文案都只在那处定。
-     * 融合卡的合成材料等材料卡详情页建完再接，先留空。
+     * 金卡页列出两张原材料（默认二转名 + 二转卡图，少数金卡按 CSV 锁的是一转，如忒提丝神使）；
+     * 原材料页反过来只有一张金卡（不转名 + 不转卡图）。CSV 的 `corresponding_golden_card_name`
+     * 记在原材料那一行，两边分别用 [relatedMaterials] / [relatedGoldenCard] 拼出来，
+     * 展示形态与文案都只在那处定。融合卡的合成材料等材料卡详情页建完再接，先留空。
      *
      * 覆盖时必须写成 getter：金卡与原材料互相引用，写成初始化值会在 object 初始化时互相触发。
      */
@@ -374,7 +374,7 @@ internal interface DefenseCard {
 /**
  * 相关卡片的一条：指向哪张卡、用哪个形态展示、下面那句说明。
  *
- * 金卡页与原材料页的方向不同：金卡列两张原材料（二转形态），原材料反过来列它合成的那张
+ * 金卡页与原材料页的方向不同：金卡列两张原材料（默认二转形态），原材料反过来列它合成的那张
  * 金卡（不转形态）。形态与文案都由 [relatedMaterials] / [relatedGoldenCard] 定，界面只按条目渲染。
  */
 internal class RelatedCard(
@@ -386,9 +386,18 @@ internal class RelatedCard(
     val summary: String,
 )
 
-/** 金卡页的两张原材料：用二转形态展示。 */
+/** 金卡页的两张原材料：默认用二转形态展示。 */
 internal fun relatedMaterials(vararg materials: DefenseCard): List<RelatedCard> =
-    materials.map { RelatedCard(it, it.secondForm, "此卡片是合成本金卡的必要素材") }
+    relatedMaterials(*materials.map { it to it.secondForm }.toTypedArray())
+
+/**
+ * 指定形态的原材料：少数金卡合成时锁的不是二转。
+ *
+ * 忒提丝神使出卡时樱桃反弹布丁还没开放二转，游戏直接拿一转「节能反弹布丁」合的，
+ * 之后也没再改，所以这张金卡的两条原材料要逐张指定形态。文案与默认口径一致。
+ */
+internal fun relatedMaterials(vararg materials: Pair<DefenseCard, CardForm>): List<RelatedCard> =
+    materials.map { (card, form) -> RelatedCard(card, form, "此卡片是合成本金卡的必要素材") }
 
 /** 原材料页合成出的那张金卡：用不转形态展示。 */
 internal fun relatedGoldenCard(golden: DefenseCard): List<RelatedCard> =

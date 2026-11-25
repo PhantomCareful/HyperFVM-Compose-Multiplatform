@@ -41,6 +41,8 @@ internal enum class StatKind(val label: String, val unit: StatUnit) {
     AttackInterval("攻击间隔", StatUnit.Seconds),
     FireRate("产火间隔", StatUnit.Seconds),
     FireValue("火苗单值", StatUnit.Plain),
+    /** 反弹类卡的附加伤害：固定加值，参与攻击力公式外层的「反弹」一项。 */
+    Rebound("反弹附伤", StatUnit.Plain),
     Other("其他", StatUnit.Plain),
 }
 
@@ -108,7 +110,7 @@ internal class StatBlock(
     val kind: StatKind,
     val rows: List<StatRow>,
     /**
-     * 仅「增幅倍率」类的 Block 需要：这条倍率落在哪个增幅类别上。
+     * 仅增幅类 Block 需要：倍率落在哪个增幅类别上（反弹块填 [AmplifierCategory.Rebound]）。
      *
      * CSV 的 `category` 有时只写到「子弹类增幅」这一层（如坩埚蛇），推不出具体类别，
      * 这时留 null：该块照常展示，但不进攻击力计算。

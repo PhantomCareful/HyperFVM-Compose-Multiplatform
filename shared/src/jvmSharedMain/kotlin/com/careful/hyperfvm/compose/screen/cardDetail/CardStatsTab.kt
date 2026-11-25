@@ -134,7 +134,11 @@ private val SectionTitleLineGap = 12.dp
  *
  * [amplifyBonus] 是「售后服务」里算出来的加成（毛血旺这类食神谱项的 +0.1、
  * 品阶选出来的融合附加倍率、真爱结晶与四转攻击力提升）：只加在增幅倍率表的每一格上，
- * 体力、攻击力这类表不跟着变；品阶表展示的是这张卡自己的原始曲线，不重复叠加。
+ * 攻击力这类表不跟着变；品阶表展示的是这张卡自己的原始曲线，不重复叠加。
+ *
+ * [healthScale] 是食神谱「体力提升N%」的倍率：只乘在星级表的体力行上。
+ * 体力是「可强化」的卡（樱桃反弹布丁这类）真实数值只在这张表里，
+ * 基础资料里的体力属性卡改不到它，所以两个版块各管一份。
  *
  * [cooldownReduction] 是食神谱「冷却时间减少N秒」的减免：只在技能表的目标是冷却时间时，
  * 从每一格的数值里减掉（减到 0 为止）；基础资料里的冷却属性卡另走 [CalculationBonus]。
@@ -145,6 +149,7 @@ internal fun CardStatsTab(
     padding: PaddingValues,
     amplifyBonus: Double,
     cooldownReduction: Double,
+    healthScale: Double,
 ) {
     LazyColumn(
         // 铺满内容区：内容不满一屏时空白处的手势也能进列表，折叠与回弹才会响应。
@@ -155,7 +160,7 @@ internal fun CardStatsTab(
         ),
     ) {
         if (card.blocks.isNotEmpty()) {
-            item(key = "starSection") { StarSection(card.blocks, amplifyBonus) }
+            item(key = "starSection") { StarSection(card.blocks, amplifyBonus, healthScale) }
         }
         if (card.tiers.isNotEmpty()) {
             item(key = "tierSection") { TierSection(card.tiers) }
@@ -227,11 +232,12 @@ private fun RowScope.SectionTitleLine(color: Color) {
 
 /** 星级数据一节：居中标题 + 一张表，按节拆成 LazyColumn 的 item。 */
 @Composable
-private fun StarSection(blocks: List<StatBlock>, amplifyBonus: Double) {
+private fun StarSection(blocks: List<StatBlock>, amplifyBonus: Double, healthScale: Double) {
     StatSectionTitle("星级数据")
     StatTable(
         blocks = blocks,
         amplifyBonus = amplifyBonus,
+        healthScale = healthScale,
         levelHeader = "星级",
         levelCount = StarLevel.Count,
         levelCell = { level ->
@@ -282,7 +288,8 @@ private fun DecomposeSection(card: DefenseCard) {
  * 超出屏幕的部分靠横向滑动查看，由 [overScrollHorizontal] 做越界回弹；
  * 内容末尾留 12dp，滑到最后一列时卡片不会贴住屏幕边缘。
  *
- * [amplifyBonus] 打开时，增幅倍率表的那几列换成 Important 强调配色。
+ * [amplifyBonus] 打开时，增幅倍率表的那几列换成 Important 强调配色；
+ * [healthScale] 同理，乘过体力倍率的体力列也换强调色。
  *
  * 块标题不再单独占一行：行标签自带「倍率 / 体力」这类词时直接当表头，只有
  * 「不转 / 二转」这种纯形态名才补上块标题（见 [columnLabel]）。
@@ -301,9 +308,13 @@ private fun StatTable(
     levelHeader: String,
     levelCount: Int,
     levelCell: @Composable (level: Int) -> Unit,
+    // 星级表用食神谱的体力倍率；品阶表传默认值 1.0，保持原始曲线。
+    healthScale: Double = 1.0,
 ) {
     val levels = remember(blocks, levelCount) { visibleLevels(blocks, levelCount) }
-    val columns = remember(blocks, levels, amplifyBonus) { buildColumns(blocks, levels, amplifyBonus) }
+    val columns = remember(blocks, levels, amplifyBonus, healthScale) {
+        buildColumns(blocks, levels, amplifyBonus, healthScale)
+    }
     val normalColors = CardDefaults.defaultColors()
     val amplifiedColors = importantCardColors()
     if (useRowDirectionTable()) {
@@ -468,27 +479,35 @@ private fun TransposedStatTable(
     }
 }
 
-/** 摊平后的一列：表头文字、逐星级的格子文字，以及这一列是否吃过增幅。 */
+/** 摊平后的一列：表头文字、逐星级的格子文字，以及这一列是否吃过增幅或体力倍率。 */
 private class StatColumn(
     val label: String,
     val values: List<String>,
     val amplified: Boolean,
 )
 
-/** 把各 Block 的行按顺序摊平成列；增幅加成只作用在增幅倍率行上。 */
+/** 把各 Block 的行按顺序摊平成列；增幅加成只作用在增幅倍率行，体力倍率只作用在体力行。 */
 private fun buildColumns(
     blocks: List<StatBlock>,
     levels: List<Int>,
     amplifyBonus: Double,
+    healthScale: Double,
 ): List<StatColumn> = blocks.flatMap { block ->
     val bonus = if (block.kind == StatKind.Amplify) amplifyBonus else 0.0
+    val scale = if (block.kind == StatKind.Health) healthScale else 1.0
     block.rows.map { row ->
         StatColumn(
             label = columnLabel(block, row),
             values = levels.map { level ->
-                statText(row.values.getOrNull(level) ?: StatValue.Missing, bonus, row.copies, row.cap)
+                statText(
+                    value = row.values.getOrNull(level) ?: StatValue.Missing,
+                    amplifyBonus = bonus,
+                    copies = row.copies,
+                    cap = row.cap,
+                    healthScale = scale,
+                )
             },
-            amplified = bonus != 0.0,
+            amplified = bonus != 0.0 || scale != 1.0,
         )
     }
 }
@@ -934,14 +953,17 @@ private fun StatRow.hasValueAt(index: Int): Boolean {
  * 加起来是「先把每份的增幅算完，再相乘/相加」：两份叠加时加成也要算两份；
  * [cap] 是这一行的强制归零上限，加成后超过上限的格子按 0 展示
  * （火盆 3.2 / 3.52、金牛座 6 / 7.2001）。
+ *
+ * [healthScale] 是体力行专用的倍率（食神谱「体力提升40%」→ 1.4），其余行传入 1.0。
  */
 private fun statText(
     value: StatValue,
     amplifyBonus: Double = 0.0,
     copies: Int = 1,
     cap: Double? = null,
+    healthScale: Double = 1.0,
 ): String = when (value) {
-    is StatValue.Num -> formatStatNumber(amplified(value.value, amplifyBonus * copies, cap))
+    is StatValue.Num -> formatStatNumber(amplified(value.value, amplifyBonus * copies, cap) * healthScale)
     is StatValue.Text -> value.text
     StatValue.Missing -> "—"
 }

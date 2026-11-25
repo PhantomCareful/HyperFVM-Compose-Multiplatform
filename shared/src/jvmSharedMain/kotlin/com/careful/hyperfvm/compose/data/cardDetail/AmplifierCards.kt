@@ -92,10 +92,11 @@ internal object AmplifierCards {
 }
 
 /**
- * 这张增幅卡在 [category] 下的倍率块。
+ * 这张增幅卡在 [category] 下的增幅块。
  *
  * 能量喵同时有平射与投掷两个块，必须按类别取；其余增幅卡只有一个倍率块，
- * 传它们自己的类别即可。
+ * 传它们自己的类别即可。反弹类卡也一样，传 [AmplifierCategory.Rebound]
+ * 取到的是带星级曲线的附伤块。
  */
 internal fun DefenseCard.amplifierBlock(category: AmplifierCategory): StatBlock? =
     blocks.firstOrNull { it.amplifierCategory == category }

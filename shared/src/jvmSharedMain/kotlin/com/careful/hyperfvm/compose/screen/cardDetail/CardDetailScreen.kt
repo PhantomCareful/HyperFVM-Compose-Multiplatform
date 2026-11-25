@@ -245,6 +245,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                     amplifyBonus = amplifyBonus,
                     // 食神谱的冷却减免也作用在技能表的「冷却时间」列上。
                     cooldownReduction = bonus.cooldownReduction,
+                    // 食神谱的体力倍率作用在星级表的体力行上：体力是「可强化」的卡只在这里有数值。
+                    healthScale = bonus.healthScale,
                 )
             }
         }
