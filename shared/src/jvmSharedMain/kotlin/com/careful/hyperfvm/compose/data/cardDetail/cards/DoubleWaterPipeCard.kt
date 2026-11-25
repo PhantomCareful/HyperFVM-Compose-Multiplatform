@@ -6,12 +6,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
 import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
@@ -24,6 +27,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.relatedGoldenCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
+import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
  * 双向水管：普通卡（管线类/水管类），CSV `card_data_1.csv` 的「双向水管」一行。
@@ -137,6 +141,15 @@ internal object DoubleWaterPipeCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
+    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「双向水管结晶」（0x14900011）补，
+    // 「嵌入真爱谱中，可以加强双向水管的攻击力」→ 攻击力 ×1.01~×1.5。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "双向水管结晶",
+        image = "x14900011",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
+    )
+
     override val attributes: List<CardAttribute> = emptyList()
 
     override val notes: String = ""
@@ -146,7 +159,7 @@ internal object DoubleWaterPipeCard : DefenseCard {
     override val relatedCards: List<RelatedCard>
         get() = relatedGoldenCard(AresEnvoyCard)
 
-    override val amplifierSlots: List<AmplifierSlot> = listOf(straightSlot(), reboundSlot())
+    override val amplifierSlots: List<AmplifierSlot> = listOf(straightSlot(), universalSlot(), reboundSlot())
 
     override val attackRoutes: List<AttackRoute>
         get() = AttackRoutes.ForwardBack

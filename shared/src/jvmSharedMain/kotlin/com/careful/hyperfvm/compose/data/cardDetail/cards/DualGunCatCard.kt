@@ -22,6 +22,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.reboundSlot
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
+import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
@@ -138,7 +139,7 @@ internal object DualGunCatCard : DefenseCard {
 
     override val notes: String = ""
 
-    override val amplifierSlots: List<AmplifierSlot> = listOf(straightSlot(), reboundSlot())
+    override val amplifierSlots: List<AmplifierSlot> = listOf(straightSlot(), universalSlot(), reboundSlot())
 
     override val attackRoutes: List<AttackRoute>
         get() = AttackRoutes.ForwardBack

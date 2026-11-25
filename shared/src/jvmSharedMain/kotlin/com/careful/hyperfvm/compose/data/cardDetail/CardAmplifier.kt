@@ -1,29 +1,38 @@
 package com.careful.hyperfvm.compose.data.cardDetail
 
+import com.careful.hyperfvm.compose.data.cardDetail.cards.WarBannerHorseCard
+
 /**
- * 一个增幅槽位的选择：挂哪张拐卡、按几星算。
+ * 一个增幅槽位的选择：挂哪张拐卡、按哪一形态、按几星算。
  *
  * 拐卡的倍率跟着自己的星级走，不同玩家的拐卡星级不一样，所以星级必须能单独调；
  * 默认取星级 0——星级 0 是「不强化」的基准，也不会踩到火盆 16 星那种被上限规则
  * 强制归零的格子。
+ *
+ * [formIndex] 选的是**拐卡自己的形态**（玩家手里那张卡是几转），不是倍率行：
+ * 倍率按形态向下对应——拐卡只有不转 / 二转两行时，选不转用不转倍率、选一转也用
+ * 不转倍率、选二转才用二转倍率（见 [rowAtStage]）。null 表示最后一种形态，也是默认值。
  */
 internal data class AmplifierPick(
-    /** 选中的拐卡 id（[DefenseCard.id]）；null 表示这一路不挂增幅源。 */
+    /** 选中的拐卡 id（[DefenseCard.id]）；null 表示这一路不挂拐。 */
     val cardId: String? = null,
+    /** 选中的拐卡形态下标（[DefenseCard.forms]）；null 表示最后一种形态（转职后）。 */
+    val formIndex: Int? = null,
     /** 选中的星级：0~16。 */
     val star: Int = 0,
 )
 
 /**
- * 「售后服务」里增幅源小节的全部选择。
+ * 「售后服务」里拐小节的全部选择。
  *
  * 按类别存：一张攻击卡每种增幅类别最多吃一张拐卡（同类互斥，游戏里同时出现只取倍率大的那张），
  * 平射与五向这类不同类别互不影响，可以同时挂。
+ * 初始状态全部不选（[picks] 为空）：星级表先给裸增幅攻击力，玩家按自己游戏里的实际配置逐项挂上。
  */
 internal data class AmplifierSelection(
     val picks: Map<AmplifierCategory, AmplifierPick> = emptyMap(),
 ) {
-    /** 某个槽位的选择；没动过的槽位按「不挂」算。 */
+    /** 某个槽位的选择；没动过的槽位按「不选」算。 */
     fun pickAt(category: AmplifierCategory): AmplifierPick = picks[category] ?: AmplifierPick()
 
     fun withPick(category: AmplifierCategory, pick: AmplifierPick): AmplifierSelection =
@@ -31,37 +40,78 @@ internal data class AmplifierSelection(
 }
 
 /**
- * 一个生效的增幅源：哪张拐卡、这一格算出来多少。
+ * 一张拐卡自己的「售后服务」选择。
  *
- * [value] 是倍率（平射 / 投掷 / 名单类 / 全能）或固定加值（反弹增伤），
- * 已按星级与强制归零上限处理过。
+ * 拐卡本身也是增幅卡，它的食神谱 / 图鉴、品阶、真爱结晶与独立开关同样会改它给出的倍率：
+ * 长按选中的拐卡打开它的售后服务，选出来的加值叠到这一档倍率上，与星级表同一套口径。
  */
-internal class AmplifierValue(
-    /** 拐卡本身。 */
-    val card: DefenseCard,
-    /** 这一格的数值。 */
-    val value: Double,
-    /** 选中的星级，展示用。 */
-    val star: Int,
+internal data class AmplifierAdjustment(
+    /** 打开的食神谱 / 图鉴条目 id（与主卡同一套 [CalculationSource.id]）。 */
+    val enabled: Set<String> = emptySet(),
+    val fusion: FusionSelection = FusionSelection(),
+    val crystal: CrystalSelection = CrystalSelection(),
+    val amplifyToggle: Boolean = false,
 )
 
+/** 这张拐卡自己算出来的倍率加值：食神谱 / 图鉴 + 品阶 + 结晶 + 独立开关。 */
+internal fun DefenseCard.amplifierBonus(adjustment: AmplifierAdjustment): Double =
+    calculationSources().calculationBonus(adjustment.enabled).amplify +
+        (fusion?.amplifyAt(adjustment.fusion) ?: 0.0) +
+        (crystal?.amplifyBonusAt(adjustment.crystal) ?: 0.0) +
+        (if (adjustment.amplifyToggle) amplifyToggle?.bonus ?: 0.0 else 0.0)
+
+/** [pick] 指定的拐卡形态；下标越界或为空时落在最后一种形态（转职后）。 */
+internal fun DefenseCard.formOf(pick: AmplifierPick): CardForm =
+    forms.getOrNull(pick.formIndex ?: forms.lastIndex) ?: forms.last()
+
 /**
- * 按 [ref] 取 [star] 星下的增幅数值；取不到有效数值时返回 null。
+ * 行标签开头的形态名（「不转倍率」→ 不转、「终转叠加两次」→ 终转）；
+ * 没有形态名的行（「增幅倍率」）返回 null。
+ */
+private fun stageOfLabel(label: String): CardStage? =
+    CardStage.entries.firstOrNull { label.startsWith(it.label) }
+
+/**
+ * 按形态阶段取倍率行（向下对应）。
  *
- * 一张拐卡常有「不转 / 二转」两条倍率行（火盆、金牛座、弗雷神使都是），
- * 这里固定取**最后一行**（转职后的那条）：拐卡按满配算，玩家自己的星级由滑杆调。
+ * 拐卡的倍率不按形态一一列出：只有「不转倍率」「二转倍率」两行的卡，
+ * 选不转 → 不转行，选一转 → 不转行（往下取最近的一行），选二转 → 二转行。
+ * 行名里不带形态名（如「增幅倍率」）的表按行顺序兜底。
+ *
+ * 没任何一行不高于所选形态时返回 null：这个形态本身没有这一项，不能拿更高的行顶上。
+ * 樱桃布丁的反弹增伤只有「二转」行，不转与一转就是不生效。
+ */
+internal fun List<StatRow>.rowAtStage(stage: CardStage): StatRow? {
+    val staged = mapNotNull { row -> stageOfLabel(row.label)?.let { row to it } }
+        .sortedBy { it.second.ordinal }
+    if (staged.isEmpty()) return last()
+    return staged.lastOrNull { it.second.ordinal <= stage.ordinal }?.first
+}
+
+/**
+ * 按 [ref] 取 [pick] 指定的形态、[pick.star] 星下的增幅数值；取不到有效数值时返回 null。
+ *
+ * 数值的含义由类别决定：倍率（平射 / 投掷 / 名单类）、附加比例（全能）或固定加值（反弹增伤），
+ * 已按星级、形态、拐卡自身加成与强制归零上限处理过。
+ * 倍率行按所选形态向下对应（[rowAtStage]）；星级默认由滑杆停在 0。
+ * 形态本身没有这一项（樱桃布丁的反弹增伤只有二转）时同样返回 null，按不生效处理。
+ *
+ * [bonus] 是这张拐卡自己的售后服务算出来的倍率加值，按行内叠加份数逐份加
+ * （[StatRow.copies]），与星级表的增幅口径一致。
  *
  * 星级取到 0 表示这一格已被上限规则强制归零（火盆 16 星的 3.74 > 3.52），
  * 这类格子按「不生效」处理而不是 0 倍：0 倍会把整条攻击力乘没。
  */
-internal fun amplifierValue(ref: AmplifierRef, star: Int): AmplifierValue? {
+internal fun amplifierValue(ref: AmplifierRef, pick: AmplifierPick, bonus: Double = 0.0): Double? {
     val card = CardLibrary.cardOf(ref.cardId) ?: return null
-    val row = card.amplifierBlock(ref.category)?.rows?.lastOrNull() ?: return null
-    val safeStar = star.coerceIn(0, StarLevel.Count - 1)
+    val rows = card.amplifierBlock(ref.category)?.rows ?: return null
+    val form = card.formOf(pick)
+    val row = rows.rowAtStage(form.stage) ?: return null
+    val safeStar = pick.star.coerceIn(0, StarLevel.Count - 1)
     val raw = (row.values.getOrNull(safeStar) as? StatValue.Num)?.value ?: return null
-    val value = amplified(raw, 0.0, row.cap)
+    val value = amplified(raw, bonus * row.copies, row.cap)
     if (value == 0.0) return null
-    return AmplifierValue(card = card, value = value, star = safeStar)
+    return value
 }
 
 /** 槽位里选中的那张候选；没选、或选的卡已不在候选里时返回 null。 */
@@ -69,31 +119,23 @@ internal fun AmplifierSlot.selectedRef(pick: AmplifierPick): AmplifierRef? =
     candidates.firstOrNull { it.cardId == pick.cardId }
 
 /**
- * 槽位的默认选择：星级 0，候选里倍率最大的那张。
+ * 这张卡当前全部生效的拐，按类别索引；选择与候选对不上、或该星级不生效时整项缺席。
  *
- * 与游戏内「同类增幅同时出现只取倍率大的那张」一致；玩家可以改成自己实际持有的那张。
+ * [adjustments] 是长按拐卡调出来的售后服务选择（按拐卡 id 索引）：拐卡自己的增幅加值
+ * 会叠到它给出的倍率上，所以同一张拐卡在别处当拐时也可能因为结晶、食神谱而更高。
  */
-internal fun AmplifierSlot.defaultPick(): AmplifierPick {
-    val best = candidates
-        .mapNotNull { ref -> amplifierValue(ref, 0)?.let { ref to it.value } }
-        .maxByOrNull { it.second }
-        ?: return AmplifierPick()
-    return AmplifierPick(cardId = best.first.cardId)
-}
-
-/** 这张卡全部槽位的默认选择：每个槽位各取倍率最大的候选。 */
-internal fun List<AmplifierSlot>.defaultSelection(): AmplifierSelection =
-    AmplifierSelection(associate { slot -> slot.category to slot.defaultPick() })
-
-/** 这张卡当前全部生效的增幅源，按类别索引；选择与候选对不上、或该星级不生效时整项缺席。 */
-internal fun DefenseCard.amplifierValues(selection: AmplifierSelection): Map<AmplifierCategory, AmplifierValue> =
-    buildMap {
-        amplifierSlots.forEach { slot ->
-            val pick = selection.pickAt(slot.category)
-            val ref = slot.selectedRef(pick) ?: return@forEach
-            amplifierValue(ref, pick.star)?.let { put(slot.category, it) }
-        }
+internal fun DefenseCard.amplifierValues(
+    selection: AmplifierSelection,
+    adjustments: Map<String, AmplifierAdjustment> = emptyMap(),
+): Map<AmplifierCategory, Double> = buildMap {
+    amplifierSlots.forEach { slot ->
+        val pick = selection.pickAt(slot.category)
+        val ref = slot.selectedRef(pick) ?: return@forEach
+        val card = CardLibrary.cardOf(ref.cardId) ?: return@forEach
+        val bonus = adjustments[ref.cardId]?.let { card.amplifierBonus(it) } ?: 0.0
+        amplifierValue(ref, pick, bonus)?.let { put(slot.category, it) }
     }
+}
 
 /**
  * 平射增幅槽：七张平射增幅卡任选其一。
@@ -111,8 +153,22 @@ internal fun fiveWaySlot(): AmplifierSlot = AmplifierSlot(
     candidates = AmplifierCards.fiveWay.map { AmplifierRef(it.id, AmplifierCategory.FiveWay) },
 )
 
-/** 反弹增伤槽：五张反弹卡任选其一，加值是固定附伤，落在攻击力公式外层。 */
+/** 反弹增伤槽：五张反弹卡任选其一，加值是固定增伤，落在攻击力公式外层。 */
 internal fun reboundSlot(): AmplifierSlot = AmplifierSlot(
     category = AmplifierCategory.Rebound,
     candidates = AmplifierCards.rebound.map { AmplifierRef(it.id, AmplifierCategory.Rebound) },
+)
+
+/**
+ * 全能增幅槽：只放战旗马。
+ *
+ * 全能增幅不并进子弹 / 名单两段链条：它的数值是「额外一份总攻击力」的附加比例
+ * （战旗马不转 0.38 即 +38%，二转 2.5 即 +250%），落在公式最后一项，
+ * 小贴士里的「单独在场 +1」由游戏按公式自行结算，计算器不另设分支。
+ * 战旗马有两个形态行但三个形态（战旗马 / 飞天战旗马 / 燎原战旗马），形态按向下对应取
+ * （选飞天战旗马用不转倍率）。11 周年美食盒子也是全能增幅，先不放进候选。
+ */
+internal fun universalSlot(): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.Universal,
+    candidates = listOf(AmplifierRef(WarBannerHorseCard.id, AmplifierCategory.Universal)),
 )

@@ -38,10 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.importantCardColors
 import com.careful.hyperfvm.compose.component.image.PackImage
-import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
-import com.careful.hyperfvm.compose.data.cardDetail.AmplifierValue
-import com.careful.hyperfvm.compose.data.cardDetail.CalculationBonus
-import com.careful.hyperfvm.compose.data.cardDetail.CardGoldenSupport
+import com.careful.hyperfvm.compose.data.cardDetail.AttackInputs
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
@@ -124,13 +121,14 @@ private val SectionTitleLineThickness = 1.dp
 private val SectionTitleLineGap = 12.dp
 
 /**
- * 「各种数据」版块：星级数据 → 品阶数据 → 攻击力计算 → 金卡援护 → 技能数据 → 分解兑换。
+ * 「各种数据」版块：星级数据 → 品阶数据 → 技能数据 → 分解兑换。
  *
- * 各节按数据有无自动显隐：品阶数据只有融合卡的 `star_fusion` 才有（目前是刺梨烧烤盘），
- * 攻击力计算只有登记了攻击路线的卡才有（管线类的 8 张），金卡援护只有金卡才有；
- * 其余卡上这几节整块不出现。不支持技能的卡保留技能节，只换成一句说明。
+ * 各节按数据有无自动显隐：品阶数据只有融合卡的 `star_fusion` 才有（目前是刺梨烧烤盘）；
+ * 不支持技能的卡保留技能节，只换成一句说明。
  *
- * 星级 / 品阶是同一套结构（[StatBlock]），共用 [StatTable]；技能数据是等级做行，
+ * 星级 / 品阶是同一套结构（[StatBlock]），共用 [StatTable]；有攻击路线的卡在星级表里
+ * 直接接上「增幅攻击力」列（多路时分方向），不再另开攻击力版块；
+ * 金卡援护也不再铺表，两把滑杆在「售后服务」里调。技能数据是等级做行，
  * 技能数值与技能点各占一列（技能点列写「这一级升到下一级」的消耗，四段小计的
  * 口径与 Java 版一致），等级格左侧带这一级升级用的技能书，表下方再放一张总计卡。
  *
@@ -139,24 +137,17 @@ private val SectionTitleLineGap = 12.dp
  * 星级图横排成第一行的列头，每条数据各占一行、行首写数据名（见 [TransposedStatTable]）。
  *
  * [amplifyBonus] 是「售后服务」里选出来的增幅加值（毛血旺这类食神谱项的 +0.1、
- * 品阶选出来的融合附加倍率、真爱结晶与四转攻击力提升）：只加在增幅倍率表的每一格上，
- * 攻击力表不跟着变；品阶表展示的是这张卡自己的原始曲线，不重复叠加。
+ * 品阶选出来的融合附加倍率、真爱结晶与四转攻击力提升）：只加在增幅倍率表的每一格上；
+ * 品阶表展示的是这张卡自己的原始曲线，不重复叠加。
  *
- * [bonus] 是食神谱与图鉴算出的倍率：[CalculationBonus.healthScale] 只乘在星级表的体力行上
- * （体力是「可强化」的卡真实数值只在这张表里），[CalculationBonus.cooldownReduction] 只在
- * 技能表的目标是冷却时间时从每格减掉（减到 0 为止），[CalculationBonus.cookeryAttack] 与
- * [CalculationBonus.collectionAttack] 则进入攻击力计算表的内部四段倍率。
- *
- * [amplifiers] 是「售后服务」里增幅源小节选出来的拐卡数值，按类别索引；
- * 攻击力计算表用它算每一路的最终攻击力。
+ * [inputs] 是攻击力列的全部输入：食神谱 / 图鉴、真爱结晶、金卡援护与拐卡数值。
  */
 @Composable
 internal fun CardStatsTab(
     card: DefenseCard,
     padding: PaddingValues,
     amplifyBonus: Double,
-    bonus: CalculationBonus,
-    amplifiers: Map<AmplifierCategory, AmplifierValue>,
+    inputs: AttackInputs,
 ) {
     LazyColumn(
         // 铺满内容区：内容不满一屏时空白处的手势也能进列表，折叠与回弹才会响应。
@@ -168,20 +159,13 @@ internal fun CardStatsTab(
         ),
     ) {
         if (card.blocks.isNotEmpty()) {
-            item(key = "starSection") { StarSection(card.blocks, amplifyBonus, bonus.healthScale) }
+            item(key = "starSection") { StarSection(card, amplifyBonus, inputs) }
         }
         if (card.tiers.isNotEmpty()) {
             item(key = "tierSection") { TierSection(card.tiers) }
         }
-        if (card.attackRoutes.isNotEmpty()) {
-            item(key = "attackSection") { AttackSection(card, bonus, amplifiers) }
-        }
-        val support = card.goldenSupport
-        if (support != null) {
-            item(key = "goldenSupportSection") { GoldenSupportSection(support) }
-        }
         // 技能节始终保留：支持技能的卡铺表，不支持的卡显示一句说明。
-        item(key = "skillSection") { SkillSection(card.skill, bonus.cooldownReduction) }
+        item(key = "skillSection") { SkillSection(card.skill, inputs.bonus.cooldownReduction) }
         if (card.decompose != null) {
             item(key = "decomposeSection") { DecomposeSection(card) }
         }
@@ -245,13 +229,36 @@ private fun RowScope.SectionTitleLine(color: Color) {
     )
 }
 
-/** 星级数据一节：居中标题 + 一张表，按节拆成 LazyColumn 的 item。 */
+/**
+ * 星级数据一节：居中标题 + 一张表（星级曲线 + 增幅攻击力列）。
+ *
+ * 增幅攻击力列接在卡片自己的数据列后面，与它们共用同一批星级格子：
+ * 有攻击路线的卡多出一列（多路时每路一列），没有的不出这几列；
+ * 只要食神谱 / 图鉴、结晶、金卡援护、全能增幅或拐里有任何一段生效，这几列就换成强调色。
+ */
 @Composable
-private fun StarSection(blocks: List<StatBlock>, amplifyBonus: Double, healthScale: Double) {
+private fun StarSection(card: DefenseCard, amplifyBonus: Double, inputs: AttackInputs) {
     StatSectionTitle("星级数据")
+    val blocks = card.blocks
     val levels = remember(blocks) { visibleLevels(blocks, StarLevel.Count) }
-    val columns = remember(blocks, levels, amplifyBonus, healthScale) {
-        buildColumns(blocks, levels, amplifyBonus, healthScale)
+    // 攻击力列每格都按星级下标排满 19 格，缺数据的星级在这里补成「—」。
+    val attacks = remember(card, inputs) { card.attackSeries(inputs) }
+    // 有任何一段增益时换成强调色：说明这一列不是裸攻击力。
+    val boosted = remember(inputs) {
+        inputs.bonus.cookeryAttack != 1.0 || inputs.bonus.collectionAttack != 1.0 ||
+            inputs.crystal != 1.0 || inputs.goldenSupport != 0.0 || inputs.amplifiers.isNotEmpty()
+    }
+    val columns = remember(blocks, levels, amplifyBonus, inputs, attacks, boosted) {
+        buildColumns(blocks, levels, amplifyBonus, inputs.bonus.healthScale) +
+            attacks.map { series ->
+                StatColumn(
+                    label = series.label,
+                    values = levels.map { level ->
+                        series.values.getOrNull(level).orEmpty().ifEmpty { MissingCellText }
+                    },
+                    amplified = boosted,
+                )
+            }
     }
     StatTable(
         columns = columns,
@@ -282,95 +289,6 @@ private fun TierSection(blocks: List<StatBlock>) {
         levelHeader = "品阶",
         levelCell = { level ->
             StatTierCell(level, modifier = Modifier.fillMaxWidth())
-        },
-    )
-}
-
-/**
- * 攻击力计算一节：星级做行，「总攻击力」与每一路的「最终攻击力」各做一列。
- *
- * 内部两段式公式在 [attackSeries] 里完成：先按基础攻击力 × 食神谱 × 图鉴算总攻击力，
- * 再按这一路的增幅源算最终攻击力；所有列都是算出来的结果，整列用 Important 强调色，
- * 与星级表里吃过加成的格子同一套语言。
- *
- * 没有攻击路线的卡（`attackRoutes` 为空）整节不出现。
- */
-@Composable
-private fun AttackSection(
-    card: DefenseCard,
-    bonus: CalculationBonus,
-    amplifiers: Map<AmplifierCategory, AmplifierValue>,
-) {
-    val series = remember(card, bonus, amplifiers) { card.attackSeries(bonus, amplifiers) }
-    if (series.isEmpty()) return
-    StatSectionTitle("攻击力计算")
-    // 星级列只画有一路算出数值的等级：没有数据的星级（只有 0~16 星的卡）不出格。
-    val levels = remember(series) {
-        (0 until StarLevel.Count)
-            .filter { index -> series.any { it.values.getOrNull(index).orEmpty().isNotEmpty() } }
-            .ifEmpty { (0 until StarLevel.Count).toList() }
-    }
-    val columns = remember(series) {
-        series.map { StatColumn(label = it.label, values = it.values, amplified = true) }
-    }
-    StatTable(
-        columns = columns,
-        levels = levels,
-        levelHeader = "星级",
-        levelCell = { level ->
-            StatStarCell(StarLevel.of(level), modifier = Modifier.fillMaxWidth())
-        },
-    )
-}
-
-/**
- * 金卡援护一节：两条轴说明 + 一张加值表。
- *
- * 横轴是其中一张材料卡的技能等级（0~8）、纵轴是另一张，格子里是加在总攻击力上的固定值。
- * 九列数据在手机竖屏上放不下，手机与 PAD 都用转置表（[TransposedStatTable]）：
- * 纵轴等级做行、横轴等级横排成列头，两轴都靠横滑查看。
- *
- * 表上还只是展示：援护加值要先知道两张材料卡各自的技能等级，两个选择器还没做，不并入计算。
- */
-@Composable
-private fun GoldenSupportSection(support: CardGoldenSupport) {
-    StatSectionTitle("金卡援护数据")
-    if (support.axisNotes.isNotEmpty()) {
-        Text(
-            text = support.axisNotes.joinToString("；"),
-            modifier = Modifier
-                .padding(horizontal = StatsSidePadding)
-                .padding(bottom = 8.dp),
-            fontSize = MiuixTheme.textStyles.body2.fontSize,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        )
-    }
-    val normalColors = CardDefaults.defaultColors()
-    // 第 0 格是左上角的空角，数据从第 1 格开始。
-    val dataValues = remember(support) {
-        support.header.drop(1) + support.rows.flatMap { it.drop(1) }
-    }
-    TransposedStatTable(
-        rowLabels = support.rowLabels,
-        cornerTitle = "纵轴\\横轴",
-        rowHeaderWidth = rememberStatCellWidth(labels = support.rowLabels, values = emptyList()),
-        columnWidth = rememberStatCellWidth(labels = emptyList(), values = dataValues),
-        headerHeight = StatTableHeaderHeight,
-        rowHeight = StatTableRowHeight,
-        columnCount = support.columnCount,
-        headerCell = { column ->
-            StatValueCell(
-                text = support.header[column + 1],
-                modifier = Modifier.fillMaxWidth(),
-                colors = normalColors,
-            )
-        },
-        dataCell = { row, column ->
-            StatValueCell(
-                text = support.rows[row][column + 1],
-                modifier = Modifier.fillMaxWidth(),
-                colors = normalColors,
-            )
         },
     )
 }

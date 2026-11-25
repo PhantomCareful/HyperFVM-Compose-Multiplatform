@@ -57,7 +57,7 @@ internal object CardLibrary {
      * 其余 27 张由 `tool/_gen_amplifier_cards.py` 从 CSV 生成；后面跟着「反弹类」的 5 张卡
      * （樱桃反弹布丁 / 艾草粑粑 / 布丁汪 / 凉粉牛 / 忒提丝神使），形态与星级曲线都手写。
      * 最后是「管线类/水管类」的 8 张防御卡（7 张突破卡 + 金卡阿瑞斯神使），
-     * 带增幅源槽位与攻击路线，是攻击力计算表的第一个样本组。
+     * 带拐卡槽位与攻击路线，是攻击力计算表的第一个样本组。
      */
     val cards: List<DefenseCard> = listOf(
         FirePotCard,
@@ -94,7 +94,7 @@ internal object CardLibrary {
         PuddingDogCard,
         JellyCowCard,
         ThetisEnvoyCard,
-        // 管线类/水管类：子弹都是「前后直飞」或「四方向 / 五向」，全部可吃反弹附伤。
+        // 管线类/水管类：子弹都是「前后直飞」或「四方向 / 五向」，全部可吃反弹增伤。
         DoubleWaterPipeCard,
         DizzyChickenCard,
         HuskyDogCard,

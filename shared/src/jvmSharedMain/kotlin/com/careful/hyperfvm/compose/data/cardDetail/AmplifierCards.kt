@@ -23,6 +23,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.PigBoosterCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PuddingDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TaurusElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThetisEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.WarBannerHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WarmStovePupCard
 
 /**
@@ -32,9 +33,10 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.WarmStovePupCard
  * 不必在每张攻击卡里重复抄一遍拐卡名单：
  * - 平射 / 投掷 是子弹类增幅，按子弹弹道整类生效；
  * - 固定轨迹 / 产能 / 五向 是名单类增幅，按卡片类别整类生效；
- * - 反弹增伤是固定加值：子弹被反弹时额外附伤，不分方向。
+ * - 全能增幅只有战旗马（11 周年美食盒子先不收录），按额外一份总攻击力生效；
+ * - 反弹增伤是固定加值：子弹被反弹时额外增伤，不分方向。
  *
- * 追踪 / 喷壶 / 全能不在这里分组——它们的增幅名单在每张卡之间都有细微差别
+ * 追踪 / 喷壶不在这里分组——它们的增幅名单在每张卡之间都有细微差别
  * （限定形态、限定弹道、只认某几张卡），仍由攻击卡自己的
  * [DefenseCard.amplifierSlots] 逐张声明。
  */
@@ -89,6 +91,15 @@ internal object AmplifierCards {
     )
 
     /**
+     * 全能增幅卡。
+     *
+     * 全能增幅是「额外一份总攻击力」：新战场旗马的数值是附加倍率（0.38 即 +38%），
+     * 不并进子弹 / 名单链条，落在攻击力公式最后一项。
+     * 11 周年美食盒子也是全能增幅，先不收录，只排战旗马。
+     */
+    val universal: List<DefenseCard> = listOf(WarBannerHorseCard)
+
+    /**
      * 反弹增伤卡。
      *
      * 子弹被反弹时按卡片自己的星级曲线附加固定伤害，落在攻击力公式外层的「反弹」一项；
@@ -102,13 +113,14 @@ internal object AmplifierCards {
         ThetisEnvoyCard,
     )
 
-    /** 按类别取整组增幅卡；没有统一名单的类别（追踪 / 喷壶 / 全能）返回空表。 */
+    /** 按类别取整组增幅卡；没有统一名单的类别（追踪 / 喷壶）返回空表。 */
     fun of(category: AmplifierCategory): List<DefenseCard> = when (category) {
         AmplifierCategory.Straight -> straight
         AmplifierCategory.Throw -> thrown
         AmplifierCategory.FixedPath -> fixedPath
         AmplifierCategory.Production -> production
         AmplifierCategory.FiveWay -> fiveWay
+        AmplifierCategory.Universal -> universal
         AmplifierCategory.Rebound -> rebound
         else -> emptyList()
     }
@@ -121,6 +133,7 @@ internal object AmplifierCards {
             AmplifierCategory.FixedPath to fixedPath,
             AmplifierCategory.Production to production,
             AmplifierCategory.FiveWay to fiveWay,
+            AmplifierCategory.Universal to universal,
             AmplifierCategory.Rebound to rebound,
         ).forEach { (category, cards) ->
             cards.forEach { card ->

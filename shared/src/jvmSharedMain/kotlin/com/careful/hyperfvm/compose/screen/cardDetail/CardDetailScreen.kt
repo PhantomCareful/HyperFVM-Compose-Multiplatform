@@ -41,7 +41,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.activeStatusCardBackgroundColor
 import com.careful.hyperfvm.compose.component.image.PackImage
+import com.careful.hyperfvm.compose.data.cardDetail.AmplifierAdjustment
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSelection
+import com.careful.hyperfvm.compose.data.cardDetail.AttackInputs
 import com.careful.hyperfvm.compose.data.cardDetail.CalculationBonus
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardLibrary
@@ -51,13 +53,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
 import com.careful.hyperfvm.compose.data.cardDetail.CrystalSelection
 import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
+import com.careful.hyperfvm.compose.data.cardDetail.GoldenSupportSelection
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.applyCooldownReduction
 import com.careful.hyperfvm.compose.data.cardDetail.applyHealthScale
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierValues
 import com.careful.hyperfvm.compose.data.cardDetail.calculationBonus
 import com.careful.hyperfvm.compose.data.cardDetail.calculationSources
-import com.careful.hyperfvm.compose.data.cardDetail.defaultSelection
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialCooldown
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialHealth
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
@@ -167,15 +169,22 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     var crystalSelection by remember(image) { mutableStateOf(CrystalSelection()) }
     // 「四转攻击力提升」这类独立开关小节：默认关，打开后固定加值直接叠到星级倍率表。
     var amplifyToggleEnabled by remember(image) { mutableStateOf(false) }
-    // 增幅源：这张卡能吃的每一类增幅（平射 / 五向 / 反弹）各选一张拐卡。
-    // 默认选 0 星下倍率最大的那张（与游戏里「同类同时出现只取大的」一致），玩家可以换成自己实际持有的。
-    var amplifierSelection by remember(image) {
-        mutableStateOf(card?.amplifierSlots?.defaultSelection() ?: AmplifierSelection())
+    // 拐：这张卡能吃的每一类增幅（平射 / 五向 / 全能 / 反弹）各挑一枚形态。
+    // 初始全部不选：星级表先给裸增幅攻击力，玩家按自己游戏里的实际配置逐项挂上。
+    var amplifierSelection by remember(image) { mutableStateOf(AmplifierSelection()) }
+    // 长按拐卡调出来的售后服务：按拐卡 id 存它自己的计算项选择，改完会叠到它给出的倍率上。
+    var amplifierAdjustments by remember(image) {
+        mutableStateOf(emptyMap<String, AmplifierAdjustment>())
     }
-    // 当前生效的增幅源，按类别索引：攻击力计算表用它算每一路的最终攻击力。
-    val amplifiers = remember(card, amplifierSelection) {
-        card?.amplifierValues(amplifierSelection).orEmpty()
+    // 正在调售后服务的那张拐卡与它的弹层开关：关掉后保留 target，下次长按同一张卡能接着调。
+    var amplifierServiceTarget by remember(image) { mutableStateOf<DefenseCard?>(null) }
+    var showAmplifierService by remember(image) { mutableStateOf(false) }
+    // 当前生效的拐，按类别索引：星级表里的增幅攻击力列用它算每一路的数值。
+    val amplifiers = remember(card, amplifierSelection, amplifierAdjustments) {
+        card?.amplifierValues(amplifierSelection, amplifierAdjustments).orEmpty()
     }
+    // 金卡援护：两张原材料卡的技能等级，默认 0 级（援护加值为 0）。
+    var goldenSupportSelection by remember(image) { mutableStateOf(GoldenSupportSelection()) }
     // 星级倍率表实际叠的加值：食神谱 / 图鉴的增幅 + 品阶附加倍率 + 结晶的增幅倍率
     // + 独立开关小节的固定加值。
     val amplifyBonus = remember(bonus.amplify, card, fusionSelection, crystalSelection, amplifyToggleEnabled) {
@@ -185,11 +194,24 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             (if (amplifyToggleEnabled) card?.amplifyToggle?.bonus ?: 0.0 else 0.0)
     }
 
-    // 售后服务里至少要有一项能调，右上角入口才有意义：食神谱 / 图鉴、品阶、结晶、独立开关、增幅源。
+    // 星级表里攻击力列的全部输入：食神谱 / 图鉴、真爱结晶、金卡援护与拐卡。
+    val attackInputs = remember(bonus, card, crystalSelection, goldenSupportSelection, amplifiers) {
+        AttackInputs(
+            bonus = bonus,
+            crystal = card?.crystal?.attackScaleAt(crystalSelection) ?: 1.0,
+            goldenSupport = card?.goldenSupport?.valueAt(
+                goldenSupportSelection.horizontal,
+                goldenSupportSelection.vertical,
+            ) ?: 0.0,
+            amplifiers = amplifiers,
+        )
+    }
+
+    // 售后服务里至少要有一项能调，右上角入口才有意义：食神谱 / 图鉴、品阶、结晶、独立开关、拐、金卡援护。
     // 一项都没有的卡（如能量喵）不显示按钮，否则点开只剩一句空态。
     val hasCalculationItems = calculationSources.isNotEmpty() ||
         card?.fusion != null || card?.crystal != null || card?.amplifyToggle != null ||
-        !card?.amplifierSlots.isNullOrEmpty()
+        card?.goldenSupport != null || !card?.amplifierSlots.isNullOrEmpty()
 
     ScreenScaffold(
         title = card?.primaryName ?: "防御卡",
@@ -264,10 +286,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                     padding = padding,
                     // 增幅倍率加成（毛血旺这类 + 品阶选出来的融合附加倍率）直接加在星级倍率表的每一格上。
                     amplifyBonus = amplifyBonus,
-                    // 食神谱 / 图鉴的体力倍率、冷却减免与两段攻击力倍率都在这里。
-                    bonus = bonus,
-                    // 增幅源小节选出来的拐卡：攻击力计算表用它算每一路的最终攻击力。
-                    amplifiers = amplifiers,
+                    // 攻击力列：食神谱 / 图鉴、真爱结晶、金卡援护与拐卡都在这里面。
+                    inputs = attackInputs,
                 )
             }
         }
@@ -300,9 +320,19 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             amplifyToggle = card.amplifyToggle,
             amplifyToggleEnabled = amplifyToggleEnabled,
             onAmplifyToggleChange = { amplifyToggleEnabled = it },
+            goldenSupport = card.goldenSupport,
+            goldenSupportSelection = goldenSupportSelection,
+            onGoldenSupportSelectionChange = { goldenSupportSelection = it },
             amplifierSlots = card.amplifierSlots,
             amplifierSelection = amplifierSelection,
             onAmplifierSelectionChange = { amplifierSelection = it },
+            amplifierServices = amplifierAdjustments,
+            // 长按选中的拐卡：再叠一层售后服务弹层，细调那张拐卡自己的倍率。
+            onOpenAmplifierService = { cardId ->
+                val target = CardLibrary.cardOf(cardId)
+                amplifierServiceTarget = target
+                showAmplifierService = target != null
+            },
             onToggle = { id, enabled ->
                 enabledSources = if (enabled) enabledSources + id else enabledSources - id
             },
@@ -311,6 +341,52 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             onOpenCookery = { cookeryImage -> navigator.push(Route.CookeryDetail(cookeryImage)) },
             onDismissRequest = { showCalculation = false },
         )
+
+        // 长按拐卡调出来的售后服务：同一套弹层，换成那张拐卡自己的计算项。
+        // 拐卡不会再吃别家的拐（拐槽留空），金卡援护也只属于金卡。
+        amplifierServiceTarget?.let { amplifier ->
+            val adjustment = amplifierAdjustments[amplifier.id] ?: AmplifierAdjustment()
+            CardCalculationSheet(
+                show = showAmplifierService,
+                sources = remember(amplifier) { amplifier.calculationSources() },
+                enabled = adjustment.enabled,
+                fusion = amplifier.fusion,
+                fusionSelection = adjustment.fusion,
+                onFusionSelectionChange = { selection ->
+                    amplifierAdjustments = amplifierAdjustments +
+                        (amplifier.id to adjustment.copy(fusion = selection))
+                },
+                crystal = amplifier.crystal,
+                crystalSelection = adjustment.crystal,
+                onCrystalSelectionChange = { selection ->
+                    amplifierAdjustments = amplifierAdjustments +
+                        (amplifier.id to adjustment.copy(crystal = selection))
+                },
+                amplifyToggle = amplifier.amplifyToggle,
+                amplifyToggleEnabled = adjustment.amplifyToggle,
+                onAmplifyToggleChange = { enabled ->
+                    amplifierAdjustments = amplifierAdjustments +
+                        (amplifier.id to adjustment.copy(amplifyToggle = enabled))
+                },
+                goldenSupport = null,
+                goldenSupportSelection = GoldenSupportSelection(),
+                onGoldenSupportSelectionChange = {},
+                amplifierSlots = emptyList(),
+                amplifierSelection = AmplifierSelection(),
+                onAmplifierSelectionChange = {},
+                amplifierServices = emptyMap(),
+                onOpenAmplifierService = {},
+                onToggle = { id, enabled ->
+                    val next = if (enabled) adjustment.enabled + id else adjustment.enabled - id
+                    amplifierAdjustments = amplifierAdjustments +
+                        (amplifier.id to adjustment.copy(enabled = next))
+                },
+                // 食神谱卡同样能点进详情页：这层弹层不关，退回来接着调。
+                onOpenCookery = { cookeryImage -> navigator.push(Route.CookeryDetail(cookeryImage)) },
+                onDismissRequest = { showAmplifierService = false },
+                title = amplifier.primaryName,
+            )
+        }
     }
 }
 

@@ -367,9 +367,8 @@ internal interface DefenseCard {
     /**
      * 金卡援护数据（金卡专属，目前只有阿瑞斯神使有）；null 表示没有这一节。
      *
-     * 援护加值在游戏里直接加在总攻击力上（[AttackFactors.goldenSupport]），但加值取决于
-     * 两张材料卡各自的技能等级，界面上还没接两把技能等级选择器，所以目前只在「各种数据」
-     * 里把表格原样展示出来，暂不并入攻击力计算。
+     * 援护加值在游戏里直接加在总攻击力上（[AttackFactors.goldenSupport]），但取决于两张材料卡
+     * 各自的技能等级：售后服务里两卡各一把滑杆，拖到几级就取几级的加值，完整数据表不铺给用户看。
      */
     val goldenSupport: CardGoldenSupport? get() = null
 

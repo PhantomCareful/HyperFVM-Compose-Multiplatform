@@ -5,11 +5,12 @@ package com.careful.hyperfvm.compose.data.cardDetail
  *
  * CSV 的 `support_1` 记两条轴（横轴 / 纵轴分别是哪张材料卡的技能等级），
  * `support_2` 是一张 Markdown 表格：第一行是列头（0~8），第一列是纵轴等级。
- * 表格按行拆开存，「各种数据」页用与星级表同一套单元格表渲染——项目里的
- * Markdown 渲染器不支持表格，直接铺 Markdown 会只剩一行行竖线。
+ *
+ * 售后服务里只放两把滑杆（横轴 / 纵轴各一把）与当前加值，表格本身不给用户看；
+ * 这里保持解析后的原样，取值由 [valueAt] 负责。
  *
  * 援护加值在游戏里直接加在总攻击力上（[AttackFactors.goldenSupport]），
- * 但要先知道两张材料卡各自的技能等级；两把选择器还没做，所以目前只展示、不并入计算。
+ * 两把滑杆选完就并入攻击力计算。
  */
 internal class CardGoldenSupport(
     /** 两条轴说明，如「横轴为天秤座技能等级」。 */
@@ -25,6 +26,21 @@ internal class CardGoldenSupport(
     /** 行首的纵轴等级文字。 */
     val rowLabels: List<String> get() = rows.map { it.first() }
 
+    /** 横轴的名字（去掉「横轴为」前缀），如「天秤座技能等级」。 */
+    val horizontalLabel: String get() = axisNotes.getOrNull(0)?.removePrefix("横轴为").orEmpty()
+
+    /** 纵轴的名字（去掉「纵轴为」前缀），如「双向水管技能等级」。 */
+    val verticalLabel: String get() = axisNotes.getOrNull(1)?.removePrefix("纵轴为").orEmpty()
+
+    /** 两轴的技能等级上限（表格是 0~8，最后一行 / 一列即上限）。 */
+    val maxLevel: Int get() = maxOf(columnCount, rows.size) - 1
+
+    /** 横轴 [horizontal]、纵轴 [vertical] 这一格的援护加值；缺格或不是数字时为 0。 */
+    fun valueAt(horizontal: Int, vertical: Int): Double {
+        val row = rows.getOrNull(vertical.coerceIn(0, rows.lastIndex)) ?: return 0.0
+        return row.getOrNull(horizontal.coerceIn(0, columnCount - 1) + 1)?.toDoubleOrNull() ?: 0.0
+    }
+
     init {
         require(header.size >= 2) { "金卡援护表至少要有一列数据" }
         require(rows.isNotEmpty()) { "金卡援护表至少要有一行数据" }
@@ -34,6 +50,16 @@ internal class CardGoldenSupport(
         }
     }
 }
+
+/**
+ * 金卡援护的两轴选择：横轴 / 纵轴各停在哪一级技能。
+ *
+ * 默认都停在 0 级（加值 0），玩家按自己材料卡的技能等级拖滑杆即可。
+ */
+internal data class GoldenSupportSelection(
+    val horizontal: Int = 0,
+    val vertical: Int = 0,
+)
 
 /**
  * 把 CSV `support_2` 的 Markdown 表格解析成 [CardGoldenSupport]。

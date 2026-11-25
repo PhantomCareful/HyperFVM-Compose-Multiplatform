@@ -6,12 +6,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
 import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
@@ -25,6 +28,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.relatedGoldenCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
+import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
  * 天秤座精灵：星座卡，CSV `card_data_4.csv` 的「天秤座精灵」一行。
@@ -139,6 +143,15 @@ internal object LibraElfCard : DefenseCard {
         "攻速提升5%，星座卡收集点≥36可激活",
     )
 
+    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「天秤座结晶」（0x14900023）补，
+    // 「嵌入真爱谱中，可以加强天秤座的攻击力」→ 攻击力 ×1.01~×1.5。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "天秤座结晶",
+        image = "x14900023",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
+    )
+
     override val attributes: List<CardAttribute> = emptyList()
 
     override val notes: String = ""
@@ -148,7 +161,7 @@ internal object LibraElfCard : DefenseCard {
     override val relatedCards: List<RelatedCard>
         get() = relatedGoldenCard(AresEnvoyCard)
 
-    override val amplifierSlots: List<AmplifierSlot> = listOf(straightSlot(), reboundSlot())
+    override val amplifierSlots: List<AmplifierSlot> = listOf(straightSlot(), universalSlot(), reboundSlot())
 
     override val attackRoutes: List<AttackRoute>
         get() = AttackRoutes.ForwardBack

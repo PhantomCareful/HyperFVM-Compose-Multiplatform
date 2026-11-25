@@ -6,6 +6,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
 import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardGoldenSupport
@@ -13,6 +14,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
@@ -27,6 +30,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.relatedMaterials
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
+import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
  * 阿瑞斯神使：金卡（管线类/水管类），CSV `card_data_3.csv` 的「阿瑞斯神使」一行。
@@ -37,10 +41,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
  * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
  * 分解兑换取自 `decompose_*` / `get_*`，货币是「神谕之石」；物品名从 `card_desc.xml` 反查。
  * `support_1` / `support_2` 是金卡援护：两张原材料卡的技能等级越高，援护加值越大，
- * 目前只在「各种数据」里展示表格，还没并入攻击力计算。
+ * 售后服务里用两把滑杆选等级、直接并入攻击力计算。
  *
  * 售后服务：子弹同样往前后两个方向直飞（[AttackRoutes.ForwardBack]），吃平射增幅；
- * 食神谱「菲丽水」与图鉴的「攻击力提升」都乘在总攻击力上。
+ * 食神谱「菲丽水」与图鉴的「攻击力提升」都乘在总攻击力上，战神结晶再乘一段。
+ * 金卡援护的两把滑杆（天秤座 / 双向水管的技能等级）也加在总攻击力上。
  */
 internal object AresEnvoyCard : DefenseCard {
 
@@ -71,7 +76,7 @@ internal object AresEnvoyCard : DefenseCard {
             name = "至尊战神",
             image = "x1113000d",
             stage = CardStage.Final,
-            ability = "超级子弹产生3*3十字爆炸效果",
+            ability = "超级子弹产生3×3十字爆炸效果",
         ),
     )
 
@@ -155,13 +160,22 @@ internal object AresEnvoyCard : DefenseCard {
         "攻击力提升5%，金卡收集点≥72可激活",
     )
 
+    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「战神结晶」（0x14900038）补，
+    // 「嵌入真爱谱中，可以加强战神的攻击力」→ 攻击力 ×1.01~×1.5。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "战神结晶",
+        image = "x14900038",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
+    )
+
     override val attributes: List<CardAttribute> = emptyList()
 
     override val notes: String = """
         ## 附加说明
         - 四转首轮攻击的首发为4倍伤害不过火的超级子弹，后间隔3轮发射1次(即第4n+1(n∈N)轮攻击的首发子弹)
         - 四转、终转战神的超级子弹均为替换关系(即用超级子弹替换普通子弹)
-        - 终转超级子弹对命中者造成7倍伤，同格者造成6倍伤，3*3十字的四角造成3倍伤
+        - 终转超级子弹对命中者造成7倍伤，同格者造成6倍伤，3×3十字的四角造成3倍伤
         """.trimIndent()
 
     // 金卡援护：横轴是天秤座的技能等级、纵轴是双向水管的技能等级，格子里是加在
@@ -191,7 +205,7 @@ internal object AresEnvoyCard : DefenseCard {
     override val relatedCards: List<RelatedCard>
         get() = relatedMaterials(DoubleWaterPipeCard, LibraElfCard)
 
-    override val amplifierSlots: List<AmplifierSlot> = listOf(straightSlot(), reboundSlot())
+    override val amplifierSlots: List<AmplifierSlot> = listOf(straightSlot(), universalSlot(), reboundSlot())
 
     override val attackRoutes: List<AttackRoute>
         get() = AttackRoutes.ForwardBack

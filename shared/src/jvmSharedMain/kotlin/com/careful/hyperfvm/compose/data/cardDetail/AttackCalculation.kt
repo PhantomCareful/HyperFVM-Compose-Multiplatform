@@ -4,7 +4,7 @@ package com.careful.hyperfvm.compose.data.cardDetail
  * 一条攻击路线：这一路打出去的子弹能吃哪些类别的增幅。
  *
  * 游戏里同一张卡的子弹可能分别往不同方向飞，每一路能吃到的增幅不一样，
- * 所以最终攻击力要一路一路算。反弹增伤不列在 [categories] 里：反弹回来的子弹
+ * 所以增幅攻击力要一路一路算。反弹增伤不列在 [categories] 里：反弹回来的子弹
  * 从哪一路打出去都带同一份附伤，每一路都加。
  */
 internal class AttackRoute(
@@ -18,9 +18,10 @@ internal class AttackRoute(
 internal object AttackRoutes {
 
     /**
-     * 前后两路（水管类、星座水管卡）。
+     * 前后直飞（水管类、星座水管卡，金卡阿瑞斯神使同样走这一路）。
      *
-     * 子弹都在水平一条线上，全部吃平射增幅，不拆方向。
+     * 子弹都在水平一条线上，全部吃平射增幅，不拆方向。金卡不是只做援护的辅助卡：
+     * 它自己的攻击力照常算，子弹照样吃平射倍率与反弹增伤。
      */
     val ForwardBack: List<AttackRoute> = listOf(
         AttackRoute(label = "", categories = setOf(AmplifierCategory.Straight)),
@@ -47,53 +48,62 @@ internal object AttackRoutes {
 }
 
 /**
- * 攻击力表的一列：一列就是一条曲线（某一行攻击力 × 总 / 某一路最终），
+ * 攻击力表的一列：一列就是一条曲线（某一行攻击力、某一路的增幅攻击力），
  * 19 个星级各一格，缺数据的星级留空串（表里画「—」）。
  */
 internal class AttackSeries(val label: String, val values: List<String>)
 
-/** 总攻击力列的表头。 */
-private const val TotalAttackLabel = "总攻击力"
+/**
+ * 攻击力计算的全部输入。
+ *
+ * [bonus] 是食神谱 / 图鉴算出的倍率（体力、冷却也在这里，星级表与技能表各自取用）；
+ * [crystal] 与 [goldenSupport] 是售后服务里真爱结晶与金卡援护选出来的两段；
+ * [amplifiers] 是拐小节选出来的拐卡数值，按类别索引。
+ */
+internal class AttackInputs(
+    val bonus: CalculationBonus,
+    /** 真爱结晶的攻击力倍率；1.0 表示没开或没有攻击型结晶。 */
+    val crystal: Double = 1.0,
+    /** 金卡援护的固定加值；只有金卡有这一项。 */
+    val goldenSupport: Double = 0.0,
+    val amplifiers: Map<AmplifierCategory, Double> = emptyMap(),
+)
 
-/** 最终攻击力列的表头；多路时后面补「（水平）」。 */
-private const val FinalAttackLabel = "最终攻击力"
+/** 增幅攻击力列的表头；多路时后面补「（水平）」。 */
+private const val AmplifiedAttackLabel = "增幅攻击力"
 
 /** 没有数据的星级留空串，由表格画成「—」。 */
 private const val AttackMissing = ""
 
 /**
- * 「各种数据」里攻击力计算表的全部列。
+ * 「各种数据」里攻击力部分的全部列，直接接在星级表的后面。
  *
- * 每一条攻击力行（不转 / 一转 / 二转）先算「总攻击力」，那是内部公式的结果，
- * 各条路线都一样；再按 [DefenseCard.attackRoutes] 逐路算「最终攻击力」，
- * 每一路换掉自己的名单类 / 子弹类增幅倍率。
+ * 每条攻击力行（不转 / 一转 / 二转）按 [DefenseCard.attackRoutes] 逐路算一条
+ * 「增幅攻击力」：内部四段倍率（食神谱 / 结晶 / 图鉴 / 金卡援护）走完，再乘这一路的
+ * 名单类 / 子弹类增幅、加反弹增伤、叠全能增幅。不单列中间的总攻击力——它不是玩家
+ * 真正打出去的数值，留在表里只会多一列噪声。
  *
- * [bonus] 提供食神谱与图鉴两段攻击力倍率（与星级表用同一份开关状态），
- * [amplifiers] 是「售后服务」里增幅源小节选出来的拐卡数值。
+ * 内部公式的两段（食神谱 / 图鉴）来自 [AttackInputs.bonus]，真爱结晶与金卡援护
+ * 分别来自 [AttackInputs.crystal]、[AttackInputs.goldenSupport]，与游戏内两段式公式一致。
  */
-internal fun DefenseCard.attackSeries(
-    bonus: CalculationBonus,
-    amplifiers: Map<AmplifierCategory, AmplifierValue>,
-): List<AttackSeries> {
+internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> {
     val rows = blocks.filter { it.kind == StatKind.Attack }.flatMap { it.rows }
     if (rows.isEmpty() || attackRoutes.isEmpty()) return emptyList()
     return buildList {
         rows.forEach { row ->
-            // 多条攻击力行时，列名带上形态前缀（「不转·总攻击力」）；只有一行时不加。
+            // 多条攻击力行时，列名带上形态前缀（「不转·增幅攻击力」）；只有一行时不加。
             val prefix = row.label.removeSuffix(StatKind.Attack.label).let {
                 if (it.isEmpty()) "" else "$it·"
             }
-            val totals = List(StarLevel.Count) { index -> baseAt(row, index)?.let { attackTotal(it, bonus) } }
-            add(AttackSeries(prefix + TotalAttackLabel, totals.map { it?.toString() ?: AttackMissing }))
             attackRoutes.forEach { route ->
-                val outer = amplifiers.outerFactors(route)
-                val finals = List(StarLevel.Count) { index ->
-                    baseAt(row, index)?.let { attackFinal(it, bonus, outer) }
+                val outer = inputs.amplifiers.outerFactors(route)
+                val values = List(StarLevel.Count) { index ->
+                    baseAt(row, index)?.let { attackFinal(it, inputs, outer) }
                 }
                 add(
                     AttackSeries(
-                        label = prefix + FinalAttackLabel + route.suffix(),
-                        values = finals.map { it?.toString() ?: AttackMissing },
+                        label = prefix + AmplifiedAttackLabel + route.suffix(),
+                        values = values.map { it?.toString() ?: AttackMissing },
                     ),
                 )
             }
@@ -108,21 +118,14 @@ private fun AttackRoute.suffix(): String = if (label.isEmpty()) "" else "（$lab
 private fun baseAt(row: StatRow, index: Int): Double? =
     (row.values.getOrNull(index) as? StatValue.Num)?.value
 
-/** 总攻击力：内部四段倍率算完的结果，各条路线相同。 */
-private fun attackTotal(base: Double, bonus: CalculationBonus): Int = computeAttack(
+/** 增幅攻击力：内部四段倍率算完，再乘这一路的名单类 / 子弹类增幅、加反弹增伤、叠全能增幅。 */
+private fun attackFinal(base: Double, inputs: AttackInputs, outer: OuterFactors): Int = computeAttack(
     AttackFactors(
         base = base,
-        cookery = bonus.cookeryAttack,
-        collection = bonus.collectionAttack,
-    ),
-).total
-
-/** 最终攻击力：总攻击力再乘这一路的名单类 / 子弹类增幅，加上反弹附伤。 */
-private fun attackFinal(base: Double, bonus: CalculationBonus, outer: OuterFactors): Int = computeAttack(
-    AttackFactors(
-        base = base,
-        cookery = bonus.cookeryAttack,
-        collection = bonus.collectionAttack,
+        cookery = inputs.bonus.cookeryAttack,
+        crystal = inputs.crystal,
+        collection = inputs.bonus.collectionAttack,
+        goldenSupport = inputs.goldenSupport,
         listAmplifier = outer.listAmplifier,
         rebound = outer.rebound,
         bulletAmplifier = outer.bulletAmplifier,
@@ -139,24 +142,24 @@ private class OuterFactors(
 )
 
 /**
- * 把生效的增幅源折算成这一条路的外层倍率。
+ * 把生效的拐折算成这一条路的外层倍率。
  *
- * 落在哪个乘位由 [AmplifierCategory.lane] 决定：名单类相乘、子弹类相乘、全能独立加一份、
- * 反弹是固定加值。路线吃不到的类别直接跳过；反弹不看路线，每一路都加。
+ * 落在哪个乘位由 [AmplifierCategory.lane] 决定：名单类相乘、子弹类相乘、全能额外加一份、
+ * 反弹是固定加值。路线吃不到的名单类 / 子弹类直接跳过；反弹与全能不看路线，每一路都加。
  */
-private fun Map<AmplifierCategory, AmplifierValue>.outerFactors(route: AttackRoute): OuterFactors {
+private fun Map<AmplifierCategory, Double>.outerFactors(route: AttackRoute): OuterFactors {
     var list = 1.0
     var bullet = 1.0
     var universal = 0.0
     var rebound = 0.0
-    forEach { (category, amplifier) ->
+    forEach { (category, value) ->
         when (category.lane) {
             // 反弹是附在子弹上的固定加值，不分方向：反弹回来的子弹从哪一路打出去都带这份附伤。
-            AmplifierLane.Rebound -> rebound += amplifier.value
-            AmplifierLane.Roster -> if (category in route.categories) list *= amplifier.value
-            AmplifierLane.Bullet -> if (category in route.categories) bullet *= amplifier.value
-            // 全能增幅的倍率是「在总攻击力之外再加一份」：1.5 倍即额外 50%。
-            AmplifierLane.Universal -> if (category in route.categories) universal += amplifier.value - 1.0
+            AmplifierLane.Rebound -> rebound += value
+            AmplifierLane.Roster -> if (category in route.categories) list *= value
+            AmplifierLane.Bullet -> if (category in route.categories) bullet *= value
+            // 全能增幅的数值就是附加比例（战旗马 0.76 即 +76%），在总攻击力之外再叠一份。
+            AmplifierLane.Universal -> universal += value
         }
     }
     return OuterFactors(listAmplifier = list, bulletAmplifier = bullet, universal = universal, rebound = rebound)

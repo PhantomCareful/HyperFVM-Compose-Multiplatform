@@ -6,12 +6,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
 import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
@@ -22,6 +25,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.reboundSlot
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
+import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
@@ -143,12 +147,21 @@ internal object ShotgunCowCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
+    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「散弹牛结晶」（0x14900076）补，
+    // 「嵌入真爱谱中，可以加强散弹牛的攻击力」→ 攻击力 ×1.01~×1.5。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "散弹牛结晶",
+        image = "x14900076",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
+    )
+
     override val attributes: List<CardAttribute> = emptyList()
 
     override val notes: String = ""
 
-    // 四方向卡只有平射这一路能吃到子弹类增幅，另一路留给反弹附伤，所以不放五向槽。
-    override val amplifierSlots: List<AmplifierSlot> = listOf(straightSlot(), reboundSlot())
+    // 四方向卡只有平射这一路能吃到子弹类增幅，另一路留给反弹增伤，所以不放五向槽。
+    override val amplifierSlots: List<AmplifierSlot> = listOf(straightSlot(), universalSlot(), reboundSlot())
 
     override val attackRoutes: List<AttackRoute>
         get() = AttackRoutes.FourDirection

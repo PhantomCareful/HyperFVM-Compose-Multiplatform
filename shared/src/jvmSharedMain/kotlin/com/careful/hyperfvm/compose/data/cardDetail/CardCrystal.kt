@@ -13,14 +13,15 @@ internal enum class CrystalKind(val label: String) {
 }
 
 /**
- * 一张增幅卡的真爱结晶。
+ * 一张防御卡的真爱结晶。
  *
  * 结晶分 0~16 共 17 级，每级一个数值；攻击型存的是倍率（1.01、1.02…1.5），
  * 其余两类存固定加值。结晶只会是五种数值表之一（见 [CrystalValues]），
  * 卡面数据直接引用对应的表，不再逐张抄写。
  *
- * 目前只有增幅卡有结晶，结晶只参与「售后服务」里的增幅倍率计算：
- * 开关打开后按滑杆等级把固定加值叠到星级倍率表上，与品阶附加倍率同一套口径。
+ * 攻击型结晶直接乘在攻击力公式的结晶一段（`card_desc.xml` 里写着
+ * 「嵌入真爱谱中，可以加强XX的攻击力」，CSV 不记，构建时按卡名反查补上）；
+ * 增幅型结晶叠到星级倍率表上，与食神谱、品阶同一套口径。
  */
 internal class CardCrystal(
     /** 结晶名，如「火神结晶」。 */
@@ -44,6 +45,12 @@ internal class CardCrystal(
     /** 当前选择下实际生效的增幅倍率加值：没启用、或不是增幅倍率型结晶时为 0。 */
     fun amplifyBonusAt(selection: CrystalSelection): Double {
         if (!selection.enabled || kind != CrystalKind.Amplify) return 0.0
+        return valueAt(selection.level)
+    }
+
+    /** 当前选择下实际生效的攻击力倍率：没启用、或不是攻击型结晶时为 1。 */
+    fun attackScaleAt(selection: CrystalSelection): Double {
+        if (!selection.enabled || kind != CrystalKind.Attack) return 1.0
         return valueAt(selection.level)
     }
 
