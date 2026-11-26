@@ -90,8 +90,10 @@ private const val SimulatedDataWarningText =
  * 它们作为整体参与拖动排序与卡片管理，所以这里只负责把两张卡排好：
  * 左边是 KernelSU 同款的状态卡，右边是进公告页的入口。
  *
- * @param noticeModifier 只作用于右侧的更新公告卡：它是这一行里唯一会跳转的卡，
+ * @param noticeModifier 只作用于右侧的更新公告卡：它是这一行里常驻的跳转入口，
  *   「一镜到底」的起点必须挂到它身上，不能跟着 [modifier] 落到整行。
+ * @param giftModifier 只作用于左侧的温馨礼包卡：保护锁关闭（或设备没有验证手段）时
+ *   由调用方挂上「一镜到底」起点；开着保护锁时没挂源，入栈自动回退默认转场。
  */
 @Composable
 internal fun DashboardGiftPairRow(
@@ -102,6 +104,7 @@ internal fun DashboardGiftPairRow(
     onNoticeClick: () -> Unit,
     modifier: Modifier = Modifier,
     noticeModifier: Modifier = Modifier,
+    giftModifier: Modifier = Modifier,
 ) {
     Row(modifier = modifier.fillMaxWidth()) {
         DashboardGiftCard(
@@ -109,7 +112,7 @@ internal fun DashboardGiftPairRow(
             status = giftStatus,
             failed = giftFailed,
             onClick = onGiftClick,
-            modifier = Modifier.weight(1f),
+            modifier = giftModifier.weight(1f),
         )
         Spacer(modifier = Modifier.width(PairCardGap))
         DashboardNoticeCard(

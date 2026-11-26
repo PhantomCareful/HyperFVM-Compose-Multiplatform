@@ -393,7 +393,7 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
     // 二级页统一走「一镜到底」：起点由各入口卡片自己用 Modifier.navExpansionSource 绑定。
     // 这次入栈没有源时（弹层里的跳转、外部入口直达、返回栈恢复）miuix 会自动退回
     // 默认转场，不会留下空动画。栈底的 Route.Main 不用（返回动画由被弹掉的页面驱动）；
-    // 温馨礼包带保护锁，敲门过程会先插入验证层，同样保持默认转场。
+    // 温馨礼包在保护锁关闭时也会挂源，开着锁时先弹验证、入栈没有源，同样回退默认转场。
     val expansionTransition = NavTransitions.Expansion
 
     CompositionLocalProvider(LocalNavigator provides navigator) {
@@ -411,7 +411,7 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     effects = effects,
                 ) {
                     entry<Route.Main>(swipeDismiss = swipeBackDirection) { MainShell() }
-                    entry<Route.MeishiWechat>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.MeishiWechat>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         MeishiWechatScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.NotificationInbox>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {

@@ -496,6 +496,13 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                                 .padding(horizontal = CardSidePadding)
                                 .padding(bottom = CardGap)
                                 .then(dragHandle),
+                            // 保护锁关着（或设备没有验证手段）时温馨礼包直接进页面，起点才能挂到卡片上；
+                            // 开着保护锁走验证流程，入栈时没有源，交给 miuix 自动回退默认转场。
+                            giftModifier = if (settings.contentBiometricAuth && biometricGate.available) {
+                                Modifier
+                            } else {
+                                Modifier.navExpansionSource(Route.MeishiWechat)
+                            },
                         )
                     }
                 }
@@ -559,6 +566,7 @@ private fun DashboardSlotRow(
     onGiftClick: () -> Unit,
     onOpenSheet: (DashboardSheet) -> Unit,
     modifier: Modifier = Modifier,
+    giftModifier: Modifier = Modifier,
 ) {
     when (slot) {
         DashboardSlot.GiftPair -> {
@@ -570,8 +578,9 @@ private fun DashboardSlotRow(
                 noticeStatus = NoticeCardStatus,
                 onNoticeClick = onNoticeClick,
                 modifier = modifier,
-                // 只有公告卡会跳转，起点挂在它身上（温馨礼包带保护锁，保持默认转场）。
+                // 公告卡是常驻跳转，起点直接挂它；温馨礼包的源由调用方按保护锁状态决定。
                 noticeModifier = Modifier.navExpansionSource(Route.AnnouncementArchive),
+                giftModifier = giftModifier,
             )
         }
 
