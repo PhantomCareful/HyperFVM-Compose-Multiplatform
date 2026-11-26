@@ -772,7 +772,8 @@ private fun CardOddsValues.withSub(slot: Int, level: Int): CardOddsValues = when
 }
 
 /**
- * 一个选择弹层：标题 + 每行一张可点的卡，选中行只把文字与对勾换成主色（背景不变）。
+ * 一个选择弹层：标题 + 每行一张可点的卡，选中行整卡换成 Important 配色
+ * （与增幅拐卡 chip 的选中态同一套：换底色 + contentColor 文字 + 对勾）。
  *
  * 打开时把当前选中项滚到顶部；选中后不收起，用户连改几项也没问题。
  */
@@ -823,14 +824,20 @@ private fun SelectorSheet(
     }
 }
 
-/** 一行选项：左侧图片，中间标题/说明，选中时只换文字与对勾颜色（背景与未选中一致）。 */
+/** 一行选项：左侧图片，中间标题/说明；选中行换 Important 底色，未选中与弹层内容卡同色。 */
 @Composable
 private fun SelectorRow(
     option: SelectorOption,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val selectedColor = MiuixTheme.colorScheme.primary
+    // 选中态与增幅卡 chip 用同一套 Important 配色：整卡换底色，文字与对勾都跟 contentColor；
+    // 未选中用弹层内容卡底色（与弹层背景同色，卡片边界才分得清）。
+    val colors = if (selected) {
+        importantCardColors()
+    } else {
+        CardDefaults.defaultColors(color = sheetCardColor())
+    }
     // 标题以 headline1 字号封顶逐级缩小：窄屏也保证只占一行，不会折回两行
     val titleFontSize = MiuixTheme.textStyles.headline1.fontSize
     val titleAutoSize = remember(titleFontSize) {
@@ -838,8 +845,7 @@ private fun SelectorRow(
     }
     AppCard(
         modifier = Modifier.fillMaxWidth(),
-        // 弹层背景与 Card 默认色同色，换成弹层内容卡底色才分得清卡片边界
-        colors = CardDefaults.defaultColors(color = sheetCardColor()),
+        colors = colors,
         pressFeedbackType = PressFeedbackType.Sink,
         showIndication = true,
         onClick = onClick,
@@ -864,7 +870,7 @@ private fun SelectorRow(
                         maxLines = 1,
                         fontWeight = FontWeight.Medium,
                         color = if (selected) {
-                            selectedColor
+                            colors.contentColor
                         } else {
                             MiuixTheme.colorScheme.onSurfaceContainer
                         },
@@ -875,7 +881,7 @@ private fun SelectorRow(
                         text = it,
                         fontSize = MiuixTheme.textStyles.body2.fontSize,
                         color = if (selected) {
-                            selectedColor
+                            colors.contentColor
                         } else {
                             MiuixTheme.colorScheme.onSurfaceVariantSummary
                         },
@@ -890,7 +896,7 @@ private fun SelectorRow(
                         // 与 miuix 下拉菜单同规格：与文字相隔 12dp，图标 20dp
                         .padding(start = 12.dp)
                         .size(20.dp),
-                    tint = selectedColor,
+                    tint = colors.contentColor,
                 )
             }
         }
