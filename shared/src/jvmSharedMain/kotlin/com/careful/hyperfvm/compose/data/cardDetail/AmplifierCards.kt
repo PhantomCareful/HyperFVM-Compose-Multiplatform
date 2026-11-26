@@ -80,7 +80,8 @@ internal object AmplifierCards {
     /**
      * 五向增幅卡。
      *
-     * 五向增幅按「5 方向类型卡片」整类生效，四方向卡（散弹牛 / 威风虎）与五向卡都能吃到；
+     * 五向增幅按「5 方向类型卡片」整类生效；四方向 / 多向类卡（威风虎）不在这份名单里，
+     * 只吃丰饶神三转及之后的形态（见 [multiDirectionFiveWaySlot]）。
      * 水管卡只往前后打，不在五向名单里。
      */
     val fiveWay: List<DefenseCard> = listOf(
@@ -112,6 +113,15 @@ internal object AmplifierCards {
         JellyCowCard,
         ThetisEnvoyCard,
     )
+
+    /**
+     * 全部增幅卡（七个分组去重后的并集）。
+     *
+     * 用来判断一张卡的售后服务是否影响攻击力：拐卡自己的食神谱 / 品阶 / 结晶会改它给出的倍率。
+     * 能量喵同时出现在平射与投掷两组，这里按对象去重，只留一份。
+     */
+    val all: List<DefenseCard> =
+        (straight + thrown + fixedPath + production + fiveWay + universal + rebound).distinct()
 
     /** 按类别取整组增幅卡；没有统一名单的类别（追踪 / 喷壶）返回空表。 */
     fun of(category: AmplifierCategory): List<DefenseCard> = when (category) {

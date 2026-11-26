@@ -50,8 +50,15 @@ internal object AttackRoutes {
 /**
  * 攻击力表的一列：一列就是一条曲线（某一行攻击力、某一路的增幅攻击力），
  * 19 个星级各一格，缺数据的星级留空串（表里画「—」）。
+ *
+ * [amplified] 表示这一路有没有吃到任何一段增益，决定这一列要不要换强调色：
+ * 平射增幅只点亮「水平」那一路，其余方向仍是常规色。
  */
-internal class AttackSeries(val label: String, val values: List<String>)
+internal class AttackSeries(
+    val label: String,
+    val values: List<String>,
+    val amplified: Boolean,
+)
 
 /**
  * 攻击力计算的全部输入。
@@ -67,7 +74,12 @@ internal class AttackInputs(
     /** 金卡援护的固定加值；只有金卡有这一项。 */
     val goldenSupport: Double = 0.0,
     val amplifiers: Map<AmplifierCategory, Double> = emptyMap(),
-)
+) {
+    /** 内部四段（食神谱 / 结晶 / 图鉴 / 金卡援护）里有没有任何一段生效。 */
+    val hasBaseBoost: Boolean
+        get() = bonus.cookeryAttack != 1.0 || bonus.collectionAttack != 1.0 ||
+            crystal != 1.0 || goldenSupport != 0.0
+}
 
 /** 增幅攻击力列的表头；多路时后面补「（水平）」。 */
 private const val AmplifiedAttackLabel = "增幅攻击力"
@@ -104,6 +116,8 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
                     AttackSeries(
                         label = prefix + AmplifiedAttackLabel + route.suffix(),
                         values = values.map { it?.toString() ?: AttackMissing },
+                        // 这一路真的吃到增益才换强调色：平射增幅只点亮水平那一路。
+                        amplified = inputs.hasBaseBoost || outer.boosted,
                     ),
                 )
             }
@@ -139,7 +153,11 @@ private class OuterFactors(
     val bulletAmplifier: Double,
     val universal: Double,
     val rebound: Double,
-)
+) {
+    /** 这一路的名单类 / 子弹类 / 全能 / 反弹里有没有任何一项生效，决定这一列的强调色。 */
+    val boosted: Boolean
+        get() = listAmplifier != 1.0 || bulletAmplifier != 1.0 || universal != 0.0 || rebound != 0.0
+}
 
 /**
  * 把生效的拐折算成这一条路的外层倍率。

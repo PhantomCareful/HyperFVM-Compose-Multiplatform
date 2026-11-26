@@ -18,7 +18,10 @@ internal enum class CardStage(val label: String) {
     Final("终转"),
     FusionInitial("初级融合"),
     FusionDeep("深度融合"),
-    FusionSoul("灵魂融合"),
+    FusionSoul("灵魂融合");
+
+    /** 拐卡 chip 第二行的写法：转职阶段带上「形态」二字（如「一转形态」），融合阶段保持原名。 */
+    val formText: String get() = if (ordinal <= Final.ordinal) "${label}形态" else label
 }
 
 /** 一个形态：名字、小图、阶段、能力描述。 */

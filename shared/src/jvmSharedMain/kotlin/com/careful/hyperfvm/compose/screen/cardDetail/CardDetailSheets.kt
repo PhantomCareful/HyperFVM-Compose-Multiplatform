@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,8 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.card.importantCardColors
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierAdjustment
@@ -48,13 +47,17 @@ import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
 import com.careful.hyperfvm.compose.data.cardDetail.CrystalSelection
 import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.GoldenSupportSelection
+import com.careful.hyperfvm.compose.data.cardDetail.StarLevel
+import com.careful.hyperfvm.compose.data.cardDetail.allowedFormIndices
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierBlock
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierBonus
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierValue
 import com.careful.hyperfvm.compose.data.cardDetail.formOf
 import com.careful.hyperfvm.compose.data.cardDetail.formatStatNumber
+import com.careful.hyperfvm.compose.data.cardDetail.inFormulaOrder
 import com.careful.hyperfvm.compose.data.cardDetail.rowAtStage
 import com.careful.hyperfvm.compose.data.cardDetail.selectedRef
+import com.careful.hyperfvm.compose.data.cardDetail.starLevelCount
 import com.careful.hyperfvm.compose.data.cardDetail.tierNumeral
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
@@ -127,6 +130,18 @@ private val SheetCardInsideMargin = 16.dp
 /** 食神谱缩略图：数据包里的食神谱图是 44×44，与凭证图同规格。 */
 private val CookeryThumbSize = 44.dp
 
+/**
+ * 攻击力公式小抄：涉及攻击力计算的卡，售后服务最顶上挂这一张。
+ *
+ * 第二段的顺序就是售后版块与拐槽的排列顺序；「无需考虑战旗马是否同台」是游戏规则的说明，
+ * 计算器直接把数据表里的值代入，不另设排除条件。
+ */
+private const val AttackFormulaTips = "攻击力计算公式：\n" +
+    "1.总攻击力 = (基础攻击力 + 品阶附加攻击力) × 食神谱加成 × 真爱结晶加成 × 图鉴加成 + 金卡援护。" +
+    "其中，每一步乘法运算都需要对结果向下取整。\n" +
+    "2.最终攻击力 = (总攻击力 × 名单类增幅卡倍率 + 布丁反弹增伤) × 子弹类增幅卡倍率 + 总攻击力 × 战旗马增幅倍率。" +
+    "此公式无需考虑战旗马是否和其他增幅卡同台的情况，直接将数据表中的值代入计算即可。"
+
 /** 图鉴标识图（数据包里的 handbook）：114×55 的横幅，按图片原始像素尺寸显示。 */
 private const val HandbookImageId = "handbook"
 private val HandbookBadgeWidth = 114.dp
@@ -138,18 +153,22 @@ private val HandbookBadgeHeight = 55.dp
  * 增幅卡不会被别的增幅卡增幅，所以来源里只有食神谱与图鉴；开关默认全关，只有打开的项
  * 才参与「各种数据」与基础资料里的计算。
  *
- * 版块顺序固定：品阶 → 食神谱 → 图鉴加成 → 结晶 → 金卡援护 → 拐 → 其他独立开关。
- * 品阶选出来的附加倍率与食神谱项一样会叠到星级倍率表上（[fusion] 为 null 时整段不出现）；
- * 有真爱结晶的卡在品阶之后单列一节（同样叠到倍率表上）；
+ * 版块顺序与攻击力公式一致：品阶 → 食神谱 → 真爱结晶 → 图鉴加成 → 金卡援护 → 拐 →
+ * 其他独立开关。品阶选出来的附加倍率与食神谱项一样会叠到星级倍率表上（[fusion] 为 null
+ * 时整段不出现）；有真爱结晶的卡在食神谱之后单列一节（同样叠到倍率表上）；
  * 有独立规则开关的卡（阿斯特神使的「四转攻击力提升」）排在最后。
  *
- * 攻击卡（管线类的 8 张）在结晶之后多一节「拐」：这张卡能吃的每一类增幅各一个
- * 槽位（平射 / 五向 / 全能 / 反弹），每个槽位里把候选拐卡的**全部形态**平铺成一排
- * （火盆 / 电子烤盘 / 岩烧烤盘 ……），点哪枚就用哪张卡的哪个形态，再调拐卡星级；这一节选出来的
- * 数值直接算进「各种数据」星级表里的攻击力列，与上面的开关项互不影响。长按选中的拐卡
- * 可以打开它自己的售后服务（[onOpenAmplifierService]），用来细调拐卡的倍率。
+ * 与攻击力计算有关的卡（自己走攻击路线，或会作为拐参与别人的计算）在最顶上多一张
+ * 攻击力公式 TipsCard（[AttackFormulaTips]）；纯辅助卡不挂。
  *
- * 金卡在结晶与拐之间有一节「金卡援护」：两张原材料卡的技能等级各一把滑杆，拖到几级
+ * 攻击卡（管线类的 8 张）在金卡援护之后多一节「拐」：这张卡能吃的每一类增幅各一个
+ * 槽位（平射 / 五向 / 全能 / 反弹），槽位也按公式顺序排（名单类 → 反弹 → 子弹类 → 全能）；
+ * 每个槽位里把候选拐卡的**全部形态**平铺成一排，点哪枚就用哪张卡的哪个形态，再调拐卡星级；
+ * 这一节选出来的数值直接算进「各种数据」星级表里的攻击力列，与上面的开关项互不影响。
+ * 长按选中的拐卡可以打开它自己的售后服务（[onOpenAmplifierService]），用来细调拐卡的倍率；
+ * 回调带上这枚 chip 的形态下标，弹层标题跟着它报名字（三转就写三转的卡名，不是整张卡的不转名）。
+ *
+ * 金卡在图鉴与拐之间有一节「金卡援护」：两张原材料卡的技能等级各一把滑杆，拖到几级
  * 就看几级的援护加值，完整的数据表不铺给用户看。
  *
  * 弹层也可以直接套在一张拐卡上（[title] 换成拐卡名）：长按拐卡时用同一套弹层
@@ -164,6 +183,7 @@ private val HandbookBadgeHeight = 55.dp
 @Composable
 internal fun CardCalculationSheet(
     show: Boolean,
+    showAttackFormula: Boolean,
     sources: List<CalculationSource>,
     enabled: Set<String>,
     fusion: CardFusion?,
@@ -182,7 +202,7 @@ internal fun CardCalculationSheet(
     amplifierSelection: AmplifierSelection,
     onAmplifierSelectionChange: (AmplifierSelection) -> Unit,
     amplifierServices: Map<String, AmplifierAdjustment>,
-    onOpenAmplifierService: (String) -> Unit,
+    onOpenAmplifierService: (String, Int) -> Unit,
     onToggle: (String, Boolean) -> Unit,
     onOpenCookery: (String) -> Unit,
     onDismissRequest: () -> Unit,
@@ -200,8 +220,8 @@ internal fun CardCalculationSheet(
         // 最高只占半屏：弹层里都是逐条开关，铺满整屏反而把底下的卡片页盖没了。
         maxHeightFraction = 0.5f,
     ) {
-        if (sources.isEmpty() && fusion == null && crystal == null && amplifyToggle == null &&
-            goldenSupport == null && amplifierSlots.isEmpty()
+        if (!showAttackFormula && sources.isEmpty() && fusion == null && crystal == null &&
+            amplifyToggle == null && goldenSupport == null && amplifierSlots.isEmpty()
         ) {
             // 能量喵这类没有食神谱、没有图鉴也没有结晶的卡：说明为什么这里是空的。
             Text(
@@ -220,7 +240,17 @@ internal fun CardCalculationSheet(
             // 左右边距由弹层自己的 insideMargin 负责，这里只留上下。
             contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp + navigationBarBottom),
         ) {
-            // 版块顺序：品阶 → 食神谱 → 图鉴加成 → 结晶 → 金卡援护 → 拐 → 其他独立开关。
+            // 版块顺序与攻击力公式一致：品阶 → 食神谱 → 真爱结晶 → 图鉴加成 → 金卡援护 → 拐 → 其他独立开关。
+            // 跟攻击力计算有关的卡，最顶上先给一张公式小抄。
+            if (showAttackFormula) {
+                item(key = "attackFormula") {
+                    TipsCard(
+                        tips = AttackFormulaTips,
+                        // 弹层内容区自带左右边距，这里只补卡片之间的底部间距。
+                        outerPadding = PaddingValues(bottom = SheetCardBottomPadding),
+                    )
+                }
+            }
             if (fusion != null) {
                 item(key = "tierTitle") {
                     SmallTitle(text = "品阶", insideMargin = SheetSectionTitleMargin)
@@ -236,9 +266,6 @@ internal fun CardCalculationSheet(
             groups[CookerySourceGroup]?.let { cookerySources ->
                 calculationGroup(CookerySourceGroup, cookerySources, enabled, onToggle, onOpenCookery)
             }
-            groups[CollectionSourceGroup]?.let { collectionSources ->
-                calculationGroup(CollectionSourceGroup, collectionSources, enabled, onToggle, onOpenCookery)
-            }
             if (crystal != null) {
                 item(key = "crystalTitle") {
                     SmallTitle(text = "真爱结晶", insideMargin = SheetSectionTitleMargin)
@@ -250,6 +277,9 @@ internal fun CardCalculationSheet(
                         onSelectionChange = onCrystalSelectionChange,
                     )
                 }
+            }
+            groups[CollectionSourceGroup]?.let { collectionSources ->
+                calculationGroup(CollectionSourceGroup, collectionSources, enabled, onToggle, onOpenCookery)
             }
             if (goldenSupport != null) {
                 item(key = "goldenSupportTitle") {
@@ -267,8 +297,9 @@ internal fun CardCalculationSheet(
                 item(key = "amplifierTitle") {
                     SmallTitle(text = "拐", insideMargin = SheetSectionTitleMargin)
                 }
-                // 一个槽位一张卡：类别做小标题，卡片里选拐卡、选形态、调星级。
-                amplifierSlots.forEach { slot ->
+                // 一个槽位一张卡，按公式顺序排（名单类 → 反弹 → 子弹类 → 全能）：
+                // 类别做小标题，卡片里选拐卡、选形态、调星级。
+                amplifierSlots.inFormulaOrder().forEach { slot ->
                     item(key = "amplifierSlot-${slot.category.name}") {
                         AmplifierSlotCard(
                             slot = slot,
@@ -541,8 +572,9 @@ private fun AmplifyToggleCard(
  * 拐卡槽位卡：一行形态 chip + 拐卡星级滑杆。
  *
  * 一个槽位就是「这张卡能吃的一类增幅」（平射 / 五向 / 全能 / 反弹），chip 行把这一类里的
- * 全部拐卡的**全部形态**平铺出来（火盆 / 电子烤盘 / 岩烧烤盘 ……）：玩家直接按自己手里
- * 那张卡的样子点，不用先选卡再选形态。
+ * 全部拐卡的可用形态平铺出来（左图右文：卡名 + 形态）：玩家直接按自己手里
+ * 那张卡的样子点，不用先选卡再选形态。槽位限定了形态的拐卡（丰饶神三转起才能增幅
+ * 多向类卡）只列可增幅的那几种，更早的形态不给选。
  *
  * 同类互斥（游戏里同时出现只取倍率大的那张），所以一个槽位只能选一枚；不同类别互相独立，
  * 平射与五向可以同时挂。倍率按形态向下对应（见 `rowAtStage`）——只有「不转」「二转」
@@ -550,11 +582,13 @@ private fun AmplifyToggleCard(
  *
  * chip 行的第一个是「不选」：清掉这一路的选择，攻击力表就只剩裸增幅攻击力那一列。
  *
- * 长按选中的 chip 打开这张拐卡的「售后服务」（[onOpenService]）：拐卡的食神谱、品阶、
- * 结晶与独立开关会改它给出的倍率，改完直接叠到这一档上，与星级表同一套口径。
+ * 长按选中的 chip 打开这张拐卡的「售后服务」（[onOpenService]）：传卡 id 与这枚 chip 的
+ * 形态下标，弹层标题跟着形态走；拐卡的食神谱、品阶、结晶与独立开关会改它给出的倍率，
+ * 改完直接叠到这一档上，与星级表同一套口径。
  *
- * 拐卡的倍率跟着自己的星级走，滑杆默认停在 0 星；换到被上限规则归零的格子时，
- * 状态行直接写「不生效」而不是显示 0 倍——0 倍会把整条攻击力乘没。
+ * 拐卡的倍率跟着自己的星级走，滑杆默认停在 0 星；金卡拐卡可拖到 Max / Ultra，
+ * 普通卡只到 16 星。换到被上限规则归零的格子时，状态行直接写「不生效」而不是显示 0 倍
+ * ——0 倍会把整条攻击力乘没。
  */
 @Composable
 private fun AmplifierSlotCard(
@@ -562,7 +596,7 @@ private fun AmplifierSlotCard(
     pick: AmplifierPick,
     services: Map<String, AmplifierAdjustment>,
     onPickChange: (AmplifierPick) -> Unit,
-    onOpenService: (String) -> Unit,
+    onOpenService: (String, Int) -> Unit,
 ) {
     // 拐卡自己的售后服务算出来的加值：长按调完直接作用在这一档上。
     val bonus = remember(pick.cardId, services) {
@@ -572,6 +606,10 @@ private fun AmplifierSlotCard(
     // 当前选中的拐卡与它在这一形态、这一星的数值；没选、或这一档被上限归零时为 null。
     val current = remember(pick, bonus) {
         slot.selectedRef(pick)?.let { ref -> amplifierValue(ref, pick, bonus) }
+    }
+    // 星级档数跟着选中的拐卡走：金卡多出 Max / Ultra 两档，没选时按普通卡算。
+    val starCount = remember(pick.cardId) {
+        pick.cardId?.let { CardLibrary.cardOf(it)?.starLevelCount } ?: StarLevel.Standard.size
     }
     AppCard(
         modifier = Modifier
@@ -600,24 +638,39 @@ private fun AmplifierSlotCard(
         ) {
             AmplifierChip(
                 image = PlaceholderCardImage,
-                label = NoAmplifierLabel,
+                title = NoAmplifierLabel,
+                summary = NoAmplifierSummary,
                 selected = pick.cardId == null,
                 // 换成不选时保留星级：再挂回来后不用重新拖一遍。
                 onClick = { onPickChange(AmplifierPick(star = pick.star)) },
             )
             slot.candidates.forEach { ref ->
                 val card = CardLibrary.cardOf(ref.cardId) ?: return@forEach
+                // 槽位限定了形态的拐卡（丰饶神三转起才能增幅多向类卡）：更早的形态不列。
+                val allowedForms = ref.allowedFormIndices(card)
                 val selectedFormIndex = pick.formIndex ?: card.forms.lastIndex
                 card.forms.forEachIndexed { index, form ->
+                    if (index !in allowedForms) return@forEachIndexed
                     val selected = ref.cardId == pick.cardId && index == selectedFormIndex
                     AmplifierChip(
                         image = form.image,
-                        label = form.name,
+                        title = form.name,
+                        // 第二行：转职阶段写「一转形态」「终转形态」，融合卡直接用「深度融合」这类原名。
+                        summary = form.stage.formText,
                         selected = selected,
-                        // 点形态即选卡 + 选形态；星级沿用这一路已经调好的值。
-                        onClick = { onPickChange(pick.copy(cardId = ref.cardId, formIndex = index)) },
+                        onClick = {
+                            onPickChange(
+                                pick.copy(
+                                    cardId = ref.cardId,
+                                    formIndex = index,
+                                    // 换到普通卡时把金卡专属的 Max / Ultra 档收回到 16 星。
+                                    star = pick.star.coerceIn(0, card.starLevelCount - 1),
+                                ),
+                            )
+                        },
                         // 只有选中的那枚才有可调的倍率：没选中的不接长按。
-                        onLongPress = if (selected) ({ onOpenService(ref.cardId) }) else null,
+                        // 长按带上这枚 chip 的形态下标，弹层标题才和选中的形态对得上。
+                        onLongPress = if (selected) ({ onOpenService(ref.cardId, index) }) else null,
                     )
                 }
             }
@@ -628,21 +681,23 @@ private fun AmplifierSlotCard(
             title = "拐卡星级",
             // 不选拐卡时滑杆禁用：星级只在选中某枚形态后才有意义。
             enabled = pick.cardId != null,
-            valueRange = 0f..(AmplifierStarCount - 1).toFloat(),
-            // 0~16 共 17 档：两端之外再插 15 个离散档位。
-            steps = AmplifierStarCount - 2,
-            // 每档画一个点：17 个点与拐卡的 0~16 星一一对应。
+            valueRange = 0f..(starCount - 1).toFloat(),
+            // 两端之外再插 count - 2 个离散档位：普通卡 17 档，金卡 19 档。
+            steps = starCount - 2,
+            // 每档画一个点：金卡末两点即 Max / Ultra。
             showKeyPoints = true,
-            keyPoints = (0 until AmplifierStarCount).map { it.toFloat() },
+            keyPoints = (0 until starCount).map { it.toFloat() },
         )
     }
 }
 
 /**
- * 一枚形态 chip：卡图 + 形态名，选中时换成 Important 强调色。
+ * 一枚形态 chip：左边卡图、右边两行文字（卡名 + 转职 / 融合形态），选中时换成 Important 强调色。
  *
- * 「不选」选项也用它：[image] 传数据包里的通用卡位图 `card_data_x`，尺寸与其它 chip
- * 一致，一排 chip 的上下缘才齐平。
+ * 宽度按内容自适应：短名字窄、长名字宽，不用统一宽度，也不会像旧版那样把名字截成省略号。
+ *
+ * 「不选」选项也用它：[image] 传数据包里的通用卡位图 `card_data_x`，第二行写「不计入」，
+ * 与其它 chip 一样两行，一排 chip 的上下缘才齐平。
  *
  * [onLongPress] 只在选中的 chip 上传入：长按打开这张拐卡自己的售后服务；
  * 没选中的形态没有可调的倍率，不给这个手势。
@@ -650,7 +705,8 @@ private fun AmplifierSlotCard(
 @Composable
 private fun AmplifierChip(
     image: String,
-    label: String,
+    title: String,
+    summary: String,
     selected: Boolean,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null,
@@ -661,42 +717,48 @@ private fun AmplifierChip(
         CardDefaults.defaultColors(color = sheetCardColor())
     }
     AppCard(
-        modifier = Modifier.width(AmplifierChipWidth),
         cornerRadius = 14.dp,
-        insideMargin = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+        // 四边同宽：卡图到卡片左 / 上 / 下三边的间距一致，不会看着上紧下松。
+        insideMargin = PaddingValues(10.dp),
         colors = colors,
         pressFeedbackType = PressFeedbackType.Sink,
         showIndication = true,
         onClick = onClick,
         onLongPress = onLongPress,
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             PackImage(
                 id = image,
                 modifier = Modifier.size(AmplifierChipImageSize),
-                contentDescription = label,
+                contentDescription = title,
                 contentScale = ContentScale.Fit,
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = label,
-                fontSize = MiuixTheme.textStyles.footnote1.fontSize,
-                color = colors.contentColor,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Spacer(modifier = Modifier.width(AmplifierChipTextGap))
+            Column {
+                Text(
+                    text = title,
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                    color = colors.contentColor,
+                    maxLines = 1,
+                )
+                Text(
+                    text = summary,
+                    fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                    color = colors.contentColor.copy(alpha = AmplifierChipSummaryAlpha),
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
 
-/** 拐卡形态 chip 的宽度与卡图尺寸：卡图一行、形态名一行。 */
-private val AmplifierChipWidth = 88.dp
+/** 拐卡形态 chip 的卡图尺寸与图文间距：左图右文，卡片宽度按内容自适应。 */
 private val AmplifierChipImageSize = 40.dp
+private val AmplifierChipTextGap = 8.dp
 private val AmplifierChipGap = 8.dp
+
+/** chip 第二行（形态名）的不透明度：比卡名弱一档，两行主次分明。 */
+private const val AmplifierChipSummaryAlpha = 0.6f
 
 /** 「不选」chip 的占位图：数据包里的通用卡位图 `card_data_x`。 */
 private const val PlaceholderCardImage = "card_data_x"
@@ -704,8 +766,8 @@ private const val PlaceholderCardImage = "card_data_x"
 /** 「不选」chip 的文案。 */
 private const val NoAmplifierLabel = "不选"
 
-/** 拐卡星级的档数：0~16 共 17 档，与卡片自己的星级同一口径。 */
-private const val AmplifierStarCount = 17
+/** 「不选」chip 的第二行：与其它 chip 两行对齐，同时说明这一路不计入。 */
+private const val NoAmplifierSummary = "不计入"
 
 /**
  * 金卡援护卡：当前援护加值 + 两把技能等级滑杆。
@@ -789,7 +851,8 @@ private fun amplifierStateText(
     val ref = slot.selectedRef(pick) ?: return "未选拐卡，不计入攻击力"
     val card = CardLibrary.cardOf(ref.cardId) ?: return "未选拐卡，不计入攻击力"
     val form = card.formOf(pick)
-    val head = "Lv${pick.star}·${form.stage.label}"
+    // 金卡拐卡的 Max / Ultra 直接写档位名，其余写「Lv16」这种。
+    val head = "${StarLevel.of(pick.star).starText}·${form.stage.label}"
     if (current == null) {
         // 形态本身没有这一项（樱桃布丁的反弹增伤只有二转有）：说清楚，别当成上限问题。
         val row = card.amplifierBlock(ref.category)?.rows?.rowAtStage(form.stage)

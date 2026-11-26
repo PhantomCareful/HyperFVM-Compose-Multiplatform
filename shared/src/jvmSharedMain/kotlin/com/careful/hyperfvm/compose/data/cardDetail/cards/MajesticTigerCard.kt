@@ -21,7 +21,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
-import com.careful.hyperfvm.compose.data.cardDetail.fiveWaySlot
+import com.careful.hyperfvm.compose.data.cardDetail.multiDirectionFiveWaySlot
 import com.careful.hyperfvm.compose.data.cardDetail.reboundSlot
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
@@ -39,8 +39,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
  * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`get_*` 全是 0，说明这张卡目前不可兑换。
  *
- * 售后服务：子弹往五个方向打（[AttackRoutes.FiveWay]），水平那一路同时吃五向与平射，
- * 其余方向只吃五向；子弹被反弹时每一路都吃反弹卡的附伤。三个槽位都能换卡、调星级。
+ * 售后服务：子弹往五个方向打（[AttackRoutes.FiveWay]），水平那一路同时吃五向与平射；
+ * 其余方向只吃五向，且五向槽只认丰饶神三转及后续形态（其余五向增幅卡不增幅多向类卡）；
+ * 子弹被反弹时每一路都吃反弹卡的附伤。四个槽位都能换卡、调星级。
  */
 internal object MajesticTigerCard : DefenseCard {
 
@@ -162,7 +163,12 @@ internal object MajesticTigerCard : DefenseCard {
 
     override val notes: String = ""
 
-    override val amplifierSlots: List<AmplifierSlot> = listOf(straightSlot(), fiveWaySlot(), universalSlot(), reboundSlot())
+    override val amplifierSlots: List<AmplifierSlot> = listOf(
+        straightSlot(),
+        multiDirectionFiveWaySlot(),
+        universalSlot(),
+        reboundSlot(),
+    )
 
     override val attackRoutes: List<AttackRoute>
         get() = AttackRoutes.FiveWay

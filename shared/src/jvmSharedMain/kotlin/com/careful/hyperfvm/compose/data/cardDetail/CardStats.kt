@@ -15,6 +15,9 @@ internal enum class StarLevel(val label: String) {
     /** 在星级表里的下标，0~18。 */
     val index: Int get() = ordinal
 
+    /** 状态行里的一档写法：0~16 写「Lv0」，Max / Ultra 直接写档位名。 */
+    val starText: String get() = if (ordinal <= S16.ordinal) "Lv$label" else label
+
     companion object {
         /** 常规可强化的 0~16 星，界面上的星级选择器用它。 */
         val Standard: List<StarLevel> = entries.filter { it.ordinal <= S16.ordinal }

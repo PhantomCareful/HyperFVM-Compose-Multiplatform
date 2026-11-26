@@ -55,6 +55,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.CrystalSelection
 import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.GoldenSupportSelection
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.affectsAttackCalculation
 import com.careful.hyperfvm.compose.data.cardDetail.applyCooldownReduction
 import com.careful.hyperfvm.compose.data.cardDetail.applyHealthScale
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierValues
@@ -178,6 +179,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     }
     // 正在调售后服务的那张拐卡与它的弹层开关：关掉后保留 target，下次长按同一张卡能接着调。
     var amplifierServiceTarget by remember(image) { mutableStateOf<DefenseCard?>(null) }
+    // 长按的那枚 chip 是哪个形态：弹层标题跟着它报名字，而不是整张卡的不转名。
+    var amplifierServiceForm by remember(image) { mutableStateOf(0) }
     var showAmplifierService by remember(image) { mutableStateOf(false) }
     // 当前生效的拐，按类别索引：星级表里的增幅攻击力列用它算每一路的数值。
     val amplifiers = remember(card, amplifierSelection, amplifierAdjustments) {
@@ -309,6 +312,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
         }
         CardCalculationSheet(
             show = showCalculation,
+            // 自己走攻击路线、或会作为拐参与别人计算的卡，弹层最顶上挂一张攻击力公式小抄。
+            showAttackFormula = card.affectsAttackCalculation,
             sources = calculationSources,
             enabled = enabledSources,
             fusion = card.fusion,
@@ -328,9 +333,10 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             onAmplifierSelectionChange = { amplifierSelection = it },
             amplifierServices = amplifierAdjustments,
             // 长按选中的拐卡：再叠一层售后服务弹层，细调那张拐卡自己的倍率。
-            onOpenAmplifierService = { cardId ->
+            onOpenAmplifierService = { cardId, formIndex ->
                 val target = CardLibrary.cardOf(cardId)
                 amplifierServiceTarget = target
+                amplifierServiceForm = formIndex
                 showAmplifierService = target != null
             },
             onToggle = { id, enabled ->
@@ -348,6 +354,7 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             val adjustment = amplifierAdjustments[amplifier.id] ?: AmplifierAdjustment()
             CardCalculationSheet(
                 show = showAmplifierService,
+                showAttackFormula = amplifier.affectsAttackCalculation,
                 sources = remember(amplifier) { amplifier.calculationSources() },
                 enabled = adjustment.enabled,
                 fusion = amplifier.fusion,
@@ -375,7 +382,7 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                 amplifierSelection = AmplifierSelection(),
                 onAmplifierSelectionChange = {},
                 amplifierServices = emptyMap(),
-                onOpenAmplifierService = {},
+                onOpenAmplifierService = { _, _ -> },
                 onToggle = { id, enabled ->
                     val next = if (enabled) adjustment.enabled + id else adjustment.enabled - id
                     amplifierAdjustments = amplifierAdjustments +
@@ -384,7 +391,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                 // 食神谱卡同样能点进详情页：这层弹层不关，退回来接着调。
                 onOpenCookery = { cookeryImage -> navigator.push(Route.CookeryDetail(cookeryImage)) },
                 onDismissRequest = { showAmplifierService = false },
-                title = amplifier.primaryName,
+                // 标题按长按的那枚形态写：三转 / 四转 / 终转各报各的卡名。
+                title = amplifier.forms.getOrNull(amplifierServiceForm)?.name ?: amplifier.primaryName,
             )
         }
     }

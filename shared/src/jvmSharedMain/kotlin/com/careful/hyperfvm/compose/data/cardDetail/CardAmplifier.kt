@@ -1,5 +1,7 @@
 package com.careful.hyperfvm.compose.data.cardDetail
 
+import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
+import com.careful.hyperfvm.compose.data.cardDetail.cards.FreyrEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WarBannerHorseCard
 
 /**
@@ -18,7 +20,7 @@ internal data class AmplifierPick(
     val cardId: String? = null,
     /** 选中的拐卡形态下标（[DefenseCard.forms]）；null 表示最后一种形态（转职后）。 */
     val formIndex: Int? = null,
-    /** 选中的星级：0~16。 */
+    /** 选中的星级：0~16；金卡拐卡多出 Max / Ultra 两档（17、18），普通卡 [starLevelCount] 停 17 档。 */
     val star: Int = 0,
 )
 
@@ -65,6 +67,13 @@ internal fun DefenseCard.formOf(pick: AmplifierPick): CardForm =
     forms.getOrNull(pick.formIndex ?: forms.lastIndex) ?: forms.last()
 
 /**
+ * 拐卡可选的星级档数：金卡在 0~16 星之外还开放 Max / Ultra 两档（星级表里这两格有数据），
+ * 其余卡停在 16 星。滑杆的档数跟着当前选中的拐卡走。
+ */
+internal val DefenseCard.starLevelCount: Int
+    get() = if (kind == CardKind.Golden) StarLevel.Count else StarLevel.Standard.size
+
+/**
  * 行标签开头的形态名（「不转倍率」→ 不转、「终转叠加两次」→ 终转）；
  * 没有形态名的行（「增幅倍率」）返回 null。
  */
@@ -89,6 +98,14 @@ internal fun List<StatRow>.rowAtStage(stage: CardStage): StatRow? {
 }
 
 /**
+ * 这张候选在这个槽位里允许选用的形态下标；[AmplifierRef.forms] 为空表示全部形态。
+ *
+ * UI 只列出这些形态；[amplifierValue] 也用它拒绝被限定掉的形态，两边同一套口径。
+ */
+internal fun AmplifierRef.allowedFormIndices(card: DefenseCard): List<Int> =
+    forms.ifEmpty { card.forms.indices.toList() }
+
+/**
  * 按 [ref] 取 [pick] 指定的形态、[pick.star] 星下的增幅数值；取不到有效数值时返回 null。
  *
  * 数值的含义由类别决定：倍率（平射 / 投掷 / 名单类）、附加比例（全能）或固定加值（反弹增伤），
@@ -105,6 +122,8 @@ internal fun List<StatRow>.rowAtStage(stage: CardStage): StatRow? {
 internal fun amplifierValue(ref: AmplifierRef, pick: AmplifierPick, bonus: Double = 0.0): Double? {
     val card = CardLibrary.cardOf(ref.cardId) ?: return null
     val rows = card.amplifierBlock(ref.category)?.rows ?: return null
+    // 槽位限定了形态的拐卡（丰饶神三转起才能增幅多向类卡）：更早的形态这一路不生效。
+    if ((pick.formIndex ?: card.forms.lastIndex) !in ref.allowedFormIndices(card)) return null
     val form = card.formOf(pick)
     val row = rows.rowAtStage(form.stage) ?: return null
     val safeStar = pick.star.coerceIn(0, StarLevel.Count - 1)
@@ -117,6 +136,32 @@ internal fun amplifierValue(ref: AmplifierRef, pick: AmplifierPick, bonus: Doubl
 /** 槽位里选中的那张候选；没选、或选的卡已不在候选里时返回 null。 */
 internal fun AmplifierSlot.selectedRef(pick: AmplifierPick): AmplifierRef? =
     candidates.firstOrNull { it.cardId == pick.cardId }
+
+/**
+ * 拐小节里槽位的展示顺序，与攻击力公式的乘法顺序一致：名单类 → 反弹 → 子弹类 → 全能。
+ *
+ * 名单类在「总攻击力 × 名单类倍率」这一段，反弹增伤紧跟着加在同一层括号里；
+ * 子弹类乘在整个括号外面，全能增幅落在公式最后一项。
+ */
+internal fun List<AmplifierSlot>.inFormulaOrder(): List<AmplifierSlot> =
+    sortedBy { slot ->
+        when (slot.category.lane) {
+            AmplifierLane.Roster -> 0
+            AmplifierLane.Rebound -> 1
+            AmplifierLane.Bullet -> 2
+            AmplifierLane.Universal -> 3
+        }
+    }
+
+/**
+ * 这张卡的售后服务是否涉及攻击力计算：自己走攻击路线（或挂了拐槽），或会作为拐参与别人的计算。
+ *
+ * 涉及的卡在售后服务弹层最顶上挂一张攻击力公式 TipsCard；纯辅助卡（减速、产火这类）
+ * 两层身份都没有，不挂。
+ */
+internal val DefenseCard.affectsAttackCalculation: Boolean
+    get() = attackRoutes.isNotEmpty() || amplifierSlots.isNotEmpty() ||
+        AmplifierCards.all.any { it === this }
 
 /**
  * 这张卡当前全部生效的拐，按类别索引；选择与候选对不上、或该星级不生效时整项缺席。
@@ -147,10 +192,24 @@ internal fun straightSlot(): AmplifierSlot = AmplifierSlot(
     candidates = AmplifierCards.straight.map { AmplifierRef(it.id, AmplifierCategory.Straight) },
 )
 
-/** 五向增幅槽：四张五向增幅卡任选其一（只有四方向 / 五向卡有这一槽）。 */
-internal fun fiveWaySlot(): AmplifierSlot = AmplifierSlot(
+/**
+ * 四方向（多向类）卡的五向增幅槽：只放丰饶神，且只有三转及后续形态能增幅。
+ *
+ * 其余五向增幅卡（龙须面 / 五谷丰登 / 五行蛇）的名单只认 5 方向类卡片，不列进候选；
+ * 丰饶神自己也是五向增幅卡，但三转（弗雷圣神）起的能力才「可增幅多向类卡片」，
+ * 不转 / 一转 / 二转的形态不给出这一路用（[AmplifierRef.forms] 限定第 1~3 号形态）。
+ */
+internal fun multiDirectionFiveWaySlot(): AmplifierSlot = AmplifierSlot(
     category = AmplifierCategory.FiveWay,
-    candidates = AmplifierCards.fiveWay.map { AmplifierRef(it.id, AmplifierCategory.FiveWay) },
+    candidates = listOf(
+        AmplifierRef(
+            cardId = FreyrEnvoyCard.id,
+            category = AmplifierCategory.FiveWay,
+            forms = FreyrEnvoyCard.forms.indices.filter {
+                FreyrEnvoyCard.forms[it].stage.ordinal >= CardStage.Third.ordinal
+            },
+        ),
+    ),
 )
 
 /** 反弹增伤槽：五张反弹卡任选其一，加值是固定增伤，落在攻击力公式外层。 */

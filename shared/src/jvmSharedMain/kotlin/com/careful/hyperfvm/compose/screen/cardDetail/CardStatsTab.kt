@@ -234,7 +234,9 @@ private fun RowScope.SectionTitleLine(color: Color) {
  *
  * 增幅攻击力列接在卡片自己的数据列后面，与它们共用同一批星级格子：
  * 有攻击路线的卡多出一列（多路时每路一列），没有的不出这几列；
- * 只要食神谱 / 图鉴、结晶、金卡援护、全能增幅或拐里有任何一段生效，这几列就换成强调色。
+ * 每一路独立判断强调色：这一路吃到任何一段增益（内部四段、反弹 / 全能，
+ * 或这一路自己的名单类 / 子弹类增幅）就换强调色——平射增幅只点亮「水平」那一路，
+ * 其余方向保持常规色。
  */
 @Composable
 private fun StarSection(card: DefenseCard, amplifyBonus: Double, inputs: AttackInputs) {
@@ -243,12 +245,7 @@ private fun StarSection(card: DefenseCard, amplifyBonus: Double, inputs: AttackI
     val levels = remember(blocks) { visibleLevels(blocks, StarLevel.Count) }
     // 攻击力列每格都按星级下标排满 19 格，缺数据的星级在这里补成「—」。
     val attacks = remember(card, inputs) { card.attackSeries(inputs) }
-    // 有任何一段增益时换成强调色：说明这一列不是裸攻击力。
-    val boosted = remember(inputs) {
-        inputs.bonus.cookeryAttack != 1.0 || inputs.bonus.collectionAttack != 1.0 ||
-            inputs.crystal != 1.0 || inputs.goldenSupport != 0.0 || inputs.amplifiers.isNotEmpty()
-    }
-    val columns = remember(blocks, levels, amplifyBonus, inputs, attacks, boosted) {
+    val columns = remember(blocks, levels, amplifyBonus, inputs, attacks) {
         buildColumns(blocks, levels, amplifyBonus, inputs.bonus.healthScale) +
             attacks.map { series ->
                 StatColumn(
@@ -256,7 +253,8 @@ private fun StarSection(card: DefenseCard, amplifyBonus: Double, inputs: AttackI
                     values = levels.map { level ->
                         series.values.getOrNull(level).orEmpty().ifEmpty { MissingCellText }
                     },
-                    amplified = boosted,
+                    // 强调色按路各自算：平射增幅只点亮水平那一路。
+                    amplified = series.amplified,
                 )
             }
     }
