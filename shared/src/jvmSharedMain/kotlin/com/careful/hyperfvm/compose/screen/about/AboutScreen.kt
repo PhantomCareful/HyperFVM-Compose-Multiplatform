@@ -589,9 +589,10 @@ private fun AboutLogo(
                     if (backdrop != null) {
                         // 与 demo 的标题一致：先模糊背景效果，再用文字 alpha 当遮罩（DstIn），
                         // 于是字身是玻璃、字外保持透明。
+                        // shape 用矩形：它同时是节点自身的裁剪轮廓，圆角会切掉首尾字形的四角。
                         Modifier.textureBlur(
                             backdrop = backdrop,
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RectangleShape,
                             blurRadius = 150f,
                             colors = BlurDefaults.blurColors(blendColors = logoBlend),
                             contentBlendMode = ComposeBlendMode.DstIn,

@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -204,7 +205,12 @@ fun DataPackSetupScreen(
     }
 }
 
-/** 标题：有模糊取样层时用前景模糊当字身（DstIn 取文字 alpha 当遮罩），否则退回纯色。 */
+/**
+ * 标题：有模糊取样层时用前景模糊当字身（DstIn 取文字 alpha 当遮罩），否则退回纯色。
+ *
+ * 字身的 shape 用矩形而不是圆角：这个轮廓同时是节点自身的裁剪形状，圆角会在
+ * 文本节点（大小就是文字外框）的四角挖掉一块，首尾字形会被切掉笔画。
+ */
 @Composable
 private fun DataPackTitle(text: String, backdrop: LayerBackdrop?, blend: List<BlendColorEntry>) {
     Text(
@@ -212,7 +218,7 @@ private fun DataPackTitle(text: String, backdrop: LayerBackdrop?, blend: List<Bl
         modifier = if (backdrop != null) {
             Modifier.textureBlur(
                 backdrop = backdrop,
-                shape = RoundedCornerShape(16.dp),
+                shape = RectangleShape,
                 blurRadius = 150f,
                 colors = BlurDefaults.blurColors(blendColors = blend),
                 contentBlendMode = ComposeBlendMode.DstIn,
@@ -492,9 +498,11 @@ private fun ActionButton(action: PackAction, backdrop: LayerBackdrop?, onClick: 
                 modifier = if (backdrop != null) {
                     // 文字也走前景模糊：DstIn 用文字 alpha 当遮罩，字身取背景色 + 配方
                     // （与标题同一套做法）；color 只提供遮罩的 alpha，实际颜色由模糊层决定。
+                    // shape 必须用矩形：它同时是节点自身的裁剪轮廓，圆角会把小字号
+                    // 文本节点（「立即下载」这种 4 字宽度）首尾字形的四角切掉。
                     Modifier.textureBlur(
                         backdrop = backdrop,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RectangleShape,
                         blurRadius = ButtonLabelBlurRadius,
                         colors = BlurDefaults.blurColors(blendColors = labelBlend),
                         contentBlendMode = ComposeBlendMode.DstIn,
