@@ -58,6 +58,7 @@ import com.careful.hyperfvm.compose.data.notification.NotificationRepository
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.isDesktopPlatform
@@ -337,7 +338,11 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                     }
                 },
             ) {
-                AppTopBarIconButton(onClick = { navigator.push(Route.NotificationInbox) }) {
+                AppTopBarIconButton(
+                    onClick = { navigator.push(Route.NotificationInbox) },
+                    // 顶栏圆钮：起点取半个 44dp 钮的半径，展开时先长成胶囊再铺满整页。
+                    modifier = Modifier.navExpansionSource(Route.NotificationInbox, cornerRadius = 22.dp),
+                ) {
                     AppTopBarIcon(
                         base = MiuixIcons.Email,
                         glass = MiuixIcons.Glass.GlassEmail,
@@ -431,7 +436,8 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                             onClick = { navigator.push(Route.DataPackUpdate) },
                             modifier = Modifier
                                 .padding(horizontal = CardSidePadding)
-                                .padding(bottom = CardGap),
+                                .padding(bottom = CardGap)
+                                .navExpansionSource(Route.DataPackUpdate),
                         )
                     }
                 }
@@ -450,7 +456,8 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                             onClick = { navigator.push(Route.DataImages) },
                             modifier = Modifier
                                 .padding(horizontal = CardSidePadding)
-                                .padding(bottom = CardGap),
+                                .padding(bottom = CardGap)
+                                .navExpansionSource(Route.DataImages),
                         )
                     }
                 }
@@ -563,6 +570,8 @@ private fun DashboardSlotRow(
                 noticeStatus = NoticeCardStatus,
                 onNoticeClick = onNoticeClick,
                 modifier = modifier,
+                // 只有公告卡会跳转，起点挂在它身上（温馨礼包带保护锁，保持默认转场）。
+                noticeModifier = Modifier.navExpansionSource(Route.AnnouncementArchive),
             )
         }
 

@@ -42,6 +42,7 @@ import com.careful.hyperfvm.compose.data.cookery.CookerySource
 import com.careful.hyperfvm.compose.data.datapack.PackImages
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppCard
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -363,11 +364,15 @@ private fun AuxiliaryCardRow(card: CookeryAuxiliaryCard, onOpenCard: (String) ->
             card = defenseCard,
             modifier = Modifier
                 .padding(horizontal = SidePadding)
-                .padding(bottom = CardBottomPadding),
+                .padding(bottom = CardBottomPadding)
+                .navExpansionSource(Route.CardDetail(card.image)),
             onClick = { onOpenCard(card.image) },
         )
     } else {
-        PageCard(onClick = { onOpenCard(card.image) }) {
+        PageCard(
+            onClick = { onOpenCard(card.image) },
+            modifier = Modifier.navExpansionSource(Route.CardDetail(card.image)),
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -395,12 +400,17 @@ private val AuxiliaryCardImageSize: Dp = 48.dp
 
 /** 页面里通用内容卡的壳：20dp 圆角、卡片默认底色、底部 10dp 间距。 */
 @Composable
-private fun PageCard(onClick: () -> Unit = {}, content: @Composable () -> Unit) {
+private fun PageCard(
+    onClick: () -> Unit = {},
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = SidePadding)
-            .padding(bottom = CardBottomPadding),
+            .padding(bottom = CardBottomPadding)
+            .then(modifier),
         pressFeedbackType = PressFeedbackType.Sink,
         showIndication = true,
         onClick = onClick,

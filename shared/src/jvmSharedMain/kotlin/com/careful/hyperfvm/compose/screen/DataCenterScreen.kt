@@ -27,6 +27,7 @@ import com.careful.hyperfvm.compose.component.itemQuery.ItemQuerySheet
 import com.careful.hyperfvm.compose.data.datacenter.DataCenterPreferences
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.screen.about.AboutContentCard
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
@@ -242,7 +243,11 @@ fun DataCenterScreen(outerPadding: PaddingValues) {
         scrollBehavior = scrollBehavior,
         contentScroll = topBarSync,
         actions = {
-            AppTopBarIconButton(onClick = { navigator.push(Route.FraudList) }) {
+            AppTopBarIconButton(
+                onClick = { navigator.push(Route.FraudList) },
+                // 顶栏圆钮：起点取半个 44dp 钮的半径。
+                modifier = Modifier.navExpansionSource(Route.FraudList, cornerRadius = 22.dp),
+            ) {
                 AppTopBarIcon(
                     base = MiuixIcons.Blocklist,
                     glass = MiuixIcons.Glass.GlassBlocklist,
@@ -267,20 +272,23 @@ fun DataCenterScreen(outerPadding: PaddingValues) {
             items(items = features, key = { it.id }) { feature ->
                 ReorderableItem(state = reorderableState, key = feature.id) { _ ->
                     val interactionSource = remember { MutableInteractionSource() }
+                    val route = feature.route
                     AboutContentCard(
-                        modifier = Modifier.longPressDraggableHandle(
-                            onDragStarted = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            },
-                            onDragStopped = { preferences.saveOrder(featureOrder) },
-                            interactionSource = interactionSource,
-                        ),
+                        modifier = Modifier
+                            .longPressDraggableHandle(
+                                onDragStarted = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                },
+                                onDragStopped = { preferences.saveOrder(featureOrder) },
+                                interactionSource = interactionSource,
+                            )
+                            // 道具查询是弹层，没有目标页，不挂展开起点。
+                            .then(if (route != null) Modifier.navExpansionSource(route) else Modifier),
                     ) {
                         ArrowPreference(
                             title = feature.title,
                             summary = feature.summary,
                             onClick = {
-                                val route = feature.route
                                 if (route != null) navigator.push(route) else showItemQuery = true
                             },
                         )

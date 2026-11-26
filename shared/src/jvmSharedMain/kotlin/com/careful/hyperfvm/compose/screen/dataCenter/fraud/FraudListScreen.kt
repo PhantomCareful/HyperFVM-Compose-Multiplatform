@@ -41,6 +41,7 @@ import com.careful.hyperfvm.compose.data.fraud.FraudQueryException
 import com.careful.hyperfvm.compose.data.fraud.FraudRepository
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
@@ -243,7 +244,9 @@ fun FraudListScreen(onBack: () -> Unit) {
 /** 一条名单：QQ 号做标题，行骗次数与最后行骗时间做摘要。 */
 @Composable
 private fun FraudListCard(entry: FraudAccountBrief, onClick: () -> Unit) {
-    AboutContentCard {
+    AboutContentCard(
+        modifier = Modifier.navExpansionSource(Route.IcuFraud(entry.qq)),
+    ) {
         ArrowPreference(
             title = entry.qq,
             summary = if (entry.lastFraudTime.isEmpty()) {

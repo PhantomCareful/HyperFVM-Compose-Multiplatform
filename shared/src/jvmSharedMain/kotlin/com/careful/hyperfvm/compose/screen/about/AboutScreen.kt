@@ -49,6 +49,7 @@ import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.component.dialog.OpenSourceLicensesDialog
 import com.careful.hyperfvm.compose.component.dialog.UrlConfirmDialog
@@ -424,25 +425,45 @@ private fun AboutContent(
                                     )
                                 },
                             )
-                            ArrowPreference(
-                                title = "共建团",
-                                summary = "HyperFVM也是这些同学们的作品",
-                                onClick = { navigator.push(Route.CoContributorTeam) },
-                            )
+                            // 「一镜到底」的起点挂在真正跳转的那一行上：整张卡在玻璃主题下是
+                            // 模糊底板，录进源图层会把背景拉伸成一片糊；行本身有明确的位置与宽度。
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .navExpansionSource(Route.CoContributorTeam, cornerRadius = 0.dp),
+                            ) {
+                                ArrowPreference(
+                                    title = "共建团",
+                                    summary = "HyperFVM也是这些同学们的作品",
+                                    onClick = { navigator.push(Route.CoContributorTeam) },
+                                )
+                            }
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         // 第二节：致谢（游戏相关、App相关）。
                         AppCard(modifier = cardModifier, colors = cardColors) {
-                            ArrowPreference(
-                                title = "致谢-游戏相关",
-                                summary = "HyperFVM使用了这些老师们的作品",
-                                onClick = { navigator.push(Route.ThanksGame) },
-                            )
-                            ArrowPreference(
-                                title = "致谢-App相关",
-                                summary = "HyperFVM使用了这些开源项目",
-                                onClick = { navigator.push(Route.ThanksApp) },
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .navExpansionSource(Route.ThanksGame, cornerRadius = 0.dp),
+                            ) {
+                                ArrowPreference(
+                                    title = "致谢-游戏相关",
+                                    summary = "HyperFVM使用了这些老师们的作品",
+                                    onClick = { navigator.push(Route.ThanksGame) },
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .navExpansionSource(Route.ThanksApp, cornerRadius = 0.dp),
+                            ) {
+                                ArrowPreference(
+                                    title = "致谢-App相关",
+                                    summary = "HyperFVM使用了这些开源项目",
+                                    onClick = { navigator.push(Route.ThanksApp) },
+                                )
+                            }
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         // 第三节：更多（历史更新日志按需求不放进来）。

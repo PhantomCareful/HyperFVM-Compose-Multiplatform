@@ -28,6 +28,7 @@ import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.LocalUpdateSettings
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.platform.rememberBiometricGate
 import com.careful.hyperfvm.compose.platform.supportsPredictiveBackToggle
@@ -115,7 +116,12 @@ fun SettingsScreen(outerPadding: PaddingValues) {
             // 授权检查（通知/安装/受支持链接/剪贴板）是 Android 专属，桌面端没有这些系统入口。
             if (!isDesktopPlatform) {
                 item(key = "permission") {
-                    AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(top = 12.dp, bottom = 12.dp)) {
+                    AppCard(
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp)
+                            .padding(top = 12.dp, bottom = 12.dp)
+                            .navExpansionSource(Route.Permission),
+                    ) {
                         ArrowPreference(
                             title = "授权检查",
                             summary = "授予必要的权限以使用App的完整功能",
@@ -127,7 +133,13 @@ fun SettingsScreen(outerPadding: PaddingValues) {
 
             item(key = "appearance") {
                 SmallTitle("主题")
-                AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                // 整张卡是一个入口：只有第一行会跳转，其余两行是就地设置项。
+                AppCard(
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp)
+                        .padding(bottom = 12.dp)
+                        .navExpansionSource(Route.ThemeSettings),
+                ) {
                     ArrowPreference(
                         title = "主题设置",
                         // 静态描述，不跟当前配色联动：入口只说明里面有什么。
@@ -245,7 +257,11 @@ fun SettingsScreen(outerPadding: PaddingValues) {
             }
 
             item(key = "about") {
-                AppCard(modifier = Modifier.padding(horizontal = 12.dp)) {
+                AppCard(
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp)
+                        .navExpansionSource(Route.About),
+                ) {
                     ArrowPreference(
                         title = "关于HyperFVM",
                         onClick = { navigator.push(Route.About) },

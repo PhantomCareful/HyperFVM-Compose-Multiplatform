@@ -50,6 +50,7 @@ import com.careful.hyperfvm.compose.data.cardCatalog.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.CardLibrary
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
@@ -97,6 +98,17 @@ private const val CatalogErrataText =
 private const val CardDetailComingSoonHint = "开发中，敬请期待"
 
 /**
+ * 这张卡详情页的目标路由；还没重制的卡返回 null（点击只弹「开发中」）。
+ *
+ * 目录列表与搜索结果都靠它决定挂不挂「一镜到底」的起点：
+ * 没有详情页的卡不跳转，挂了源反而会在提示弹出时多折一层空转场。
+ */
+private fun DefenseCard.detailRoute(): Route.CardDetail? {
+    val image = forms.first().image
+    return if (CardLibrary.cardOf(image) != null) Route.CardDetail(image) else null
+}
+
+/**
  * 「防御卡」Tab 的目录页，对应 Java 版 `CardDataIndexActivity`。
  *
  * 顶部的版本 / 收录数量概览区由 [CatalogOverview] 提供；概览卡上方是一张勘误提醒卡，
@@ -125,9 +137,9 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
 
     // 已重制的卡进详情页；还没重制的继续弹「开发中」。
     val openCard: (DefenseCard) -> Unit = { card ->
-        val image = card.forms.first().image
-        if (CardLibrary.cardOf(image) != null) {
-            navigator.push(Route.CardDetail(image))
+        val route = card.detailRoute()
+        if (route != null) {
+            navigator.push(route)
         } else {
             toaster.show(CardDetailComingSoonHint)
         }
@@ -337,14 +349,23 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
                             items = section.cards,
                             key = { "card-${it.primaryName}" },
                         ) { card ->
+                            val detail = card.detailRoute()
                             val open = { openCard(card) }
                             DefenseCardRow(
                                 card = card,
                                 // 滑完立刻点会被列表滚动吃掉 down（见 flingTapFallback）。
-                                modifier = Modifier.flingTapFallback(
-                                    isScrolling = { catalogListState.isScrollInProgress },
-                                    onClick = open,
-                                ),
+                                modifier = Modifier
+                                    .flingTapFallback(
+                                        isScrolling = { catalogListState.isScrollInProgress },
+                                        onClick = open,
+                                    )
+                                    .then(
+                                        if (detail != null) {
+                                            Modifier.navExpansionSource(detail)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
                                 onClick = open,
                             )
                         }
@@ -502,6 +523,7 @@ private fun SearchResultList(
                     items = target.cards,
                     key = { "result-${it.primaryName}" },
                 ) { card ->
+                    val detail = card.detailRoute()
                     val open = { onCardClick(card) }
                     DefenseCardRow(
                         card = card,
@@ -511,6 +533,13 @@ private fun SearchResultList(
                             .flingTapFallback(
                                 isScrolling = { listState.isScrollInProgress },
                                 onClick = open,
+                            )
+                            .then(
+                                if (detail != null) {
+                                    Modifier.navExpansionSource(detail)
+                                } else {
+                                    Modifier
+                                },
                             ),
                         onClick = open,
                     )

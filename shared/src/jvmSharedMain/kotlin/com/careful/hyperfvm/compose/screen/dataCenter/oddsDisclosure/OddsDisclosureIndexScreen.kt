@@ -42,6 +42,7 @@ import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
@@ -323,7 +324,9 @@ private fun BoxDisclosurePage(
                 items = category.boxes,
                 key = { boxIndex, _ -> "box-$categoryIndex-$boxIndex" },
             ) { boxIndex, box ->
-                AboutContentCard {
+                AboutContentCard(
+                    modifier = Modifier.navExpansionSource(Route.OddsDisclosureInfo(categoryIndex, boxIndex)),
+                ) {
                     ArrowPreference(
                         title = box.name,
                         startAction = {
@@ -419,7 +422,9 @@ private fun LotteryDisclosurePage(
                 items = category.draws,
                 key = { drawIndex, _ -> "lottery-$categoryIndex-$drawIndex" },
             ) { drawIndex, draw ->
-                AboutContentCard {
+                AboutContentCard(
+                    modifier = Modifier.navExpansionSource(Route.LotteryOddsInfo(categoryIndex, drawIndex)),
+                ) {
                     ArrowPreference(
                         title = draw.name,
                         // 幸运转转没有缩略图：startAction 传 null，目录行只显示文字。

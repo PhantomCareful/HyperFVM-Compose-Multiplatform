@@ -133,12 +133,9 @@ android {
         compose = true
         buildConfig = true
     }
-    packaging {
-        // demo 同样排除了这两个只在 Compose 内部用的 native 库；本应用不用图形路径 API。
-        jniLibs {
-            excludes += "lib/*/libandroidx.graphics.path.so"
-        }
-    }
+    // 不再排除 libandroidx.graphics.path.so：以前确实不用图形路径 API，但「一镜到底」
+    // 展开转场的裁剪动画（miuix NavExpandRenderer）内部走 graphics-path 的 native
+    // PathIterator，库不在包里的话点卡片的瞬间就会 dlopen 失败闪退。
 }
 
 kotlin {
@@ -219,8 +216,8 @@ dependencies {
     implementation(libs.miuix.blur)
     implementation(libs.miuix.squircle)
     implementation(libs.miuix.nav)
-    // 玻璃组件用本地 vendored 源码（含 beta04 之后的关闭回弹修复），不用 Maven 的 miuix-glass。
-    implementation(project(":miuix-glass-local"))
+    // 玻璃组件：0.9.5-rc01 已含关闭回弹修复（上游 03d1578），直接用 Maven 依赖。
+    implementation(libs.miuix.glass)
     implementation(libs.miuix.glass.icons)
     implementation(libs.miuix.material)
 

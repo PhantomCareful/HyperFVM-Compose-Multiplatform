@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.screen.about.AboutContentCard
 import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
 import com.careful.hyperfvm.compose.ui.topItemPosition
@@ -53,7 +54,7 @@ fun ToolsScreen(outerPadding: PaddingValues) {
             ),
         ) {
             item(key = "todayLucky") {
-                AboutContentCard {
+                AboutContentCard(modifier = Modifier.navExpansionSource(Route.TodayLucky)) {
                     ArrowPreference(
                         title = "今日运势",
                         summary = "多个快速播放不同星级海星的动图",
@@ -69,7 +70,7 @@ fun ToolsScreen(outerPadding: PaddingValues) {
                 }
             }
             item(key = "resourceCalculator") {
-                AboutContentCard {
+                AboutContentCard(modifier = Modifier.navExpansionSource(Route.ResourceCalculator)) {
                     ArrowPreference(
                         title = "资源储备计算器",
                         summary = "计算威望、金币、礼券、魅力币的储备总量",
@@ -86,7 +87,7 @@ fun ToolsScreen(outerPadding: PaddingValues) {
                 }
             }
             item(key = "cardOddsCalculator") {
-                AboutContentCard {
+                AboutContentCard(modifier = Modifier.navExpansionSource(Route.CardOddsCalculator)) {
                     ArrowPreference(
                         title = "强卡成功率计算器",
                         summary = "可以快捷计算不同星级组合的强卡成功率，不能模拟上卡哦",

@@ -42,6 +42,7 @@ import com.careful.hyperfvm.compose.data.announcement.AnnouncementEntry
 import com.careful.hyperfvm.compose.data.announcement.AnnouncementRepository
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
@@ -401,7 +402,8 @@ private fun ArchiveEntryCard(
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             // 与 AboutContentCard 同款外距和圆角，只是换成整卡可点。
-            .padding(bottom = 12.dp),
+            .padding(bottom = 12.dp)
+            .navExpansionSource(Route.AnnouncementArticle(entry.cvId)),
         cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(),
     ) {

@@ -28,9 +28,10 @@ class Navigator(
     /**
      * 入栈。
      *
-     * 可重复路由（[Route.Repeatable]）每次入栈都分配一个新实例号：同一张卡、同一张食神谱
-     * 可以从不同路径叠成多层，返回时按原路一层层退。栈顶已经是同一个页面时忽略，
-     * 避免连点叠出一模一样的两层。
+     * 可重复路由（[Route.Repeatable]）优先按自身带的实例号入栈：入口卡片的「一镜到底」
+     * 起点绑定的是不带实例号的 route，第一次进入时两边必须是同一个 key，锚点才能对上。
+     * 只有同一个实例已经在栈里（同一张卡从另一条路径再叠一层）时才另分配实例号；
+     * 这一次没有匹配的起点，转场自动退回默认样式，不影响叠层。
      *
      * 其余路由保持去重：已在栈里的 key 直接跳过，避免重复内容 key 被运行时拒绝。
      */
@@ -38,7 +39,7 @@ class Navigator(
         if (key is Route.Repeatable) {
             val top = backStack.lastOrNull()
             if (top is Route.Repeatable && top.pageId == key.pageId) return
-            backStack.add(key.withInstance(newInstance()))
+            backStack.add(if (backStack.none { it == key }) key else key.withInstance(newInstance()))
             return
         }
         if (key !in backStack) {

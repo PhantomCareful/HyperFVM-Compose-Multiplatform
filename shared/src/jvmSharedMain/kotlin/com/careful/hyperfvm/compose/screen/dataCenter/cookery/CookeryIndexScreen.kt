@@ -27,6 +27,7 @@ import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.screen.about.AboutContentCard
@@ -149,7 +150,7 @@ fun CookeryIndexScreen(onBack: () -> Unit) {
                         items = section.cards,
                         key = { cardIndex, _ -> "card-$page-$cardIndex" },
                     ) { _, card ->
-                        AboutContentCard {
+                        AboutContentCard(modifier = Modifier.navExpansionSource(Route.CookeryDetail(card.image))) {
                             ArrowPreference(
                                 title = card.name,
                                 summary = card.description,

@@ -65,6 +65,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.isSpecialCooldown
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialHealth
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppBottomBar
 import com.careful.hyperfvm.compose.ui.AppBottomBarItem
@@ -627,21 +628,28 @@ private fun RelatedCardsCard(relations: List<RelatedCard>) {
     ) {
         relations.forEach { relation ->
             val form = relation.form
-            BasicComponent(
-                title = form.name,
-                summary = relation.summary,
-                onClick = { navigator.push(Route.CardDetail(form.image)) },
-                endActions = {
-                    PackImage(
-                        id = form.image,
-                        modifier = Modifier
-                            .padding(start = 12.dp)
-                            .size(width = FormThumbWidth, height = FormThumbHeight),
-                        contentDescription = form.name,
-                        contentScale = ContentScale.Fit,
-                    )
-                },
-            )
+            // 「一镜到底」的起点挂在真正跳转的那一行上：一张卡里可能有多行、各自去不同的卡。
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navExpansionSource(Route.CardDetail(form.image), cornerRadius = 0.dp),
+            ) {
+                BasicComponent(
+                    title = form.name,
+                    summary = relation.summary,
+                    onClick = { navigator.push(Route.CardDetail(form.image)) },
+                    endActions = {
+                        PackImage(
+                            id = form.image,
+                            modifier = Modifier
+                                .padding(start = 12.dp)
+                                .size(width = FormThumbWidth, height = FormThumbHeight),
+                            contentDescription = form.name,
+                            contentScale = ContentScale.Fit,
+                        )
+                    },
+                )
+            }
         }
     }
 }

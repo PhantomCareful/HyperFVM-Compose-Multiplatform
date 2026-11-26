@@ -390,6 +390,11 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
         LocalLayoutDirection.current == LayoutDirection.Rtl -> NavSwipeDirection.RightToLeft
         else -> NavSwipeDirection.LeftToRight
     }
+    // 二级页统一走「一镜到底」：起点由各入口卡片自己用 Modifier.navExpansionSource 绑定。
+    // 这次入栈没有源时（弹层里的跳转、外部入口直达、返回栈恢复）miuix 会自动退回
+    // 默认转场，不会留下空动画。栈底的 Route.Main 不用（返回动画由被弹掉的页面驱动）；
+    // 温馨礼包带保护锁，敲门过程会先插入验证层，同样保持默认转场。
+    val expansionTransition = NavTransitions.Expansion
 
     CompositionLocalProvider(LocalNavigator provides navigator) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -409,20 +414,22 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     entry<Route.MeishiWechat>(swipeDismiss = swipeBackDirection) {
                         MeishiWechatScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.NotificationInbox>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.NotificationInbox>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         NotificationInboxScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.About>(swipeDismiss = swipeBackDirection) { AboutScreen(onBack = { navigator.pop() }) }
-                    entry<Route.ThemeSettings>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.About>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                        AboutScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.ThemeSettings>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         ThemeSettingsScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.Announcement>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.Announcement>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         AnnouncementScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.AnnouncementArchive>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.AnnouncementArchive>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         AnnouncementArchiveScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.AnnouncementArticle>(swipeDismiss = swipeBackDirection) { route ->
+                    entry<Route.AnnouncementArticle>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
                         AnnouncementScreen(
                             articleCvId = route.cvId,
                             onBack = { navigator.pop() },
@@ -430,56 +437,56 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     }
                     // 任意一条 B 站图文动态（巅峰对决的赛季规则 / 赛季奖励），
                     // 与公告页共用同一套解析与阅读界面。
-                    entry<Route.BilibiliOpus>(swipeDismiss = swipeBackDirection) { route ->
+                    entry<Route.BilibiliOpus>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
                         AnnouncementScreen(
                             opusId = route.opusId,
                             title = route.title,
                             onBack = { navigator.pop() },
                         )
                     }
-                    entry<Route.Permission>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.Permission>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         PermissionScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.CoContributorTeam>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.CoContributorTeam>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         CoContributorTeamScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.ThanksGame>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.ThanksGame>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         ThanksGameScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.ThanksApp>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.ThanksApp>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         ThanksAppScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.TodayLucky>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.TodayLucky>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         TodayLuckyScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.ResourceCalculator>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.ResourceCalculator>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         ResourceCalculatorScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.CardOddsCalculator>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.CardOddsCalculator>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         CardOddsCalculatorScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.OddsDisclosure>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.OddsDisclosure>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         OddsDisclosureIndexScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.OddsDisclosureInfo>(swipeDismiss = swipeBackDirection) { route ->
+                    entry<Route.OddsDisclosureInfo>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
                         OddsDisclosureInfoScreen(
                             categoryIndex = route.categoryIndex,
                             boxIndex = route.boxIndex,
                             onBack = { navigator.pop() },
                         )
                     }
-                    entry<Route.LotteryOddsInfo>(swipeDismiss = swipeBackDirection) { route ->
+                    entry<Route.LotteryOddsInfo>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
                         LotteryOddsInfoScreen(
                             categoryIndex = route.categoryIndex,
                             drawIndex = route.drawIndex,
                             onBack = { navigator.pop() },
                         )
                     }
-                    entry<Route.DataImages>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.DataImages>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         DataImagesScreen(onBack = { navigator.pop() })
                     }
                     // 下载 / 准备期间的侧滑由 swipeBackDirection 统一关掉（见上面的取值）。
-                    entry<Route.DataPackUpdate>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.DataPackUpdate>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         // 进度状态在本页内部收集：只有这层跟着进度重组，仪表盘与其它页面不受影响。
                         val packState by DataPackRepository.state.collectAsState()
                         DataPackSetupScreen(
@@ -490,26 +497,26 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
-                    entry<Route.ClothingCollection>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.ClothingCollection>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         ClothingCollectionScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.WingCollection>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.WingCollection>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         WingCollectionScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.CookeryIndex>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.CookeryIndex>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         CookeryIndexScreen(onBack = { navigator.pop() })
                     }
                     // 单个食神谱的详情页（原底部弹层）：与卡详情页一样允许叠多层。
-                    entry<Route.CookeryDetail>(swipeDismiss = swipeBackDirection) { route ->
+                    entry<Route.CookeryDetail>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
                         CookeryDetailScreen(image = route.image, onBack = { navigator.pop() })
                     }
-                    entry<Route.FraudList>(swipeDismiss = swipeBackDirection) {
+                    entry<Route.FraudList>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         FraudListScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.IcuFraud>(swipeDismiss = swipeBackDirection) { route ->
+                    entry<Route.IcuFraud>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
                         IcuFraudScreen(qq = route.qq, onBack = { navigator.pop() })
                     }
-                    entry<Route.CardDetail>(swipeDismiss = swipeBackDirection) { route ->
+                    entry<Route.CardDetail>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
                         CardDetailScreen(image = route.image, onBack = { navigator.pop() })
                     }
                 }
