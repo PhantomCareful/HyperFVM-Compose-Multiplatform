@@ -444,7 +444,10 @@ private fun CardBaseInfoTab(
         }
         if (card.relatedCards.isNotEmpty()) {
             item(key = "relatedCardsTitle") { SmallTitle("相关卡片") }
-            item(key = "relatedCards") { RelatedCardsCard(card.relatedCards) }
+            // 一条一张卡：每张卡只放一个 BasicComponent，卡片之间的节奏与凭证、人话解释一致。
+            items(card.relatedCards, key = { "related-${it.form.image}" }) { relation ->
+                RelatedCardItem(relation)
+            }
         }
         // 「附加说明」小节收两张入口卡：查看卡片属性在前，小贴士在后；
         // 任一存在就出小节标题，两张卡的内容都在弹层里，页面上不铺正文。
@@ -611,46 +614,39 @@ private fun FormListCard(forms: List<CardForm>, profile: CardProfile) {
 }
 
 /**
- * 相关卡片：合成关系的入口，一张卡内一行一条。
+ * 相关卡片的一条：合成关系的入口，一条一张卡。
  *
  * 金卡页是两张原材料（二转形态），原材料页是合成出的那张金卡（不转形态）；
  * 右侧是这一条要展示的形态卡图，点整行进它自己的数据详情页（新开一页，返回回到本卡）。
  */
 @Composable
-private fun RelatedCardsCard(relations: List<RelatedCard>) {
+private fun RelatedCardItem(relation: RelatedCard) {
     val navigator = LocalNavigator.current
+    val form = relation.form
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = ContentSidePadding)
-            .padding(bottom = 10.dp),
+            .padding(bottom = 10.dp)
+            // 「一镜到底」的起点直接挂在卡片上：一条一行，卡片本身就是那一行，圆角用默认的 20dp。
+            .navExpansionSource(Route.CardDetail(form.image)),
         cornerRadius = 20.dp,
     ) {
-        relations.forEach { relation ->
-            val form = relation.form
-            // 「一镜到底」的起点挂在真正跳转的那一行上：一张卡里可能有多行、各自去不同的卡。
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navExpansionSource(Route.CardDetail(form.image), cornerRadius = 0.dp),
-            ) {
-                BasicComponent(
-                    title = form.name,
-                    summary = relation.summary,
-                    onClick = { navigator.push(Route.CardDetail(form.image)) },
-                    endActions = {
-                        PackImage(
-                            id = form.image,
-                            modifier = Modifier
-                                .padding(start = 12.dp)
-                                .size(width = FormThumbWidth, height = FormThumbHeight),
-                            contentDescription = form.name,
-                            contentScale = ContentScale.Fit,
-                        )
-                    },
+        BasicComponent(
+            title = form.name,
+            summary = relation.summary,
+            onClick = { navigator.push(Route.CardDetail(form.image)) },
+            endActions = {
+                PackImage(
+                    id = form.image,
+                    modifier = Modifier
+                        .padding(start = 12.dp)
+                        .size(width = FormThumbWidth, height = FormThumbHeight),
+                    contentDescription = form.name,
+                    contentScale = ContentScale.Fit,
                 )
-            }
-        }
+            },
+        )
     }
 }
 
