@@ -61,6 +61,7 @@ import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.AppCardSummaryAlpha
 import com.careful.hyperfvm.compose.ui.AppDropdownPreference
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
@@ -824,14 +825,19 @@ private fun SelectorSheet(
     }
 }
 
-/** 一行选项：左侧图片，中间标题/说明；选中行换 Important 底色，未选中与弹层内容卡同色。 */
+/** 一行选项：左侧图片，中间标题/说明；选中行换 Important 底色，未选中与弹层内容卡同色。
+ *
+ * 选中态的文字与增幅拐卡 chip 同一套：卡名用 `contentColor`，说明行用它的六成，
+ * 两行主次才分得开。
+ */
 @Composable
 private fun SelectorRow(
     option: SelectorOption,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    // 选中态与增幅卡 chip 用同一套 Important 配色：整卡换底色，文字与对勾都跟 contentColor；
+    // 选中态与增幅卡 chip 用同一套 Important 配色：整卡换底色，卡名跟 contentColor 原色，
+    // 说明行用 contentColor 的六成（[AppCardSummaryAlpha]）；
     // 未选中用弹层内容卡底色（与弹层背景同色，卡片边界才分得清）。
     val colors = if (selected) {
         importantCardColors()
@@ -881,7 +887,7 @@ private fun SelectorRow(
                         text = it,
                         fontSize = MiuixTheme.textStyles.body2.fontSize,
                         color = if (selected) {
-                            colors.contentColor
+                            colors.contentColor.copy(alpha = AppCardSummaryAlpha)
                         } else {
                             MiuixTheme.colorScheme.onSurfaceVariantSummary
                         },

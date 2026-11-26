@@ -61,6 +61,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.starLevelCount
 import com.careful.hyperfvm.compose.data.cardDetail.tierNumeral
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.AppCardSummaryAlpha
 import com.careful.hyperfvm.compose.ui.MarkdownText
 import com.careful.hyperfvm.compose.ui.TagLabel
 import com.careful.hyperfvm.compose.ui.sheetCardColor
@@ -694,6 +695,10 @@ private fun AmplifierSlotCard(
 /**
  * 一枚形态 chip：左边卡图、右边两行文字（卡名 + 转职 / 融合形态），选中时换成 Important 强调色。
  *
+ * 两行文字分两级：卡名用卡片自己的 `contentColor`，形态摘要用它的六成
+ * （[AppCardSummaryAlpha]）——选中换 Important 底色时两行都跟着卡片配套色走，
+ * 摘要始终比卡名淡一档。
+ *
  * 宽度按内容自适应：短名字窄、长名字宽，不用统一宽度，也不会像旧版那样把名字截成省略号。
  *
  * 「不选」选项也用它：[image] 传数据包里的通用卡位图 `card_data_x`，第二行写「不计入」，
@@ -718,7 +723,7 @@ private fun AmplifierChip(
     }
     AppCard(
         cornerRadius = 14.dp,
-        // 四边同宽：卡图到卡片左 / 上 / 下三边的间距一致，不会看着上紧下松。
+        // 四边同宽 10dp：卡图到卡片左 / 上 / 下三边、文字到右边缘的间距都一样。
         insideMargin = PaddingValues(10.dp),
         colors = colors,
         pressFeedbackType = PressFeedbackType.Sink,
@@ -729,7 +734,7 @@ private fun AmplifierChip(
         Row(verticalAlignment = Alignment.CenterVertically) {
             PackImage(
                 id = image,
-                modifier = Modifier.size(AmplifierChipImageSize),
+                modifier = Modifier.size(width = AmplifierChipImageWidth, height = AmplifierChipImageHeight),
                 contentDescription = title,
                 contentScale = ContentScale.Fit,
             )
@@ -744,7 +749,8 @@ private fun AmplifierChip(
                 Text(
                     text = summary,
                     fontSize = MiuixTheme.textStyles.footnote2.fontSize,
-                    color = colors.contentColor.copy(alpha = AmplifierChipSummaryAlpha),
+                    // 形态摘要用卡片内容色的六成：比卡名淡一档，选中时跟着卡片配套色走。
+                    color = colors.contentColor.copy(alpha = AppCardSummaryAlpha),
                     maxLines = 1,
                 )
             }
@@ -752,13 +758,15 @@ private fun AmplifierChip(
     }
 }
 
-/** 拐卡形态 chip 的卡图尺寸与图文间距：左图右文，卡片宽度按内容自适应。 */
-private val AmplifierChipImageSize = 40.dp
+/**
+ * 拐卡形态 chip 的卡图尺寸：数据包里的卡图是 4:5 的竖版（40×50），
+ * 图框按这个比例定宽，Fit 才不会在左右各留一条 4dp 透明带——
+ * 图到卡片左 / 上 / 下的间距才都能对上 10dp 的四边内边距。
+ */
+private val AmplifierChipImageWidth = 32.dp
+private val AmplifierChipImageHeight = 40.dp
 private val AmplifierChipTextGap = 8.dp
 private val AmplifierChipGap = 8.dp
-
-/** chip 第二行（形态名）的不透明度：比卡名弱一档，两行主次分明。 */
-private const val AmplifierChipSummaryAlpha = 0.6f
 
 /** 「不选」chip 的占位图：数据包里的通用卡位图 `card_data_x`。 */
 private const val PlaceholderCardImage = "card_data_x"

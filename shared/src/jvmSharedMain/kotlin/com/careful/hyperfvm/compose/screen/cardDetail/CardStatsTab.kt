@@ -1,5 +1,6 @@
 package com.careful.hyperfvm.compose.screen.cardDetail
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.importantCardColors
@@ -77,6 +79,14 @@ private val StatCellMinWidth = 64.dp
 
 /** 星级 / 技能表用 title4（18sp）字号，行高与表头相应加高。 */
 private val StatTableHeaderHeight = 40.dp
+
+/** 表头分两行时的高度：放得下 18sp 的数据名与 14sp 的限定说明。 */
+private val StatTableHeaderTwoLineHeight = 52.dp
+
+/** 表头缩字的下限：数据名那一行不低于 12sp，第二行的限定说明不低于 10sp。 */
+private val StatHeaderMinFontSize = 12.sp
+private val StatHeaderDetailMinFontSize = 10.sp
+
 private val StatTableRowHeight = 46.dp
 
 /** 数据包里的星级图是 57×55，表格里画 32dp 就够看清星数。 */
@@ -237,6 +247,9 @@ private fun RowScope.SectionTitleLine(color: Color) {
  * 每一路独立判断强调色：这一路吃到任何一段增益（内部四段、反弹 / 全能，
  * 或这一路自己的名单类 / 子弹类增幅）就换强调色——平射增幅只点亮「水平」那一路，
  * 其余方向保持常规色。
+ *
+ * 攻击力列的表头分两行写：第一行固定「增幅攻击力」，第二行列宽只按较长的
+ * 一行（「不转·水平」）量，不会被整串长标题把整列撑得很宽。
  */
 @Composable
 private fun StarSection(card: DefenseCard, amplifyBonus: Double, inputs: AttackInputs) {
@@ -249,12 +262,14 @@ private fun StarSection(card: DefenseCard, amplifyBonus: Double, inputs: AttackI
         buildColumns(blocks, levels, amplifyBonus, inputs.bonus.healthScale) +
             attacks.map { series ->
                 StatColumn(
-                    label = series.label,
+                    title = series.title,
                     values = levels.map { level ->
                         series.values.getOrNull(level).orEmpty().ifEmpty { MissingCellText }
                     },
                     // 强调色按路各自算：平射增幅只点亮水平那一路。
                     amplified = series.amplified,
+                    // 表头第二行写形态与方向（「不转·水平」）：手机竖屏分两行、PAD 拼回一行。
+                    detail = series.detail,
                 )
             }
     }
@@ -312,7 +327,7 @@ private fun DecomposeSection(card: DefenseCard) {
  * 格子宽度按整张表里最长的表头 / 数值实测，内容短就窄、内容长就宽，
  * 不会为了填满屏幕把卡片拉得很空。星级列固定在最左侧，画数据包里的
  * `star_image_0..16`（Max / Ultra 写 M / U）；数据列往屏幕右缘之外排开，
- * 超出屏幕的部分靠横向滑动查看，由 [overScrollHorizontal] 做越界回弹；
+ * 超出屏幕的部分靠横向滑动查看，由 [StatHorizontalScroll] 统一挂 miuix 的越界回弹；
  * 内容末尾留 12dp，滑到最后一列时卡片不会贴住屏幕边缘。
  *
  * [amplifyBonus] 打开时，增幅倍率表的那几列换成 Important 强调配色；
@@ -320,6 +335,9 @@ private fun DecomposeSection(card: DefenseCard) {
  *
  * 块标题不再单独占一行：行标签自带「倍率 / 体力」这类词时直接当表头，只有
  * 「不转 / 二转」这种纯形态名才补上块标题（见 [columnLabel]）。
+ *
+ * 攻击力列的表头有两段：手机竖屏分两行写（一行「增幅攻击力」、一行「不转·水平」），
+ * 列宽只按两行里较长的那行量；PAD 布局则一行写成「增幅攻击力（不转·水平）」。
  *
  * PAD 布局上整张表转置（见 [TransposedStatTable]）：星级图从左侧固定列变成
  * 顶行的列头，每条曲线从一列变成一行——宽屏上横着摆星级、竖着读一项项数据。
@@ -342,10 +360,12 @@ private fun StatTable(
     val amplifiedColors = importantCardColors()
     if (useRowDirectionTable()) {
         // PAD 布局：整表转置——星级图横排成列头行，每条曲线各占一行、行首写数据名。
+        // 行首一行写完整表头（「增幅攻击力（不转·水平）」）：宽屏横向管够，不必拆行。
+        val rowLabels = columns.map { it.oneLineLabel }
         TransposedStatTable(
-            rowLabels = columns.map { it.label },
+            rowLabels = rowLabels,
             cornerTitle = levelHeader,
-            rowHeaderWidth = rememberStatCellWidth(labels = columns.map { it.label }, values = emptyList()),
+            rowHeaderWidth = rememberStatCellWidth(labels = rowLabels, values = emptyList()),
             // 列头是星级图：列宽只按数值量，星级图在格子里居中。
             columnWidth = rememberStatCellWidth(labels = emptyList(), values = columns.flatMap { it.values }),
             headerHeight = StatTableRowHeight,
@@ -363,8 +383,15 @@ private fun StatTable(
         )
         return
     }
+    // 有分两行写的表头（攻击力列）时整张表一起加高：各行行首才能与右侧逐行对齐。
+    val headerHeight = if (columns.any { it.detail.isNotEmpty() }) {
+        StatTableHeaderTwoLineHeight
+    } else {
+        StatTableHeaderHeight
+    }
+    // 列宽按表头的每一行分别量：两行各放各的，不把两段拼起来算成一串长文。
     val cellWidth = rememberStatCellWidth(
-        labels = columns.map { it.label },
+        labels = columns.flatMap { listOf(it.title, it.detail) }.filter { it.isNotEmpty() },
         values = columns.flatMap { it.values },
     )
     val scrollState = rememberScrollState()
@@ -384,31 +411,30 @@ private fun StatTable(
                 verticalArrangement = Arrangement.spacedBy(StatCellGap),
             ) {
                 // 首列表头写「星级」/「品阶」：PAD 转置后左上角也是这个词，两种布局互相呼应。
-                StatHeaderText(text = levelHeader, modifier = Modifier.fillMaxWidth())
+                StatHeaderText(
+                    text = levelHeader,
+                    modifier = Modifier.fillMaxWidth(),
+                    height = headerHeight,
+                )
                 levels.forEach { level ->
                     levelCell(level)
                 }
             }
-            Row(
-                modifier = Modifier
-                    .width(dataWidth)
-                    // 旧重载没有越界效果，ScrollableDefaults 在 1.13 又退回 AOSP 拉伸；
-                    // 用 miuix 自己的 modifier 才能拿到和纵向列表一致的弹簧回弹。
-                    .horizontalScroll(scrollState)
-                    .overScrollHorizontal(
-                        isEnabled = { scrollState.canScrollBackward || scrollState.canScrollForward },
-                    )
-                    // 末尾留出右边距：滑到最后一张卡时不贴住屏幕边缘。
-                    // padding 写在横向滚动内侧，跟着内容一起滑走，不影响滑动中的右缘出血。
-                    .padding(end = StatsSidePadding),
-                horizontalArrangement = Arrangement.spacedBy(StatCellGap),
+            StatHorizontalScroll(
+                scrollState = scrollState,
+                modifier = Modifier.width(dataWidth),
             ) {
                 columns.forEach { column ->
                     Column(
                         modifier = Modifier.width(cellWidth),
                         verticalArrangement = Arrangement.spacedBy(StatCellGap),
                     ) {
-                        StatHeaderText(text = column.label, modifier = Modifier.fillMaxWidth())
+                        StatHeaderText(
+                            text = column.title,
+                            modifier = Modifier.fillMaxWidth(),
+                            height = headerHeight,
+                            detail = column.detail,
+                        )
                         column.values.forEach { text ->
                             StatValueCell(
                                 text = text,
@@ -477,16 +503,9 @@ private fun TransposedStatTable(
                     )
                 }
             }
-            Row(
-                modifier = Modifier
-                    .width(dataWidth)
-                    .horizontalScroll(scrollState)
-                    .overScrollHorizontal(
-                        isEnabled = { scrollState.canScrollBackward || scrollState.canScrollForward },
-                    )
-                    // 末尾留出右边距：滑到最后一列时不贴住屏幕边缘。
-                    .padding(end = StatsSidePadding),
-                horizontalArrangement = Arrangement.spacedBy(StatCellGap),
+            StatHorizontalScroll(
+                scrollState = scrollState,
+                modifier = Modifier.width(dataWidth),
             ) {
                 repeat(columnCount) { column ->
                     Column(
@@ -502,12 +521,54 @@ private fun TransposedStatTable(
     }
 }
 
-/** 摊平后的一列：表头文字、逐星级的格子文字，以及这一列是否吃过增幅或体力倍率。 */
+/**
+ * 数据表的横向滑动区：外层 [Box] 挂 miuix 的越界回弹，内层 [Row] 自己横向滚动。
+ *
+ * 回弹必须挂在外层：`overScrollHorizontal` 靠 nested scroll 接住滚动容器没消费掉的
+ * 位移与速度，得是滚动容器的祖先才能收到派发；与 `horizontalScroll` 串在同一个节点上、
+ * 排在它后面会落进滚动容器的内层，收不到事件，滑到边缘就是硬停。
+ * 内层自带的 Compose 拉伸效果同时关掉（`overscrollEffect = null`），
+ * 否则会和弹簧回弹叠成两层。
+ *
+ * 末尾的 12dp 写在横滑内侧，跟着内容一起滑走：滑到最后一张卡时才露出来，
+ * 不影响滑动中右缘的出血。
+ */
+@Composable
+private fun StatHorizontalScroll(
+    scrollState: ScrollState,
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Box(
+        modifier = modifier.overScrollHorizontal(
+            isEnabled = { scrollState.canScrollBackward || scrollState.canScrollForward },
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .horizontalScroll(scrollState, overscrollEffect = null)
+                .padding(end = StatsSidePadding),
+            horizontalArrangement = Arrangement.spacedBy(StatCellGap),
+            content = content,
+        )
+    }
+}
+
+/**
+ * 摊平后的一列：表头文字、逐星级的格子文字，以及这一列是否吃过增幅或体力倍率。
+ *
+ * 表头拆成 [title] 与 [detail] 两段：普通列只有 [title]，攻击力列的 [detail] 写
+ * 形态与方向（「不转·水平」）——手机竖屏分两行写，[oneLineLabel] 再供 PAD 拼回一行。
+ */
 private class StatColumn(
-    val label: String,
+    val title: String,
     val values: List<String>,
     val amplified: Boolean,
-)
+    val detail: String = "",
+) {
+    /** PAD 布局一行放下的写法：「增幅攻击力（不转·水平）」；没有第二段时只写标题。 */
+    val oneLineLabel: String get() = if (detail.isEmpty()) title else "$title（$detail）"
+}
 
 /** 把各 Block 的行按顺序摊平成列；增幅加成只作用在增幅倍率行，体力倍率只作用在体力行。 */
 private fun buildColumns(
@@ -520,7 +581,7 @@ private fun buildColumns(
     val scale = if (block.kind == StatKind.Health) healthScale else 1.0
     block.rows.map { row ->
         StatColumn(
-            label = columnLabel(block, row),
+            title = columnLabel(block, row),
             values = levels.map { level ->
                 statText(
                     value = row.values.getOrNull(level) ?: StatValue.Missing,
@@ -558,26 +619,67 @@ private fun rememberStatCellWidth(labels: List<String>, values: List<String>): D
 /**
  * 裸表头：数据名直接画在页面底色上，不包 Card，与下方数据格同宽对齐。
  *
- * [height] 默认是手机端表头那一行的高度；转置表里行首的数据名也用它画，
- * 传数据行高才能与右侧数值格逐行对齐。
+ * [detail] 是第二行的限定说明：只有攻击力列会带（「不转·水平」这类形态 / 方向），
+ * 其余列留空、保持单行。两行都不换行，放不下时各自按阶梯字号缩字；
+ * [height] 要和同一张表的其它表头一致，否则列头高度不同、右侧逐行就不齐了；
+ * 转置表里行首的数据名也用它画，传数据行高才能与右侧数值格逐行对齐。
  */
 @Composable
-private fun StatHeaderText(text: String, modifier: Modifier = Modifier, height: Dp = StatTableHeaderHeight) {
+private fun StatHeaderText(
+    text: String,
+    modifier: Modifier = Modifier,
+    height: Dp = StatTableHeaderHeight,
+    detail: String = "",
+) {
     Box(
         modifier = modifier.height(height),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = text,
-            fontSize = MiuixTheme.textStyles.title4.fontSize,
-            fontWeight = FontWeight.Medium,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            autoSize = rememberStatAutoSize(),
-        )
+        if (detail.isEmpty()) {
+            StatHeaderLine(
+                text = text,
+                fontSize = MiuixTheme.textStyles.title4.fontSize,
+                fontWeight = FontWeight.Medium,
+                minFontSize = StatHeaderMinFontSize,
+            )
+        } else {
+            // 两行：上行是数据名，下行小一号、常规字重，写限定范围（形态 / 方向）。
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                StatHeaderLine(
+                    text = text,
+                    fontSize = MiuixTheme.textStyles.title4.fontSize,
+                    fontWeight = FontWeight.Medium,
+                    minFontSize = StatHeaderMinFontSize,
+                )
+                StatHeaderLine(
+                    text = detail,
+                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                    fontWeight = FontWeight.Normal,
+                    minFontSize = StatHeaderDetailMinFontSize,
+                )
+            }
+        }
     }
+}
+
+/** 表头的一行：单行居中，放不下时按 [minFontSize] 封底逐级缩字。 */
+@Composable
+private fun StatHeaderLine(
+    text: String,
+    fontSize: TextUnit,
+    fontWeight: FontWeight,
+    minFontSize: TextUnit,
+) {
+    Text(
+        text = text,
+        fontSize = fontSize,
+        fontWeight = fontWeight,
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = rememberStatAutoSize(maxFontSize = fontSize, minFontSize = minFontSize),
+    )
 }
 
 /**
@@ -702,12 +804,14 @@ private fun columnLabel(block: StatBlock, row: StatRow): String {
 /** star_detail 里只写形态、不写属性的行标签。 */
 private val FormOnlyLabels = setOf("不转", "一转", "二转", "三转", "四转", "终转")
 
-/** 表格里统一的阶梯字号：title4（18sp）封顶，列宽不够时逐级缩字，下限 12sp。 */
+/** 表格里统一的阶梯字号：title4（18sp）封顶，列宽不够时逐级缩字，下限 [minFontSize]。 */
 @Composable
-private fun rememberStatAutoSize(): TextAutoSize {
-    val fontSize = MiuixTheme.textStyles.title4.fontSize
-    return remember(fontSize) {
-        TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = fontSize, stepSize = 0.5.sp)
+private fun rememberStatAutoSize(
+    maxFontSize: TextUnit = MiuixTheme.textStyles.title4.fontSize,
+    minFontSize: TextUnit = StatHeaderMinFontSize,
+): TextAutoSize {
+    return remember(maxFontSize, minFontSize) {
+        TextAutoSize.StepBased(minFontSize = minFontSize, maxFontSize = maxFontSize, stepSize = 0.5.sp)
     }
 }
 
@@ -859,16 +963,9 @@ private fun SkillValueTable(skill: CardSkill, showCosts: Boolean, cooldownReduct
                     }
                 }
             }
-            Row(
-                modifier = Modifier
-                    .width(dataWidth)
-                    .horizontalScroll(scrollState)
-                    .overScrollHorizontal(
-                        isEnabled = { scrollState.canScrollBackward || scrollState.canScrollForward },
-                    )
-                    // 与星级表一致：窄屏放不下时滑到尽头，卡片不贴住屏幕右缘。
-                    .padding(end = StatsSidePadding),
-                horizontalArrangement = Arrangement.spacedBy(StatCellGap),
+            StatHorizontalScroll(
+                scrollState = scrollState,
+                modifier = Modifier.width(dataWidth),
             ) {
                 Column(
                     modifier = Modifier.width(cellWidth),
@@ -1059,18 +1156,12 @@ private fun DecomposeTable(card: DefenseCard) {
         return
     }
     val scrollState = rememberScrollState()
-    Row(
+    StatHorizontalScroll(
+        scrollState = scrollState,
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = StatsSidePadding)
-            .padding(bottom = 16.dp)
-            .horizontalScroll(scrollState)
-            .overScrollHorizontal(
-                isEnabled = { scrollState.canScrollBackward || scrollState.canScrollForward },
-            )
-            // 与星级表一致：内容末尾留 12dp，滑到最右时卡片不贴住屏幕边缘。
-            .padding(end = StatsSidePadding),
-        horizontalArrangement = Arrangement.spacedBy(StatCellGap),
+            .padding(bottom = 16.dp),
     ) {
         Column(
             modifier = Modifier.width(itemWidth),

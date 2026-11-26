@@ -51,11 +51,19 @@ internal object AttackRoutes {
  * 攻击力表的一列：一列就是一条曲线（某一行攻击力、某一路的增幅攻击力），
  * 19 个星级各一格，缺数据的星级留空串（表里画「—」）。
  *
+ * 表头拆成两段：[title] 固定写「增幅攻击力」，[detail] 写限定这一列的范围
+ * （「不转·水平」这类形态 + 方向）；既没有形态前缀也没有方向时 [detail] 为空串。
+ * 手机竖屏分两行写、列宽只按较长的那一行量，不会被整串长标题撑开；
+ * PAD 布局再拼回一行「增幅攻击力（不转·水平）」。
+ *
  * [amplified] 表示这一路有没有吃到任何一段增益，决定这一列要不要换强调色：
  * 平射增幅只点亮「水平」那一路，其余方向仍是常规色。
  */
 internal class AttackSeries(
-    val label: String,
+    /** 表头第一行：固定是「增幅攻击力」。 */
+    val title: String,
+    /** 表头第二行：形态与方向（「不转·水平」）；没有限定条件时为空串。 */
+    val detail: String,
     val values: List<String>,
     val amplified: Boolean,
 )
@@ -81,7 +89,7 @@ internal class AttackInputs(
             crystal != 1.0 || goldenSupport != 0.0
 }
 
-/** 增幅攻击力列的表头；多路时后面补「（水平）」。 */
+/** 增幅攻击力列表头的第一行；形态与方向写进第二行，不拼在这一串里。 */
 private const val AmplifiedAttackLabel = "增幅攻击力"
 
 /** 没有数据的星级留空串，由表格画成「—」。 */
@@ -97,16 +105,16 @@ private const val AttackMissing = ""
  *
  * 内部公式的两段（食神谱 / 图鉴）来自 [AttackInputs.bonus]，真爱结晶与金卡援护
  * 分别来自 [AttackInputs.crystal]、[AttackInputs.goldenSupport]，与游戏内两段式公式一致。
+ *
+ * 表头不拼成一长串：形态与方向放进 [AttackSeries.detail]，由表格决定分两行还是括号一行。
  */
 internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> {
     val rows = blocks.filter { it.kind == StatKind.Attack }.flatMap { it.rows }
     if (rows.isEmpty() || attackRoutes.isEmpty()) return emptyList()
     return buildList {
         rows.forEach { row ->
-            // 多条攻击力行时，列名带上形态前缀（「不转·增幅攻击力」）；只有一行时不加。
-            val prefix = row.label.removeSuffix(StatKind.Attack.label).let {
-                if (it.isEmpty()) "" else "$it·"
-            }
+            // 多条攻击力行时，表头第二行带上形态前缀；只有一行时不带。
+            val form = row.label.removeSuffix(StatKind.Attack.label)
             attackRoutes.forEach { route ->
                 val outer = inputs.amplifiers.outerFactors(route)
                 val values = List(StarLevel.Count) { index ->
@@ -114,7 +122,12 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
                 }
                 add(
                     AttackSeries(
-                        label = prefix + AmplifiedAttackLabel + route.suffix(),
+                        title = AmplifiedAttackLabel,
+                        // 形态与方向用「·」连起来：两者都有时是「不转·水平」，只有一项时只写这一项。
+                        detail = listOfNotNull(
+                            form.ifEmpty { null },
+                            route.label.ifEmpty { null },
+                        ).joinToString("·"),
                         values = values.map { it?.toString() ?: AttackMissing },
                         // 这一路真的吃到增益才换强调色：平射增幅只点亮水平那一路。
                         amplified = inputs.hasBaseBoost || outer.boosted,
@@ -124,9 +137,6 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
         }
     }
 }
-
-/** 单路卡没有方向后缀；多路时写成「（水平）」。 */
-private fun AttackRoute.suffix(): String = if (label.isEmpty()) "" else "（$label）"
 
 /** 这一行在第 [index] 星的原始攻击力；缺格返回 null。 */
 private fun baseAt(row: StatRow, index: Int): Double? =
