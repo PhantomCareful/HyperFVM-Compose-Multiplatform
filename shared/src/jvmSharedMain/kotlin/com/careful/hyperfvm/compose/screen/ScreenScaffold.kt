@@ -416,10 +416,10 @@ private fun BlurredTopAppBar(
                 titleAlpha = LocalRailTitleAlpha.current,
                 navigationIcon = navigationIcon,
                 actions = spacedActions,
-                // 带子高度在库内是「覆盖高度 + bandOverhang（默认 36dp）」：这里把外延
+                // 带子高度在库内是「覆盖高度 + bandOverhang（0.9.5 默认 32dp）」：这里把外延
                 // 收成 0，模糊恰好止于 bottomContent（TabRow）底边——demo 靠折叠态高度 +
                 // 0.25 的衰减曲线把这段吃掉，我们的页面是固定小标题、常驻满强度，
-                // 36dp 会直接露出来。带子本身仍盖满标题 + TabRow，不会变短。
+                // 默认的外延会直接露出来。带子本身仍盖满标题 + TabRow，不会变短。
                 bandOverhang = 0.dp,
                 bottomContent = bottomContent ?: {},
             )

@@ -18,6 +18,7 @@ local.properties
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
 /.idea/csv-editor.xml
+/.idea/deviceManager.xml
 
 .DS_Store
 

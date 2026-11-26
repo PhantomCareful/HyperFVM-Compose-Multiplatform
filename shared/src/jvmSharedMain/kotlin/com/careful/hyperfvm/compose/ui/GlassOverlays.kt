@@ -138,7 +138,11 @@ fun AppBottomSheet(
             onDismissFinished = onDismissFinished,
             enableNestedScroll = enableNestedScroll,
             renderInRootScaffold = hostInRootScaffold,
-            content = sheetContent,
+            // 0.9.5-rc01 起默认把标题栏改成覆盖式并在滚动时加渐进模糊头部（内容需要吃
+            // innerPadding）：我们的弹层内容都是普通 Column/LazyColumn，保持原来的占位
+            // 标题栏视觉，与上游 main 随后把默认值改回 false 的方向一致。
+            progressiveBlur = false,
+            content = { sheetContent() },
         )
         return
     }

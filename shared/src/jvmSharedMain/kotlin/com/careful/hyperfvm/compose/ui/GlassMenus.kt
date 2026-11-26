@@ -121,8 +121,8 @@ fun AppIconDropdownMenu(
     }
     // 写法照搬 miuix demo 首页右上角的按钮：锚点挂在按钮自己的 modifier 上，
     // 并用 floating = true 让面板全程保持不透明、跟着几何弹簧缩回；面板消失后
-    // 按钮按残余几何与速度继续弹回（close rebound），这部分在
-    // :miuix-glass-local 模块里（Maven 最新 beta04 尚未包含该修复）。
+    // 按钮按残余几何与速度继续弹回（close rebound，0.9.5-rc01 起由 Maven 版本
+    // 直接提供，上游 03d1578）。
     GlassIconButton(
         onClick = { if (actualEnabled) show = !show },
         modifier = modifier

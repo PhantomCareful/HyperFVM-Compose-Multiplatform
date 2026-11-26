@@ -67,8 +67,8 @@ kotlin {
             implementation(libs.miuix.blur)
             implementation(libs.miuix.squircle)
             implementation(libs.miuix.nav)
-            // 玻璃组件用本地 vendored 源码（含 beta04 之后的关闭回弹修复），不用 Maven 的 miuix-glass。
-            implementation(project(":miuix-glass-local"))
+            // 玻璃组件：0.9.5-rc01 已含关闭回弹修复（上游 03d1578），直接用 Maven 依赖。
+            implementation(libs.miuix.glass)
             implementation(libs.miuix.glass.icons)
             implementation(libs.miuix.material)
 
