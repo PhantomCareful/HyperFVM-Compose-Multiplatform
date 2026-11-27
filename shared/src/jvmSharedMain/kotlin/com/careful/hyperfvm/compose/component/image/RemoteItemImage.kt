@@ -34,8 +34,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 这类交给 [PackImage] 继续读数据包；下载中 / 下载失败 / 无 id 时统一画
  * Miuix 的图片占位图标（与数据图合集「未下载」占位一致），卡片高度不会抽动。
  *
- * @param preferHighRes 武器类道具（主武器 / 副武器 / 超级武器）传 true：0x14 开头
- *   的道具先取 0x24 高清版，失败再退回 0x14；其它前缀不受影响。
+ * @param preferHighRes 武器类道具（主武器 / 副武器 / 超级武器）与武器宝石传 true：0x14 开头的道具先取
+ *   0x24 高清版，失败再退回 0x14；其它前缀不受影响。高清图落在 `catalog/images/hd/`，
+ *   同一 id 先前缓存的低清图不会把它顶掉。
  */
 @Composable
 fun RemoteItemImage(
@@ -60,12 +61,14 @@ fun RemoteItemImage(
     val key = id.lowercase()
     // 缓存里已有就同步出图，避免滚动时闪一下空位。
     // 位图状态按 id 记住：id 一变就换成新图（或重新下载），不会沿用上一张。
-    var bitmap by remember(key, env) {
-        mutableStateOf<ImageBitmap?>(CatalogImages.peek(CatalogRepository.imageFile(env, key)))
+    var bitmap by remember(key, env, preferHighRes) {
+        mutableStateOf<ImageBitmap?>(
+            CatalogImages.peek(CatalogRepository.imageFile(env, key, highRes = preferHighRes)),
+        )
     }
-    LaunchedEffect(key, env) {
+    LaunchedEffect(key, env, preferHighRes) {
         if (bitmap != null) return@LaunchedEffect
-        val file = CatalogRepository.imageFile(env, key)
+        val file = CatalogRepository.imageFile(env, key, highRes = preferHighRes)
         CatalogRepository.ensureImage(env, key, preferHighRes)
         bitmap = CatalogImages.load(file)
     }

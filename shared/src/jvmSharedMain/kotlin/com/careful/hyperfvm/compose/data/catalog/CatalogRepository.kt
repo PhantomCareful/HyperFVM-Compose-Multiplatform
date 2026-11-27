@@ -116,10 +116,20 @@ object CatalogRepository {
     private fun mutexOf(kind: CatalogKind): Mutex =
         mutexes.computeIfAbsent(kind) { Mutex() }
 
-    /** 预览图落盘路径：`filesDir/catalog/images/x14d00120.png`。 */
-    fun imageFile(env: AppEnv, id: String): File = File(imageDir(env), "$id.png")
+    /** 预览图落盘路径：`filesDir/catalog/images/x14d00120.png`；高清版另存 `…/images/hd/`。 */
+    fun imageFile(env: AppEnv, id: String, highRes: Boolean = false): File =
+        File(if (highRes) highResImageDir(env) else imageDir(env), "$id.png")
 
     private fun imageDir(env: AppEnv): File = File(env.filesDir, "catalog/images")
+
+    /**
+     * 0x24 高清图的独立缓存目录。
+     *
+     * 同一个 id 可能已经按低清 0x14 落过盘（普通场景先取 0x14）：两者分开放，
+     * 高清图请求才不会因为「文件已存在」被误判为已下载，武器宝石这类需要
+     * 0x24 的场景才能真的拿到清晰度更高的那一版。
+     */
+    private fun highResImageDir(env: AppEnv): File = File(imageDir(env), "hd")
 
     /**
      * 按需确保一张预览图落盘（概率公示页的服装 / 翅膀奖品用）。
@@ -128,12 +138,15 @@ object CatalogRepository {
      *
      * 0x14 开头的道具图在 CDN 上有两套资源：个别 0x14 条目缺图，但同 id 的 0x24 版在；
      * 个别 0x14 图分辨率偏低。候选顺序由 [imageIdCandidates] 给出，逐个试到成功为止。
+     * [preferHighRes] 为 true 时落盘到高清目录，不与低清缓存互相顶替。
      */
     suspend fun ensureImage(env: AppEnv, id: String, preferHighRes: Boolean = false) {
-        val target = imageFile(env, id)
+        val target = imageFile(env, id, highRes = preferHighRes)
         if (target.exists()) return
         val candidates = imageIdCandidates(id, preferHighRes)
-        pendingImageJobs.computeIfAbsent(id) { key ->
+        // 高清与普通各排各的队：同一个 id 的两档可能被不同页面同时请求。
+        val jobKey = if (preferHighRes) "$id#hd" else id
+        pendingImageJobs.computeIfAbsent(jobKey) { key ->
             imageScope.async {
                 try {
                     for (candidate in candidates) {
