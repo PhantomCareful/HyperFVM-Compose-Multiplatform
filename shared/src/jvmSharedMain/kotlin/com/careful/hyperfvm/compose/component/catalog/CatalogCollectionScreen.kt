@@ -26,11 +26,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
-import androidx.compose.foundation.lazy.staggeredgrid.items
-import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -103,7 +103,7 @@ import com.careful.hyperfvm.compose.ui.AppDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
-/** 瀑布流列间距，同时也是卡片之间与页面左右两侧的间距。 */
+/** 网格列间距，同时也是卡片之间与页面左右两侧的间距。 */
 private val GridSpacing = 12.dp
 
 /** 搜索框上下留白，与查黑系统、防御卡目录同款。 */
@@ -146,7 +146,7 @@ private val SexFilterOptions = listOf(
 
 /**
  * 合集页（套装合集与翅膀合集共用）：顶栏右上角筛选男女，顶栏下方是搜索框，
- * 下面是全部条目的瀑布流，右下角是回到顶部的悬浮按钮。
+ * 下面是全部条目的固定列数网格，右下角是回到顶部的悬浮按钮。
  *
  * [kind] 决定数据来源与文案（套装/翅膀）；条目与预览图都来自云端，第一次进入时
  * 自动下载并落盘，期间显示进度提示，断网时给错误与重试入口，不会闪退。
@@ -155,6 +155,10 @@ private val SexFilterOptions = listOf(
  *
  * 列数：手机固定双列；PAD 横屏八列、竖屏四列。预览图是统一的小图（142×184），
  * 列数按横竖屏拉开，才能让一屏里看到足够多的条目。
+ *
+ * 用普通 [LazyVerticalGrid] 而不是瀑布流：所有卡片同宽同高，瀑布流没有收益，
+ * 反而会让个别卡片的一行高度差沿列累积，越往下滑两列错得越开。固定网格按行排版，
+ * 行与行之间永远对齐。
  *
  * 点任意一张卡拉起 [CatalogDetailSheet]；滚过一屏半后浮出回到顶部的 FAB，
  * 点击后列表按弹簧动画滚回顶部，而不是瞬移。
@@ -168,10 +172,10 @@ fun CatalogCollectionScreen(
     val loadState by CatalogRepository.state(kind).collectAsState()
     val focusManager = LocalFocusManager.current
     val scrollBehavior = MiuixScrollBehavior()
-    val gridState = rememberLazyStaggeredGridState()
+    val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     // 回顶按钮是程序化滚动，不派发 nested scroll，顶栏不会自己展开；
-    // 这里提供与回顶动画并行的展开入口，并按瀑布流真实位置兜底校正。
+    // 这里提供与回顶动画并行的展开入口，并按网格真实位置兜底校正。
     val topBarSync = rememberTopBarScrollSync(
         scrollBehavior = scrollBehavior,
         topItem = { gridState.topItemPosition() },
@@ -232,7 +236,7 @@ fun CatalogCollectionScreen(
         onBackCompleted = { closeSearch() },
     )
 
-    // 进入搜索态时把大标题平滑收起，给瀑布流腾出高度（与查黑系统一致）。
+    // 进入搜索态时把大标题平滑收起，给网格腾出高度（与查黑系统一致）。
     LaunchedEffect(searchExpanded) {
         if (!searchExpanded) return@LaunchedEffect
         val limit = scrollBehavior.state.heightOffsetLimit
@@ -386,9 +390,9 @@ fun CatalogCollectionScreen(
                     .padding(padding),
             )
 
-            is CatalogLoadState.Ready -> LazyVerticalStaggeredGrid(
+            is CatalogLoadState.Ready -> LazyVerticalGrid(
                 state = gridState,
-                columns = StaggeredGridCells.Fixed(columns),
+                columns = GridCells.Fixed(columns),
                 // 铺满内容区：内容不满一屏时，空白处的手势也要能进列表，顶栏折叠才会响应。
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
@@ -397,7 +401,7 @@ fun CatalogCollectionScreen(
                     top = padding.calculateTopPadding() + GridSpacing,
                     bottom = maxOf(padding.calculateBottomPadding(), imeBottomPadding) + 32.dp,
                 ),
-                verticalItemSpacing = GridSpacing,
+                verticalArrangement = Arrangement.spacedBy(GridSpacing),
                 horizontalArrangement = Arrangement.spacedBy(GridSpacing),
             ) {
                 items(
@@ -417,7 +421,7 @@ fun CatalogCollectionScreen(
                     )
                 }
                 if (filtered.isEmpty()) {
-                    item(key = "empty", span = StaggeredGridItemSpan.FullLine) {
+                    item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                         Text(
                             text = if (keyword.isEmpty()) "没有符合筛选条件的${kind.noun}" else "没有找到匹配的${kind.noun}",
                             modifier = Modifier
@@ -635,9 +639,10 @@ private fun CatalogUpdateDialog(
 /**
  * 一张预览卡：上面是预览图，下面是名字与「性别 · 体力」一行摘要。
  *
- * 预览图按 [PreviewAspect] 固定占位：预览图尺寸统一，卡片高度也就一致，
- * 瀑布流在手机上读起来就是规整的网格。图片来自本地缓存（首次进入时已下载），
- * 罕见缺图时先显示空白占位，下次更新会补。
+ * 预览图按 [PreviewAspect] 固定占位，名字固定占两行（见下方 [Text] 的 minLines）：
+ * 名字一行的卡片会比两行的矮一行，行内卡片高度不一就会在网格里参差。固定两行后
+ * 所有卡片等高，整页都是规整的网格。
+ * 图片来自本地缓存（首次进入时已下载），罕见缺图时先显示空白占位，下次更新会补。
  */
 @Composable
 private fun CatalogCard(item: CatalogItem, onClick: () -> Unit) {
@@ -686,6 +691,9 @@ private fun CatalogCard(item: CatalogItem, onClick: () -> Unit) {
                     color = MiuixTheme.colorScheme.onBackground,
                     fontSize = MiuixTheme.textStyles.body1.fontSize,
                     fontWeight = FontWeight.Medium,
+                    // 名字固定占两行高：单行长名字条目在窄屏 / 大字号下会换行，
+                    // 与单行卡片差一行高度，行内卡片就会参差不齐。
+                    minLines = 2,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
