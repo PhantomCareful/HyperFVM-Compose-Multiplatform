@@ -28,6 +28,7 @@ local.properties
 !/tool/build_data_pack.py
 !/tool/_odds_export
 !/tool/card_desc.xml
+!/tool/active_egg.xml
 !/tool/market_item.xml
 !/tool/data_pack_src
 

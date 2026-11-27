@@ -87,6 +87,10 @@ private fun pageSheetBackdrop(): Backdrop? {
  * 一级主页例外：底部导航栏在页面 Scaffold 之外，弹层挂本页会被底栏压住，
  * 读到 [LocalMainTabPage] 时改挂最外层 Scaffold。
  *
+ * 一级主页若把弹层声明在页面 ScreenScaffold 之外（如仪表盘），最近的 Scaffold 是 MainPager
+ * 那一层：那里画在底栏之上、又在导航栈里，可以用 `LocalMainTabPage provides false` 临时
+ * 关掉「改挂最外层」，弹层就随主界面一起被压栈页盖住（取样层由 MainPager 提供）。
+ *
  * @param enableNestedScroll 内容区滚到尽头后是否把剩余的向下滑动转给弹层（继续下滑即关闭）。
  *   内容很长的弹层传 false，避免滑列表时误把弹层拖下去；拖顶部手柄和返回手势仍可关闭。
  * @param maxHeightFraction 弹层整体高度的上限，按窗口高度的比例计（0f~1f）。null 表示不另加限制，
@@ -94,7 +98,8 @@ private fun pageSheetBackdrop(): Backdrop? {
  *   拖拽手柄与标题行占的固定高度已扣掉，内容在这个高度内自己滚动。
  * @param renderInRootScaffold 弹层挂到哪层 Scaffold 的 popupHost 上。默认 false（当前页的
  *   Scaffold）；一级主页（[LocalMainTabPage]，底栏在页面 Scaffold 之外）与不在任何页面
- *   Scaffold 里的独立根会自动挂最外层，盖住顶栏与底栏。
+ *   Scaffold 里的独立根会自动挂最外层，盖住顶栏与底栏。强制 false 可让一级主页把弹层
+ *   挂到更近的外层 Scaffold（见上文）。
  * @param insideMargin 面板内容区的内部留白，默认与库一致（左右 24dp）。需要内容贴到面板
  *   左右缘的弹层（如横向滑动的卡片行）传 `DpSize(0.dp, 0.dp)`，由内容自己补边距。
  */

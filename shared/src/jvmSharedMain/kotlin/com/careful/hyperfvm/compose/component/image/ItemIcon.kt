@@ -1,0 +1,44 @@
+package com.careful.hyperfvm.compose.component.image
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import com.careful.hyperfvm.compose.data.datapack.PackImages
+
+/**
+ * 道具图标：数据包内有图的核心道具直接读包（离线可用、出图更快），
+ * 其余按道具 id 从图床取图；数据包与图床都没有时画统一的占位图标。
+ *
+ * 道具查询、欢乐扭蛋的奖励清单与累计好礼共用这一份取图顺序，
+ * 同一个道具在不同页面不会一半读包、一半走图床。
+ *
+ * [preferHighRes] 为 true（武器类）时先取 0x24 高清版；普通道具则是 0x14 缺图
+ * （404）时自动退到 0x24。
+ */
+@Composable
+fun ItemIcon(
+    id: String?,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+    contentScale: ContentScale = ContentScale.Fit,
+    preferHighRes: Boolean = false,
+) {
+    val inPack = remember(id) { id != null && PackImages.file(id) != null }
+    if (inPack) {
+        PackImage(
+            id = id,
+            modifier = modifier,
+            contentDescription = contentDescription,
+            contentScale = contentScale,
+        )
+    } else {
+        RemoteItemImage(
+            id = id,
+            modifier = modifier,
+            contentDescription = contentDescription,
+            contentScale = contentScale,
+            preferHighRes = preferHighRes,
+        )
+    }
+}

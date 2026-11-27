@@ -1,0 +1,438 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root>
+
+	<time startTm="1794448800" endTm="1796572740" rechargeStartTm="1793894400" rechargeEndTm="1795363140"/><!--测试时间：活动开放11.12 10：00-12.6 23：59，充值计算时间 11.6 00：00-11.22 23：59-->
+
+	
+	<ticket itemID="0x12619670" rechargePoint="2000"/>
+
+	
+	<buyTicket price="350" maxBuyNum="100"/>
+
+	
+	<drawModes>
+		<mode id="1" costNum="1" drawNum="1"/>
+		<mode id="2" costNum="10" drawNum="10"/>
+	</drawModes>
+
+	
+	<adBanner imgName="banner.png"/>
+
+	
+	<adTitle imgName="titleIcon.png"/>
+
+	
+	<activeCoin imgName="active_egg_coin.png" tipMsg="扭蛋券"/>
+	
+
+	<poolTypes>
+		<type id="1" name="武器宝石" />
+		<type id="2" name="防御卡片" />
+		<type id="3" name="魅力时装" />
+		<type id="4" name="稀有道具" />
+	</poolTypes>
+	
+	<pool>
+		<item id="1" type="4" itemID="0x12be0010" level="0" num="3" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="膳之食灵"/>
+		<item id="2" type="4" itemID="0x12be0110" level="0" num="5" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="饪之食灵"/>
+		<item id="3" type="4" itemID="0x12be0210" level="0" num="8" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="御之食灵"/>
+		<item id="4" type="4" itemID="0x123400c0" level="0" num="10" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="魔幻香料"/>
+		<item id="5" type="4" itemID="0x12340120" level="0" num="5" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="精灵香料"/>
+		<item id="6" type="4" itemID="0x12320080" level="0" num="3" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="4级四叶草"/>
+		<item id="7" type="4" itemID="0x123200a0" level="0" num="2" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="5级四叶草"/>
+		<item id="8" type="4" itemID="0x123200e0" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="6级四叶草"/>
+		<item id="9" type="4" itemID="0x123200c0" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="超能四叶草"/>
+		<item id="10" type="4" itemID="0x12320120" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="SS级四叶菜"/>
+		<item id="11" type="4" itemID="0x12320220" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="SSS级四叶草"/>
+		<item id="12" type="4" itemID="0x12320320" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="1" name="SSR级四叶草"/>
+		<item id="13" type="4" itemID="0x13b81430" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="9星番外卡牌随机宝箱"/>
+		<item id="14" type="4" itemID="0x13b81530" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="10星番外卡牌随机宝箱"/>
+		<item id="15" type="4" itemID="0x13b81630" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="11星番外卡牌随机宝箱"/>
+		<item id="16" type="4" itemID="0x13b81730" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="1" name="12星番外卡牌随机宝箱"/>
+		<item id="17" type="1" itemID="0x14e01830" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="1" name="16周年蛋糕礼炮（30天，不绑）"/>
+		<item id="18" type="1" itemID="0x14843711" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="礼炮宝石（0级，不绑）"/>
+		<item id="19" type="1" itemID="0x14120400" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="0" name="圣诞枪（30天，不绑）"/>
+		<item id="20" type="1" itemID="0x14110900" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="0" name="冰三路枪（30天，不绑）"/>
+		<item id="21" type="1" itemID="0x14120500" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="0" name="MP5 （30天，不绑）"/>
+		<item id="22" type="1" itemID="0x14110700" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="0" name="汪汪枪（30天，不绑）"/>
+		<item id="23" type="1" itemID="0x1480a011" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="0" name="哨声宝石（0级，不绑）"/>
+		<item id="24" type="1" itemID="0x14110800" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="0" name="冰勺弩枪（30天，不绑）"/>
+		<item id="25" type="1" itemID="0x14111900" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="0" name="冰霜连弩（30天，不绑）"/>
+		<item id="26" type="1" itemID="0x1480c010" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="0" name="回火宝石（0级，不绑）"/>
+		<item id="27" type="1" itemID="0x1480c011" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="0" name="产能宝石（0级，不绑）"/>
+		<item id="28" type="1" itemID="0x14120600" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="0" name="火箭炮（30天，不绑）"/>
+		<item id="29" type="1" itemID="0x14819010" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="0" name="溅射宝石（0级，不绑）"/>
+		<item id="30" type="1" itemID="0x14120700" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="1" name="月光流星枪（30天，不绑）"/>
+		<item id="31" type="1" itemID="0x14841411" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="流星宝石（0级，不绑）"/>
+		<item id="32" type="1" itemID="0x14120800" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="1" name="音速穿透炮（30天，不绑）"/>
+		<item id="33" type="1" itemID="0x14841611" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="音速宝石（0级，不绑）"/>
+		<item id="34" type="1" itemID="0x14120900" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="1" name="12周年章鱼炮（30天，不绑）"/>
+		<item id="35" type="1" itemID="0x14841711" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="海洋之心（0级，不绑）"/>
+		<item id="36" type="1" itemID="0x14130100" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="1" name="悠悠枪（30天，不绑）"/>
+		<item id="37" type="1" itemID="0x14842011" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="悠悠宝石（0级，不绑）"/>
+		<item id="38" type="1" itemID="0x14a10400" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="0" name="队长之盾（30天，不绑）"/>
+		<item id="39" type="1" itemID="0x14a10300" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="0" name="勇士之盾（30天，不绑）"/>
+		<item id="40" type="1" itemID="0x14826010" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="0" name="生产宝石（0级，不绑）"/>
+		<item id="41" type="1" itemID="0x14825010" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="0" name="体力宝石（0级，不绑）"/>
+		<item id="42" type="1" itemID="0x14813010" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="0" name="反伤宝石（0级，不绑）"/>
+		<item id="43" type="1" itemID="0x14814010" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="0" name="流血宝石（0级，不绑）"/>
+		<item id="44" type="1" itemID="0x14a10600" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="0" name="蛋挞盾牌（30天，不绑）"/>
+		<item id="45" type="1" itemID="0x14816010" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="0" name="守护宝石（0级，不绑）"/>
+		<item id="46" type="1" itemID="0x14a10700" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="0" name="切糕盾牌（30天，不绑）"/>
+		<item id="47" type="1" itemID="0x14817010" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="0" name="蓄力宝石（0级，不绑）"/>
+		<item id="48" type="1" itemID="0x14a20200" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="1" name="国王披萨盾（30天，不绑）"/>
+		<item id="49" type="1" itemID="0x14841811" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="泡椒宝石（0级，不绑）"/>
+		<item id="50" type="1" itemID="0x14a20300" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="1" name="曲奇盾牌（30天，不绑）"/>
+		<item id="51" type="1" itemID="0x14841911" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="莓果宝石（0级，不绑）"/>
+		<item id="52" type="1" itemID="0x14e00130" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="0" name="榴弹炮（30天，不绑）"/>
+		<item id="53" type="1" itemID="0x14e00230" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="0" name="加强榴弹炮（30天，不绑）"/>
+		<item id="54" type="1" itemID="0x14820010" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="0" name="转化宝石（0级，不绑）"/>
+		<item id="55" type="1" itemID="0x14e00530" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="0" name="散弹炮（30天，不绑）"/>
+		<item id="56" type="1" itemID="0x14818010" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="0" name="定身宝石（0级，不绑）"/>
+		<item id="57" type="1" itemID="0x14e00a30" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="0" name="8周年旋转水枪（30天，不绑）"/>
+		<item id="58" type="1" itemID="0x14e01130" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="1" name="电磁炮（30天，不绑）"/>
+		<item id="59" type="1" itemID="0x14841011" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="减速宝石（0级，不绑）"/>
+		<item id="60" type="1" itemID="0x14e01230" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="1" name="9周年烈焰星爆（30天，不绑）"/>
+		<item id="61" type="1" itemID="0x14841111" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="圣火宝石（0级，不绑）"/>
+		<item id="62" type="1" itemID="0x14e01330" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="1" name="嗡嗡炮弹枪（30天，不绑）"/>
+		<item id="63" type="1" itemID="0x14841211" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="嗡嗡宝石（0级，不绑）"/>
+		<item id="64" type="1" itemID="0x14e01430" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="1" name="影子喵拐杖（30天，不绑）"/>
+		<item id="65" type="1" itemID="0x14841311" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="影子宝石（0级，不绑）"/>
+		<item id="66" type="1" itemID="0x14e01530" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="1" name="10周年许愿精灵（30天，不绑）"/>
+		<item id="67" type="1" itemID="0x14841511" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="精灵宝石（0级，不绑）"/>
+		<item id="68" type="1" itemID="0x14e01630" level="0" num="1" time="2592000" isBind="0" sex="0" rate="0" broadcast="1" name="爆破专家（30天，不绑）"/>
+		<item id="69" type="1" itemID="0x14842111" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="爆破宝石（0级，不绑）"/>
+		<item id="70" type="2" itemID="0x13af6b90" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="玉蜀黍典藏礼包（不绑）"/>
+		<item id="71" type="2" itemID="0x13af8560" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="榴莲典藏礼包（不绑）"/>
+		<item id="72" type="2" itemID="0x13af8570" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="火龙果典藏礼包（不绑）"/>
+		<item id="73" type="2" itemID="0x13af8580" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="焦油喷壶典藏礼包（不绑）"/>
+		<item id="74" type="2" itemID="0x13af6260" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="魔法软糖典藏礼包（不绑）"/>
+		<item id="75" type="2" itemID="0x13af8590" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="13周年时光机典藏礼包（不绑）"/>
+		<item id="76" type="2" itemID="0x13af6f40" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="糖炒栗子典藏礼包（不绑）"/>
+		<item id="77" type="2" itemID="0x13af6060" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="青涩柿柿典藏礼包（不绑）"/>
+		<item id="78" type="2" itemID="0x13af85a0" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="蛇羹煲典藏礼包（不绑）"/>
+		<item id="79" type="2" itemID="0x13af6a00" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="15周年猴赛雷典藏礼包（不绑）"/>
+		<item id="80" type="2" itemID="0x13af7970" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="马卡龙烤箱典藏礼包（不绑）"/>
+		<item id="81" type="2" itemID="0x13af85b0" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="尖叫马咖典藏礼包（不绑）"/>
+		<item id="82" type="2" itemID="0x13af7c60" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="弹珠汽水典藏礼包（不绑）"/>
+		<item id="83" type="2" itemID="0x13af80e0" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="邪恶牛油果典藏礼包（不绑）"/>
+		<item id="84" type="2" itemID="0x13af85c0" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="椒麻靓仔鸡典藏礼包（不绑）"/>
+		<item id="85" type="2" itemID="0x13b35930" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="面粉袋一转宝藏"/>
+		<item id="86" type="2" itemID="0x13b48630" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="面粉袋二转宝藏"/>
+		<item id="87" type="2" itemID="0x13b36230" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="开水壶一转宝藏"/>
+		<item id="88" type="2" itemID="0x13b57d30" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="开水壶二转宝藏"/>
+		<item id="89" type="2" itemID="0x13b36030" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="可乐炸弹一转宝藏"/>
+		<item id="90" type="2" itemID="0x13b49130" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="可乐炸弹二转宝藏"/>
+		<item id="91" type="2" itemID="0x13b36130" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="酒瓶炸弹一转宝藏"/>
+		<item id="92" type="2" itemID="0x13b48530" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="酒瓶炸弹二转宝藏"/>
+		<item id="93" type="2" itemID="0x13b46a30" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="处女座转职箱"/>
+		<item id="94" type="2" itemID="0x13b46b30" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="处女座技能书箱"/>
+		<item id="95" type="2" itemID="0x13b46f30" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="水瓶座转职箱"/>
+		<item id="96" type="2" itemID="0x13b86c30" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="金牛烟花转职箱"/>
+		<item id="97" type="2" itemID="0x13b87030" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="玉兔灯笼转职箱"/>
+		<item id="98" type="2" itemID="0x13b87230" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="9周年幸运草扇转职箱"/>
+		<item id="99" type="2" itemID="0x13b88030" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="钵钵鸡转职箱"/>
+		<item id="100" type="2" itemID="0x13b88230" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="酸柠檬爆弹转职箱"/>
+		<item id="101" type="2" itemID="0x13b88430" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="10周年烟花转职箱"/>
+		<item id="102" type="2" itemID="0x13b89530" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="蜂蜜史莱姆转职箱"/>
+		<item id="103" type="2" itemID="0x13b89730" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="美味电鳗转职箱"/>
+		<item id="104" type="2" itemID="0x13b89930" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="8周年蛋糕转职箱"/>
+		<item id="105" type="2" itemID="0x13b8c830" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="爱心便当转职箱"/>
+		<item id="106" type="2" itemID="0x13b8ca30" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="龙须面转职箱"/>
+		<item id="107" type="2" itemID="0x13b8cc30" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="冰兔菓子转职箱"/>
+		<item id="108" type="2" itemID="0x13b93530" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="糖果罐头转职箱"/>
+		<item id="109" type="2" itemID="0x13b93730" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="桂花酒转职箱"/>
+		<item id="110" type="2" itemID="0x13b93930" level="0" num="1" time="-1" isBind="1" sex="0" rate="0" broadcast="0" name="椰子果转职箱"/>
+		<item id="111" type="3" itemID="0x14d05220" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="中秋套装（女，永久，不绑）"/>
+		<item id="112" type="3" itemID="0x14d04620" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="织女（女，永久，不绑）"/>
+		<item id="113" type="3" itemID="0x14d04220" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="朱丽叶（女，永久，不绑）"/>
+		<item id="114" type="3" itemID="0x14d03d20" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="芭芭拉（女，永久，不绑）"/>
+		<item id="115" type="3" itemID="0x14d03e20" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="包淘淘（女，永久，不绑）"/>
+		<item id="116" type="3" itemID="0x14d03720" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="南瓜骑士（女，永久，不绑）"/>
+		<item id="117" type="3" itemID="0x14d02920" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="小熊妹~（女，永久，不绑）"/>
+		<item id="118" type="3" itemID="0x14d00c20" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="打工兔妹（女，永久，不绑）"/>
+		<item id="119" type="3" itemID="0x14d00d20" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="粽子小妮（女，永久，不绑）"/>
+		<item id="120" type="3" itemID="0x14d05120" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="梦恋花语（女，永久，不绑）"/>
+		<item id="121" type="3" itemID="0x14d05320" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="晴天美眉（女，永久，不绑）"/>
+		<item id="122" type="3" itemID="0x14d05420" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="小伊（女，永久，不绑）"/>
+		<item id="123" type="3" itemID="0x14d05620" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="艾米莉莉（女，永久，不绑）"/>
+		<item id="124" type="3" itemID="0x14d05720" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="cici（女，永久，不绑）"/>
+		<item id="125" type="3" itemID="0x14d05820" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="呼朋唤友（女，永久，不绑）"/>
+		<item id="126" type="3" itemID="0x14d05920" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="兔警官朱迪（女，永久，不绑）"/>
+		<item id="127" type="3" itemID="0x14d06020" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="彩虹少女（女，永久，不绑）"/>
+		<item id="128" type="3" itemID="0x14d06120" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="魔女「零」（女，永久，不绑）"/>
+		<item id="129" type="3" itemID="0x14d06320" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="三年二班（女，永久，不绑）"/>
+		<item id="130" type="3" itemID="0x14d06420" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="双面少女（女，永久，不绑）"/>
+		<item id="131" type="3" itemID="0x14d03820" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="乖乖小公主（女，永久，不绑）"/>
+		<item id="132" type="3" itemID="0x14d03420" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="123U侦察小组（女，永久，不绑）"/>
+		<item id="133" type="3" itemID="0x14d01920" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="爱の萝莉（女，永久，不绑）"/>
+		<item id="134" type="3" itemID="0x14d01620" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="米亚公主（女，永久，不绑）"/>
+		<item id="135" type="3" itemID="0x14d00820" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="桃心公主（女，永久，不绑）"/>
+		<item id="136" type="3" itemID="0x14d00920" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="红莓公主（女，永久，不绑）"/>
+		<item id="137" type="3" itemID="0x14d05210" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="中秋套装（男，永久，不绑）"/>
+		<item id="138" type="3" itemID="0x14d04610" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="牛郎（男，永久，不绑）"/>
+		<item id="139" type="3" itemID="0x14d04210" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="罗密欧（男，永久，不绑）"/>
+		<item id="140" type="3" itemID="0x14d03c10" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="鲁道夫（男，永久，不绑）"/>
+		<item id="141" type="3" itemID="0x14d03d10" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="包乐乐（男，永久，不绑）"/>
+		<item id="142" type="3" itemID="0x14d03710" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="南瓜骑士（男，永久，不绑）"/>
+		<item id="143" type="3" itemID="0x14d02910" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="凹凸曼~（男，永久，不绑）"/>
+		<item id="144" type="3" itemID="0x14d00d10" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="打工兔仔（男，永久，不绑）"/>
+		<item id="145" type="3" itemID="0x14d03010" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="龙舟阿郎（男，永久，不绑）"/>
+		<item id="146" type="3" itemID="0x14d05110" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="梦恋花语（男，永久，不绑）"/>
+		<item id="147" type="3" itemID="0x14d05310" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="晴天哥哥（男，永久，不绑）"/>
+		<item id="148" type="3" itemID="0x14d05410" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="盖亚（男，永久，不绑）"/>
+		<item id="149" type="3" itemID="0x14d05610" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="菜月扬（男，永久，不绑）"/>
+		<item id="150" type="3" itemID="0x14d05710" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="鲁鲁修（男，永久，不绑）"/>
+		<item id="151" type="3" itemID="0x14d05810" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="呼朋唤友（男，永久，不绑）"/>
+		<item id="152" type="3" itemID="0x14d05910" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="狐狸尼克（男，永久，不绑）"/>
+		<item id="153" type="3" itemID="0x14d06010" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="滑板少年（男，永久，不绑）"/>
+		<item id="154" type="3" itemID="0x14d06110" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="半兽人「佣兵」（男，永久，不绑）"/>
+		<item id="155" type="3" itemID="0x14d06310" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="三年二班（男，永久，不绑）"/>
+		<item id="156" type="3" itemID="0x14d06410" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="萌面刺客（男，永久，不绑）"/>
+		<item id="157" type="3" itemID="0x14d02010" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="复活节的疯帽子（男，永久，不绑）"/>
+		<item id="158" type="3" itemID="0x14d03410" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="123U特勤队（男，永久，不绑）"/>
+		<item id="159" type="3" itemID="0x14d04010" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="超能男孩（男，永久，不绑）"/>
+		<item id="160" type="3" itemID="0x14d01610" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="亡灵君主（男，永久，不绑）"/>
+		<item id="161" type="3" itemID="0x14d00810" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="桃心王子（男，永久，不绑）"/>
+		<item id="162" type="3" itemID="0x14d00a10" level="0" num="1" time="-1" isBind="0" sex="0" rate="0" broadcast="1" name="紫薯王子（男，永久，不绑）"/>
+
+	</pool>
+	
+	<!--扭蛋奖励展示，排在前面的位置靠前-->
+	<ShowList> 
+		<!-- 1=武器宝石 -->
+		<item id="1" type="1" itemID="0x14e01830" level="0" num="1" time="2592000" isBind="0" sex="0" name="16周年蛋糕礼炮（30天，不绑）"/>
+		<item id="2" type="1" itemID="0x14843711" level="0" num="1" time="-1" isBind="0" sex="0" name="礼炮宝石（0级，不绑）"/>
+		<item id="3" type="1" itemID="0x14120400" level="0" num="1" time="2592000" isBind="0" sex="0" name="圣诞枪（30天，不绑）"/>
+		<item id="4" type="1" itemID="0x14110900" level="0" num="1" time="2592000" isBind="0" sex="0" name="冰三路枪（30天，不绑）"/>
+		<item id="5" type="1" itemID="0x14120500" level="0" num="1" time="2592000" isBind="0" sex="0" name="MP5 （30天，不绑）"/>
+		<item id="6" type="1" itemID="0x14110700" level="0" num="1" time="2592000" isBind="0" sex="0" name="汪汪枪（30天，不绑）"/>
+		<item id="7" type="1" itemID="0x1480a011" level="0" num="1" time="-1" isBind="0" sex="0" name="哨声宝石（0级，不绑）"/>
+		<item id="8" type="1" itemID="0x14110800" level="0" num="1" time="2592000" isBind="0" sex="0" name="冰勺弩枪（30天，不绑）"/>
+		<item id="9" type="1" itemID="0x14111900" level="0" num="1" time="2592000" isBind="0" sex="0" name="冰霜连弩（30天，不绑）"/>
+		<item id="10" type="1" itemID="0x1480c010" level="0" num="1" time="-1" isBind="0" sex="0" name="回火宝石（0级，不绑）"/>
+		<item id="11" type="1" itemID="0x1480c011" level="0" num="1" time="-1" isBind="0" sex="0" name="产能宝石（0级，不绑）"/>
+		<item id="12" type="1" itemID="0x14120600" level="0" num="1" time="2592000" isBind="0" sex="0" name="火箭炮（30天，不绑）"/>
+		<item id="13" type="1" itemID="0x14819010" level="0" num="1" time="-1" isBind="0" sex="0" name="溅射宝石（0级，不绑）"/>
+		<item id="14" type="1" itemID="0x14120700" level="0" num="1" time="2592000" isBind="0" sex="0" name="月光流星枪（30天，不绑）"/>
+		<item id="15" type="1" itemID="0x14841411" level="0" num="1" time="-1" isBind="0" sex="0" name="流星宝石（0级，不绑）"/>
+		<item id="16" type="1" itemID="0x14120800" level="0" num="1" time="2592000" isBind="0" sex="0" name="音速穿透炮（30天，不绑）"/>
+		<item id="17" type="1" itemID="0x14841611" level="0" num="1" time="-1" isBind="0" sex="0" name="音速宝石（0级，不绑）"/>
+		<item id="18" type="1" itemID="0x14120900" level="0" num="1" time="2592000" isBind="0" sex="0" name="12周年章鱼炮（30天，不绑）"/>
+		<item id="19" type="1" itemID="0x14841711" level="0" num="1" time="-1" isBind="0" sex="0" name="海洋之心（0级，不绑）"/>
+		<item id="20" type="1" itemID="0x14130100" level="0" num="1" time="2592000" isBind="0" sex="0" name="悠悠枪（30天，不绑）"/>
+		<item id="21" type="1" itemID="0x14842011" level="0" num="1" time="-1" isBind="0" sex="0" name="悠悠宝石（0级，不绑）"/>
+		<item id="22" type="1" itemID="0x14a10400" level="0" num="1" time="2592000" isBind="0" sex="0" name="队长之盾（30天，不绑）"/>
+		<item id="23" type="1" itemID="0x14a10300" level="0" num="1" time="2592000" isBind="0" sex="0" name="勇士之盾（30天，不绑）"/>
+		<item id="24" type="1" itemID="0x14826010" level="0" num="1" time="-1" isBind="0" sex="0" name="生产宝石（0级，不绑）"/>
+		<item id="25" type="1" itemID="0x14825010" level="0" num="1" time="-1" isBind="0" sex="0" name="体力宝石（0级，不绑）"/>
+		<item id="26" type="1" itemID="0x14813010" level="0" num="1" time="-1" isBind="0" sex="0" name="反伤宝石（0级，不绑）"/>
+		<item id="27" type="1" itemID="0x14814010" level="0" num="1" time="-1" isBind="0" sex="0" name="流血宝石（0级，不绑）"/>
+		<item id="28" type="1" itemID="0x14a10600" level="0" num="1" time="2592000" isBind="0" sex="0" name="蛋挞盾牌（30天，不绑）"/>
+		<item id="29" type="1" itemID="0x14816010" level="0" num="1" time="-1" isBind="0" sex="0" name="守护宝石（0级，不绑）"/>
+		<item id="30" type="1" itemID="0x14a10700" level="0" num="1" time="2592000" isBind="0" sex="0" name="切糕盾牌（30天，不绑）"/>
+		<item id="31" type="1" itemID="0x14817010" level="0" num="1" time="-1" isBind="0" sex="0" name="蓄力宝石（0级，不绑）"/>
+		<item id="32" type="1" itemID="0x14a20200" level="0" num="1" time="2592000" isBind="0" sex="0" name="国王披萨盾（30天，不绑）"/>
+		<item id="33" type="1" itemID="0x14841811" level="0" num="1" time="-1" isBind="0" sex="0" name="泡椒宝石（0级，不绑）"/>
+		<item id="34" type="1" itemID="0x14a20300" level="0" num="1" time="2592000" isBind="0" sex="0" name="曲奇盾牌（30天，不绑）"/>
+		<item id="35" type="1" itemID="0x14841911" level="0" num="1" time="-1" isBind="0" sex="0" name="莓果宝石（0级，不绑）"/>
+		<item id="36" type="1" itemID="0x14e00130" level="0" num="1" time="2592000" isBind="0" sex="0" name="榴弹炮（30天，不绑）"/>
+		<item id="37" type="1" itemID="0x14e00230" level="0" num="1" time="2592000" isBind="0" sex="0" name="加强榴弹炮（30天，不绑）"/>
+		<item id="38" type="1" itemID="0x14820010" level="0" num="1" time="-1" isBind="0" sex="0" name="转化宝石（0级，不绑）"/>
+		<item id="39" type="1" itemID="0x14e00530" level="0" num="1" time="2592000" isBind="0" sex="0" name="散弹炮（30天，不绑）"/>
+		<item id="40" type="1" itemID="0x14818010" level="0" num="1" time="-1" isBind="0" sex="0" name="定身宝石（0级，不绑）"/>
+		<item id="41" type="1" itemID="0x14e00a30" level="0" num="1" time="2592000" isBind="0" sex="0" name="8周年旋转水枪（30天，不绑）"/>
+		<item id="42" type="1" itemID="0x14e01130" level="0" num="1" time="2592000" isBind="0" sex="0" name="电磁炮（30天，不绑）"/>
+		<item id="43" type="1" itemID="0x14841011" level="0" num="1" time="-1" isBind="0" sex="0" name="减速宝石（0级，不绑）"/>
+		<item id="44" type="1" itemID="0x14e01230" level="0" num="1" time="2592000" isBind="0" sex="0" name="9周年烈焰星爆（30天，不绑）"/>
+		<item id="45" type="1" itemID="0x14841111" level="0" num="1" time="-1" isBind="0" sex="0" name="圣火宝石（0级，不绑）"/>
+		<item id="46" type="1" itemID="0x14e01330" level="0" num="1" time="2592000" isBind="0" sex="0" name="嗡嗡炮弹枪（30天，不绑）"/>
+		<item id="47" type="1" itemID="0x14841211" level="0" num="1" time="-1" isBind="0" sex="0" name="嗡嗡宝石（0级，不绑）"/>
+		<item id="48" type="1" itemID="0x14e01430" level="0" num="1" time="2592000" isBind="0" sex="0" name="影子喵拐杖（30天，不绑）"/>
+		<item id="49" type="1" itemID="0x14841311" level="0" num="1" time="-1" isBind="0" sex="0" name="影子宝石（0级，不绑）"/>
+		<item id="50" type="1" itemID="0x14e01530" level="0" num="1" time="2592000" isBind="0" sex="0" name="10周年许愿精灵（30天，不绑）"/>
+		<item id="51" type="1" itemID="0x14841511" level="0" num="1" time="-1" isBind="0" sex="0" name="精灵宝石（0级，不绑）"/>
+		<item id="52" type="1" itemID="0x14e01630" level="0" num="1" time="2592000" isBind="0" sex="0" name="爆破专家（30天，不绑）"/>
+		<item id="53" type="1" itemID="0x14842111" level="0" num="1" time="-1" isBind="0" sex="0" name="爆破宝石（0级，不绑）"/>
+		
+		<!-- 2=防御卡片 -->
+		<item id="54" type="2" itemID="0x13af6b90" level="0" num="1" time="-1" isBind="0" sex="0" name="玉蜀黍典藏礼包（不绑）"/>
+		<item id="55" type="2" itemID="0x13af8560" level="0" num="1" time="-1" isBind="0" sex="0" name="榴莲典藏礼包（不绑）"/>
+		<item id="56" type="2" itemID="0x13af8570" level="0" num="1" time="-1" isBind="0" sex="0" name="火龙果典藏礼包（不绑）"/>
+		<item id="57" type="2" itemID="0x13af8580" level="0" num="1" time="-1" isBind="0" sex="0" name="焦油喷壶典藏礼包（不绑）"/>
+		<item id="58" type="2" itemID="0x13af6260" level="0" num="1" time="-1" isBind="0" sex="0" name="魔法软糖典藏礼包（不绑）"/>
+		<item id="59" type="2" itemID="0x13af8590" level="0" num="1" time="-1" isBind="0" sex="0" name="13周年时光机典藏礼包（不绑）"/>
+		<item id="60" type="2" itemID="0x13af6f40" level="0" num="1" time="-1" isBind="0" sex="0" name="糖炒栗子典藏礼包（不绑）"/>
+		<item id="61" type="2" itemID="0x13af6060" level="0" num="1" time="-1" isBind="0" sex="0" name="青涩柿柿典藏礼包（不绑）"/>
+		<item id="62" type="2" itemID="0x13af85a0" level="0" num="1" time="-1" isBind="0" sex="0" name="蛇羹煲典藏礼包（不绑）"/>
+		<item id="63" type="2" itemID="0x13af6a00" level="0" num="1" time="-1" isBind="0" sex="0" name="15周年猴赛雷典藏礼包（不绑）"/>
+		<item id="64" type="2" itemID="0x13af7970" level="0" num="1" time="-1" isBind="0" sex="0" name="马卡龙烤箱典藏礼包（不绑）"/>
+		<item id="65" type="2" itemID="0x13af85b0" level="0" num="1" time="-1" isBind="0" sex="0" name="尖叫马咖典藏礼包（不绑）"/>
+		<item id="66" type="2" itemID="0x13af7c60" level="0" num="1" time="-1" isBind="0" sex="0" name="弹珠汽水典藏礼包（不绑）"/>
+		<item id="67" type="2" itemID="0x13af80e0" level="0" num="1" time="-1" isBind="0" sex="0" name="邪恶牛油果典藏礼包（不绑）"/>
+		<item id="68" type="2" itemID="0x13af85c0" level="0" num="1" time="-1" isBind="0" sex="0" name="椒麻靓仔鸡典藏礼包（不绑）"/>
+		<item id="69" type="2" itemID="0x13b35930" level="0" num="1" time="-1" isBind="1" sex="0" name="面粉袋一转宝藏"/>
+		<item id="70" type="2" itemID="0x13b48630" level="0" num="1" time="-1" isBind="1" sex="0" name="面粉袋二转宝藏"/>
+		<item id="71" type="2" itemID="0x13b36230" level="0" num="1" time="-1" isBind="1" sex="0" name="开水壶一转宝藏"/>
+		<item id="72" type="2" itemID="0x13b57d30" level="0" num="1" time="-1" isBind="1" sex="0" name="开水壶二转宝藏"/>
+		<item id="73" type="2" itemID="0x13b36030" level="0" num="1" time="-1" isBind="1" sex="0" name="可乐炸弹一转宝藏"/>
+		<item id="74" type="2" itemID="0x13b49130" level="0" num="1" time="-1" isBind="1" sex="0" name="可乐炸弹二转宝藏"/>
+		<item id="75" type="2" itemID="0x13b36130" level="0" num="1" time="-1" isBind="1" sex="0" name="酒瓶炸弹一转宝藏"/>
+		<item id="76" type="2" itemID="0x13b48530" level="0" num="1" time="-1" isBind="1" sex="0" name="酒瓶炸弹二转宝藏"/>
+		<item id="77" type="2" itemID="0x13b46a30" level="0" num="1" time="-1" isBind="1" sex="0" name="处女座转职箱"/>
+		<item id="78" type="2" itemID="0x13b46b30" level="0" num="1" time="-1" isBind="1" sex="0" name="处女座技能书箱"/>
+		<item id="79" type="2" itemID="0x13b46f30" level="0" num="1" time="-1" isBind="1" sex="0" name="水瓶座转职箱"/>
+		<item id="80" type="2" itemID="0x13b86c30" level="0" num="1" time="-1" isBind="1" sex="0" name="金牛烟花转职箱"/>
+		<item id="81" type="2" itemID="0x13b87030" level="0" num="1" time="-1" isBind="1" sex="0" name="玉兔灯笼转职箱"/>
+		<item id="82" type="2" itemID="0x13b87230" level="0" num="1" time="-1" isBind="1" sex="0" name="9周年幸运草扇转职箱"/>
+		<item id="83" type="2" itemID="0x13b88030" level="0" num="1" time="-1" isBind="1" sex="0" name="钵钵鸡转职箱"/>
+		<item id="84" type="2" itemID="0x13b88230" level="0" num="1" time="-1" isBind="1" sex="0" name="酸柠檬爆弹转职箱"/>
+		<item id="85" type="2" itemID="0x13b88430" level="0" num="1" time="-1" isBind="1" sex="0" name="10周年烟花转职箱"/>
+		<item id="86" type="2" itemID="0x13b89530" level="0" num="1" time="-1" isBind="1" sex="0" name="蜂蜜史莱姆转职箱"/>
+		<item id="87" type="2" itemID="0x13b89730" level="0" num="1" time="-1" isBind="1" sex="0" name="美味电鳗转职箱"/>
+		<item id="88" type="2" itemID="0x13b89930" level="0" num="1" time="-1" isBind="1" sex="0" name="8周年蛋糕转职箱"/>
+		<item id="89" type="2" itemID="0x13b8c830" level="0" num="1" time="-1" isBind="1" sex="0" name="爱心便当转职箱"/>
+		<item id="90" type="2" itemID="0x13b8ca30" level="0" num="1" time="-1" isBind="1" sex="0" name="龙须面转职箱"/>
+		<item id="91" type="2" itemID="0x13b8cc30" level="0" num="1" time="-1" isBind="1" sex="0" name="冰兔菓子转职箱"/>
+		<item id="92" type="2" itemID="0x13b93530" level="0" num="1" time="-1" isBind="1" sex="0" name="糖果罐头转职箱"/>
+		<item id="93" type="2" itemID="0x13b93730" level="0" num="1" time="-1" isBind="1" sex="0" name="桂花酒转职箱"/>
+		<item id="94" type="2" itemID="0x13b93930" level="0" num="1" time="-1" isBind="1" sex="0" name="椰子果转职箱"/>
+		
+		<!-- 3=魅力时装 -->
+		<item id="95" type="3" itemID="0x14d05220" level="0" num="1" time="-1" isBind="0" sex="0" name="中秋套装（女，永久，不绑）"/>
+		<item id="96" type="3" itemID="0x14d04620" level="0" num="1" time="-1" isBind="0" sex="0" name="织女（女，永久，不绑）"/>
+		<item id="97" type="3" itemID="0x14d04220" level="0" num="1" time="-1" isBind="0" sex="0" name="朱丽叶（女，永久，不绑）"/>
+		<item id="98" type="3" itemID="0x14d03d20" level="0" num="1" time="-1" isBind="0" sex="0" name="芭芭拉（女，永久，不绑）"/>
+		<item id="99" type="3" itemID="0x14d03e20" level="0" num="1" time="-1" isBind="0" sex="0" name="包淘淘（女，永久，不绑）"/>
+		<item id="100" type="3" itemID="0x14d03720" level="0" num="1" time="-1" isBind="0" sex="0" name="南瓜骑士（女，永久，不绑）"/>
+		<item id="101" type="3" itemID="0x14d02920" level="0" num="1" time="-1" isBind="0" sex="0" name="小熊妹~（女，永久，不绑）"/>
+		<item id="102" type="3" itemID="0x14d00c20" level="0" num="1" time="-1" isBind="0" sex="0" name="打工兔妹（女，永久，不绑）"/>
+		<item id="103" type="3" itemID="0x14d00d20" level="0" num="1" time="-1" isBind="0" sex="0" name="粽子小妮（女，永久，不绑）"/>
+		<item id="104" type="3" itemID="0x14d05120" level="0" num="1" time="-1" isBind="0" sex="0" name="梦恋花语（女，永久，不绑）"/>
+		<item id="105" type="3" itemID="0x14d05320" level="0" num="1" time="-1" isBind="0" sex="0" name="晴天美眉（女，永久，不绑）"/>
+		<item id="106" type="3" itemID="0x14d05420" level="0" num="1" time="-1" isBind="0" sex="0" name="小伊（女，永久，不绑）"/>
+		<item id="107" type="3" itemID="0x14d05620" level="0" num="1" time="-1" isBind="0" sex="0" name="艾米莉莉（女，永久，不绑）"/>
+		<item id="108" type="3" itemID="0x14d05720" level="0" num="1" time="-1" isBind="0" sex="0" name="cici（女，永久，不绑）"/>
+		<item id="109" type="3" itemID="0x14d05820" level="0" num="1" time="-1" isBind="0" sex="0" name="呼朋唤友（女，永久，不绑）"/>
+		<item id="110" type="3" itemID="0x14d05920" level="0" num="1" time="-1" isBind="0" sex="0" name="兔警官朱迪（女，永久，不绑）"/>
+		<item id="111" type="3" itemID="0x14d06020" level="0" num="1" time="-1" isBind="0" sex="0" name="彩虹少女（女，永久，不绑）"/>
+		<item id="112" type="3" itemID="0x14d06120" level="0" num="1" time="-1" isBind="0" sex="0" name="魔女「零」（女，永久，不绑）"/>
+		<item id="113" type="3" itemID="0x14d06320" level="0" num="1" time="-1" isBind="0" sex="0" name="三年二班（女，永久，不绑）"/>
+		<item id="114" type="3" itemID="0x14d06420" level="0" num="1" time="-1" isBind="0" sex="0" name="双面少女（女，永久，不绑）"/>
+		<item id="115" type="3" itemID="0x14d03820" level="0" num="1" time="-1" isBind="0" sex="0" name="乖乖小公主（女，永久，不绑）"/>
+		<item id="116" type="3" itemID="0x14d03420" level="0" num="1" time="-1" isBind="0" sex="0" name="123U侦察小组（女，永久，不绑）"/>
+		<item id="117" type="3" itemID="0x14d01920" level="0" num="1" time="-1" isBind="0" sex="0" name="爱の萝莉（女，永久，不绑）"/>
+		<item id="118" type="3" itemID="0x14d01620" level="0" num="1" time="-1" isBind="0" sex="0" name="米亚公主（女，永久，不绑）"/>
+		<item id="119" type="3" itemID="0x14d00820" level="0" num="1" time="-1" isBind="0" sex="0" name="桃心公主（女，永久，不绑）"/>
+		<item id="120" type="3" itemID="0x14d00920" level="0" num="1" time="-1" isBind="0" sex="0" name="红莓公主（女，永久，不绑）"/>
+		<item id="121" type="3" itemID="0x14d05210" level="0" num="1" time="-1" isBind="0" sex="0" name="中秋套装（男，永久，不绑）"/>
+		<item id="122" type="3" itemID="0x14d04610" level="0" num="1" time="-1" isBind="0" sex="0" name="牛郎（男，永久，不绑）"/>
+		<item id="123" type="3" itemID="0x14d04210" level="0" num="1" time="-1" isBind="0" sex="0" name="罗密欧（男，永久，不绑）"/>
+		<item id="124" type="3" itemID="0x14d03c10" level="0" num="1" time="-1" isBind="0" sex="0" name="鲁道夫（男，永久，不绑）"/>
+		<item id="125" type="3" itemID="0x14d03d10" level="0" num="1" time="-1" isBind="0" sex="0" name="包乐乐（男，永久，不绑）"/>
+		<item id="126" type="3" itemID="0x14d03710" level="0" num="1" time="-1" isBind="0" sex="0" name="南瓜骑士（男，永久，不绑）"/>
+		<item id="127" type="3" itemID="0x14d02910" level="0" num="1" time="-1" isBind="0" sex="0" name="凹凸曼~（男，永久，不绑）"/>
+		<item id="128" type="3" itemID="0x14d00d10" level="0" num="1" time="-1" isBind="0" sex="0" name="打工兔仔（男，永久，不绑）"/>
+		<item id="129" type="3" itemID="0x14d03010" level="0" num="1" time="-1" isBind="0" sex="0" name="龙舟阿郎（男，永久，不绑）"/>
+		<item id="130" type="3" itemID="0x14d05110" level="0" num="1" time="-1" isBind="0" sex="0" name="梦恋花语（男，永久，不绑）"/>
+		<item id="131" type="3" itemID="0x14d05310" level="0" num="1" time="-1" isBind="0" sex="0" name="晴天哥哥（男，永久，不绑）"/>
+		<item id="132" type="3" itemID="0x14d05410" level="0" num="1" time="-1" isBind="0" sex="0" name="盖亚（男，永久，不绑）"/>
+		<item id="133" type="3" itemID="0x14d05610" level="0" num="1" time="-1" isBind="0" sex="0" name="菜月扬（男，永久，不绑）"/>
+		<item id="134" type="3" itemID="0x14d05710" level="0" num="1" time="-1" isBind="0" sex="0" name="鲁鲁修（男，永久，不绑）"/>
+		<item id="135" type="3" itemID="0x14d05810" level="0" num="1" time="-1" isBind="0" sex="0" name="呼朋唤友（男，永久，不绑）"/>
+		<item id="136" type="3" itemID="0x14d05910" level="0" num="1" time="-1" isBind="0" sex="0" name="狐狸尼克（男，永久，不绑）"/>
+		<item id="137" type="3" itemID="0x14d06010" level="0" num="1" time="-1" isBind="0" sex="0" name="滑板少年（男，永久，不绑）"/>
+		<item id="138" type="3" itemID="0x14d06110" level="0" num="1" time="-1" isBind="0" sex="0" name="半兽人「佣兵」（男，永久，不绑）"/>
+		<item id="139" type="3" itemID="0x14d06310" level="0" num="1" time="-1" isBind="0" sex="0" name="三年二班（男，永久，不绑）"/>
+		<item id="140" type="3" itemID="0x14d06410" level="0" num="1" time="-1" isBind="0" sex="0" name="萌面刺客（男，永久，不绑）"/>
+		<item id="141" type="3" itemID="0x14d02010" level="0" num="1" time="-1" isBind="0" sex="0" name="复活节的疯帽子（男，永久，不绑）"/>
+		<item id="142" type="3" itemID="0x14d03410" level="0" num="1" time="-1" isBind="0" sex="0" name="123U特勤队（男，永久，不绑）"/>
+		<item id="143" type="3" itemID="0x14d04010" level="0" num="1" time="-1" isBind="0" sex="0" name="超能男孩（男，永久，不绑）"/>
+		<item id="144" type="3" itemID="0x14d01610" level="0" num="1" time="-1" isBind="0" sex="0" name="亡灵君主（男，永久，不绑）"/>
+		<item id="145" type="3" itemID="0x14d00810" level="0" num="1" time="-1" isBind="0" sex="0" name="桃心王子（男，永久，不绑）"/>
+		<item id="146" type="3" itemID="0x14d00a10" level="0" num="1" time="-1" isBind="0" sex="0" name="紫薯王子（男，永久，不绑）"/>
+		
+		<!-- 4=稀有道具 -->
+		<item id="147" type="4" itemID="0x12be0010" level="0" num="1" time="-1" isBind="1" sex="0" name="膳之食灵"/>
+		<item id="148" type="4" itemID="0x12be0110" level="0" num="1" time="-1" isBind="1" sex="0" name="饪之食灵"/>
+		<item id="149" type="4" itemID="0x12be0210" level="0" num="1" time="-1" isBind="1" sex="0" name="御之食灵"/>
+		<item id="150" type="4" itemID="0x123400c0" level="0" num="1" time="-1" isBind="1" sex="0" name="魔幻香料"/>
+		<item id="151" type="4" itemID="0x12340120" level="0" num="1" time="-1" isBind="1" sex="0" name="精灵香料"/>
+		<item id="152" type="4" itemID="0x12320080" level="0" num="1" time="-1" isBind="1" sex="0" name="4级四叶草"/>
+		<item id="153" type="4" itemID="0x123200a0" level="0" num="1" time="-1" isBind="1" sex="0" name="5级四叶草"/>
+		<item id="154" type="4" itemID="0x123200e0" level="0" num="1" time="-1" isBind="1" sex="0" name="6级四叶草"/>
+		<item id="155" type="4" itemID="0x123200c0" level="0" num="1" time="-1" isBind="1" sex="0" name="超能四叶草"/>
+		<item id="156" type="4" itemID="0x12320120" level="0" num="1" time="-1" isBind="1" sex="0" name="SS级四叶菜"/>
+		<item id="157" type="4" itemID="0x12320220" level="0" num="1" time="-1" isBind="1" sex="0" name="SSS级四叶草"/>
+		<item id="158" type="4" itemID="0x12320320" level="0" num="1" time="-1" isBind="1" sex="0" name="SSR级四叶草"/>
+		<item id="159" type="4" itemID="0x13b81430" level="0" num="1" time="-1" isBind="1" sex="0" name="9星番外卡牌随机宝箱"/>
+		<item id="160" type="4" itemID="0x13b81530" level="0" num="1" time="-1" isBind="1" sex="0" name="10星番外卡牌随机宝箱"/>
+		<item id="161" type="4" itemID="0x13b81630" level="0" num="1" time="-1" isBind="1" sex="0" name="11星番外卡牌随机宝箱"/>
+		<item id="162" type="4" itemID="0x13b81730" level="0" num="1" time="-1" isBind="1" sex="0" name="12星番外卡牌随机宝箱"/>
+		
+	   </ShowList>
+
+
+	<awards>
+		<element posID="1" needCost="10" des="累计扭蛋10次">
+			<item itemID="0x13af8460" level="0" num="1" time="-1" isBind="1" sex="0"/>
+		</element>
+		<element posID="2" needCost="20" des="累计扭蛋20次">
+			<item itemID="0x13af8470" level="0" num="1" time="-1" isBind="1" sex="0"/>
+		</element>
+		<element posID="3" needCost="40" des="累计扭蛋40次">
+			<item itemID="0x13af8480" level="0" num="1" time="-1" isBind="1" sex="0"/>
+		</element>
+		<element posID="4" needCost="60" des="累计扭蛋60次">
+			<item itemID="0x13af8490" level="0" num="1" time="-1" isBind="1" sex="0"/>
+		</element>
+		<element posID="5" needCost="80" des="累计扭蛋80次">
+			<item itemID="0x13af84a0" level="0" num="1" time="-1" isBind="1" sex="0"/>
+		</element>
+		<element posID="6" needCost="100" des="累计扭蛋100次">
+			<item itemID="0x13af84b0" level="0" num="1" time="-1" isBind="1" sex="0"/>
+		</element>
+		<element posID="7" needCost="125" des="累计扭蛋125次">
+			<item itemID="0x13af84c0" level="0" num="1" time="-1" isBind="1" sex="0"/>
+		</element>
+		<element posID="8" needCost="150" des="累计扭蛋150次">
+			<item itemID="0x13af84d0" level="0" num="1" time="-1" isBind="1" sex="0"/>
+		</element>
+		<element posID="9" needCost="200" des="累计扭蛋200次">
+			<item itemID="0x13af84e0" level="0" num="1" time="-1" isBind="1" sex="0"/>
+		</element>
+		<element posID="10" needCost="300" des="累计扭蛋300次">
+			<item itemID="0x13af84f0" level="0" num="1" time="-1" isBind="1" sex="0"/>
+		</element>
+		<element posID="11" needCost="350" des="累计扭蛋350次">
+			<item itemID="0x13af8500" level="0" num="1" time="-1" isBind="1" sex="0"/>
+		</element>
+		<element posID="12" needCost="450" des="累计扭蛋450次">
+			<item itemID="0x13af8510" level="0" num="1" time="-1" isBind="1" sex="0"/>
+		</element>
+		<element posID="13" needCost="550" des="累计扭蛋550次">
+			<item itemID="0x13af8520" level="0" num="1" time="-1" isBind="1" sex="0"/>
+		</element>
+	</awards>
+
+	<!--活动说明-->
+	<rules>
+		<row>
+			<![CDATA[活动期间，参加福利打卡活动或累计每充值<font color='#fb3c37'>2000</font>点券，即可获得<font color='#fb3c37'>1</font>张扭蛋券。]]>
+		</row>
+		<row>
+			<![CDATA[消耗扭蛋券可进行扭蛋抽奖，支持扭一次与扭十次。]]>
+		</row>
+		<row>
+			<![CDATA[活动期间累计扭蛋次数达到要求，可领取对应的扭蛋礼包。]]>
+		</row>
+		<row>
+			<![CDATA[背包空间不足时，抽中的道具会存入暂存箱，暂存道具仅保留到活动结束，请及时领取清理。]]>
+		</row>
+		<row>
+			<![CDATA[每期欢乐扭蛋活动都将替换新的扭蛋券，请注意及时使用。]]>
+		</row>
+	</rules>
+	<!--全服广播文案(服务端专用)：%player1%=玩家昵称，%item%=奖励名称；importance同playernews.xml的重要度；text为空则不广播。文案待策划确认-->
+	<broadcast importance="1"><![CDATA[恭喜玩家<a href="event:%uin%{&}%nick%"><font color="#FF7FEB">[%nick%]</font></a>在欢乐扭蛋中抽中了<font color="#FECF3E">%star%</font><font color="#9EDDFE">[%item%]</font>，成为全服公认的扭蛋之神！]]></broadcast>
+</root>

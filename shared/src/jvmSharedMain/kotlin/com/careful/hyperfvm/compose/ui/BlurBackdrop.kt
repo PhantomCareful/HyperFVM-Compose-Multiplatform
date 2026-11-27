@@ -35,9 +35,12 @@ val LocalOverlayBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 /**
  * 当前页面是否是一级主页（`MainPager` 里的 tab 页）。
  *
- * 一级主页的底部导航栏在页面自己的 Scaffold 之外：弹层若挂在本页 Scaffold 的 popupHost 里，
- * 会被底栏压住（Scaffold 的 bottomBar 画在 popupHost 之上）。[AppBottomSheet] 读到 true 时
- * 改挂最外层 Scaffold，并改采整窗层做背板。
+ * 一级主页的底部导航栏在页面自己的 Scaffold 之外（属于 MainPager 那层）：弹层若挂在本页
+ * Scaffold 的 popupHost 里，会被外层的底栏压住。[AppBottomSheet] 读到 true 时改挂最外层
+ * Scaffold，并改采整窗层做背板。
+ *
+ * 页面若把弹层声明在 ScreenScaffold 之外、希望挂更近的 MainPager Scaffold（那里画在底栏
+ * 之上，又随导航页一起被压栈页盖住），可在调用处临时 provide false。
  */
 val LocalMainTabPage = staticCompositionLocalOf { false }
 

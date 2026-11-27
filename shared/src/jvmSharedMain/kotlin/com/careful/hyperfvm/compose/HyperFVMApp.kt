@@ -91,10 +91,13 @@ import com.careful.hyperfvm.compose.screen.dataCenter.fraud.IcuFraudScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.LotteryOddsInfoScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclosureIndexScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclosureInfoScreen
+import com.careful.hyperfvm.compose.screen.luckyEgg.LuckyEggAwardScreen
+import com.careful.hyperfvm.compose.screen.luckyEgg.LuckyEggRewardListScreen
 import com.careful.hyperfvm.compose.screen.meishi.MeishiWechatScreen
 import com.careful.hyperfvm.compose.screen.notification.NotificationInboxScreen
 import com.careful.hyperfvm.compose.ui.AppBottomBar
 import com.careful.hyperfvm.compose.ui.AppBottomBarItem
+import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.LocalMainTabPage
 import com.careful.hyperfvm.compose.ui.LocalOverlayBackdrop
 import com.careful.hyperfvm.compose.ui.LocalRailContentInset
@@ -490,6 +493,12 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     entry<Route.DataImages>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         DataImagesScreen(onBack = { navigator.pop() })
                     }
+                    entry<Route.LuckyEggRewards>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                        LuckyEggRewardListScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.LuckyEggAwards>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                        LuckyEggAwardScreen(onBack = { navigator.pop() })
+                    }
                     // 下载 / 准备期间的侧滑由 swipeBackDirection 统一关掉（见上面的取值）。
                     entry<Route.DataPackUpdate>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         // 进度状态在本页内部收集：只有这层跟着进度重组，仪表盘与其它页面不受影响。
@@ -698,8 +707,17 @@ private fun MainPager(
     } else {
         null
     }
+    // 页面级弹层的取样层：这类弹层声明在页面 ScreenScaffold 之外（如仪表盘的详情 / 欢乐扭蛋），
+    // 注册到本层 Scaffold 的 popupHost 里——画在底栏之上、又在导航栈内，压栈的二级页能盖住它。
+    // 弹层宿主落在内容区录制范围之外，采样这一层不会把自己录进去。窄屏直接复用底栏那层内容区
+    // 取样；宽屏玻璃态没有这一层（整窗层包住了弹层宿主），补录一份内容区层。
+    val pageSheetBackdrop = pagerBackdrop ?: if (settings.isGlassStyle) rememberAppBlurBackdrop() else null
 
-    CompositionLocalProvider(LocalOverlayBackdrop provides (windowBackdrop ?: outerOverlayBackdrop)) {
+    CompositionLocalProvider(
+        LocalOverlayBackdrop provides (windowBackdrop ?: outerOverlayBackdrop),
+        // 与上面的整窗层各管一段：对话框挂最外层、采整窗层；页面级弹层挂本层、采内容区层。
+        LocalBlurBackdrop provides pageSheetBackdrop,
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -717,7 +735,7 @@ private fun MainPager(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(
-                            if (pagerBackdrop != null) Modifier.layerBackdrop(pagerBackdrop) else Modifier,
+                            if (pageSheetBackdrop != null) Modifier.layerBackdrop(pageSheetBackdrop) else Modifier,
                         ),
                 ) {
                     HorizontalPager(

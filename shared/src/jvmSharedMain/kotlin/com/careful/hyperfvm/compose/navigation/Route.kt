@@ -111,6 +111,22 @@ sealed interface Route : NavKey {
     data object DataImages : Route
 
     /**
+     * 欢乐扭蛋的奖励清单页：按类别展示活动配置 `<ShowList>` 里的全部奖品。
+     *
+     * 不带参数：数据从
+     * [com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggRepository] 取，进程重建后
+     * 自己重新加载一份。
+     */
+    data object LuckyEggRewards : Route
+
+    /**
+     * 欢乐扭蛋的累计好礼页：各档累计扭蛋次数对应的礼包内容。
+     *
+     * 不带参数：礼包 id 来自活动配置，具体内容去 card_desc.xml 里查。
+     */
+    data object LuckyEggAwards : Route
+
+    /**
      * 数据包更新页：与首次更新共用同一套界面，只是标题与副标题不同。
      *
      * 由仪表盘的「数据包有新版本」提示卡进入；用户点下载之前可以返回，
@@ -219,6 +235,8 @@ sealed interface Route : NavKey {
             is OddsDisclosureInfo -> "oddsDisclosureInfo/$categoryIndex/$boxIndex"
             is LotteryOddsInfo -> "lotteryOddsInfo/$categoryIndex/$drawIndex"
             DataImages -> "dataImages"
+            LuckyEggRewards -> "luckyEggRewards"
+            LuckyEggAwards -> "luckyEggAwards"
             DataPackUpdate -> "dataPackUpdate"
             ClothingCollection -> "clothingCollection"
             WingCollection -> "wingCollection"
@@ -318,6 +336,8 @@ sealed interface Route : NavKey {
                 "cardOddsCalculator" -> CardOddsCalculator
                 "oddsDisclosure" -> OddsDisclosure
                 "dataImages" -> DataImages
+                "luckyEggRewards" -> LuckyEggRewards
+                "luckyEggAwards" -> LuckyEggAwards
                 "dataPackUpdate" -> DataPackUpdate
                 "clothingCollection" -> ClothingCollection
                 "wingCollection" -> WingCollection

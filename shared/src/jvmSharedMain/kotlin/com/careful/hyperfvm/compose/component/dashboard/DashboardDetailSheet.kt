@@ -275,7 +275,7 @@ private fun DashboardDetailContent(
 
 /** 弹层内的分节标题：与其它详情弹层的边距一致。 */
 @Composable
-private fun SheetSectionTitle(text: String) {
+internal fun SheetSectionTitle(text: String) {
     SmallTitle(text = text, insideMargin = SheetSectionTitleMargin)
 }
 
@@ -287,7 +287,7 @@ private fun SheetSectionTitle(text: String) {
  * 值为空或缺失时由数据层直接不传，不会出现空卡。
  */
 @Composable
-private fun DashboardTimeGrid(times: List<DashboardTimeLine>) {
+internal fun DashboardTimeGrid(times: List<DashboardTimeLine>) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -318,7 +318,7 @@ private fun DashboardTimeGrid(times: List<DashboardTimeLine>) {
 
 /** 一张时间概览卡：body2 标签 + title3 加粗数值，与防御卡目录的概览小卡同规格。 */
 @Composable
-private fun DashboardTimeCard(line: DashboardTimeLine, modifier: Modifier = Modifier) {
+internal fun DashboardTimeCard(line: DashboardTimeLine, modifier: Modifier = Modifier) {
     AppCard(
         modifier = modifier,
         cornerRadius = SheetCardCornerRadius,

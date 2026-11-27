@@ -177,7 +177,7 @@ internal object AresEnvoyCard : DefenseCard {
 
     override val notes: String = """
         ## 超级子弹
-        - 四转和终转的超级子弹均为替换关系**(即用超级子弹替换普通子弹)**
+        - 四转和终转的超级子弹均为替换关系**（即用超级子弹替换普通子弹）**
         """.trimIndent()
 
     // 金卡援护：横轴是天秤座的技能等级、纵轴是双向水管的技能等级，格子里是加在

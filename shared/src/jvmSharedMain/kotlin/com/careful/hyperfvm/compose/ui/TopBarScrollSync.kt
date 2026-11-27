@@ -2,6 +2,7 @@ package com.careful.hyperfvm.compose.ui
 
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -39,6 +40,10 @@ fun LazyListState.topItemPosition(): TopItemPosition =
 
 /** [LazyStaggeredGridState] 的首项位置。 */
 fun LazyStaggeredGridState.topItemPosition(): TopItemPosition =
+    TopItemPosition(firstVisibleItemIndex, firstVisibleItemScrollOffset)
+
+/** [LazyGridState] 的首项位置（奖励清单这类固定列数的网格）。 */
+fun LazyGridState.topItemPosition(): TopItemPosition =
     TopItemPosition(firstVisibleItemIndex, firstVisibleItemScrollOffset)
 
 /**

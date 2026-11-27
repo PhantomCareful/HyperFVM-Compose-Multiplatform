@@ -1,6 +1,7 @@
 package com.careful.hyperfvm.compose.data.dashboard
 
 import androidx.compose.runtime.Immutable
+import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggState
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -16,6 +17,9 @@ import java.time.temporal.ChronoUnit
  * 温馨礼包与更新公告固定并排占一行（见 [DashboardSlot.GiftPair]），
  * 其余卡片各占一行。App 公告（`global_notification`）后续会换新实现，本轮不迁移；
  * 声望翻倍也不单独成卡，它的状态并进了美食悬赏的副标题。
+ *
+ * [LuckyEgg] 是 Compose 版新增的卡，不在 Java 版顺序里，首次出现在列表末尾；
+ * 它与其它卡一样参与拖动排序与卡片管理。
  */
 enum class DashboardCardId(val title: String) {
     MonthEnd("月末提醒"),
@@ -40,6 +44,7 @@ enum class DashboardCardId(val title: String) {
     WeddingDiscount("豪华婚礼打折"),
     DailyRecharge("日氪"),
     MillionConsumption("百万消费"),
+    LuckyEgg("欢乐扭蛋"),
 }
 
 /** 与温馨礼包同处一行、固定展示、不能单独隐藏的卡片。 */
@@ -236,11 +241,17 @@ data class DashboardEntry(
  * [simulated] 为 true 表示有数据源没连上，卡片内容是由上一次成功拿到的原始报文
  * 重新解析、按当天重新推算出来的。仪表盘顶部据此显示一张「数据可能不准确」的警示卡，
  * 提示用户尽快重新刷新。
+ *
+ * [luckyEgg] 是欢乐扭蛋活动配置的读取结果：它不属于卡片表，单独挂在快照上——
+ * 仪表盘队列里的欢乐扭蛋卡与活动说明弹层都读这一份，二级页再去
+ * [com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggRepository] 取缓存。
+ * 配置强依赖数据包：包内没有时是 [LuckyEggState.Missing]，卡片右侧提示更新数据包。
  */
 @Immutable
 data class DashboardSnapshot(
     val entries: Map<DashboardCardId, DashboardEntry>,
     val simulated: Boolean = false,
+    val luckyEgg: LuckyEggState? = null,
 )
 
 /** 「没有的时候也展示」时，弹层顶部说明看到的是上一轮。 */

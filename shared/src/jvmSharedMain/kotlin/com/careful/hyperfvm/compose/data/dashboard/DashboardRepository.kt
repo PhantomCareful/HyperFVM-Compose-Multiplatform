@@ -1,5 +1,6 @@
 package com.careful.hyperfvm.compose.data.dashboard
 
+import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggRepository
 import com.careful.hyperfvm.compose.data.meishi.MeishiAccounts
 import com.careful.hyperfvm.compose.data.meishi.MeishiNetwork
 import com.careful.hyperfvm.compose.data.meishi.isFailure
@@ -40,8 +41,8 @@ object DashboardRepository {
      */
     suspend fun refresh(env: AppEnv): DashboardSnapshot = withContext(Dispatchers.IO) {
         val backup = DashboardBackup(env)
-        val merged = coroutineScope {
-            // 五个请求各自独立，并行发出去。全部在 Dispatchers.IO 上跑，
+        val (merged, luckyEgg) = coroutineScope {
+            // 六个请求各自独立，并行发出去。全部在 Dispatchers.IO 上跑，
             // 阻塞式的 HttpURLConnection 不会占用主线程。
             val gift = async { sweetGift(env) }
             val git = async { DashboardGitSource.fetch(backup) }
@@ -49,6 +50,9 @@ object DashboardRepository {
             val fertilization = async { DashboardGameSources.fertilization(backup) }
             val newYear = async { DashboardGameSources.newYear(backup) }
             val sweetIsland = async { DashboardGameSources.sweetIsland(backup) }
+            // 欢乐扭蛋不属于卡片表，单独挂在快照上给仪表盘的扭蛋卡用；
+            // 它强依赖数据包（与 card_desc.xml 同版），所以只读包内配置，不走网络。
+            val egg = async { LuckyEggRepository.load(env) }
             val sources = listOf(
                 gift.await(),
                 git.await(),
@@ -60,11 +64,11 @@ object DashboardRepository {
             val result = LinkedHashMap<DashboardCardId, DashboardEntry>()
             sources.forEach(result::putAll)
             result[DashboardCardId.DailyCheckIn] = dailyCheckIn()
-            result
+            result to egg.await()
         }
         // 全部拿到再落盘：本轮成功的报文替换旧备份，失败的沿用旧值。
         backup.save()
-        val snapshot = DashboardSnapshot(entries = merged, simulated = backup.simulated)
+        val snapshot = DashboardSnapshot(entries = merged, simulated = backup.simulated, luckyEgg = luckyEgg)
         cache = snapshot
         snapshot
     }

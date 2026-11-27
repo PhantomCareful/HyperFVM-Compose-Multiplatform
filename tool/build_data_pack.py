@@ -4,6 +4,7 @@
 
     manifest.json                   版本信息 { version, builtAt, fileCount }
     data/card_desc.xml              官方道具表（套装 / 翅膀条目来源）
+    data/active_egg.xml             欢乐扭蛋活动配置（奖品 / 累计奖励 / 活动说明）
     data/market_item.xml            官方续费表
     data/odds_boxes.json            宝箱概率公示
     data/odds_draws.json            抽奖概率公示
@@ -46,6 +47,9 @@ OUT = ROOT / "tool/_datapack_out"
 
 DATA_FILES = {
     "card_desc.xml": ROOT / "tool/card_desc.xml",
+    # 欢乐扭蛋的活动配置：与 card_desc.xml 一起更新，活动里全出的道具才能按同一版
+    # 道具表查到名称、描述与图片。源文件从官方 CDN 的 config/active_egg.xml 另存。
+    "active_egg.xml": ROOT / "tool/active_egg.xml",
     "market_item.xml": ROOT / "tool/market_item.xml",
     "odds_boxes.json": ROOT / "tool/_odds_export/odds_boxes.json",
     "odds_draws.json": ROOT / "tool/_odds_export/odds_draws.json",

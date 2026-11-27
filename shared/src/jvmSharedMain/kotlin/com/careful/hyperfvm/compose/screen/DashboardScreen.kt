@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +40,8 @@ import com.careful.hyperfvm.compose.component.dashboard.DashboardGiftPairRow
 import com.careful.hyperfvm.compose.component.dashboard.DashboardMonthEndCard
 import com.careful.hyperfvm.compose.component.dashboard.DashboardSimulationWarningCard
 import com.careful.hyperfvm.compose.component.dashboard.DashboardStatusCard
+import com.careful.hyperfvm.compose.component.dashboard.LuckyEggCard
+import com.careful.hyperfvm.compose.component.dashboard.LuckyEggSheet
 import com.careful.hyperfvm.compose.component.dialog.openUrl
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerHost
 import com.careful.hyperfvm.compose.data.announcement.AnnouncementSource
@@ -54,6 +57,7 @@ import com.careful.hyperfvm.compose.data.dashboard.isVisible
 import com.careful.hyperfvm.compose.data.dashboard.token
 import com.careful.hyperfvm.compose.data.datapack.DataPackRepository
 import com.careful.hyperfvm.compose.data.image.DataImageUpdateChecker
+import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggState
 import com.careful.hyperfvm.compose.data.notification.NotificationRepository
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
@@ -64,9 +68,12 @@ import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.platform.rememberAppResumeTick
 import com.careful.hyperfvm.compose.platform.rememberBiometricGate
+import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.lotteryCategories
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import top.yukonga.miuix.kmp.basic.Badge
@@ -76,6 +83,7 @@ import com.careful.hyperfvm.compose.ui.sheetCardColor
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
+import com.careful.hyperfvm.compose.ui.LocalMainTabPage
 import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
 import com.careful.hyperfvm.compose.ui.topItemPosition
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -184,6 +192,12 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     var loaded by remember { mutableStateOf(DashboardRepository.cached() != null) }
     // 这一轮有没有数据源没连上、改用本地备份重新推算：为 true 时列表顶部给一张警示卡。
     var simulated by remember { mutableStateOf(DashboardRepository.cached()?.simulated == true) }
+    // 欢乐扭蛋的活动配置：和卡片同一次刷新带回来，活动卡与弹层都读这一份。
+    // 它强依赖数据包：包内没有 active_egg.xml 时是 LuckyEggState.Missing，卡片照常占位
+    // 并把右侧文案换成「请更新数据包」。
+    var luckyEgg by remember { mutableStateOf(DashboardRepository.cached()?.luckyEgg) }
+    // 欢乐扭蛋活动弹层的显隐；还没读到配置（luckyEgg 为 null）时卡片显示「请等待…」，弹层也打不开。
+    var showLuckyEggSheet by remember { mutableStateOf(false) }
     var reloadToken by remember { mutableIntStateOf(0) }
     // 进页面就刷一次数据（每个进程只刷首屏这一回），不展开下拉指示器。
     var refreshing by remember { mutableStateOf(false) }
@@ -239,6 +253,8 @@ fun DashboardScreen(outerPadding: PaddingValues) {
         if (result != null) {
             entries = result.entries
             simulated = result.simulated
+            // 扭蛋配置随这一轮刷新一起更新；没拿到时保留上一次的结果。
+            result.luckyEgg?.let { luckyEgg = it }
         }
         loaded = true
         refreshing = false
@@ -271,8 +287,17 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     // 数据包有没有新版本：与数据图同一种时机（含下拉刷新），两条检查各自独立，互不拖慢。
     // 更新完成后从更新页返回仪表盘，本效果重跑，卡会自行收起。
     var dataPackUpdate by remember { mutableStateOf(false) }
+    // 本地已装的数据包版本：更新页装完返回时靠它发现「包换了」。初始为 null，
+    // 首次只记录不刷新——首屏那一轮 refresh 本身就会读到最新包。
+    var installedPackVersion by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(atDashboard, resumeTick, reloadToken) {
         if (!atDashboard) return@LaunchedEffect
+        // 数据包换过（更新页下载安装完返回）：欢乐扭蛋这类读包内文件的数据不能等
+        // 用户手动下拉，这里直接自动刷一轮；刷新会让本效果重跑，那时版本已一致，不会重复触发。
+        val installed = withContext(Dispatchers.IO) { DataPackRepository.installedVersion(env) }
+        val previous = installedPackVersion
+        installedPackVersion = installed
+        if (previous != null && installed != previous) requestRefresh()
         val hasNew = try {
             DataPackRepository.hasNewVersion(env)
         } catch (e: CancellationException) {
@@ -492,6 +517,17 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                                 detailSheet = sheet
                                 showDetailSheet = true
                             },
+                            luckyEgg = luckyEgg,
+                            // 有配置就打开活动弹层；缺配置时与卡片右侧文案指向同一个动作。
+                            onLuckyEggClick = {
+                                when (val egg = luckyEgg) {
+                                    // 还没读到：与其它卡 Pending 时一致，点了不做事。
+                                    null -> Unit
+                                    is LuckyEggState.Ready -> showLuckyEggSheet = true
+                                    LuckyEggState.Missing ->
+                                        toaster.show("数据包中没有欢乐扭蛋活动配置，请先更新数据包")
+                                }
+                            },
                             modifier = Modifier
                                 .padding(horizontal = CardSidePadding)
                                 .padding(bottom = CardGap)
@@ -509,9 +545,16 @@ fun DashboardScreen(outerPadding: PaddingValues) {
             }
         }
 
-        // 弹层必须留在脚手架内容区里：玻璃面板要取样页面背板（LocalBlurBackdrop），
-        // 这个 CompositionLocal 是 ScreenScaffold 在内容区内部提供的，
-        // 放到 lambda 外面会取到 null，玻璃面板就退化成不透明实色。
+    }
+
+    // 卡片管理、详情、欢乐扭蛋三个弹层放在页面 Scaffold 之外、主界面 Scaffold 之内：
+    // 一级主页的底栏在页面 Scaffold 之外，弹层挂页面 Scaffold 会被底栏压住（AppBottomSheet
+    // 读到 LocalMainTabPage 时把弹层抬到最外层，就是为了盖住它）；可一旦抬到最外层，
+    // 宿主画在所有页面之上，压栈的二级页就盖不住弹层了。这里把弹层移出页面 Scaffold，
+    // 并临时清掉这个标记，让它注册到主界面 Scaffold 的 popupHost：既盖住底栏，
+    // 又随主界面一起被二级页盖住——与 miuix 0.9.5 之前弹层默认挂「最近 Scaffold」时一致。
+    // 玻璃取样走 MainPager 提供的内容区层（见 MainPager），弹层不会采到自己。
+    CompositionLocalProvider(LocalMainTabPage provides false) {
         AppBottomSheet(
             show = showCardSheet,
             title = "卡片管理",
@@ -530,6 +573,8 @@ fun DashboardScreen(outerPadding: PaddingValues) {
             )
         }
 
+        // 详情与欢乐扭蛋弹层：show 状态始终保留，离开仪表盘时随本页一起被二级页盖住，
+        // 返回后原样还在，不需要重新打开。
         DashboardDetailSheet(
             sheet = detailSheet,
             show = showDetailSheet,
@@ -544,11 +589,32 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                 // 其余外链（营地任务顺序表之类）照旧交给浏览器。
                 val opusId = AnnouncementSource.opusId(link.url)
                 if (opusId != null) {
-                    // 弹层不收起：文章页由导航宿主压在当前页之上，返回后弹。
-                    // 仍停在原来的位置。
+                    // 弹层不收起：文章页压栈后本层随主界面一起被盖住，返回后还在原处。
                     navigator.push(Route.BilibiliOpus(opusId = opusId, title = link.label))
                 } else {
                     openUrl(env, toaster, link.url)
+                }
+            },
+        )
+
+        // 欢乐扭蛋的活动弹层：入口是队列里的欢乐扭蛋卡。
+        LuckyEggSheet(
+            state = luckyEgg,
+            show = showLuckyEggSheet,
+            onDismissRequest = { showLuckyEggSheet = false },
+            onOpenRewards = { navigator.push(Route.LuckyEggRewards) },
+            onOpenAwards = { navigator.push(Route.LuckyEggAwards) },
+            onOpenOdds = {
+                // 概率公示在数据包里按类别 + 抽奖下标定位，这里按标题现找，
+                // 不写死下标：数据包新增 / 调整类别时跳转不会错位。
+                val categories = lotteryCategories()
+                val index = categories.indexOfFirst { category ->
+                    category.title.contains("欢乐扭蛋") || category.draws.any { it.name.contains("欢乐扭蛋") }
+                }
+                if (index >= 0) {
+                    navigator.push(Route.LotteryOddsInfo(index, 0))
+                } else {
+                    toaster.show("数据包中没有欢乐扭蛋的概率公示，请先更新数据包")
                 }
             },
         )
@@ -565,6 +631,8 @@ private fun DashboardSlotRow(
     onNoticeClick: () -> Unit,
     onGiftClick: () -> Unit,
     onOpenSheet: (DashboardSheet) -> Unit,
+    luckyEgg: LuckyEggState?,
+    onLuckyEggClick: () -> Unit,
     modifier: Modifier = Modifier,
     giftModifier: Modifier = Modifier,
 ) {
@@ -590,6 +658,17 @@ private fun DashboardSlotRow(
             // 也不该因为数据源没返回它而落到「获取失败」。
             if (id == DashboardCardId.MonthEnd) {
                 DashboardMonthEndCard(modifier = modifier)
+                return
+            }
+            // 欢乐扭蛋按普通卡渲染：数据来自活动配置而不是卡片表，
+            // 外观与其它状态卡完全一致，拖动与卡片管理由外层队列统一处理。
+            if (id == DashboardCardId.LuckyEgg) {
+                LuckyEggCard(
+                    state = luckyEgg,
+                    progressReveal = progressReveal,
+                    onClick = onLuckyEggClick,
+                    modifier = modifier,
+                )
                 return
             }
             val entry = entryOf(id, entries, loaded)

@@ -3,6 +3,7 @@ package com.careful.hyperfvm.compose.data.datapack
 import com.careful.hyperfvm.compose.data.catalog.CatalogKind
 import com.careful.hyperfvm.compose.data.catalog.CatalogRepository
 import com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository
+import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggRepository
 import com.careful.hyperfvm.compose.data.oddsDisclosure.OddsDataRepository
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.CancellationException
@@ -61,6 +62,7 @@ sealed interface DataPackState {
  * ```
  * manifest.json                   版本信息，{ version, builtAt, fileCount }
  * data/card_desc.xml              官方道具表（套装 / 翅膀条目来源）
+ * data/active_egg.xml             欢乐扭蛋活动配置（奖品 / 累计奖励 / 活动说明）
  * data/market_item.xml            官方续费表
  * data/odds_boxes.json            宝箱概率公示
  * data/odds_draws.json            抽奖概率公示
@@ -223,6 +225,8 @@ object DataPackRepository {
         installImageIndex(env)
         OddsDataRepository.load(env)
         ItemQueryRepository.clear()
+        // 欢乐扭蛋配置也随包变：换包后旧解析结果不能再拿来渲染。
+        LuckyEggRepository.clear()
     }
 
     /** 只重建图片索引：列一遍 images 目录的文件名，不解析概率表，启动首帧前也能跑。 */

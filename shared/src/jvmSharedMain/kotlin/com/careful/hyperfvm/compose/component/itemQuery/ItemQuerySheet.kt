@@ -35,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -43,9 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.TipsCard
-import com.careful.hyperfvm.compose.component.image.PackImage
-import com.careful.hyperfvm.compose.component.image.RemoteItemImage
-import com.careful.hyperfvm.compose.data.datapack.PackImages
+import com.careful.hyperfvm.compose.component.image.ItemIcon
 import com.careful.hyperfvm.compose.data.itemQuery.BagEntry
 import com.careful.hyperfvm.compose.data.itemQuery.ItemBag
 import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
@@ -391,7 +388,7 @@ private fun ItemCardBody(entry: ItemEntry) {
                 }
             }
             Spacer(modifier = Modifier.width(12.dp))
-            ItemQueryIcon(
+            ItemIcon(
                 id = entry.id,
                 // 武器类（主武器 / 副武器 / 超级武器）取 0x24 高清图，其余按默认策略。
                 preferHighRes = entry.type.contains("武器"),
@@ -468,7 +465,7 @@ private fun BagRow(entry: BagEntry) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         val itemId = entry.itemId
         if (itemId != null) {
-            ItemQueryIcon(
+            ItemIcon(
                 id = itemId,
                 preferHighRes = entry.isWeapon,
                 modifier = Modifier.size(BagIconSize),
@@ -502,32 +499,6 @@ private fun metaLine(entry: ItemEntry): String? = buildList {
     entry.energy?.let { add("耗能 $it") }
     entry.hp?.let { add("体力 $it") }
 }.joinToString(" · ").takeIf { it.isNotEmpty() }
-
-/**
- * 道具图：数据包内有图的核心道具直接读包（离线可用、出图更快），
- * 其余按道具 id 从图床取图；数据包与图床都没有时画统一的占位图标。
- *
- * [preferHighRes] 为 true（武器类）时先取 0x24 高清版；普通道具则是 0x14 缺图
- * （404）时自动退到 0x24。
- */
-@Composable
-private fun ItemQueryIcon(id: String, preferHighRes: Boolean, modifier: Modifier) {
-    val inPack = remember(id) { PackImages.file(id) != null }
-    if (inPack) {
-        PackImage(
-            id = id,
-            modifier = modifier,
-            contentScale = ContentScale.Fit,
-        )
-    } else {
-        RemoteItemImage(
-            id = id,
-            modifier = modifier,
-            contentScale = ContentScale.Fit,
-            preferHighRes = preferHighRes,
-        )
-    }
-}
 
 /** 列表尾部的加载行：还有下一页时显示，追加完成后由外层换成「已显示全部」。 */
 @Composable
