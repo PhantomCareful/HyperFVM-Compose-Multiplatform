@@ -1,6 +1,5 @@
 package com.careful.hyperfvm.compose.ui
 
-import androidx.compose.animation.core.animate
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
@@ -69,7 +68,7 @@ private fun TopItemPosition.overlapPx(rampDistancePx: Float): Float = if (index 
  *   `visualContentOffset` 参数。
  *
  * 索引条 / 目录跳转这类程序化滚动，要在滚动前调用 [syncCollapsed]，按下瞬间就把顶栏
- * 同步到位；回顶按钮则用 [animateExpanded]、筛选排序重置用 [syncExpanded]。
+ * 同步到位；回顶按钮在滚动期间逐帧调 [syncToTopItem]、筛选排序重置用 [syncExpanded]。
  * [rememberTopBarScrollSync] 还会常驻按列表真实位置校正两套状态，覆盖恢复位置、
  * 单次手势结束之后等其它路径。
  *
@@ -104,16 +103,21 @@ class TopBarScrollSync internal constructor(
     }
 
     /**
-     * 与 `animateScrollToItem` 并行播放顶栏展开动画，供「回到顶部」按钮使用。
+     * 把折叠量对齐到列表真实位置，供程序化回顶在滚动期间逐帧调用。
      *
-     * 程序化滚动不派发 nested scroll，顶栏不会自己从折叠态展开；直接改写又会
-     * 让顶栏在列表还停在下方时瞬间弹开，所以跟着回顶的弹簧一起收放。
+     * 手势回顶由 nested scroll 自己维护 `heightOffset`；程序化滚动不派发 nested scroll，
+     * 由这里代劳：首项还没露出时保持完全折叠，露出后按它滚出视口的像素逐步展开，
+     * 到顶时恰好完全展开。顶栏展开与列表回顶同一进度，模糊带才不会在列表还没到顶时
+     * 提前收掉、从顶栏下露出一段未模糊的内容。
      */
-    suspend fun animateExpanded() {
-        animate(scrollBehavior.state.heightOffset, 0f) { value, _ ->
-            scrollBehavior.state.heightOffset = value
-        }
-        syncExpanded()
+    fun syncToTopItem() {
+        val state = scrollBehavior.state
+        val limit = state.heightOffsetLimit
+        // 宽屏顶栏没有可折叠的大标题（limit = 0）；个别时序下 limit 未就绪也不强改。
+        if (!limit.isFinite() || limit >= 0f) return
+        val top = topItem()
+        val target = if (top.index > 0) limit else (-top.offsetPx.toFloat()).coerceIn(limit, 0f)
+        if (state.heightOffset != target) state.heightOffset = target
     }
 
     /**
@@ -211,7 +215,7 @@ fun rememberTopBarScrollSync(
                 if (state.contentOffset != -overlap) state.contentOffset = -overlap
             } else {
                 // 回到顶部：模糊带收掉。大标题不在这里展开——手势回顶由 nested scroll
-                // 自己处理，回顶按钮走 [animateExpanded]，两者都不需要这份兜底。
+                // 自己处理，回顶按钮走 [syncToTopItem] 逐帧跟随，两者都不需要这份兜底。
                 if (state.contentOffset != 0f) state.contentOffset = 0f
             }
             lastIndex = top.index

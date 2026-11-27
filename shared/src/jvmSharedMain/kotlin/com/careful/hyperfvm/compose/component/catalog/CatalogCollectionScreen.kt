@@ -41,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -71,6 +72,7 @@ import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.isTabletLayout
 import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
 import com.careful.hyperfvm.compose.ui.topItemPosition
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import com.careful.hyperfvm.compose.ui.AppCard
@@ -337,11 +339,21 @@ fun CatalogCollectionScreen(
                 exit = fadeOut() + scaleOut(),
             ) {
                 val onFabClick: () -> Unit = {
-                    // animateScrollToItem 是弹簧动画，回顶过程有过渡而不是瞬移；
-                    // 顶栏的展开要自己播，程序化滚动不会派发 nested scroll。
+                    // animateScrollToItem 是弹簧动画，回顶过程有过渡而不是瞬移。
+                    // 程序化滚动不派发 nested scroll，顶栏折叠量要自己维护：回顶期间
+                    // 逐帧按列表真实位置同步，顶栏展开与列表回顶同一进度。若各播各的弹簧，
+                    // 顶栏会在列表还停在下方时就展开、模糊带提前收掉，露出一段未模糊的列表。
                     scope.launch {
-                        launch { topBarSync.animateExpanded() }
+                        val follower = launch {
+                            snapshotFlow { gridState.topItemPosition() }
+                                .takeWhile { it.index > 0 || it.offsetPx > 0 }
+                                .collect { topBarSync.syncToTopItem() }
+                        }
                         gridState.animateScrollToItem(0)
+                        follower.cancel()
+                        // 只有真正到顶才收尾展开；动画被手势打断时保持跟随到的中间态。
+                        val top = gridState.topItemPosition()
+                        if (top.index == 0 && top.offsetPx == 0) topBarSync.syncExpanded()
                     }
                 }
                 if (LocalAppSettings.current.isGlassStyle) {
