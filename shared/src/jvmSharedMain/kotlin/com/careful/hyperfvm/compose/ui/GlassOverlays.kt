@@ -115,6 +115,9 @@ fun AppBottomSheet(
     insideMargin: DpSize = BottomSheetDefaults.insideMargin,
     content: @Composable () -> Unit,
 ) {
+    // 连续快速返回时 miuix 的转场窗口会让弹层自己的返回处理器暂时失效，这里登记一份
+    // 根级兜底（见 OverlayBackFallback），第二次返回照样能关掉弹层。
+    OverlayBackFallbackEffect(show = show, onDismissRequest = onDismissRequest)
     val settings = LocalAppSettings.current
     // 一级主页的底栏在本页 Scaffold 之外（MainPager 那一层）：弹层挂本页会被底栏压住，
     // 读到 LocalMainTabPage 时改挂最外层 Scaffold，弹层才能盖住顶栏与底栏。
@@ -189,6 +192,8 @@ fun AppDialog(
     onDismissFinished: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    // 与 AppBottomSheet 同一套返回兜底，见 OverlayBackFallback。
+    OverlayBackFallbackEffect(show = show, onDismissRequest = onDismissRequest)
     val settings = LocalAppSettings.current
     if (settings.isGlassStyle) {
         GlassDialog(

@@ -97,11 +97,13 @@ import com.careful.hyperfvm.compose.screen.meishi.MeishiWechatScreen
 import com.careful.hyperfvm.compose.screen.notification.NotificationInboxScreen
 import com.careful.hyperfvm.compose.ui.AppBottomBar
 import com.careful.hyperfvm.compose.ui.AppBottomBarItem
+import com.careful.hyperfvm.compose.ui.LocalBackStackDepth
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.LocalMainTabPage
 import com.careful.hyperfvm.compose.ui.LocalOverlayBackdrop
 import com.careful.hyperfvm.compose.ui.LocalRailContentInset
 import com.careful.hyperfvm.compose.ui.LocalRailTitleAlpha
+import com.careful.hyperfvm.compose.ui.RootOverlayBackHandler
 import com.careful.hyperfvm.compose.ui.isWideLayout
 import com.careful.hyperfvm.compose.ui.rememberAppBlurBackdrop
 import com.careful.hyperfvm.compose.ui.shouldExpandNavigationRail
@@ -404,8 +406,18 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
     val expansionTransition: NavTransition? =
         if (supportsExpansionTransition) NavTransitions.Expansion else null
 
-    CompositionLocalProvider(LocalNavigator provides navigator) {
+    // 弹层向根级兜底登记返回时的栈深探针（见 OverlayBackFallback）：只在读取时才取栈长，
+    // 自身不订阅，弹层在组合里读它才会订阅。
+    val backStackDepth: () -> Int = remember(navigator) { { navigator.backStack.size } }
+
+    CompositionLocalProvider(
+        LocalNavigator provides navigator,
+        LocalBackStackDepth provides backStackDepth,
+    ) {
         Box(modifier = Modifier.fillMaxSize()) {
+            // 弹层返回兜底：必须排在 NavDisplay 之前组合——两者同属 Activity 级返回分发器，
+            // 后注册的优先，稳态下让 NavDisplay 与弹层自己的处理器先接返回。
+            RootOverlayBackHandler()
             RootPopupHostLayer {
                 NavDisplay(
                     backStack = navigator.backStack,
