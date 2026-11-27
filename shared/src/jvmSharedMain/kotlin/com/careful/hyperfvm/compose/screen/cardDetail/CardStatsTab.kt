@@ -55,6 +55,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.attackSeries
 import com.careful.hyperfvm.compose.data.cardDetail.formatStatNumber
 import com.careful.hyperfvm.compose.data.cardDetail.tierNumeral
 import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.desktopHorizontalScroll
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -539,7 +540,8 @@ private fun TransposedStatTable(
  * 否则会和弹簧回弹叠成两层。
  *
  * 末尾的 12dp 写在横滑内侧，跟着内容一起滑走：滑到最后一张卡时才露出来，
- * 不影响滑动中右缘的出血。
+ * 不影响滑动中右缘的出血。桌面端摸不到触摸拖拽，鼠标拖动与竖向滚轮由
+ * [desktopHorizontalScroll] 补上。
  */
 @Composable
 private fun StatHorizontalScroll(
@@ -554,6 +556,7 @@ private fun StatHorizontalScroll(
     ) {
         Row(
             modifier = Modifier
+                .desktopHorizontalScroll(scrollState)
                 .horizontalScroll(scrollState, overscrollEffect = null)
                 .padding(end = StatsSidePadding),
             horizontalArrangement = Arrangement.spacedBy(StatCellGap),

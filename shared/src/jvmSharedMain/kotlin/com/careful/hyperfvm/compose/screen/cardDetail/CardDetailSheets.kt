@@ -65,6 +65,7 @@ import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppCardSummaryAlpha
 import com.careful.hyperfvm.compose.ui.MarkdownText
 import com.careful.hyperfvm.compose.ui.TagLabel
+import com.careful.hyperfvm.compose.ui.desktopHorizontalScroll
 import com.careful.hyperfvm.compose.ui.sheetCardColor
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -660,6 +661,7 @@ private fun AmplifierSlotCard(
     val starCount = remember(pick.cardId) {
         pick.cardId?.let { CardLibrary.cardOf(it)?.starLevelCount } ?: StarLevel.Standard.size
     }
+    val chipScrollState = rememberScrollState()
     Column {
         // 顶部卡：当前选中的拐卡与倍率。类别名已经由外面的小标题承载，这里只写状态。
         AppCard(
@@ -682,12 +684,14 @@ private fun AmplifierSlotCard(
         // 中部：形态 chip 横排（每枚 chip 自己就是卡，不再套一层大卡）。
         // 本弹层的 insideMargin 归零，整排自然铺到面板两侧；首尾再补上同样的内容留白，
         // 滑到两端时第一枚 / 最后一枚 chip 正好与上面的卡片左右对齐。
-        // 每张候选卡的每个形态各一枚，平射一类有二十多枚，整排横滑。
+        // 每张候选卡的每个形态各一枚，平射一类有二十多枚，整排横滑；桌面端摸不到
+        // 触摸拖拽，由 [desktopHorizontalScroll] 补鼠标拖动与竖向滚轮。
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = SheetCardBottomPadding)
-                .horizontalScroll(rememberScrollState())
+                .desktopHorizontalScroll(chipScrollState)
+                .horizontalScroll(chipScrollState)
                 .padding(horizontal = SheetContentInset),
             horizontalArrangement = Arrangement.spacedBy(AmplifierChipGap),
         ) {
