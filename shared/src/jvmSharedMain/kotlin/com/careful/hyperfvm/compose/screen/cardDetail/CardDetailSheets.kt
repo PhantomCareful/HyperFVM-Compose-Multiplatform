@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.card.importantCardColors
@@ -119,14 +120,17 @@ internal fun CardAttributesSheet(
     }
 }
 
-/** 弹层内分节标题的边距，与合集、仪表盘、道具查询弹层保持一致。 */
-private val SheetSectionTitleMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+/**
+ * 弹层内容与面板左右缘的留白：本弹层的 `insideMargin` 设为 0，横滑的 chip 行才能铺到面板两侧，
+ * 所以每个小节自己补这个边距。
+ */
+private val SheetContentInset = 24.dp
+
+/** 弹层内分节标题的边距：内容留白 + SmallTitle 自己的 16dp，与其它弹层（insideMargin 24dp）视觉一致。 */
+private val SheetSectionTitleMargin = PaddingValues(horizontal = SheetContentInset + 16.dp, vertical = 8.dp)
 
 /** 弹层内容卡之间的标准间距。 */
 private val SheetCardBottomPadding = 10.dp
-
-/** 卡内内容与卡片左右缘的留白：与 BasicComponent 的默认内边距一致。 */
-private val SheetCardInsideMargin = 16.dp
 
 /** 食神谱缩略图：数据包里的食神谱图是 44×44，与凭证图同规格。 */
 private val CookeryThumbSize = 44.dp
@@ -143,6 +147,16 @@ private const val AttackFormulaTips = "攻击力计算公式：\n" +
     "2.最终攻击力 = (总攻击力 × 名单类增幅卡倍率 + 布丁反弹增伤) × 子弹类增幅卡倍率 + 总攻击力 × 战旗马增幅倍率。" +
     "此公式无需考虑战旗马是否和其他增幅卡同台的情况，直接将数据表中的值代入计算即可。"
 
+/**
+ * 攻速计算机制小抄：售后服务里挂着攻速加成的卡，在攻击力公式之后挂这一张。
+ *
+ * 与攻击力公式分开：攻速不乘倍率，而是把秒换成帧、算「帧数缩减量」再换回秒，
+ * 每一步都要向下取整，不足 1 帧的加成不生效。
+ */
+private const val AttackSpeedTips = "攻速计算机制：\n" +
+    "1.由于游戏帧率为20帧，因此不能直接通过秒数来计算，而是需要转换为帧数。\n" +
+    "2.通过“帧数的缩减量”来衡量各种加成对攻速提升的效果。每一步计算都需要向下取整。"
+
 /** 图鉴标识图（数据包里的 handbook）：114×55 的横幅，按图片原始像素尺寸显示。 */
 private const val HandbookImageId = "handbook"
 private val HandbookBadgeWidth = 114.dp
@@ -154,16 +168,17 @@ private val HandbookBadgeHeight = 55.dp
  * 增幅卡不会被别的增幅卡增幅，所以来源里只有食神谱与图鉴；开关默认全关，只有打开的项
  * 才参与「各种数据」与基础资料里的计算。
  *
- * 版块顺序与攻击力公式一致：品阶 → 食神谱 → 真爱结晶 → 图鉴加成 → 金卡援护 → 拐 →
+ * 版块顺序与攻击力公式一致：品阶 → 食神谱 → 真爱结晶 → 图鉴加成 → 金卡援护 → 增幅类别 →
  * 其他独立开关。品阶选出来的附加倍率与食神谱项一样会叠到星级倍率表上（[fusion] 为 null
  * 时整段不出现）；有真爱结晶的卡在食神谱之后单列一节（同样叠到倍率表上）；
  * 有独立规则开关的卡（阿斯特神使的「四转攻击力提升」）排在最后。
  *
  * 与攻击力计算有关的卡（自己走攻击路线，或会作为拐参与别人的计算）在最顶上多一张
- * 攻击力公式 TipsCard（[AttackFormulaTips]）；纯辅助卡不挂。
+ * 攻击力公式 TipsCard（[AttackFormulaTips]）；纯辅助卡不挂。售后服务里挂着攻速加成的卡
+ * 再跟一张攻速计算机制 TipsCard（[AttackSpeedTips]）：攻速按帧算，与攻击力公式不是同一套口径。
  *
- * 攻击卡（管线类的 8 张）在金卡援护之后多一节「拐」：这张卡能吃的每一类增幅各一个
- * 槽位（平射 / 五向 / 全能 / 反弹），槽位也按公式顺序排（名单类 → 反弹 → 子弹类 → 全能）；
+ * 攻击卡（管线类的 8 张）在金卡援护之后按增幅类别逐节列出：这张卡能吃的每一类增幅
+ * （平射 / 五向 / 全能 / 反弹）各一个小标题、一个槽位，按公式顺序排（名单类 → 反弹 → 子弹类 → 全能）；
  * 每个槽位里把候选拐卡的**全部形态**平铺成一排，点哪枚就用哪张卡的哪个形态，再调拐卡星级；
  * 这一节选出来的数值直接算进「各种数据」星级表里的攻击力列，与上面的开关项互不影响。
  * 长按选中的拐卡可以打开它自己的售后服务（[onOpenAmplifierService]），用来细调拐卡的倍率；
@@ -180,11 +195,16 @@ private val HandbookBadgeHeight = 55.dp
  * 退回来又原样还在，开关与滚动位置都不丢。
  *
  * 弹层最高只占半屏：列表再长也在半屏内自己滚，底下的卡片页始终露出半截。
+ *
+ * 弹层内容区的左右留白归零（[AppBottomSheet] 的 `insideMargin` 传 0）：横滑的 chip 行要铺到面板
+ * 两侧，否则会在内容区边界被截断。各小节自己补 [SheetContentInset]，滑到两端时首尾 chip
+ * 与其它卡片对齐。
  */
 @Composable
 internal fun CardCalculationSheet(
     show: Boolean,
     showAttackFormula: Boolean,
+    showAttackSpeedFormula: Boolean,
     sources: List<CalculationSource>,
     enabled: Set<String>,
     fusion: CardFusion?,
@@ -220,15 +240,18 @@ internal fun CardCalculationSheet(
         enableNestedScroll = true,
         // 最高只占半屏：弹层里都是逐条开关，铺满整屏反而把底下的卡片页盖没了。
         maxHeightFraction = 0.5f,
+        // 左右留白交给各小节自己补：横滑的 chip 行要铺到面板两侧，只有 insideMargin 归零才做得到。
+        insideMargin = DpSize(0.dp, 0.dp),
     ) {
-        if (!showAttackFormula && sources.isEmpty() && fusion == null && crystal == null &&
-            amplifyToggle == null && goldenSupport == null && amplifierSlots.isEmpty()
+        if (!showAttackFormula && !showAttackSpeedFormula && sources.isEmpty() && fusion == null &&
+            crystal == null && amplifyToggle == null && goldenSupport == null && amplifierSlots.isEmpty()
         ) {
             // 能量喵这类没有食神谱、没有图鉴也没有结晶的卡：说明为什么这里是空的。
             Text(
                 text = "这张卡目前没有其它参与计算的项目",
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = SheetContentInset)
                     .padding(vertical = 32.dp),
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onBackgroundVariant,
@@ -238,17 +261,34 @@ internal fun CardCalculationSheet(
         }
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
-            // 左右边距由弹层自己的 insideMargin 负责，这里只留上下。
+            // 左右边距由各小节自己补（本弹层的 insideMargin 归零），这里只留上下。
             contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp + navigationBarBottom),
         ) {
-            // 版块顺序与攻击力公式一致：品阶 → 食神谱 → 真爱结晶 → 图鉴加成 → 金卡援护 → 拐 → 其他独立开关。
+            // 版块顺序与攻击力公式一致：品阶 → 食神谱 → 真爱结晶 → 图鉴加成 → 金卡援护 → 增幅类别 → 其他独立开关。
             // 跟攻击力计算有关的卡，最顶上先给一张公式小抄。
             if (showAttackFormula) {
                 item(key = "attackFormula") {
                     TipsCard(
                         tips = AttackFormulaTips,
-                        // 弹层内容区自带左右边距，这里只补卡片之间的底部间距。
-                        outerPadding = PaddingValues(bottom = SheetCardBottomPadding),
+                        // 内容区不再有左右边距，这里把内容留白补回来，只额外加深卡片之间的底部间距。
+                        outerPadding = PaddingValues(
+                            start = SheetContentInset,
+                            end = SheetContentInset,
+                            bottom = SheetCardBottomPadding,
+                        ),
+                    )
+                }
+            }
+            // 攻速按帧算，与攻击力公式不是同一套口径，单独一张小抄跟在公式后面。
+            if (showAttackSpeedFormula) {
+                item(key = "attackSpeedFormula") {
+                    TipsCard(
+                        tips = AttackSpeedTips,
+                        outerPadding = PaddingValues(
+                            start = SheetContentInset,
+                            end = SheetContentInset,
+                            bottom = SheetCardBottomPadding,
+                        ),
                     )
                 }
             }
@@ -295,12 +335,12 @@ internal fun CardCalculationSheet(
                 }
             }
             if (amplifierSlots.isNotEmpty()) {
-                item(key = "amplifierTitle") {
-                    SmallTitle(text = "拐", insideMargin = SheetSectionTitleMargin)
-                }
-                // 一个槽位一张卡，按公式顺序排（名单类 → 反弹 → 子弹类 → 全能）：
-                // 类别做小标题，卡片里选拐卡、选形态、调星级。
+                // 每类增幅自成一节：类别名做小标题，槽位按公式顺序排（名单类 → 反弹 → 子弹类 → 全能）；
+                // 一个槽位一列三张卡，状态、chip 行、星级滑杆各占一张。
                 amplifierSlots.inFormulaOrder().forEach { slot ->
+                    item(key = "amplifierSlotTitle-${slot.category.name}") {
+                        SmallTitle(text = slot.category.label, insideMargin = SheetSectionTitleMargin)
+                    }
                     item(key = "amplifierSlot-${slot.category.name}") {
                         AmplifierSlotCard(
                             slot = slot,
@@ -353,6 +393,7 @@ private fun LazyListScope.calculationGroup(
         AppCard(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = SheetContentInset)
                 .padding(bottom = SheetCardBottomPadding),
             cornerRadius = 20.dp,
             // 同其它弹层：换成弹层内容卡底色才能分辨出卡片边界。
@@ -432,6 +473,7 @@ private fun FusionCard(
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = SheetContentInset)
             .padding(bottom = SheetCardBottomPadding),
         cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(color = sheetCardColor()),
@@ -486,6 +528,7 @@ private fun CrystalCard(
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = SheetContentInset)
             .padding(bottom = SheetCardBottomPadding),
         cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(color = sheetCardColor()),
@@ -556,6 +599,7 @@ private fun AmplifyToggleCard(
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = SheetContentInset)
             .padding(bottom = SheetCardBottomPadding),
         cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(color = sheetCardColor()),
@@ -570,7 +614,11 @@ private fun AmplifyToggleCard(
 }
 
 /**
- * 拐卡槽位卡：一行形态 chip + 拐卡星级滑杆。
+ * 拐卡槽位：三张独立的卡从上到下一列——当前选中的拐卡与倍率、可横滑的形态 chip 行、拐卡星级滑杆。
+ * 增幅类别名由上一层的 [SmallTitle] 承载，顶部卡里不再重复。
+ *
+ * 不合成一张大卡：轻透磨砂下弹层内容卡（[sheetCardColor]）与 chip 同取 secondaryContainer，
+ * chip 叠在大卡里两层同色，边界就看不出来了；拆开后 chip 直接排在弹层底上，一枚一枚各自成卡。
  *
  * 一个槽位就是「这张卡能吃的一类增幅」（平射 / 五向 / 全能 / 反弹），chip 行把这一类里的
  * 全部拐卡的可用形态平铺出来（左图右文：卡名 + 形态）：玩家直接按自己手里
@@ -612,29 +660,35 @@ private fun AmplifierSlotCard(
     val starCount = remember(pick.cardId) {
         pick.cardId?.let { CardLibrary.cardOf(it)?.starLevelCount } ?: StarLevel.Standard.size
     }
-    AppCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = SheetCardBottomPadding),
-        cornerRadius = 20.dp,
-        colors = CardDefaults.defaultColors(color = sheetCardColor()),
-    ) {
-        BasicComponent(
-            // 纯展示项：与图鉴加成卡一样只补点按阴影，不挂点击语义。
-            modifier = Modifier.pressable(
-                interactionSource = null,
-                indication = LocalIndication.current,
-            ),
-            title = slot.category.label,
-            summary = amplifierStateText(slot, pick, bonus, current),
-        )
-        // 形态 chip 横排：每张候选卡的每个形态各一枚，平射一类有二十多枚，整排横滑。
+    Column {
+        // 顶部卡：当前选中的拐卡与倍率。类别名已经由外面的小标题承载，这里只写状态。
+        AppCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = SheetContentInset)
+                .padding(bottom = SheetCardBottomPadding),
+            cornerRadius = 20.dp,
+            colors = CardDefaults.defaultColors(color = sheetCardColor()),
+        ) {
+            BasicComponent(
+                // 纯展示项：与图鉴加成卡一样只补点按阴影，不挂点击语义。
+                modifier = Modifier.pressable(
+                    interactionSource = null,
+                    indication = LocalIndication.current,
+                ),
+                title = amplifierStateText(slot, pick, bonus, current),
+            )
+        }
+        // 中部：形态 chip 横排（每枚 chip 自己就是卡，不再套一层大卡）。
+        // 本弹层的 insideMargin 归零，整排自然铺到面板两侧；首尾再补上同样的内容留白，
+        // 滑到两端时第一枚 / 最后一枚 chip 正好与上面的卡片左右对齐。
+        // 每张候选卡的每个形态各一枚，平射一类有二十多枚，整排横滑。
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(bottom = SheetCardBottomPadding)
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = SheetCardInsideMargin)
-                .padding(top = AmplifierChipGap, bottom = AmplifierChipGap),
+                .padding(horizontal = SheetContentInset),
             horizontalArrangement = Arrangement.spacedBy(AmplifierChipGap),
         ) {
             AmplifierChip(
@@ -676,19 +730,29 @@ private fun AmplifierSlotCard(
                 }
             }
         }
-        SliderPreference(
-            value = pick.star.toFloat(),
-            onValueChange = { value -> onPickChange(pick.copy(star = value.roundToInt())) },
-            title = "拐卡星级",
-            // 不选拐卡时滑杆禁用：星级只在选中某枚形态后才有意义。
-            enabled = pick.cardId != null,
-            valueRange = 0f..(starCount - 1).toFloat(),
-            // 两端之外再插 count - 2 个离散档位：普通卡 17 档，金卡 19 档。
-            steps = starCount - 2,
-            // 每档画一个点：金卡末两点即 Max / Ultra。
-            showKeyPoints = true,
-            keyPoints = (0 until starCount).map { it.toFloat() },
-        )
+        // 底部卡：拐卡星级滑杆。
+        AppCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = SheetContentInset)
+                .padding(bottom = SheetCardBottomPadding),
+            cornerRadius = 20.dp,
+            colors = CardDefaults.defaultColors(color = sheetCardColor()),
+        ) {
+            SliderPreference(
+                value = pick.star.toFloat(),
+                onValueChange = { value -> onPickChange(pick.copy(star = value.roundToInt())) },
+                title = "拐卡星级",
+                // 不选拐卡时滑杆禁用：星级只在选中某枚形态后才有意义。
+                enabled = pick.cardId != null,
+                valueRange = 0f..(starCount - 1).toFloat(),
+                // 两端之外再插 count - 2 个离散档位：普通卡 17 档，金卡 19 档。
+                steps = starCount - 2,
+                // 每档画一个点：金卡末两点即 Max / Ultra。
+                showKeyPoints = true,
+                keyPoints = (0 until starCount).map { it.toFloat() },
+            )
+        }
     }
 }
 
@@ -796,6 +860,7 @@ private fun GoldenSupportCard(
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = SheetContentInset)
             .padding(bottom = SheetCardBottomPadding),
         cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(color = sheetCardColor()),

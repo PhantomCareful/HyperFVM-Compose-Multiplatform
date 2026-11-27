@@ -56,6 +56,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.GoldenSupportSelection
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.affectsAttackCalculation
+import com.careful.hyperfvm.compose.data.cardDetail.affectsAttackSpeedCalculation
 import com.careful.hyperfvm.compose.data.cardDetail.applyCooldownReduction
 import com.careful.hyperfvm.compose.data.cardDetail.applyHealthScale
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierValues
@@ -315,6 +316,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             show = showCalculation,
             // 自己走攻击路线、或会作为拐参与别人计算的卡，弹层最顶上挂一张攻击力公式小抄。
             showAttackFormula = card.affectsAttackCalculation,
+            // 售后服务里有攻速加成的卡（图鉴的「攻速提升」），再跟一张攻速计算机制小抄。
+            showAttackSpeedFormula = card.affectsAttackSpeedCalculation,
             sources = calculationSources,
             enabled = enabledSources,
             fusion = card.fusion,
@@ -356,6 +359,7 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             CardCalculationSheet(
                 show = showAmplifierService,
                 showAttackFormula = amplifier.affectsAttackCalculation,
+                showAttackSpeedFormula = amplifier.affectsAttackSpeedCalculation,
                 sources = remember(amplifier) { amplifier.calculationSources() },
                 enabled = adjustment.enabled,
                 fusion = amplifier.fusion,

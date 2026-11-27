@@ -40,11 +40,19 @@ private val CooldownReductionPattern = Regex("""冷却时间减少(\d+(?:\.\d+)?
 private val AmplifyBonusPattern = Regex("""增幅倍率提升(\d+(?:\.\d+)?)""")
 
 /**
- * 「攻击力提升10%」：食神谱（水煮鱼、菲丽水、川香冒菜）与图鉴（阿瑞斯神使）都走这个句式。
+ * 「攻击力提升10%」：食神谱（水煮鱼、菲丽水、川香冒菜）都走这个句式；图鉴用同一套加成文案，
+ * 以后出现攻击力图鉴时同样按归属落到图鉴那一段。
  *
- * 与「攻速提升5%」不是一回事：攻速没有落地计算，不归这条正则管。
+ * 与「攻速提升5%」不是一回事：攻速不能直接乘在秒数上，要按帧算（见 [attackInterval]）。
  */
 private val AttackScalePattern = Regex("""攻击力提升(\d+(?:\.\d+)?)%""")
+
+/**
+ * 「攻速提升5%」：目前只出现在图鉴里（阿瑞斯神使、呆呆鸡、哈士奇、天秤座精灵）。
+ *
+ * 数值是百分比，落到计算里要除以 100 换成比例，再交给 [attackInterval] 按帧折算。
+ */
+private val AttackSpeedPattern = Regex("""攻速提升(\d+(?:\.\d+)?)%""")
 
 /**
  * 这张卡「参与计算」的全部条目：食神谱一条一项，图鉴一行一项。
@@ -80,12 +88,13 @@ internal fun DefenseCard.calculationSources(): List<CalculationSource> = buildLi
 /**
  * 「参与计算」里勾选出来的加成。
  *
- * 能落到界面上的有五类：体力倍率（基础资料的属性卡与星级表的体力行）、冷却时间减免
- * （基础资料的属性卡与技能表）、增幅倍率加值（「各种数据」的倍率表），以及两段攻击力倍率
- * （食神谱一段、图鉴一段，乘在「各种数据」里新加的攻击力计算表上）。
+ * 能落到界面上的有六类：体力倍率（基础资料的属性卡与星级表的体力行）、冷却时间减免
+ * （基础资料的属性卡与技能表）、增幅倍率加值（「各种数据」的倍率表）、两段攻击力倍率
+ * （食神谱一段、图鉴一段，乘在「各种数据」里新加的攻击力计算表上），以及攻速加成
+ * （「各种数据」技能表里的攻击间隔列，按帧折算）。
  *
  * 两段攻击力倍率必须分开存：游戏内的公式是先乘食神谱再乘图鉴，每一步都向下取整，
- * 合并成一个倍率会差出几点。
+ * 合并成一个倍率会差出几点。攻速同理：每条来源单独取整（见 [attackInterval]）。
  */
 internal class CalculationBonus(
     /** 体力倍率：「体力提升20%」→ 1.2。 */
@@ -98,11 +107,19 @@ internal class CalculationBonus(
     val cookeryAttack: Double = 1.0,
     /** 图鉴的攻击力倍率：「攻击力提升5%」→ 1.05，乘在攻击力公式的图鉴一段。 */
     val collectionAttack: Double = 1.0,
+    /**
+     * 攻速加成：每条来源一个比例（「攻速提升5%」→ 0.05），按出现顺序排。
+     *
+     * 不能合并成一个比例：游戏按帧算缩减量、每一条都要向下取整，
+     * 两条 5% 分开算与合并成 10% 会差出 1 帧（19 帧时 0.95 取整两次都是 0，
+     * 合并成 1.9 则缩减 1 帧）。
+     */
+    val attackSpeeds: List<Double> = emptyList(),
 ) {
     /** 没有任何加成时不必重算，界面直接展示原文。 */
     val active: Boolean
         get() = healthScale != 1.0 || cooldownReduction != 0.0 || amplify != 0.0 ||
-            cookeryAttack != 1.0 || collectionAttack != 1.0
+            cookeryAttack != 1.0 || collectionAttack != 1.0 || attackSpeeds.isNotEmpty()
 
     /**
      * 把一条加成原文里的效果叠进来；这句解析不出相关效果时原样返回。
@@ -115,7 +132,10 @@ internal class CalculationBonus(
         val cooldown = CooldownReductionPattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
         val amplify = AmplifyBonusPattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
         val attack = AttackScalePattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
-        if (health == null && cooldown == null && amplify == null && attack == null) return this
+        val speed = AttackSpeedPattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
+        if (health == null && cooldown == null && amplify == null && attack == null && speed == null) {
+            return this
+        }
         val attackScale = 1.0 + (attack ?: 0.0) / 100.0
         return CalculationBonus(
             // 多条「体力提升」按叠乘处理：这条卡集里还没出现过同卡两条体力加成，先立个口径。
@@ -125,9 +145,34 @@ internal class CalculationBonus(
             amplify = this.amplify + (amplify ?: 0.0),
             cookeryAttack = if (group == CookerySourceGroup) cookeryAttack * attackScale else cookeryAttack,
             collectionAttack = if (group == CollectionSourceGroup) collectionAttack * attackScale else collectionAttack,
+            attackSpeeds = if (speed == null) attackSpeeds else attackSpeeds + speed / 100.0,
         )
     }
 }
+
+/** 游戏的帧率：20 帧 / 秒，攻速必须换到帧上算。 */
+private const val FramesPerSecond = 20.0
+
+/**
+ * 把一条攻击间隔（秒）按攻速加成折算成新的攻击间隔。
+ *
+ * 攻速不能直接乘在秒数上：先把秒换成帧（游戏是 20 帧 / 秒），再按每一条加成算
+ * 「帧数缩减量」，逐条从帧数里减去，最后换回秒。缩减量向下取整——不足 1 帧的加成
+ * 不生效（19 帧的 5% 是 0.95 帧，取整后为 0）。
+ *
+ * 多条加成逐条取整而不是先合并比例：每一步计算都要向下取整。
+ * 数据里的攻速都是 0.05 秒的倍数，换算下来本来就是整帧，取整只兜住浮点尾巴。
+ */
+internal fun attackInterval(seconds: Double, attackSpeeds: List<Double>): Double {
+    if (attackSpeeds.isEmpty()) return seconds
+    var frames = floor(seconds * FramesPerSecond + 1e-9)
+    attackSpeeds.forEach { speed -> frames -= floor(frames * speed + 1e-9) }
+    return frames / FramesPerSecond
+}
+
+/** 这一条计算项（标题或摘要）里有没有参与计算的攻速加成。 */
+internal val CalculationSource.hasAttackSpeed: Boolean
+    get() = AttackSpeedPattern.containsMatchIn(title) || AttackSpeedPattern.containsMatchIn(summary)
 
 /**
  * 统计所有打开（在 [enabled] 里）的条目带来的 [CalculationBonus]。

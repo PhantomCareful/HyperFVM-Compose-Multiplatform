@@ -44,7 +44,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 售后服务里用两把滑杆选等级、直接并入攻击力计算。
  *
  * 售后服务：子弹同样往前后两个方向直飞（[AttackRoutes.ForwardBack]），吃平射增幅；
- * 食神谱「菲丽水」与图鉴的「攻击力提升」都乘在总攻击力上，战神结晶再乘一段。
+ * 食神谱「菲丽水」的攻击力加成乘在总攻击力上，战神结晶再乘一段；图鉴只有「攻速提升5%」，
+ * 在技能表里按帧折算攻击间隔：省下的帧数向下取整，不足 1 帧不生效。
  * 金卡援护的两把滑杆（天秤座 / 双向水管的技能等级）也加在总攻击力上。
  */
 internal object AresEnvoyCard : DefenseCard {
@@ -149,15 +150,18 @@ internal object AresEnvoyCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量(后+前)", content = "4+4/4+5/5+5/5+5"),
+        CardTrait(title = "四转", content = "首轮攻击的首发为4倍伤害**不过火**的超级子弹，后间隔3轮发射1次（即第4n+1(n∈N)轮攻击的首发子弹）"),
+        CardTrait(title = "终转", content = "超级子弹对命中者造成7倍伤，对同格者造成6倍伤，对3×3十字的四角造成3倍伤（可对空）"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
         CardCookery(name = "菲丽水", effect = "攻击力提升25%", image = "card_data_cookery_3_17"),
     )
 
-    // 图鉴（新版收集点口径，格式为「加成，激活条件」）：只做「参与计算」里的开关项，页面上不铺开。
+    // 图鉴（新版收集点口径，格式为「加成，激活条件」）：只做「参与计算」里的开关项，
+    // 页面上不铺开；攻速加成按帧折算技能表里的攻击间隔。
     override val collections: List<String> = listOf(
-        "攻击力提升5%，金卡收集点≥72可激活",
+        "攻速提升5%，金卡收集点≥72可激活",
     )
 
     // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「战神结晶」（0x14900038）补，
@@ -172,10 +176,8 @@ internal object AresEnvoyCard : DefenseCard {
     override val attributes: List<CardAttribute> = emptyList()
 
     override val notes: String = """
-        ## 附加说明
-        - 四转首轮攻击的首发为4倍伤害不过火的超级子弹，后间隔3轮发射1次(即第4n+1(n∈N)轮攻击的首发子弹)
-        - 四转、终转战神的超级子弹均为替换关系(即用超级子弹替换普通子弹)
-        - 终转超级子弹对命中者造成7倍伤，同格者造成6倍伤，3×3十字的四角造成3倍伤
+        ## 超级子弹
+        - 四转和终转的超级子弹均为替换关系**(即用超级子弹替换普通子弹)**
         """.trimIndent()
 
     // 金卡援护：横轴是天秤座的技能等级、纵轴是双向水管的技能等级，格子里是加在

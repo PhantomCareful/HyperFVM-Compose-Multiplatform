@@ -38,10 +38,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
  * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
  * 分解兑换取自 `decompose_*` / `get_*`，货币是「星座碎片」；物品名从 `card_desc.xml` 反查。
- * 食神谱「川香冒菜」与图鉴的「攻速提升」都只是开关项（图鉴的攻击力加成参与计算）。
+ * 食神谱「川香冒菜」的攻击力加成参与攻击力公式；图鉴的「攻速提升5%」参与技能表的攻速计算。
  *
  * 售后服务：子弹全部往前后两个方向直飞（[AttackRoutes.ForwardBack]），吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤。这张卡同时是「阿瑞斯神使」的原材料，相关卡片里能跳过去。
+ * 图鉴的攻速在技能表里按帧折算攻击间隔：省下的帧数向下取整，不足 1 帧不生效。
  */
 internal object LibraElfCard : DefenseCard {
 
@@ -138,7 +139,8 @@ internal object LibraElfCard : DefenseCard {
         CardCookery(name = "川香冒菜", effect = "攻击力提升10%", image = "card_data_cookery_3_12"),
     )
 
-    // 图鉴（新版收集点口径，格式为「加成，激活条件」）：只做「参与计算」里的开关项，页面上不铺开。
+    // 图鉴（新版收集点口径，格式为「加成，激活条件」）：只做「参与计算」里的开关项，
+    // 页面上不铺开；攻速加成按帧折算技能表里的攻击间隔。
     override val collections: List<String> = listOf(
         "攻速提升5%，星座卡收集点≥36可激活",
     )

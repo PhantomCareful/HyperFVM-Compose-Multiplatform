@@ -164,6 +164,15 @@ internal val DefenseCard.affectsAttackCalculation: Boolean
         AmplifierCards.all.any { it === this }
 
 /**
+ * 这张卡的售后服务是否涉及攻速计算：食神谱 / 图鉴的原文里有「攻速提升X%」。
+ *
+ * 涉及的卡（目前是阿瑞斯神使、呆呆鸡、哈士奇、天秤座精灵的图鉴）在售后服务弹层最顶上多挂一张
+ * 攻速计算机制 TipsCard，跟在攻击力公式之后；没有攻速加成的卡不挂。
+ */
+internal val DefenseCard.affectsAttackSpeedCalculation: Boolean
+    get() = calculationSources().any { it.hasAttackSpeed }
+
+/**
  * 这张卡当前全部生效的拐，按类别索引；选择与候选对不上、或该星级不生效时整项缺席。
  *
  * [adjustments] 是长按拐卡调出来的售后服务选择（按拐卡 id 索引）：拐卡自己的增幅加值

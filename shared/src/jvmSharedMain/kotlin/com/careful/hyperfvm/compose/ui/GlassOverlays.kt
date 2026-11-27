@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.errataContentColor
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
@@ -24,6 +25,7 @@ import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassTextFieldDefaults
+import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
@@ -93,6 +95,8 @@ private fun pageSheetBackdrop(): Backdrop? {
  * @param renderInRootScaffold 弹层挂到哪层 Scaffold 的 popupHost 上。默认 false（当前页的
  *   Scaffold）；一级主页（[LocalMainTabPage]，底栏在页面 Scaffold 之外）与不在任何页面
  *   Scaffold 里的独立根会自动挂最外层，盖住顶栏与底栏。
+ * @param insideMargin 面板内容区的内部留白，默认与库一致（左右 24dp）。需要内容贴到面板
+ *   左右缘的弹层（如横向滑动的卡片行）传 `DpSize(0.dp, 0.dp)`，由内容自己补边距。
  */
 @Composable
 fun AppBottomSheet(
@@ -103,6 +107,7 @@ fun AppBottomSheet(
     enableNestedScroll: Boolean = true,
     maxHeightFraction: Float? = null,
     renderInRootScaffold: Boolean = false,
+    insideMargin: DpSize = BottomSheetDefaults.insideMargin,
     content: @Composable () -> Unit,
 ) {
     val settings = LocalAppSettings.current
@@ -142,6 +147,7 @@ fun AppBottomSheet(
             // innerPadding）：我们的弹层内容都是普通 Column/LazyColumn，保持原来的占位
             // 标题栏视觉，与上游 main 随后把默认值改回 false 的方向一致。
             progressiveBlur = false,
+            insideMargin = insideMargin,
             content = { sheetContent() },
         )
         return
@@ -153,6 +159,7 @@ fun AppBottomSheet(
         onDismissFinished = onDismissFinished,
         enableNestedScroll = enableNestedScroll,
         renderInRootScaffold = hostInRootScaffold,
+        insideMargin = insideMargin,
         content = sheetContent,
     )
 }

@@ -50,6 +50,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.StatValue
 import com.careful.hyperfvm.compose.data.cardDetail.amplified
+import com.careful.hyperfvm.compose.data.cardDetail.attackInterval
 import com.careful.hyperfvm.compose.data.cardDetail.attackSeries
 import com.careful.hyperfvm.compose.data.cardDetail.formatStatNumber
 import com.careful.hyperfvm.compose.data.cardDetail.tierNumeral
@@ -175,7 +176,14 @@ internal fun CardStatsTab(
             item(key = "tierSection") { TierSection(card.tiers) }
         }
         // 技能节始终保留：支持技能的卡铺表，不支持的卡显示一句说明。
-        item(key = "skillSection") { SkillSection(card.skill, inputs.bonus.cooldownReduction) }
+        item(key = "skillSection") {
+            SkillSection(
+                skill = card.skill,
+                cooldownReduction = inputs.bonus.cooldownReduction,
+                // 图鉴的「攻速提升」只作用在技能表的攻击间隔列上。
+                attackSpeeds = inputs.bonus.attackSpeeds,
+            )
+        }
         if (card.decompose != null) {
             item(key = "decomposeSection") { DecomposeSection(card) }
         }
@@ -818,6 +826,9 @@ private fun rememberStatAutoSize(
 /** 技能表头写「冷却时间」时，食神谱的冷却减免才作用在这一列上。 */
 private const val CooldownSkillTitle = "冷却时间"
 
+/** 技能表头写「攻击间隔」时，图鉴的攻速加成才作用在这一列上。 */
+private const val AttackIntervalSkillTitle = "攻击间隔"
+
 /**
  * 技能数据一节：等级做左侧固定列，右侧是技能数值与技能点两列，
  * 与星级表同一套单元格语言；技能点数据完整时，表下方再补一张总计卡。
@@ -825,10 +836,17 @@ private const val CooldownSkillTitle = "冷却时间"
  * 表头直接用技能名（如「冷却时间」），不再另起「技能提升：xxx」一行——
  * 那行会和上面的「技能数据」小标题抢位置。
  *
+ * 冷却时间列叠食神谱的减免，攻击间隔列叠图鉴的攻速（按帧折算，[attackInterval]）；
+ * 两列各管各的，不会串到对方的数值上。
+ *
  * 不支持技能的卡也保留这一节：标题照旧，内容换成一张提示卡（[SkillUnsupportedCard]）。
  */
 @Composable
-private fun SkillSection(skill: CardSkill, cooldownReduction: Double) {
+private fun SkillSection(
+    skill: CardSkill,
+    cooldownReduction: Double,
+    attackSpeeds: List<Double>,
+) {
     StatSectionTitle("技能数据")
     if (!skill.supported) {
         SkillUnsupportedCard()
@@ -836,7 +854,12 @@ private fun SkillSection(skill: CardSkill, cooldownReduction: Double) {
     }
     // 个别卡只记了技能数值、没记技能点，这时不铺最后一列与总计卡。
     val hasCosts = skill.costs.size == CardSkill.LevelCount - 1
-    SkillValueTable(skill = skill, showCosts = hasCosts, cooldownReduction = cooldownReduction)
+    SkillValueTable(
+        skill = skill,
+        showCosts = hasCosts,
+        cooldownReduction = cooldownReduction,
+        attackSpeeds = attackSpeeds,
+    )
     // 糖人马、星穹马这类一个技能提升两项，`skill_detail` 里逐行列出；
     // 表头只放得下一个名字，多出来的说明补在表尾。
     if (skill.detail != skill.title) {
@@ -882,21 +905,30 @@ private fun SkillUnsupportedCard() {
  * 等级列里的技能书不贴卡片上下缘，三列格子逐行齐平。
  *
  * 两列数据共用同一个宽度（按整表最长内容定宽），与星级表的列宽口径一致，
- * 不出现一列长一列短；冷却时间被减免时，数值列换成 Important 强调色。
+ * 不出现一列长一列短；冷却时间被减免、攻击间隔被攻速缩短时，数值列换成 Important 强调色。
  *
  * PAD 布局上整张表转置（见 [TransposedStatTable]）：Lv0~Lv8 横排成列头行，
  * 技能数值与技能点各占一行、行首写行名。
  */
 @Composable
-private fun SkillValueTable(skill: CardSkill, showCosts: Boolean, cooldownReduction: Double) {
+private fun SkillValueTable(
+    skill: CardSkill,
+    showCosts: Boolean,
+    cooldownReduction: Double,
+    attackSpeeds: List<Double>,
+) {
     // 食神谱的「冷却时间减少N秒」只作用在冷却时间这一列上，减到 0 就停住。
     val reduction = if (skill.title.contains(CooldownSkillTitle)) cooldownReduction else 0.0
-    val values = remember(skill, reduction) {
+    // 图鉴的「攻速提升X%」只作用在攻击间隔这一列上：它按帧算，与冷却的直接减秒不是一回事。
+    val speeds = if (skill.title.contains(AttackIntervalSkillTitle)) attackSpeeds else emptyList()
+    val values = remember(skill, reduction, speeds) {
         skill.values.map { value ->
-            if (reduction > 0.0 && value is StatValue.Num) {
-                formatStatNumber((value.value - reduction).coerceAtLeast(0.0))
-            } else {
-                statText(value)
+            when {
+                speeds.isNotEmpty() && value is StatValue.Num ->
+                    formatStatNumber(attackInterval(value.value, speeds))
+                reduction > 0.0 && value is StatValue.Num ->
+                    formatStatNumber((value.value - reduction).coerceAtLeast(0.0))
+                else -> statText(value)
             }
         }
     }
@@ -905,9 +937,10 @@ private fun SkillValueTable(skill: CardSkill, showCosts: Boolean, cooldownReduct
         if (showCosts) skill.costs.map { it.toString() } + MissingCellText else emptyList()
     }
     val normalColors = CardDefaults.defaultColors()
-    // 冷却被减免时，数值列换成 Important 强调色：与星级表里吃过增幅的格子同一套语言，
-    // 一眼看出这一列是按开关算过的结果；技能点列从未参与运算，始终用普通色。
-    val valueColors = if (reduction > 0.0) importantCardColors() else normalColors
+    // 冷却被减免、攻击间隔被攻速缩短时，数值列换成 Important 强调色：与星级表里吃过增幅的
+    // 格子同一套语言，一眼看出这一列是按开关算过的结果；技能点列从未参与运算，始终用普通色。
+    val adjusted = reduction > 0.0 || speeds.isNotEmpty()
+    val valueColors = if (adjusted) importantCardColors() else normalColors
     if (useRowDirectionTable()) {
         // PAD 布局：Lv0~Lv8 横排成列头行，技能数值与技能点各占一行。
         val rows = if (showCosts) listOf(values, costTexts) else listOf(values)

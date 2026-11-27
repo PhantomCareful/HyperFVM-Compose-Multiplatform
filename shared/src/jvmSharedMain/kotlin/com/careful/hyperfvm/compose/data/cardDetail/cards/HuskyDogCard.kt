@@ -39,7 +39,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * `additional_info` 只有图鉴，没有附加说明。
  *
  * 售后服务：子弹全部往前后两个方向直飞（[AttackRoutes.ForwardBack]），吃平射增幅；
- * 子弹被反弹时吃反弹卡的附伤。
+ * 子弹被反弹时吃反弹卡的附伤。图鉴的「攻速提升5%」在技能表里按帧折算攻击间隔：
+ * 省下的帧数向下取整，不足 1 帧不生效。
  */
 internal object HuskyDogCard : DefenseCard {
 
@@ -134,7 +135,8 @@ internal object HuskyDogCard : DefenseCard {
 
     override val cookeries: List<CardCookery> = emptyList()
 
-    // 图鉴（新版收集点口径，格式为「加成，激活条件」）：只做「参与计算」里的开关项，页面上不铺开。
+    // 图鉴（新版收集点口径，格式为「加成，激活条件」）：只做「参与计算」里的开关项，
+    // 页面上不铺开；攻速加成按帧折算技能表里的攻击间隔。
     override val collections: List<String> = listOf(
         "攻速提升5%，狗年生肖卡收集点≥40可激活",
     )
