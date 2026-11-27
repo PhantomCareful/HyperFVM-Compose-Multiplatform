@@ -361,12 +361,6 @@ private enum class PackAction(val label: String) {
     Enter("开启新世界"),
 }
 
-/** 半透明实色 CTA 的填充浓度：浅色压黑、深色压白，让背景色块透出来。 */
-private const val GlassButtonFillLight = 0.55f
-private const val GlassButtonFillDark = 0.3f
-private const val GlassButtonFillLightDisabled = 0.3f
-private const val GlassButtonFillDarkDisabled = 0.15f
-
 /** 模糊按钮的取样半径：与标题同一口径（内部会被上限截到 100dp），底板的混色才和标题一致。 */
 private const val ButtonBlurRadius = 150f
 
@@ -398,10 +392,7 @@ private val ButtonLabelBlendDark = listOf(
     BlendColorEntry(Color(0x661af200), BlurBlendMode.Lab),
 )
 
-/** 半透明 CTA 的文字色：实色形态下都是反白。 */
-private val GlassButtonText = Color.White
-
-/** 底部按钮：有取样层时底板与文字都走前景模糊，否则按高级材质开关退回半透明实色 / 标准配色。 */
+/** 底部按钮：有取样层时底板与文字都走前景模糊，否则用 miuix 标准按钮配色。 */
 @Composable
 private fun ActionOf(
     phase: PackPhase,
@@ -440,7 +431,6 @@ private fun ActionOf(
 
 @Composable
 private fun ActionButton(action: PackAction, backdrop: LayerBackdrop?, onClick: () -> Unit) {
-    val settings = LocalAppSettings.current
     val isInDark = isInDarkTheme()
     // 底板沿用标题的配方（浅色末尾补一层薄黑对齐暗度）；文字用减配版交叉，避免字身与底板同色糊在一起。
     val plateBlend = if (isInDark) TitleBlendDark else ButtonPlateBlendLight
@@ -474,22 +464,8 @@ private fun ActionButton(action: PackAction, backdrop: LayerBackdrop?, onClick: 
                     contentColor = Color.Transparent,
                     disabledContentColor = Color.Transparent,
                 )
-                // 高级材质开着但拿不到取样层（系统不支持模糊）：退回半透明实色。
-                settings.enableBlur -> ButtonDefaults.buttonColors(
-                    color = if (isInDark) {
-                        Color.White.copy(alpha = GlassButtonFillDark)
-                    } else {
-                        Color.Black.copy(alpha = GlassButtonFillLight)
-                    },
-                    disabledColor = if (isInDark) {
-                        Color.White.copy(alpha = GlassButtonFillDarkDisabled)
-                    } else {
-                        Color.Black.copy(alpha = GlassButtonFillLightDisabled)
-                    },
-                    contentColor = GlassButtonText,
-                    disabledContentColor = GlassButtonText.copy(alpha = 0.6f),
-                )
-                // 高级材质关掉后背景不再铺色块，半透明填充失去意义：回落到标准按钮配色。
+                // 拿不到取样层（系统不支持模糊，或按钮叠在弹层上无法取样）：
+                // 半透明填充没有底图可透，观感是一块发灰的固体，改用标准按钮配色。
                 else -> ButtonDefaults.buttonColorsPrimary()
             },
         ) {
