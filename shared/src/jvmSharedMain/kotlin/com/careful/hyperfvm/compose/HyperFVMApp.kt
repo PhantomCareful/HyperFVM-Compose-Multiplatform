@@ -51,6 +51,7 @@ import com.careful.hyperfvm.compose.platform.AppEnv
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.Toaster
+import com.careful.hyperfvm.compose.platform.supportsExpansionTransition
 import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.LocalUpdateSettings
@@ -131,6 +132,7 @@ import top.yukonga.miuix.kmp.nav.transition.NavGesture
 import top.yukonga.miuix.kmp.nav.transition.NavRole
 import top.yukonga.miuix.kmp.nav.transition.NavSettleSpec
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
+import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
@@ -394,7 +396,10 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
     // 这次入栈没有源时（弹层里的跳转、外部入口直达、返回栈恢复）miuix 会自动退回
     // 默认转场，不会留下空动画。栈底的 Route.Main 不用（返回动画由被弹掉的页面驱动）；
     // 温馨礼包在保护锁关闭时也会挂源，开着锁时先弹验证、入栈没有源，同样回退默认转场。
-    val expansionTransition = NavTransitions.Expansion
+    // Android 12 及更早的系统上 miuix 的展开渲染实测异常，这些设备传 null，让 entry
+    // 继承 NavDisplay 的全局转场（见 supportsExpansionTransition）。
+    val expansionTransition: NavTransition? =
+        if (supportsExpansionTransition) NavTransitions.Expansion else null
 
     CompositionLocalProvider(LocalNavigator provides navigator) {
         Box(modifier = Modifier.fillMaxSize()) {

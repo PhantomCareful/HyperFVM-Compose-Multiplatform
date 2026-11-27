@@ -3,6 +3,7 @@ package com.careful.hyperfvm.compose.navigation
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.careful.hyperfvm.compose.platform.supportsExpansionTransition
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 
 /** 全站卡片的圆角：与 AppCard 的 20dp 一致，展开的起点才能贴合卡片轮廓。 */
@@ -23,12 +24,19 @@ private val ExpansionSourceCornerRadius: Dp = 20.dp
  * 时节点是重建的，miuix 只有拿到 sourceKey 才会把旧锚点重连到新节点上，返回的
  * 收缩动画才拿得到起点。route.id 在同一 origin 内对同一目标唯一（`instance` 为 0
  * 时就是页面标识），同一目标挂多张卡这种极端情况退化为默认转场，不影响功能。
+ *
+ * Android 12 及更早的系统上 miuix 的展开渲染实测异常（见 [supportsExpansionTransition]），
+ * 这些设备上直接不挂源：连源图层的捕获与 retain 都省掉，目标页那边也会退回默认转场。
  */
 fun Modifier.navExpansionSource(
     route: Route,
     cornerRadius: Dp = ExpansionSourceCornerRadius,
-): Modifier = navTransitionSource(
-    route = route,
-    cornerRadius = cornerRadius,
-    sourceKey = route.id,
-)
+): Modifier = if (supportsExpansionTransition) {
+    navTransitionSource(
+        route = route,
+        cornerRadius = cornerRadius,
+        sourceKey = route.id,
+    )
+} else {
+    this
+}
