@@ -158,7 +158,11 @@ internal object ShotgunCowCard : DefenseCard {
 
     override val attributes: List<CardAttribute> = emptyList()
 
-    override val notes: String = ""
+    override val notes: String = """
+        ## 附加说明
+        - 索敌范围仅为本行
+        - ±90°的子弹过火后子弹方向变为向右
+    """.trimIndent()
 
     // 四方向卡只有平射这一路能吃到子弹类增幅，另一路留给反弹增伤，所以不放五向槽。
     override val amplifierSlots: List<AmplifierSlot> = listOf(straightSlot(), universalSlot(), reboundSlot())
