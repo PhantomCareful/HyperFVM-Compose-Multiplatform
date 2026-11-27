@@ -274,12 +274,15 @@ fun TodayLuckyScreen(onBack: () -> Unit) {
         compactTitle = true,
         onBack = onBack,
     ) { padding ->
-        // 只吃顶部（状态栏 + 顶栏）：底部导航栏的抬高会让按钮底边距显得更宽，
-        // 这里不叠加它，左右下三边距才能视觉等宽。
+        // 顶部吃状态栏 + 顶栏；底部吃系统导航栏的安全区，按钮不能被手势条 / 三键导航压住。
+        // 按钮自身的 32dp 再叠在安全区之上，左右下三边距在安全区内视觉等宽。
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = padding.calculateTopPadding()),
+                .padding(
+                    top = padding.calculateTopPadding(),
+                    bottom = padding.calculateBottomPadding(),
+                ),
         ) {
             // 内容区（分数行 + 4 张动图）在「顶栏之下、按钮之上」的剩余空间里垂直居中
             Box(
@@ -372,7 +375,7 @@ fun TodayLuckyScreen(onBack: () -> Unit) {
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    // 左右下三边距等宽：底边不再叠加底部导航栏的抬高
+                    // 左右下三边距等宽：底部导航栏的安全区已由外层 Column 让出，这里不再叠加
                     .padding(32.dp),
                 colors = ButtonDefaults.buttonColorsPrimary(),
             ) {
