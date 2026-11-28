@@ -48,6 +48,7 @@ import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.screen.about.AboutContentCard
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
+import com.careful.hyperfvm.compose.ui.rememberLazyListStates
 import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
 import com.careful.hyperfvm.compose.ui.topItemPosition
 import kotlinx.coroutines.launch
@@ -135,8 +136,9 @@ fun OddsDisclosureIndexScreen(onBack: () -> Unit) {
     val hapticFeedback = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val pagerState = rememberPagerState(pageCount = { DisclosureTabTitles.size })
-    // 两页各存各的滚动位置：切 Tab 再切回来仍停在原处。
-    val listStates = remember { List(DisclosureTabTitles.size) { LazyListState() } }
+    // 两页各存各的滚动位置：切 Tab 再切回来仍停在原处；
+    // 走 saveable，压详情页再一路回来也不会滚回顶部。
+    val listStates = rememberLazyListStates(DisclosureTabTitles.size)
     // 宝箱分类表来自数据包，进页时取一次；目录菜单的下标按它现算。
     val boxCategories = OddsDataRepository.boxCategories
     val categoryIndices = remember(boxCategories) { categoryItemIndices(boxCategories) }

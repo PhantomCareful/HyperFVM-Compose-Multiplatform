@@ -47,6 +47,7 @@ import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.isTabletLayout
+import com.careful.hyperfvm.compose.ui.rememberLazyListStates
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
@@ -95,8 +96,9 @@ fun ResourceCalculatorScreen(onBack: () -> Unit) {
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     val pagerState = rememberPagerState(pageCount = { sections.size })
-    // 每个子页各存各的滚动位置：切 Tab 再切回来仍停在原处。
-    val listStates = remember { List(sections.size) { LazyListState() } }
+    // 每个子页各存各的滚动位置：切 Tab 再切回来仍停在原处；
+    // 走 saveable，系统重建（深浅色切换等）后也停在原处。
+    val listStates = rememberLazyListStates(sections.size)
     // 每个子页各存各的输入，行数跟随该页的输入行表；重建后（深浅色切换等）继续保留。
     var inputs by rememberSaveable {
         mutableStateOf(sections.map { section -> List(section.fields.size) { "" } })

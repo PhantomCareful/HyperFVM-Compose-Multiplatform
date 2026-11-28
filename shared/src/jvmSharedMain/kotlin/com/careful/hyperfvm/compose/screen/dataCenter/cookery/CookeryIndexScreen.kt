@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -32,6 +30,7 @@ import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.screen.about.AboutContentCard
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
+import com.careful.hyperfvm.compose.ui.rememberLazyListStates
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
@@ -59,8 +58,9 @@ fun CookeryIndexScreen(onBack: () -> Unit) {
     val navigator = LocalNavigator.current
     val pagerState = rememberPagerState(pageCount = { CookeryData.sections.size })
     val scope = rememberCoroutineScope()
-    // 每个分组各存各的滚动位置：切 Tab 再切回来仍停在原处。
-    val listStates = remember { List(CookeryData.sections.size) { LazyListState() } }
+    // 每个分组各存各的滚动位置：切 Tab 再切回来仍停在原处；
+    // 走 saveable，压详情页再一路回来也不会滚回顶部。
+    val listStates = rememberLazyListStates(CookeryData.sections.size)
 
     ScreenScaffold(
         title = "食神谱合集",
