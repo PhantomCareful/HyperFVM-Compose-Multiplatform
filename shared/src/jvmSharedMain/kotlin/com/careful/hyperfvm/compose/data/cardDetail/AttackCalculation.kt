@@ -14,7 +14,7 @@ internal class AttackRoute(
     val categories: Set<AmplifierCategory>,
 )
 
-/** 三种攻击路线的预设，卡数据直接引用。 */
+/** 攻击路线的预设，卡数据直接引用。 */
 internal object AttackRoutes {
 
     /**
@@ -24,6 +24,17 @@ internal object AttackRoutes {
      * 它自己的攻击力照常算，子弹照样吃平射倍率与反弹增伤。
      */
     val ForwardBack: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Straight)),
+    )
+
+    /**
+     * 三线齐射（管线类/三线类）：中路与上下两条侧路各射一行子弹。
+     *
+     * 三行子弹都沿正前方直飞，从哪一路打出去都是水平直线，全部吃平射增幅，
+     * 所以不拆方向，与 [ForwardBack] 同构；单独列一项是为了让卡数据写明「三线」。
+     * 反弹增伤照旧每一路都加（见 [AttackRoute] 的说明）。
+     */
+    val ThreeLane: List<AttackRoute> = listOf(
         AttackRoute(label = "", categories = setOf(AmplifierCategory.Straight)),
     )
 
