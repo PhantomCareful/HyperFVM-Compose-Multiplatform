@@ -9,10 +9,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.BaoBaoDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BerryDessertCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BlueberrySignalTowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusGrillCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusSashimiCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CauldronSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CherryPuddingCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeeCupCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CornCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CrossbowCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CupidEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DizzyChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleLayerFrozenXiaolongbaoCard
@@ -30,6 +32,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.FrozenXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FruitTowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrainHarvestCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrilledLanternfishCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.GunTowerCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HuntingDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HuskyDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JellyCowCard
@@ -86,6 +89,9 @@ internal object CardLibrary {
      * 最后是「管线类/传统直线类」的 16 张卡（15 张普通卡 + 生肖卡包包龙）：
      * 子弹只往正前方一条直线飞，全部吃平射增幅；咖啡杯与水上茶杯没有配套增幅卡，
      * 不挂拐卡槽位。
+     * 再往后是「管线类/枪塔类」的 3 张卡（普通卡仙人掌刺身 + 生肖卡枪塔喵 / 弩箭牛）：
+     * 前方三行加正后方各一发，四发都沿水平线直飞，全部吃平射增幅；
+     * 弩箭牛因为弗雷三转的实装错位，额外吃五向增幅。
      */
     val cards: List<DefenseCard> = listOf(
         FirePotCard,
@@ -156,6 +162,11 @@ internal object CardLibrary {
         CoffeeCupCard,
         WaterTeaCupCard,
         BaoBaoDragonCard,
+        // 管线类/枪塔类：前方 3 行 + 正后方 1 行，四发都沿水平线直飞，全部吃平射增幅；
+        // 弩箭牛因为弗雷三转的实装错位，额外吃五向增幅。
+        CactusSashimiCard,
+        GunTowerCatCard,
+        CrossbowCowCard,
     )
 
     /**

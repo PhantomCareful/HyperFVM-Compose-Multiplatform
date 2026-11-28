@@ -49,6 +49,30 @@ internal object AttackRoutes {
     )
 
     /**
+     * 枪塔（管线类/枪塔类）：前方三行各一发、正后方一发，四发子弹都沿水平线直飞。
+     *
+     * 正后方那发只是方向相反，仍落在水平线上，与前后直飞的水管同一口径，
+     * 四发全部吃平射增幅。三向卡里少数吃五向增幅的（弩箭牛）用 [GunTowerFiveWay]。
+     */
+    val GunTower: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Straight)),
+    )
+
+    /**
+     * 枪塔 + 五向（弩箭牛）：四发子弹照旧水平直飞，另外每一发都吃五向增幅。
+     *
+     * 游戏里三转弗雷本该增幅散弹牛，实装时却填成了弩箭牛的代码（见 [CardTrait] 里的讲故事），
+     * 所以五向增幅卡对这张卡的每一发子弹都生效。五向是名单类增幅，按路线类别判定，
+     * 这一路同时带上平射与五向。
+     */
+    val GunTowerFiveWay: List<AttackRoute> = listOf(
+        AttackRoute(
+            label = "",
+            categories = setOf(AmplifierCategory.Straight, AmplifierCategory.FiveWay),
+        ),
+    )
+
+    /**
      * 一行一列（传统直线类里的三向卡）：正前方一行吃平射，横过来的一列不吃。
      *
      * 结果与 [FourDirection] 相同，但语义不同：三向卡只打「一行 + 一列」，
