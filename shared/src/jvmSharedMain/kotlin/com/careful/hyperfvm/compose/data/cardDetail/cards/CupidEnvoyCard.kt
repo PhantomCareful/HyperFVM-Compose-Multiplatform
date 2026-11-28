@@ -151,7 +151,9 @@ internal object CupidEnvoyCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量(三转加中路，四转加侧路)", content = "6/6.5/8.5/8.5"),
+        CardTrait(title = "攻击前摇", content = "0.4/0/0/0秒"),
         CardTrait(title = "三转", content = "中路增加的子弹仅50%伤害"),
+        CardTrait(title = "终转", content = "终转第4n+1轮（n∈N）攻击的侧路额外发射1发3倍伤害穿透**不过火**的超级子弹（即首轮攻击发射后间隔3轮发射1次）"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -177,10 +179,8 @@ internal object CupidEnvoyCard : DefenseCard {
 
     override val notes: String = """
         ## 附加说明
-        - 终转首轮攻击侧路各额外发射(不占用普通子弹)1发3倍伤害穿透不过火的超级子弹，后间隔3轮发射1次(即第4n+1(n∈N)轮攻击)
         - 存在边路补偿机制，放在1或7路边路无法发射的超级子弹会转到中路发射
-        - 超级子弹均不可过火
-        - 爱神不转攻击前摇0.4秒，三转后攻击前摇缩短至0
+        - 超级子弹均**不可过火**
         - 爱神上下贴着布丁类卡片放置会导致侧路子弹无法正常发射
         """.trimIndent()
 
