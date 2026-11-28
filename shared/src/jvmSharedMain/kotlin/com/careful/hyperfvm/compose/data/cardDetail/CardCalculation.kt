@@ -175,6 +175,16 @@ internal val CalculationSource.hasAttackSpeed: Boolean
     get() = AttackSpeedPattern.containsMatchIn(title) || AttackSpeedPattern.containsMatchIn(summary)
 
 /**
+ * 这一条计算项有没有能落进攻击力计算的加成：攻击力提升（食神谱 / 图鉴）或增幅倍率提升。
+ *
+ * 从另一张卡（拐 / 承载）的售后服务里调出来时只列这些条目：体力、冷却、攻速这类
+ * 加成不影响攻击力，在那一层弹层里没有可调的意义。
+ */
+internal val CalculationSource.affectsAttack: Boolean
+    get() = AttackScalePattern.containsMatchIn(title) || AttackScalePattern.containsMatchIn(summary) ||
+        AmplifyBonusPattern.containsMatchIn(title) || AmplifyBonusPattern.containsMatchIn(summary)
+
+/**
  * 统计所有打开（在 [enabled] 里）的条目带来的 [CalculationBonus]。
  *
  * 加成可能落在标题或摘要里（食神谱的效果在摘要，图鉴的加成在标题），两段都扫一遍；

@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
@@ -49,6 +51,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardLibrary
 import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CarrySelection
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
 import com.careful.hyperfvm.compose.data.cardDetail.CrystalSelection
@@ -62,6 +65,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.applyHealthScale
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierValues
 import com.careful.hyperfvm.compose.data.cardDetail.calculationBonus
 import com.careful.hyperfvm.compose.data.cardDetail.calculationSources
+import com.careful.hyperfvm.compose.data.cardDetail.carriedAttack
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialCooldown
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialHealth
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
@@ -74,6 +78,7 @@ import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
+import com.careful.hyperfvm.compose.ui.TagLabel
 import com.careful.hyperfvm.compose.ui.emphasizedText
 import com.careful.hyperfvm.compose.ui.isTabletLayout
 import kotlin.math.roundToInt
@@ -190,6 +195,15 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     }
     // 金卡援护：两张原材料卡的技能等级，默认 0 级（援护加值为 0）。
     var goldenSupportSelection by remember(image) { mutableStateOf(GoldenSupportSelection()) }
+    // 承载：国王体内那张小笼包的星级与它自己的非拐卡增幅，默认关、滑杆停在 0 星；
+    // 长按售后服务里的说明行再调出它自己的售后服务。
+    var carrySelection by remember(image) { mutableStateOf(CarrySelection()) }
+    var carryAdjustment by remember(image) { mutableStateOf(AmplifierAdjustment()) }
+    var showCarryService by remember(image) { mutableStateOf(false) }
+    // 被承载卡的总攻击力：星级 + 它自己的食神谱 / 图鉴 / 结晶，不含任何拐卡增幅。
+    val carryAttack = remember(card, carrySelection.star, carryAdjustment) {
+        card?.carry?.card?.carriedAttack(carrySelection.star, carryAdjustment) ?: 0
+    }
     // 星级倍率表实际叠的加值：食神谱 / 图鉴的增幅 + 品阶附加倍率 + 结晶的增幅倍率
     // + 独立开关小节的固定加值。
     val amplifyBonus = remember(bonus.amplify, card, fusionSelection, crystalSelection, amplifyToggleEnabled) {
@@ -199,8 +213,16 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             (if (amplifyToggleEnabled) card?.amplifyToggle?.bonus ?: 0.0 else 0.0)
     }
 
-    // 星级表里攻击力列的全部输入：食神谱 / 图鉴、真爱结晶、金卡援护与拐卡。
-    val attackInputs = remember(bonus, card, crystalSelection, goldenSupportSelection, amplifiers) {
+    // 星级表里攻击力列的全部输入：食神谱 / 图鉴、真爱结晶、金卡援护、承载与拐卡。
+    val attackInputs = remember(
+        bonus,
+        card,
+        crystalSelection,
+        goldenSupportSelection,
+        amplifiers,
+        carrySelection.enabled,
+        carryAttack,
+    ) {
         AttackInputs(
             bonus = bonus,
             crystal = card?.crystal?.attackScaleAt(crystalSelection) ?: 1.0,
@@ -209,14 +231,16 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                 goldenSupportSelection.vertical,
             ) ?: 0.0,
             amplifiers = amplifiers,
+            // 承载的小笼包攻击力在增幅攻击力之后整体加上；关掉开关就是 0。
+            carry = if (carrySelection.enabled) carryAttack else 0,
         )
     }
 
-    // 售后服务里至少要有一项能调，右上角入口才有意义：食神谱 / 图鉴、品阶、结晶、独立开关、拐、金卡援护。
-    // 一项都没有的卡（如能量喵）不显示按钮，否则点开只剩一句空态。
+    // 售后服务里至少要有一项能调，右上角入口才有意义：食神谱 / 图鉴、品阶、结晶、独立开关、
+    // 金卡援护、承载、拐。一项都没有的卡（如能量喵）不显示按钮，否则点开只剩一句空态。
     val hasCalculationItems = calculationSources.isNotEmpty() ||
         card?.fusion != null || card?.crystal != null || card?.amplifyToggle != null ||
-        card?.goldenSupport != null || !card?.amplifierSlots.isNullOrEmpty()
+        card?.goldenSupport != null || card?.carry != null || !card?.amplifierSlots.isNullOrEmpty()
 
     ScreenScaffold(
         title = card?.primaryName ?: "防御卡",
@@ -332,6 +356,12 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             goldenSupport = card.goldenSupport,
             goldenSupportSelection = goldenSupportSelection,
             onGoldenSupportSelectionChange = { goldenSupportSelection = it },
+            carry = card.carry,
+            carrySelection = carrySelection,
+            carryAttack = carryAttack,
+            onCarrySelectionChange = { carrySelection = it },
+            // 长按承载的说明行：再叠一层被承载卡的售后服务，细调它的食神谱 / 结晶。
+            onOpenCarryService = { showCarryService = true },
             amplifierSlots = card.amplifierSlots,
             amplifierSelection = amplifierSelection,
             onAmplifierSelectionChange = { amplifierSelection = it },
@@ -353,15 +383,17 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
         )
 
         // 长按拐卡调出来的售后服务：同一套弹层，换成那张拐卡自己的计算项。
-        // 拐卡不会再吃别家的拐（拐槽留空），金卡援护也只属于金卡。
+        // 拐卡不会再吃别家的拐（拐槽留空），金卡援护也只属于金卡；
+        // 这一层只用来调攻击力：公式小抄与非攻击力条目（体力 / 冷却 / 攻速）都收起来。
         amplifierServiceTarget?.let { amplifier ->
             val adjustment = amplifierAdjustments[amplifier.id] ?: AmplifierAdjustment()
             CardCalculationSheet(
                 show = showAmplifierService,
-                showAttackFormula = amplifier.affectsAttackCalculation,
-                showAttackSpeedFormula = amplifier.affectsAttackSpeedCalculation,
+                showAttackFormula = false,
+                showAttackSpeedFormula = false,
                 sources = remember(amplifier) { amplifier.calculationSources() },
                 enabled = adjustment.enabled,
+                attackSourcesOnly = true,
                 fusion = amplifier.fusion,
                 fusionSelection = adjustment.fusion,
                 onFusionSelectionChange = { selection ->
@@ -383,6 +415,12 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                 goldenSupport = null,
                 goldenSupportSelection = GoldenSupportSelection(),
                 onGoldenSupportSelectionChange = {},
+                // 拐卡自己不再承载其它卡。
+                carry = null,
+                carrySelection = CarrySelection(),
+                carryAttack = 0,
+                onCarrySelectionChange = {},
+                onOpenCarryService = {},
                 amplifierSlots = emptyList(),
                 amplifierSelection = AmplifierSelection(),
                 onAmplifierSelectionChange = {},
@@ -398,6 +436,61 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                 onDismissRequest = { showAmplifierService = false },
                 // 标题按长按的那枚形态写：三转 / 四转 / 终转各报各的卡名。
                 title = amplifier.forms.getOrNull(amplifierServiceForm)?.name ?: amplifier.primaryName,
+            )
+        }
+
+        // 长按「承载」说明行调出来的售后服务：被承载卡自己的计算项，拐卡小节留空——
+        // （三向）小笼包直接放在国王体内，吃不到外面的拐；这一层同样只调攻击力，
+        // 非攻击力条目与公式小抄都收起来，食神谱改了，滑杆标题里的附加攻击力跟着变。
+        card.carry?.let { carry ->
+            CardCalculationSheet(
+                show = showCarryService,
+                showAttackFormula = false,
+                showAttackSpeedFormula = false,
+                sources = remember(carry) { carry.card.calculationSources() },
+                enabled = carryAdjustment.enabled,
+                attackSourcesOnly = true,
+                fusion = carry.card.fusion,
+                fusionSelection = carryAdjustment.fusion,
+                onFusionSelectionChange = { selection ->
+                    carryAdjustment = carryAdjustment.copy(fusion = selection)
+                },
+                crystal = carry.card.crystal,
+                crystalSelection = carryAdjustment.crystal,
+                onCrystalSelectionChange = { selection ->
+                    carryAdjustment = carryAdjustment.copy(crystal = selection)
+                },
+                amplifyToggle = carry.card.amplifyToggle,
+                amplifyToggleEnabled = carryAdjustment.amplifyToggle,
+                onAmplifyToggleChange = { enabled ->
+                    carryAdjustment = carryAdjustment.copy(amplifyToggle = enabled)
+                },
+                goldenSupport = null,
+                goldenSupportSelection = GoldenSupportSelection(),
+                onGoldenSupportSelectionChange = {},
+                carry = null,
+                carrySelection = CarrySelection(),
+                carryAttack = 0,
+                onCarrySelectionChange = {},
+                onOpenCarryService = {},
+                amplifierSlots = emptyList(),
+                amplifierSelection = AmplifierSelection(),
+                onAmplifierSelectionChange = {},
+                amplifierServices = emptyMap(),
+                onOpenAmplifierService = { _, _ -> },
+                onToggle = { id, enabled ->
+                    carryAdjustment = carryAdjustment.copy(
+                        enabled = if (enabled) {
+                            carryAdjustment.enabled + id
+                        } else {
+                            carryAdjustment.enabled - id
+                        },
+                    )
+                },
+                // 食神谱卡同样能点进详情页：这层弹层不关，退回来接着调。
+                onOpenCookery = { cookeryImage -> navigator.push(Route.CookeryDetail(cookeryImage)) },
+                onDismissRequest = { showCarryService = false },
+                title = carry.card.primaryName,
             )
         }
     }
@@ -453,10 +546,10 @@ private fun CardBaseInfoTab(
                 RelatedCardItem(relation)
             }
         }
-        // 「附加说明」小节收两张入口卡：查看卡片属性在前，小贴士在后；
+        // 「更多」小节收两张入口卡：查看卡片属性在前，小贴士在后；
         // 任一存在就出小节标题，两张卡的内容都在弹层里，页面上不铺正文。
         if (card.attributes.isNotEmpty() || card.notes.isNotBlank()) {
-            item(key = "notesTitle") { SmallTitle("附加说明") }
+            item(key = "notesTitle") { SmallTitle("更多") }
             if (card.attributes.isNotEmpty()) {
                 // 属性小节不在页面上铺开：弹层里用标签 + 正文展示。
                 item(key = "attributes") {
@@ -871,10 +964,13 @@ private fun ProfileCard(entry: ProfileEntry, modifier: Modifier = Modifier) {
 }
 
 /**
- * 人话解释：每一条一张卡，内容以 title 的排版展示。
+ * 人话解释：每一条一张卡，冒号前的标题做成与卡片属性同一枚标签（[TagLabel]），
+ * 正文排在标签右侧；标签在整行里垂直居中，与卡片属性弹层同一套对齐，
+ * 正文折行时标签跟着落到中间，不会贴在第一行上缘显得偏高。
  *
  * 原文是 CSV 的 `transfer_change`（如「- 体力：50/250/250」），去掉列表符号后
- * 「标题：内容」整句进 title 位。文案里的 `[寒气间隔]` 与 `**重点**` 是强调标记，
+ * 由 [CardTrait] 拆成标题与正文；没有冒号的条目（如整句说明）只排正文。
+ * 文案里的 `[寒气间隔]` 与 `**重点**` 是强调标记，
  * 由 [emphasizedText] 去掉标记、换成强调色。
  */
 @Composable
@@ -887,14 +983,30 @@ private fun TraitCard(trait: CardTrait) {
         cornerRadius = 20.dp,
     ) {
         // 空 onClick 只为拿按压反馈：这一条没有跳转目标。
-        // 用 content 重载代替 title：行高与内边距一致，只把文字换成富文本。
+        // 用 content 重载代替 title：标题换成带底色的标签，正文保持 17sp 的富文本。
         BasicComponent(onClick = {}) {
-            Text(
-                text = emphasizedText(trait.fullText),
-                fontSize = MiuixTheme.textStyles.headline1.fontSize,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onBackground,
-            )
+            // 标签最多占 60%：更长的标题在这里折行，正文仍留得下位置，不会被挤成一条缝。
+            BoxWithConstraints {
+                val tagMaxWidth = maxWidth * 0.6f
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    trait.title?.let { title ->
+                        TagLabel(
+                            text = title,
+                            modifier = Modifier.widthIn(max = tagMaxWidth),
+                            // 标题多长都完整显示：放不下就折行，不截断（TagLabel 默认单行会出省略号）。
+                            maxLines = Int.MAX_VALUE,
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                    }
+                    Text(
+                        text = emphasizedText(trait.content),
+                        modifier = Modifier.weight(1f),
+                        fontSize = MiuixTheme.textStyles.headline1.fontSize,
+                        fontWeight = FontWeight.Medium,
+                        color = MiuixTheme.colorScheme.onBackground,
+                    )
+                }
+            }
         }
     }
 }

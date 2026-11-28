@@ -2,6 +2,7 @@ package com.careful.hyperfvm.compose.screen.cardDetail
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,9 +21,12 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
@@ -38,10 +42,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.CalculationSource
 import com.careful.hyperfvm.compose.data.cardDetail.CardAmplifyToggle
 import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
+import com.careful.hyperfvm.compose.data.cardDetail.CardCarry
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardFusion
 import com.careful.hyperfvm.compose.data.cardDetail.CardGoldenSupport
 import com.careful.hyperfvm.compose.data.cardDetail.CardLibrary
+import com.careful.hyperfvm.compose.data.cardDetail.CarrySelection
 import com.careful.hyperfvm.compose.data.cardDetail.CollectionSourceGroup
 import com.careful.hyperfvm.compose.data.cardDetail.CookerySourceGroup
 import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
@@ -49,6 +55,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.CrystalSelection
 import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.GoldenSupportSelection
 import com.careful.hyperfvm.compose.data.cardDetail.StarLevel
+import com.careful.hyperfvm.compose.data.cardDetail.affectsAttack
 import com.careful.hyperfvm.compose.data.cardDetail.allowedFormIndices
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierBlock
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierBonus
@@ -82,7 +89,8 @@ import top.yukonga.miuix.kmp.utils.pressable
  * 「查看卡片属性」弹层：一行一条属性。
  *
  * 属性名做成带底色的标签（与道具查询的类型标签同一枚 [TagLabel]），
- * 具体说明直接排在标签右侧，不用 Markdown——这里都是短句，标签 + 正文最清楚。
+ * 在整行里垂直居中；具体说明直接排在标签右侧，不用 Markdown——这里都是短句，
+ * 标签 + 正文最清楚。
  */
 @Composable
 internal fun CardAttributesSheet(
@@ -106,7 +114,9 @@ internal fun CardAttributesSheet(
         ) {
             // 下标进 key：同一张卡可能出现同名属性小节，不能拿标题当 key。
             itemsIndexed(attributes, key = { index, _ -> "attribute-$index" }) { _, attribute ->
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                // 标签按整行居中：属性说明经常折成两行（「一转后，为反弹的子弹附加
+                // 减速效果，持续15秒」），顶对齐时标签会贴在第一行上缘、看着偏高。
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     TagLabel(text = attribute.title)
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
@@ -172,8 +182,8 @@ private val HandbookBadgeHeight = 55.dp
  * 增幅卡不会被别的增幅卡增幅，所以来源里只有食神谱与图鉴；开关默认全关，只有打开的项
  * 才参与「各种数据」与基础资料里的计算。
  *
- * 版块顺序与攻击力公式一致：品阶 → 食神谱 → 真爱结晶 → 图鉴加成 → 金卡援护 → 增幅类别 →
- * 其他独立开关。品阶选出来的附加倍率与食神谱项一样会叠到星级倍率表上（[fusion] 为 null
+ * 版块顺序与攻击力公式一致：品阶 → 食神谱 → 真爱结晶 → 图鉴加成 → 金卡援护 → 承载 →
+ * 增幅类别 → 其他独立开关。品阶选出来的附加倍率与食神谱项一样会叠到星级倍率表上（[fusion] 为 null
  * 时整段不出现）；有真爱结晶的卡在食神谱之后单列一节（同样叠到倍率表上）；
  * 有独立规则开关的卡（阿斯特神使的「四转攻击力提升」）排在最后。
  *
@@ -191,8 +201,14 @@ private val HandbookBadgeHeight = 55.dp
  * 金卡在图鉴与拐之间有一节「金卡援护」：两张原材料卡的技能等级各一把滑杆，拖到几级
  * 就看几级的援护加值，完整的数据表不铺给用户看。
  *
+ * 国王小笼包在拐之前多一节「承载」（[carry]）：开关 + 被承载卡的星级滑杆，算出的
+ * 总攻击力直接加在增幅攻击力之后；长按说明行打开被承载卡自己的售后服务（拐卡小节留空），
+ * 细调它的食神谱 / 结晶（[onOpenCarryService]）。
+ *
  * 弹层也可以直接套在一张拐卡上（[title] 换成拐卡名）：长按拐卡时用同一套弹层
- * 编辑那张拐卡自己的计算项。
+ * 编辑那张拐卡自己的计算项。从另一层售后服务里调出来的弹层只列会影响攻击力的
+ * 食神谱 / 图鉴（[attackSourcesOnly]），公式小抄也由调用方关掉：体力、冷却、攻速
+ * 这些条目在那里没有可调的意义。
  *
  * 食神谱卡的上半截可点，点开直接跳到那条食神谱的详情页（[onOpenCookery] 传它的卡图 id）；
  * 弹层默认挂在本页的 Scaffold 上：跳过去时它会随本页一起被新页面盖住，
@@ -211,6 +227,13 @@ internal fun CardCalculationSheet(
     showAttackSpeedFormula: Boolean,
     sources: List<CalculationSource>,
     enabled: Set<String>,
+    /**
+     * 只列出影响攻击力计算的食神谱 / 图鉴条目（[CalculationSource.affectsAttack]）。
+     *
+     * 从另一张卡的售后服务里调出来时传 true：那层弹层只用来调攻击力，
+     * 体力、冷却、攻速这类加成没有意义，列出来只会干扰。
+     */
+    attackSourcesOnly: Boolean = false,
     fusion: CardFusion?,
     fusionSelection: FusionSelection,
     onFusionSelectionChange: (FusionSelection) -> Unit,
@@ -223,6 +246,11 @@ internal fun CardCalculationSheet(
     goldenSupport: CardGoldenSupport?,
     goldenSupportSelection: GoldenSupportSelection,
     onGoldenSupportSelectionChange: (GoldenSupportSelection) -> Unit,
+    carry: CardCarry?,
+    carrySelection: CarrySelection,
+    carryAttack: Int,
+    onCarrySelectionChange: (CarrySelection) -> Unit,
+    onOpenCarryService: () -> Unit,
     amplifierSlots: List<AmplifierSlot>,
     amplifierSelection: AmplifierSelection,
     onAmplifierSelectionChange: (AmplifierSelection) -> Unit,
@@ -235,7 +263,10 @@ internal fun CardCalculationSheet(
 ) {
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // 组顺序按来源顺序（先食神谱、后图鉴）：groupBy 用的是 LinkedHashMap。
-    val groups = remember(sources) { sources.groupBy { it.group } }
+    // 嵌套弹层只留攻击力相关的条目（体力、冷却、攻速在那里没有意义）。
+    val groups = remember(sources, attackSourcesOnly) {
+        sources.filter { !attackSourcesOnly || it.affectsAttack }.groupBy { it.group }
+    }
     AppBottomSheet(
         show = show,
         title = title,
@@ -247,8 +278,9 @@ internal fun CardCalculationSheet(
         // 左右留白交给各小节自己补：横滑的 chip 行要铺到面板两侧，只有 insideMargin 归零才做得到。
         insideMargin = DpSize(0.dp, 0.dp),
     ) {
-        if (!showAttackFormula && !showAttackSpeedFormula && sources.isEmpty() && fusion == null &&
-            crystal == null && amplifyToggle == null && goldenSupport == null && amplifierSlots.isEmpty()
+        if (!showAttackFormula && !showAttackSpeedFormula && groups.isEmpty() && fusion == null &&
+            crystal == null && amplifyToggle == null && goldenSupport == null && carry == null &&
+            amplifierSlots.isEmpty()
         ) {
             // 能量喵这类没有食神谱、没有图鉴也没有结晶的卡：说明为什么这里是空的。
             Text(
@@ -268,7 +300,7 @@ internal fun CardCalculationSheet(
             // 左右边距由各小节自己补（本弹层的 insideMargin 归零），这里只留上下。
             contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp + navigationBarBottom),
         ) {
-            // 版块顺序与攻击力公式一致：品阶 → 食神谱 → 真爱结晶 → 图鉴加成 → 金卡援护 → 增幅类别 → 其他独立开关。
+            // 版块顺序与攻击力公式一致：品阶 → 食神谱 → 真爱结晶 → 图鉴加成 → 金卡援护 → 承载 → 增幅类别 → 其他独立开关。
             // 跟攻击力计算有关的卡，最顶上先给一张公式小抄。
             if (showAttackFormula) {
                 item(key = "attackFormula") {
@@ -335,6 +367,20 @@ internal fun CardCalculationSheet(
                         goldenSupport = goldenSupport,
                         selection = goldenSupportSelection,
                         onSelectionChange = onGoldenSupportSelectionChange,
+                    )
+                }
+            }
+            if (carry != null) {
+                item(key = "carryTitle") {
+                    SmallTitle(text = "承载", insideMargin = SheetSectionTitleMargin)
+                }
+                item(key = "carryCard") {
+                    CarryCard(
+                        carry = carry,
+                        selection = carrySelection,
+                        attack = carryAttack,
+                        onSelectionChange = onCarrySelectionChange,
+                        onOpenService = onOpenCarryService,
                     )
                 }
             }
@@ -913,6 +959,83 @@ private fun GoldenSupportSlider(
         showKeyPoints = true,
         keyPoints = (0..maxLevel).map { it.toFloat() },
     )
+}
+
+/**
+ * 承载卡：一条可长按的说明（右侧挂被承载卡的卡图）、一个开关、一把被承载卡的星级滑杆。
+ *
+ * 开关默认关，打开后才出现滑杆；滑杆标题直接报这一档的附加攻击力（「Lv7：附加攻击力32」），
+ * 数值已经算上被承载卡自己的食神谱 / 图鉴，但不含任何拐卡增幅——
+ * 游戏里（三向）小笼包直接放进国王体内，碰不到外面的拐。
+ *
+ * 长按说明行打开被承载卡的售后服务（[onOpenService]）：那层弹层不列拐卡小节，
+ * 用来细调它的食神谱等非拐卡增幅，滑杆标题里的附加攻击力跟着变。
+ */
+@Composable
+private fun CarryCard(
+    carry: CardCarry,
+    selection: CarrySelection,
+    attack: Int,
+    onSelectionChange: (CarrySelection) -> Unit,
+    onOpenService: () -> Unit,
+) {
+    // 指针输入不会跟着重组重启，长按回调包一层最新的引用。
+    val currentOnOpenService by rememberUpdatedState(onOpenService)
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = SheetContentInset)
+            .padding(bottom = SheetCardBottomPadding),
+        cornerRadius = 20.dp,
+        colors = CardDefaults.defaultColors(color = sheetCardColor()),
+    ) {
+        BasicComponent(
+            // 说明行点按不做事，长按才调出被承载卡的售后服务：pressable 只补按住时的阴影，
+            // 长按手势由 pointerInput 单独识别。
+            modifier = Modifier
+                .pointerInput(Unit) {
+                    detectTapGestures(onLongPress = { currentOnOpenService() })
+                }
+                .pressable(
+                    interactionSource = null,
+                    indication = LocalIndication.current,
+                ),
+            title = carry.title,
+            summary = carry.summary,
+            endActions = {
+                // 左侧文字、右侧卡图：与被承载卡的其他卡片同一排法；
+                // 小笼包 / 三向小笼包都没有转职形态，取第一个形态的卡图即可。
+                PackImage(
+                    id = carry.card.forms.first().image,
+                    modifier = Modifier
+                        .padding(start = 12.dp)
+                        .size(CookeryThumbSize),
+                    contentDescription = carry.title,
+                    contentScale = ContentScale.Fit,
+                )
+            },
+        )
+        SwitchPreference(
+            title = "启用此承载加成",
+            summary = "将自动计算出启用后的数据",
+            checked = selection.enabled,
+            onCheckedChange = { checked -> onSelectionChange(selection.copy(enabled = checked)) },
+        )
+        AnimatedVisibility(visible = selection.enabled) {
+            SliderPreference(
+                value = selection.star.toFloat(),
+                onValueChange = { value -> onSelectionChange(selection.copy(star = value.roundToInt())) },
+                // 状态行直接当滑杆标题：与滑杆同属一个组件，间距最紧凑。
+                title = "${StarLevel.of(selection.star).starText}：附加攻击力$attack",
+                valueRange = 0f..(carry.card.starLevelCount - 1).toFloat(),
+                // 0~16 共 17 档：两端之外再插 15 个离散档位。
+                steps = carry.card.starLevelCount - 2,
+                // 每档画一个点：17 个点与 0~16 星一一对应。
+                showKeyPoints = true,
+                keyPoints = (0 until carry.card.starLevelCount).map { it.toFloat() },
+            )
+        }
+    }
 }
 
 /**

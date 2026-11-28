@@ -5,13 +5,18 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.AresEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AsterEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AuroraEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BangBangChickenCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.BaoBaoDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BerryDessertCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BlueberrySignalTowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusGrillCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CauldronSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CherryPuddingCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeeCupCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CornCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CupidEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DizzyChickenCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleLayerFrozenXiaolongbaoCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleLayerXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleWaterPipeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonWhiskerNoodleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DualGunCatCard
@@ -21,6 +26,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.FiveElementSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FloatingTeaCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FreyrEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.FrozenXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FruitTowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrainHarvestCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrilledLanternfishCard
@@ -28,11 +34,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.HuntingDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HuskyDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JellyCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JuicerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.KingXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LibraElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LokiEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MachineGunFrozenXiaolongbaoCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MachineGunXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MajesticTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MugwortCakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MusicBoxHorseCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.NobleXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigBoosterCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigHunterCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PuddingDogCard
@@ -40,14 +50,20 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SagittariusElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShotgunCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiceTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.StoneMillSoyMilkCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TaurusElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThaliaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThalassaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThetisEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ThreeWayFrozenXiaolongbaoCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ThreeWayKingXiaolongbaoCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ThreeWayXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TripleLineRackCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WandSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WarBannerHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WarmStovePupCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.WaterTeaCupCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.XiaolongbaoCard
 
 /**
  * 已完成重制的卡（防御卡 / 拐）。
@@ -67,6 +83,9 @@ internal object CardLibrary {
      * 带拐卡槽位与攻击路线，是攻击力计算表的第一个样本组。
      * 再往后是「管线类/三线类」的 7 张卡（6 张突破卡 + 金卡丘比特神使）：
      * 三行子弹都沿正前方直飞，同样全部吃平射增幅。
+     * 最后是「管线类/传统直线类」的 16 张卡（15 张普通卡 + 生肖卡包包龙）：
+     * 子弹只往正前方一条直线飞，全部吃平射增幅；咖啡杯与水上茶杯没有配套增幅卡，
+     * 不挂拐卡槽位。
      */
     val cards: List<DefenseCard> = listOf(
         FirePotCard,
@@ -120,6 +139,23 @@ internal object CardLibrary {
         BangBangChickenCard,
         HuntingDogCard,
         PigHunterCard,
+        // 管线类/传统直线类：单向直线，全部吃平射增幅；三向卡只多打「一行 + 一列」。
+        XiaolongbaoCard,
+        DoubleLayerXiaolongbaoCard,
+        ThreeWayXiaolongbaoCard,
+        MachineGunXiaolongbaoCard,
+        FrozenXiaolongbaoCard,
+        DoubleLayerFrozenXiaolongbaoCard,
+        ThreeWayFrozenXiaolongbaoCard,
+        MachineGunFrozenXiaolongbaoCard,
+        KingXiaolongbaoCard,
+        ThreeWayKingXiaolongbaoCard,
+        NobleXiaolongbaoCard,
+        CornCard,
+        StoneMillSoyMilkCard,
+        CoffeeCupCard,
+        WaterTeaCupCard,
+        BaoBaoDragonCard,
     )
 
     /**

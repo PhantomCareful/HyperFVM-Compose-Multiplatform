@@ -229,13 +229,18 @@ internal class CardAmplifyToggle(
     val bonus: Double,
 )
 
-/** 人话解释的一条。 */
+/**
+ * 人话解释的一条。
+ *
+ * 详情页把 [title] 做成带底色的标签（与卡片属性的标题同一枚），[content] 排在右侧；
+ * 整句没有冒号时只有正文。
+ */
 internal class CardTrait(
     /** 冒号前的标题（如「体力」）；整句没有冒号时为 null。 */
     val title: String?,
     val content: String,
 ) {
-    /** 整句原文（「体力：50/250/250」）：详情页把它整行当成 title 展示。 */
+    /** 整句原文（「体力：50/250/250」）：详情页用它当列表 key，保证同一张卡的条目不撞键。 */
     val fullText: String get() = if (title != null) "$title：$content" else content
 }
 
@@ -383,6 +388,15 @@ internal interface DefenseCard {
      * 五向卡的水平方向同时吃五向与平射，其余方向只吃五向（[AttackRoutes.FiveWay]）。
      */
     val attackRoutes: List<AttackRoute> get() = emptyList()
+
+    /**
+     * 「承载」数据（国王小笼包 / 三向国王小笼包专属）；null 表示这张卡没有这一节。
+     *
+     * 游戏里把（三向）小笼包直接放进国王体内，单发攻击力 = 自身攻击力 + 所有填入里面的
+     * 最大攻击力。被承载卡吃不到拐卡增幅，售后服务里选它的星级与非拐卡增幅，
+     * 算出来的总攻击力在增幅攻击力之后整体加上（见 [CardCarry]）。
+     */
+    val carry: CardCarry? get() = null
 
     /** 不转 / 初级融合的名字，页面标题用它。 */
     val primaryName: String get() = forms.first().name

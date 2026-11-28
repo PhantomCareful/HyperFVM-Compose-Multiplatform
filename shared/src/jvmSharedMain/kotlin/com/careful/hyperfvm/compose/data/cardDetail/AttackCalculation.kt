@@ -39,6 +39,27 @@ internal object AttackRoutes {
     )
 
     /**
+     * 单向直线（管线类/传统直线类）：子弹只往正前方一条直线飞。
+     *
+     * 与 [ForwardBack] 同构——子弹全部落在水平线上、只吃平射增幅，不拆方向；
+     * 单独列一项是为了让卡数据写明「单向」。
+     */
+    val StraightLine: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Straight)),
+    )
+
+    /**
+     * 一行一列（传统直线类里的三向卡）：正前方一行吃平射，横过来的一列不吃。
+     *
+     * 结果与 [FourDirection] 相同，但语义不同：三向卡只打「一行 + 一列」，
+     * 不是四方向卡的一半，所以单独列一项，免得卡数据借用四方向的叫法。
+     */
+    val RowAndColumn: List<AttackRoute> = listOf(
+        AttackRoute(label = "水平", categories = setOf(AmplifierCategory.Straight)),
+        AttackRoute(label = "垂直", categories = emptySet()),
+    )
+
+    /**
      * 四方向（散弹牛）：水平（前后）吃平射，垂直（左右）不吃。
      */
     val FourDirection: List<AttackRoute> = listOf(
@@ -84,7 +105,7 @@ internal class AttackSeries(
  *
  * [bonus] 是食神谱 / 图鉴算出的倍率（体力、冷却也在这里，星级表与技能表各自取用）；
  * [crystal] 与 [goldenSupport] 是售后服务里真爱结晶与金卡援护选出来的两段；
- * [amplifiers] 是拐小节选出来的拐卡数值，按类别索引。
+ * [amplifiers] 是拐小节选出来的拐卡数值，按类别索引；[carry] 是国王体内小笼包的总攻击力。
  */
 internal class AttackInputs(
     val bonus: CalculationBonus,
@@ -93,11 +114,17 @@ internal class AttackInputs(
     /** 金卡援护的固定加值；只有金卡有这一项。 */
     val goldenSupport: Double = 0.0,
     val amplifiers: Map<AmplifierCategory, Double> = emptyMap(),
+    /**
+     * 承载的附加攻击力：被承载卡自己的总攻击力，在增幅攻击力之后整体加上；0 表示没开。
+     *
+     * 它不参与任何拐的乘算——（三向）小笼包直接放在国王体内，吃不到外面的拐卡增幅。
+     */
+    val carry: Int = 0,
 ) {
-    /** 内部四段（食神谱 / 结晶 / 图鉴 / 金卡援护）里有没有任何一段生效。 */
+    /** 内部四段（食神谱 / 结晶 / 图鉴 / 金卡援护）与承载里有没有任何一项生效。 */
     val hasBaseBoost: Boolean
         get() = bonus.cookeryAttack != 1.0 || bonus.collectionAttack != 1.0 ||
-            crystal != 1.0 || goldenSupport != 0.0
+            crystal != 1.0 || goldenSupport != 0.0 || carry != 0
 }
 
 /** 增幅攻击力列表头的第一行；形态与方向写进第二行，不拼在这一串里。 */
@@ -153,7 +180,13 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
 private fun baseAt(row: StatRow, index: Int): Double? =
     (row.values.getOrNull(index) as? StatValue.Num)?.value
 
-/** 增幅攻击力：内部四段倍率算完，再乘这一路的名单类 / 子弹类增幅、加反弹增伤、叠全能增幅。 */
+/**
+ * 增幅攻击力：内部四段倍率算完，再乘这一路的名单类 / 子弹类增幅、加反弹增伤、叠全能增幅，
+ * 最后加上国王承载的小笼包攻击力。
+ *
+ * 承载加在每一路的最后：子弹往哪个方向打，带的小笼包攻击力都一样，
+ * 它也不参与外面的任何乘算。
+ */
 private fun attackFinal(base: Double, inputs: AttackInputs, outer: OuterFactors): Int = computeAttack(
     AttackFactors(
         base = base,
@@ -166,7 +199,7 @@ private fun attackFinal(base: Double, inputs: AttackInputs, outer: OuterFactors)
         bulletAmplifier = outer.bulletAmplifier,
         universal = outer.universal,
     ),
-).final
+).final + inputs.carry
 
 /** 一条路线的外层倍率。 */
 private class OuterFactors(
