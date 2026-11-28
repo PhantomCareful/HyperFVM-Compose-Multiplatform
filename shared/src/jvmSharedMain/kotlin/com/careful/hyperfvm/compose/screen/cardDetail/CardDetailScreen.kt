@@ -72,6 +72,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.isSpecialHealth
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
+import com.careful.hyperfvm.compose.navigation.rememberNavExpansionTarget
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppBottomBar
 import com.careful.hyperfvm.compose.ui.AppBottomBarItem
@@ -747,19 +748,21 @@ private fun FormListCard(forms: List<CardForm>, profile: CardProfile) {
 private fun RelatedCardItem(relation: RelatedCard) {
     val navigator = LocalNavigator.current
     val form = relation.form
+    // 一镜到底的起点绑定这次入栈实际使用的 key：同一张卡已经在栈里时会换实例号。
+    val target = rememberNavExpansionTarget(Route.CardDetail(form.image))
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = ContentSidePadding)
             .padding(bottom = 10.dp)
             // 「一镜到底」的起点直接挂在卡片上：一条一行，卡片本身就是那一行，圆角用默认的 20dp。
-            .navExpansionSource(Route.CardDetail(form.image)),
+            .navExpansionSource(target),
         cornerRadius = 20.dp,
     ) {
         BasicComponent(
             title = form.name,
             summary = relation.summary,
-            onClick = { navigator.push(Route.CardDetail(form.image)) },
+            onClick = { navigator.push(target) },
             endActions = {
                 PackImage(
                     id = form.image,

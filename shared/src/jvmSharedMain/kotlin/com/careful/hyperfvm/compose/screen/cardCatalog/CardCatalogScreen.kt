@@ -51,6 +51,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardLibrary
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
+import com.careful.hyperfvm.compose.navigation.rememberNavExpansionTarget
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
@@ -349,8 +350,11 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
                             items = section.cards,
                             key = { "card-${it.primaryName}" },
                         ) { card ->
+                            // 一镜到底的起点必须绑定这次入栈实际使用的 key：同一张卡
+                            // 已经在返回栈里时会换实例号，不能直接用 instance = 0 的 route。
                             val detail = card.detailRoute()
-                            val open = { openCard(card) }
+                            val target = if (detail != null) rememberNavExpansionTarget(detail) else null
+                            val open = { if (target != null) navigator.push(target) else openCard(card) }
                             DefenseCardRow(
                                 card = card,
                                 // 滑完立刻点会被列表滚动吃掉 down（见 flingTapFallback）。
@@ -360,8 +364,8 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
                                         onClick = open,
                                     )
                                     .then(
-                                        if (detail != null) {
-                                            Modifier.navExpansionSource(detail)
+                                        if (target != null) {
+                                            Modifier.navExpansionSource(target)
                                         } else {
                                             Modifier
                                         },
@@ -479,6 +483,7 @@ private fun SearchResultList(
     bottomPadding: Dp,
     onCardClick: (DefenseCard) -> Unit,
 ) {
+    val navigator = LocalNavigator.current
     val state: SearchResultState = when {
         keyword.isEmpty() -> SearchResultState.Hint("输入卡名或拼音开始搜索")
         results.isEmpty() -> SearchResultState.Hint("没有找到与「$keyword」匹配的卡")
@@ -523,8 +528,12 @@ private fun SearchResultList(
                     items = target.cards,
                     key = { "result-${it.primaryName}" },
                 ) { card ->
+                    // 与目录列表同一条规则：绑定与点击共用预测出的入栈 key。
                     val detail = card.detailRoute()
-                    val open = { onCardClick(card) }
+                    val expansionTarget = if (detail != null) rememberNavExpansionTarget(detail) else null
+                    val open = {
+                        if (expansionTarget != null) navigator.push(expansionTarget) else onCardClick(card)
+                    }
                     DefenseCardRow(
                         card = card,
                         // 滑完立刻点会被列表滚动吃掉 down（见 flingTapFallback）。
@@ -535,8 +544,8 @@ private fun SearchResultList(
                                 onClick = open,
                             )
                             .then(
-                                if (detail != null) {
-                                    Modifier.navExpansionSource(detail)
+                                if (expansionTarget != null) {
+                                    Modifier.navExpansionSource(expansionTarget)
                                 } else {
                                     Modifier
                                 },

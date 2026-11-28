@@ -26,6 +26,7 @@ import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
+import com.careful.hyperfvm.compose.navigation.rememberNavExpansionTarget
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.screen.about.AboutContentCard
@@ -150,7 +151,9 @@ fun CookeryIndexScreen(onBack: () -> Unit) {
                         items = section.cards,
                         key = { cardIndex, _ -> "card-$page-$cardIndex" },
                     ) { _, card ->
-                        AboutContentCard(modifier = Modifier.navExpansionSource(Route.CookeryDetail(card.image))) {
+                        // 一镜到底的起点绑定这次入栈实际使用的 key：同一食神谱已经在栈里时会换实例号。
+                        val target = rememberNavExpansionTarget(Route.CookeryDetail(card.image))
+                        AboutContentCard(modifier = Modifier.navExpansionSource(target)) {
                             ArrowPreference(
                                 title = card.name,
                                 summary = card.description,
@@ -162,7 +165,7 @@ fun CookeryIndexScreen(onBack: () -> Unit) {
                                     )
                                 },
                                 onClick = {
-                                    navigator.push(Route.CookeryDetail(card.image))
+                                    navigator.push(target)
                                 },
                             )
                         }

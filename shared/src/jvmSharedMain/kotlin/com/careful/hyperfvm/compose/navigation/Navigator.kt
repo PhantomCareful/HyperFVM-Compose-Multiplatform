@@ -23,15 +23,17 @@ class Navigator(
      */
     private var instanceSeed = System.nanoTime()
 
-    private fun newInstance(): Long = instanceSeed++
+    /** 分配一个新的实例号；入口预测叠层 key 时使用（见 rememberNavExpansionTarget）。 */
+    internal fun newInstance(): Long = instanceSeed++
 
     /**
      * 入栈。
      *
      * 可重复路由（[Route.Repeatable]）优先按自身带的实例号入栈：入口卡片的「一镜到底」
-     * 起点绑定的是不带实例号的 route，第一次进入时两边必须是同一个 key，锚点才能对上。
-     * 只有同一个实例已经在栈里（同一张卡从另一条路径再叠一层）时才另分配实例号；
-     * 这一次没有匹配的起点，转场自动退回默认样式，不影响叠层。
+     * 起点绑定的是入口当时拿到的 key——同一页面已经在栈里时，入口会用
+     * [rememberNavExpansionTarget] 预分配实例号，绑定与这里入栈必须是同一个 key，
+     * miuix 才能按 key 找到源。只有没预分配（实例号为 0）且同一页面已在栈里时
+     * 才在这里补一个，这一次没有匹配的起点，转场自动退回默认样式，不影响叠层。
      *
      * 其余路由保持去重：已在栈里的 key 直接跳过，避免重复内容 key 被运行时拒绝。
      */
@@ -39,11 +41,38 @@ class Navigator(
         if (key is Route.Repeatable) {
             val top = backStack.lastOrNull()
             if (top is Route.Repeatable && top.pageId == key.pageId) return
-            backStack.add(if (backStack.none { it == key }) key else key.withInstance(newInstance()))
+            backStack.add(
+                if (key.instance != 0L || !occupies(key.pageId)) key
+                else key.withInstance(newInstance()),
+            )
             return
         }
         if (key !in backStack) {
             backStack.add(key)
+        }
+    }
+
+    /** 返回栈里是否已经有 [pageId] 标识的页面（不管实例号）。 */
+    fun occupies(pageId: String): Boolean =
+        backStack.any { it is Route.Repeatable && it.pageId == pageId }
+
+    /**
+     * 入口预测这次点击实际会入栈的 key（供 rememberNavExpansionTarget 使用）。
+     *
+     * - 栈顶就是同一页面：复用栈顶那份的 key。页面被 NavDisplay 按深度裁出组合后
+     *   重建时（深栈逐层退出），miuix 靠 binding.destination 找到这次进入捕获的
+     *   锚点并把旧源重连到新节点，返回的收缩动画才拿得到起点；换新号就找不到。
+     *   栈顶那份就是「这个入口上次进入后留在下一层」的那份，它被 pop 之后
+     *   同一个 key 可以再次入栈，绑定与入栈仍然一致。
+     * - 栈里别处已有同一页面（作为更深层的祖先）：分配新实例号，保证 key 唯一。
+     * - 都没有：原样返回（通常是 `instance = 0`）。
+     */
+    internal fun expansionTargetOf(route: Route.Repeatable): Route.Repeatable {
+        val top = backStack.lastOrNull()
+        return when {
+            top is Route.Repeatable && top.pageId == route.pageId -> top
+            occupies(route.pageId) -> route.withInstance(newInstance())
+            else -> route
         }
     }
 

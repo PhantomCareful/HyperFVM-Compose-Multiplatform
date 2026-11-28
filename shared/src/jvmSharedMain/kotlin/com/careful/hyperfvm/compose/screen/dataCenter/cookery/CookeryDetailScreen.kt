@@ -43,6 +43,7 @@ import com.careful.hyperfvm.compose.data.datapack.PackImages
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
+import com.careful.hyperfvm.compose.navigation.rememberNavExpansionTarget
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppCard
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -69,8 +70,9 @@ private val SidePadding = 12.dp
  * 收起后马上点页面上的卡会被吞掉一次（表现为「要点两次」），所以改成独立页面。
  * 标题固定在顶栏，下面依次是基础信息、描述、获取途径、合成材料与辅助卡组。
  *
- * 增幅名单里点中某张防御卡时，把那张卡的形态图交给 [Route.CardDetail] 入栈：
+ * 增幅名单里点中某张防御卡时，把那张卡的目标 key 交给 [Route.CardDetail] 入栈：
  * 同一张卡允许叠多层（见 [Route.Repeatable]），返回时按原路一层层退。
+ * 「一镜到底」的起点绑定的是这次实际入栈的 key（见 [rememberNavExpansionTarget]）。
  */
 @Composable
 internal fun CookeryDetailScreen(image: String, onBack: () -> Unit) {
@@ -102,7 +104,7 @@ internal fun CookeryDetailScreen(image: String, onBack: () -> Unit) {
         CookeryDetailContent(
             card = card,
             padding = padding,
-            onOpenCard = { target -> navigator.push(Route.CardDetail(target)) },
+            onOpenCard = { target -> navigator.push(target) },
         )
     }
 }
@@ -112,7 +114,7 @@ internal fun CookeryDetailScreen(image: String, onBack: () -> Unit) {
 private fun CookeryDetailContent(
     card: CookeryCard,
     padding: PaddingValues,
-    onOpenCard: (String) -> Unit,
+    onOpenCard: (Route.CardDetail) -> Unit,
 ) {
     LazyColumn(
         // 铺满内容区：内容不满一屏时空白处的手势也能进列表，顶栏折叠与回弹才会响应。
@@ -354,24 +356,26 @@ private fun RecipeImage(id: String) {
  * 卡片因此能像目录页一样展示全部名字与形态图；目录里没登记的图
  * （目前不存在）才回退到生成时的名字与单图。
  *
- * 点中一行就把那张卡的形态图交给 [onOpenCard]，由页面入栈到那张卡的详情页。
+ * 点中一行就把那张卡的入栈 key 交给 [onOpenCard]，由页面入栈到那张卡的详情页。
  */
 @Composable
-private fun AuxiliaryCardRow(card: CookeryAuxiliaryCard, onOpenCard: (String) -> Unit) {
+private fun AuxiliaryCardRow(card: CookeryAuxiliaryCard, onOpenCard: (Route.CardDetail) -> Unit) {
     val defenseCard = remember(card.image) { CardCatalog.cardOf(card.image) }
+    // 一镜到底的起点绑定这次入栈实际使用的 key：同一张卡已经在栈里时会换实例号。
+    val target = rememberNavExpansionTarget(Route.CardDetail(card.image))
     if (defenseCard != null) {
         DefenseCardRow(
             card = defenseCard,
             modifier = Modifier
                 .padding(horizontal = SidePadding)
                 .padding(bottom = CardBottomPadding)
-                .navExpansionSource(Route.CardDetail(card.image)),
-            onClick = { onOpenCard(card.image) },
+                .navExpansionSource(target),
+            onClick = { onOpenCard(target) },
         )
     } else {
         PageCard(
-            onClick = { onOpenCard(card.image) },
-            modifier = Modifier.navExpansionSource(Route.CardDetail(card.image)),
+            onClick = { onOpenCard(target) },
+            modifier = Modifier.navExpansionSource(target),
         ) {
             Row(
                 modifier = Modifier
