@@ -93,6 +93,16 @@ internal object AttackRoutes {
     )
 
     /**
+     * 单线投掷（投掷类/单线投手）：向前方一行投出一个投掷物。
+     *
+     * 与 [StraightLine] 同为单向，但投掷物是抛物线，吃的是投掷增幅（子弹类）而不是平射；
+     * 溅射伤害同样受投掷增幅加成，投掷物不会被反弹，不挂反弹槽。
+     */
+    val SingleLineThrow: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Throw)),
+    )
+
+    /**
      * 一行一列（传统直线类里的三向卡）：正前方一行吃平射，横过来的一列不吃。
      *
      * 结果与 [FourDirection] 相同，但语义不同：三向卡只打「一行 + 一列」，

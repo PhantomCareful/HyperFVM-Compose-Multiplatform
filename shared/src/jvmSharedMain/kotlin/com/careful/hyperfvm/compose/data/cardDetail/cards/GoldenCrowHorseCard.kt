@@ -139,8 +139,8 @@ internal object GoldenCrowHorseCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "3/4/5"),
-        CardTrait(title = "索敌", content = "3行"),
-        CardTrait(title = "溅射伤害", content = "3×3范围35%溅射（可增幅）"),
+        CardTrait(title = "索敌范围", content = "3行"),
+        CardTrait(title = "溅射伤害", content = "3×3范围35%"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -148,7 +148,7 @@ internal object GoldenCrowHorseCard : DefenseCard {
     override val collections: List<String> = emptyList()
 
     override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "溅射", content = "溅射受投掷增幅类卡加成"),
+        CardAttribute(title = "溅射", content = "溅射吃投掷增幅"),
         CardAttribute(title = "击杀灰烬", content = "二转后，击杀老鼠变灰烬"),
     )
 
@@ -156,7 +156,7 @@ internal object GoldenCrowHorseCard : DefenseCard {
         ## 附加说明
         - 每行分配的子弹数量：1+1+1/2+1+1/2+1+2
         - 索敌每行最靠左的老鼠
-        - 如果该行没有老鼠(空行)，则子弹在非空行投出，优先邻行，优先下路
+        - 如果该行没有老鼠（空行），则子弹在非空行投出，优先邻行，优先下路
     """.trimIndent()
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(throwSlot(), universalSlot())

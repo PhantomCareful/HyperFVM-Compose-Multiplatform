@@ -151,7 +151,7 @@ internal object EggStealingDragonCard : DefenseCard {
     )
 
     override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "溅射", content = "溅射受投掷增幅类卡加成"),
+        CardAttribute(title = "溅射", content = "溅射吃投掷增幅"),
     )
 
     override val notes: String = """

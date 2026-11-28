@@ -141,8 +141,8 @@ internal object PhantomSnakeCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "3/3/6"),
+        CardTrait(title = "索敌范围", content = "3/3/5行"),
         CardTrait(title = "溅射伤害", content = "3×3范围30%/45%/45%"),
-        CardTrait(title = "攻击范围", content = "3/3/5行"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -159,7 +159,7 @@ internal object PhantomSnakeCard : DefenseCard {
     )
 
     override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "溅射", content = "溅射受投掷增幅类卡加成"),
+        CardAttribute(title = "溅射", content = "溅射吃投掷增幅"),
     )
 
     override val notes: String = """

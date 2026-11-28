@@ -153,7 +153,7 @@ internal object YmirEnvoyCard : DefenseCard {
     override val collections: List<String> = emptyList()
 
     override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "溅射", content = "溅射受投掷增幅类卡加成"),
+        CardAttribute(title = "溅射", content = "溅射吃投掷增幅"),
         CardAttribute(title = "击杀灰烬", content = "四转后、金瓜锤附带击杀灰烬效果"),
     )
 
@@ -166,10 +166,10 @@ internal object YmirEnvoyCard : DefenseCard {
     """.trimIndent()
 
     // 相关卡片：CSV 的 corresponding_golden_card_name 指到这张金卡的两张原材料，
-    // 目前只有钢爪窃蛋龙建好详情页，花椒蜥蜴投手等单线投手迁移后再补。
+    // 钢爪窃蛋龙与花椒蜥蜴投手（烤蜥蜴投手二转）都已建好详情页。
     // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
-        get() = relatedMaterials(EggStealingDragonCard)
+        get() = relatedMaterials(EggStealingDragonCard, GrilledLizardThrowerCard)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(throwSlot(), universalSlot())
 

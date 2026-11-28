@@ -142,8 +142,8 @@ internal object CandyBallThrowerCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "1/1/2"),
+        CardTrait(title = "索敌范围", content = "3行"),
         CardTrait(title = "溅射伤害", content = "3×3范围30%/45%/45%"),
-        CardTrait(title = "攻击范围", content = "3行"),
     )
 
     override val cookeries: List<CardCookery> = listOf(

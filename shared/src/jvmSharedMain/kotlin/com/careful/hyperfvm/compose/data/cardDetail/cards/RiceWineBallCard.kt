@@ -1,0 +1,152 @@
+package com.careful.hyperfvm.compose.data.cardDetail.cards
+
+import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
+import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
+import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
+import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
+import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
+import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
+import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
+import com.careful.hyperfvm.compose.data.cardDetail.CardForm
+import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
+import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
+import com.careful.hyperfvm.compose.data.cardDetail.CardStage
+import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
+import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
+import com.careful.hyperfvm.compose.data.cardDetail.StatKind
+import com.careful.hyperfvm.compose.data.cardDetail.StatRow
+import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
+import com.careful.hyperfvm.compose.data.cardDetail.skillValues
+import com.careful.hyperfvm.compose.data.cardDetail.stars
+import com.careful.hyperfvm.compose.data.cardDetail.throwSlot
+import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
+
+/**
+ * 酒酿圆子：普通卡，CSV `card_data_1.csv` 的「酒酿圆子」一行。
+ *
+ * 形态：酒酿圆子 → 家常酒酿圆子 → 甜品酒酿圆子。
+ * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星，金卡另有 M / U），行标签照 `star_detail` 原文。
+ * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
+ * 转职凭证的价格与解锁层数照 CSV 原文，凭证图 id 取自 `card_desc.xml` 的同名道具。
+ * 没有可展示的分解兑换数据。
+ * `card_desc.xml` 里没有这张卡的结晶道具，真爱结晶一栏不写。
+ * 售后服务：投掷物是抛物线，吃投掷增幅而不是平射（[AttackRoutes.SingleLineThrow]）；投掷物不会被反弹，不挂反弹槽。
+ */
+internal object RiceWineBallCard : DefenseCard {
+
+    override val id: String = "x11123020"
+
+    override val kind: CardKind = CardKind.Normal
+
+    override val forms: List<CardForm> = listOf(
+        CardForm(
+            name = "酒酿圆子",
+            image = "x11123020",
+            stage = CardStage.Base,
+            ability = "向前方投掷1个可以滚动一段距离的酒酿圆子",
+        ),
+        CardForm(
+            name = "家常酒酿圆子",
+            image = "x1112302e",
+            stage = CardStage.First,
+            ability = "滚动距离+1格",
+        ),
+        CardForm(
+            name = "甜品酒酿圆子",
+            image = "x1112302f",
+            stage = CardStage.Second,
+            ability = "子弹+1，滚动可以撞飞平民鼠",
+        ),
+    )
+
+    override val profile: CardProfile = CardProfile(
+        health = "50",
+        cooldown = "7",
+        category = "投掷类/单线投手",
+        energy = "335",
+        subCard = "好卡😀",
+    )
+
+    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    override val blocks: List<StatBlock> = listOf(
+        StatBlock(
+            title = "攻击力",
+            kind = StatKind.Attack,
+            rows = listOf(
+                StatRow(
+                    label = "攻击力",
+                    kind = StatKind.Attack,
+                    values = stars(
+                        55.0, 65.0, 75.0, 85.0, 105.0, 125.0, 145.0, 170.0,
+                        210.0, 240.0, 280.0, 380.0, 480.0, 580.0, 680.0, 800.0,
+                        950.0,
+                    ),
+                ),
+            ),
+        ),
+    )
+
+    override val tiers: List<StatBlock> = emptyList()
+
+    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    override val skill: CardSkill = CardSkill(
+        title = "攻击间隔",
+        detail = "攻击间隔",
+        values = skillValues(
+            3.2, 3.1, 3.0, 2.9, 2.8, 2.6, 2.4, 2.2,
+            2.0,
+        ),
+        costs = listOf(1000, 1500, 2000, 2500, 3000, 3500, 4000, 8000),
+        costImages = listOf("x122a1110", "x122a1120", "x122a1130", "x122a1140"),
+    )
+
+    override val decompose: CardDecompose? = null
+
+    override val certificates: List<TransferCertificate> = listOf(
+        TransferCertificate(
+            title = "一转凭证",
+            unitPrice = "3500",
+            totalPrice = "7000",
+            pieces = listOf(
+                TransferCertificatePiece(image = "x13611347", layer = "70"),
+                TransferCertificatePiece(image = "x13612347", layer = "70"),
+            ),
+        ),
+        TransferCertificate(
+            title = "二转凭证",
+            unitPrice = "9500",
+            totalPrice = "28500",
+            pieces = listOf(
+                TransferCertificatePiece(image = "x13621347", layer = "145"),
+                TransferCertificatePiece(image = "x13622347", layer = "145"),
+                TransferCertificatePiece(image = "x13623347", layer = "145"),
+            ),
+        ),
+    )
+
+    override val traits: List<CardTrait> = listOf(
+        CardTrait(title = "子弹数量", content = "1/1/2"),
+        CardTrait(title = "滚动", content = "命中后滚动2/3/3格，造成2倍伤害；二转后，可撞飞非精英鼠"),
+    )
+
+    override val cookeries: List<CardCookery> = emptyList()
+
+    override val collections: List<String> = emptyList()
+
+    override val crystal: CardCrystal? = null
+
+    override val attributes: List<CardAttribute> = emptyList()
+
+    override val notes: String = ""
+
+    override val relatedCards: List<RelatedCard> = emptyList()
+
+    override val amplifierSlots: List<AmplifierSlot> = listOf(throwSlot(), universalSlot())
+
+    override val attackRoutes: List<AttackRoute>
+        get() = AttackRoutes.SingleLineThrow
+}
