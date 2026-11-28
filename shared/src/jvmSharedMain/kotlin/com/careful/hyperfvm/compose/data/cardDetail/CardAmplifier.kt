@@ -22,6 +22,13 @@ internal data class AmplifierPick(
     val formIndex: Int? = null,
     /** 选中的星级：0~16；金卡拐卡多出 Max / Ultra 两档（17、18），普通卡 [starLevelCount] 停 17 档。 */
     val star: Int = 0,
+    /**
+     * 跨行增幅是否计入倍率（只有欧若拉神使终转有这一项）。
+     *
+     * 打开用星级表的「终转×1.4」一行，关闭退回「四转倍率」；
+     * 选中的不是终转形态时这一位不起作用。默认关——跨行加成要有邻行的欧若拉才叠得满。
+     */
+    val crossRowBoost: Boolean = false,
 )
 
 /**
@@ -112,6 +119,7 @@ internal fun AmplifierRef.allowedFormIndices(card: DefenseCard): List<Int> =
  * 已按星级、形态、拐卡自身加成与强制归零上限处理过。
  * 倍率行按所选形态向下对应（[rowAtStage]）；星级默认由滑杆停在 0。
  * 形态本身没有这一项（樱桃布丁的反弹增伤只有二转）时同样返回 null，按不生效处理。
+ * 带跨行增幅开关的拐卡（欧若拉神使终转）按 [AmplifierPick.crossRowBoost] 在两行倍率之间选。
  *
  * [bonus] 是这张拐卡自己的售后服务算出来的倍率加值，按行内叠加份数逐份加
  * （[StatRow.copies]），与星级表的增幅口径一致。
@@ -125,7 +133,12 @@ internal fun amplifierValue(ref: AmplifierRef, pick: AmplifierPick, bonus: Doubl
     // 槽位限定了形态的拐卡（丰饶神三转起才能增幅多向类卡）：更早的形态这一路不生效。
     if ((pick.formIndex ?: card.forms.lastIndex) !in ref.allowedFormIndices(card)) return null
     val form = card.formOf(pick)
-    val row = rows.rowAtStage(form.stage) ?: return null
+    // 欧若拉神使终转：跨行加成（上下各 0.2、叠满 1.4 倍）在星级表里单独占一行，
+    // 开关在「终转×1.4」与「四转倍率」两行之间切换；其它卡、其它形态照常按形态向下对应。
+    val crossRow = card.crossRowBoost?.takeIf { it.stage == form.stage }
+    val row = crossRow?.let { boost ->
+        rows.firstOrNull { it.label == if (pick.crossRowBoost) boost.boostedRow else boost.baseRow }
+    } ?: rows.rowAtStage(form.stage) ?: return null
     val safeStar = pick.star.coerceIn(0, StarLevel.Count - 1)
     val raw = (row.values.getOrNull(safeStar) as? StatValue.Num)?.value ?: return null
     val value = amplified(raw, bonus * row.copies, row.cap)
@@ -199,6 +212,18 @@ internal fun DefenseCard.amplifierValues(
 internal fun straightSlot(): AmplifierSlot = AmplifierSlot(
     category = AmplifierCategory.Straight,
     candidates = AmplifierCards.straight.map { AmplifierRef(it.id, AmplifierCategory.Straight) },
+)
+
+/**
+ * 投掷增幅槽：五张投掷增幅卡任选其一。
+ *
+ * 投掷是子弹类增幅，按「投掷物」整类生效：三线投手与追踪投手都吃这一路，
+ * 与平射槽同一口径。能量喵同时有平射与投掷两套倍率，这里按
+ * [AmplifierCategory.Throw] 取投掷那一套。
+ */
+internal fun throwSlot(): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.Throw,
+    candidates = AmplifierCards.thrown.map { AmplifierRef(it.id, AmplifierCategory.Throw) },
 )
 
 /**

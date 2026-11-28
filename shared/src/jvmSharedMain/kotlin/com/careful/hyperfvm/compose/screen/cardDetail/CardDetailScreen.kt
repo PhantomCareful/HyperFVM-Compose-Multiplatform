@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.activeStatusCardBackgroundColor
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierAdjustment
+import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSelection
 import com.careful.hyperfvm.compose.data.cardDetail.AttackInputs
 import com.careful.hyperfvm.compose.data.cardDetail.CalculationBonus
@@ -188,6 +189,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     var amplifierServiceTarget by remember(image) { mutableStateOf<DefenseCard?>(null) }
     // 长按的那枚 chip 是哪个形态：弹层标题跟着它报名字，而不是整张卡的不转名。
     var amplifierServiceForm by remember(image) { mutableStateOf(0) }
+    // 长按的那枚 chip 属于哪一类增幅：跨行增幅开关要写回这一路的槽位选择。
+    var amplifierServiceCategory by remember(image) { mutableStateOf<AmplifierCategory?>(null) }
     var showAmplifierService by remember(image) { mutableStateOf(false) }
     // 当前生效的拐，按类别索引：星级表里的增幅攻击力列用它算每一路的数值。
     val amplifiers = remember(card, amplifierSelection, amplifierAdjustments) {
@@ -353,6 +356,10 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             amplifyToggle = card.amplifyToggle,
             amplifyToggleEnabled = amplifyToggleEnabled,
             onAmplifyToggleChange = { amplifyToggleEnabled = it },
+            // 跨行增幅只在「作为拐卡被长按」的那层弹层里出现：这里是自己这张卡的售后服务，没有槽位可选。
+            crossRowBoost = null,
+            crossRowBoostEnabled = false,
+            onCrossRowBoostChange = {},
             goldenSupport = card.goldenSupport,
             goldenSupportSelection = goldenSupportSelection,
             onGoldenSupportSelectionChange = { goldenSupportSelection = it },
@@ -367,10 +374,11 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             onAmplifierSelectionChange = { amplifierSelection = it },
             amplifierServices = amplifierAdjustments,
             // 长按选中的拐卡：再叠一层售后服务弹层，细调那张拐卡自己的倍率。
-            onOpenAmplifierService = { cardId, formIndex ->
+            onOpenAmplifierService = { category, cardId, formIndex ->
                 val target = CardLibrary.cardOf(cardId)
                 amplifierServiceTarget = target
                 amplifierServiceForm = formIndex
+                amplifierServiceCategory = category
                 showAmplifierService = target != null
             },
             onToggle = { id, enabled ->
@@ -412,6 +420,21 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                     amplifierAdjustments = amplifierAdjustments +
                         (amplifier.id to adjustment.copy(amplifyToggle = enabled))
                 },
+                // 跨行增幅（欧若拉神使终转）：只有长按的正是终转形态才给这一节。
+                // 开关状态存在这一路的槽位选择里，打开用「终转×1.4」一行，关闭退回「四转倍率」。
+                crossRowBoost = amplifier.crossRowBoost?.takeIf {
+                    amplifier.forms.getOrNull(amplifierServiceForm)?.stage == it.stage
+                },
+                crossRowBoostEnabled = amplifierServiceCategory?.let { amplifierSelection.pickAt(it) }
+                    ?.crossRowBoost == true,
+                onCrossRowBoostChange = { enabled ->
+                    amplifierServiceCategory?.let { category ->
+                        amplifierSelection = amplifierSelection.withPick(
+                            category,
+                            amplifierSelection.pickAt(category).copy(crossRowBoost = enabled),
+                        )
+                    }
+                },
                 goldenSupport = null,
                 goldenSupportSelection = GoldenSupportSelection(),
                 onGoldenSupportSelectionChange = {},
@@ -425,7 +448,7 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                 amplifierSelection = AmplifierSelection(),
                 onAmplifierSelectionChange = {},
                 amplifierServices = emptyMap(),
-                onOpenAmplifierService = { _, _ -> },
+                onOpenAmplifierService = { _, _, _ -> },
                 onToggle = { id, enabled ->
                     val next = if (enabled) adjustment.enabled + id else adjustment.enabled - id
                     amplifierAdjustments = amplifierAdjustments +
@@ -465,6 +488,10 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                 onAmplifyToggleChange = { enabled ->
                     carryAdjustment = carryAdjustment.copy(amplifyToggle = enabled)
                 },
+                // 被承载卡不会作为拐卡被长按，跨行增幅与这一层无关。
+                crossRowBoost = null,
+                crossRowBoostEnabled = false,
+                onCrossRowBoostChange = {},
                 goldenSupport = null,
                 goldenSupportSelection = GoldenSupportSelection(),
                 onGoldenSupportSelectionChange = {},
@@ -477,7 +504,7 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                 amplifierSelection = AmplifierSelection(),
                 onAmplifierSelectionChange = {},
                 amplifierServices = emptyMap(),
-                onOpenAmplifierService = { _, _ -> },
+                onOpenAmplifierService = { _, _, _ -> },
                 onToggle = { id, enabled ->
                     carryAdjustment = carryAdjustment.copy(
                         enabled = if (enabled) {

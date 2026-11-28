@@ -35,6 +35,7 @@ import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.card.importantCardColors
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierAdjustment
+import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierLane
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierPick
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSelection
@@ -43,6 +44,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.CalculationSource
 import com.careful.hyperfvm.compose.data.cardDetail.CardAmplifyToggle
 import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCarry
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrossRowBoost
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardFusion
 import com.careful.hyperfvm.compose.data.cardDetail.CardGoldenSupport
@@ -196,7 +198,9 @@ private val HandbookBadgeHeight = 55.dp
  * 每个槽位里把候选拐卡的**全部形态**平铺成一排，点哪枚就用哪张卡的哪个形态，再调拐卡星级；
  * 这一节选出来的数值直接算进「各种数据」星级表里的攻击力列，与上面的开关项互不影响。
  * 长按选中的拐卡可以打开它自己的售后服务（[onOpenAmplifierService]），用来细调拐卡的倍率；
- * 回调带上这枚 chip 的形态下标，弹层标题跟着它报名字（三转就写三转的卡名，不是整张卡的不转名）。
+ * 回调带上本槽位的增幅类别与这枚 chip 的形态下标，弹层标题跟着它报名字（三转就写三转的卡名，
+ * 不是整张卡的不转名）。长按欧若拉神使终转时，那层弹层多一节「跨行增幅」（[crossRowBoost]）：
+ * 开关决定用星级表的「终转×1.4」还是「四转倍率」一行。
  *
  * 金卡在图鉴与拐之间有一节「金卡援护」：两张原材料卡的技能等级各一把滑杆，拖到几级
  * 就看几级的援护加值，完整的数据表不铺给用户看。
@@ -243,6 +247,14 @@ internal fun CardCalculationSheet(
     amplifyToggle: CardAmplifyToggle?,
     amplifyToggleEnabled: Boolean,
     onAmplifyToggleChange: (Boolean) -> Unit,
+    /**
+     * 跨行增幅开关（欧若拉神使终转）：只有作为拐卡、且长按的正是终转形态时才非 null。
+     *
+     * 打开取星级表的「终转×1.4」一行，关闭退回「四转倍率」；开关状态存在槽位选择里。
+     */
+    crossRowBoost: CardCrossRowBoost?,
+    crossRowBoostEnabled: Boolean,
+    onCrossRowBoostChange: (Boolean) -> Unit,
     goldenSupport: CardGoldenSupport?,
     goldenSupportSelection: GoldenSupportSelection,
     onGoldenSupportSelectionChange: (GoldenSupportSelection) -> Unit,
@@ -255,7 +267,7 @@ internal fun CardCalculationSheet(
     amplifierSelection: AmplifierSelection,
     onAmplifierSelectionChange: (AmplifierSelection) -> Unit,
     amplifierServices: Map<String, AmplifierAdjustment>,
-    onOpenAmplifierService: (String, Int) -> Unit,
+    onOpenAmplifierService: (AmplifierCategory, String, Int) -> Unit,
     onToggle: (String, Boolean) -> Unit,
     onOpenCookery: (String) -> Unit,
     onDismissRequest: () -> Unit,
@@ -279,8 +291,8 @@ internal fun CardCalculationSheet(
         insideMargin = DpSize(0.dp, 0.dp),
     ) {
         if (!showAttackFormula && !showAttackSpeedFormula && groups.isEmpty() && fusion == null &&
-            crystal == null && amplifyToggle == null && goldenSupport == null && carry == null &&
-            amplifierSlots.isEmpty()
+            crystal == null && amplifyToggle == null && crossRowBoost == null && goldenSupport == null &&
+            carry == null && amplifierSlots.isEmpty()
         ) {
             // 能量喵这类没有食神谱、没有图鉴也没有结晶的卡：说明为什么这里是空的。
             Text(
@@ -406,6 +418,19 @@ internal fun CardCalculationSheet(
                 }
             }
             // 其他独立开关（如阿斯特神使的「四转攻击力提升」）排在最后。
+            // 欧若拉神使终转的「跨行增幅」也在这一档：开关决定用「终转×1.4」还是「四转倍率」那一行。
+            if (crossRowBoost != null) {
+                item(key = "crossRowBoostTitle") {
+                    SmallTitle(text = crossRowBoost.section, insideMargin = SheetSectionTitleMargin)
+                }
+                item(key = "crossRowBoostCard") {
+                    CrossRowBoostCard(
+                        boost = crossRowBoost,
+                        enabled = crossRowBoostEnabled,
+                        onEnabledChange = onCrossRowBoostChange,
+                    )
+                }
+            }
             if (amplifyToggle != null) {
                 item(key = "amplifyToggleTitle") {
                     SmallTitle(text = amplifyToggle.section, insideMargin = SheetSectionTitleMargin)
@@ -664,6 +689,35 @@ private fun AmplifyToggleCard(
 }
 
 /**
+ * 跨行增幅开关卡：只有一条开关（欧若拉神使终转的「增幅倍率×1.4」）。
+ *
+ * 打开后这一档倍率改用星级表的「终转×1.4」一行，关闭退回「四转倍率」；
+ * 与其它独立开关一样只给一份文案，不再按形态细分（这一节本来就只在终转形态出现）。
+ */
+@Composable
+private fun CrossRowBoostCard(
+    boost: CardCrossRowBoost,
+    enabled: Boolean,
+    onEnabledChange: (Boolean) -> Unit,
+) {
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = SheetContentInset)
+            .padding(bottom = SheetCardBottomPadding),
+        cornerRadius = 20.dp,
+        colors = CardDefaults.defaultColors(color = sheetCardColor()),
+    ) {
+        SwitchPreference(
+            title = boost.title,
+            summary = boost.summary,
+            checked = enabled,
+            onCheckedChange = onEnabledChange,
+        )
+    }
+}
+
+/**
  * 拐卡槽位：三张独立的卡从上到下一列——当前选中的拐卡与倍率、可横滑的形态 chip 行、拐卡星级滑杆。
  * 增幅类别名由上一层的 [SmallTitle] 承载，顶部卡里不再重复。
  *
@@ -681,9 +735,9 @@ private fun AmplifyToggleCard(
  *
  * chip 行的第一个是「不选」：清掉这一路的选择，攻击力表就只剩裸增幅攻击力那一列。
  *
- * 长按选中的 chip 打开这张拐卡的「售后服务」（[onOpenService]）：传卡 id 与这枚 chip 的
- * 形态下标，弹层标题跟着形态走；拐卡的食神谱、品阶、结晶与独立开关会改它给出的倍率，
- * 改完直接叠到这一档上，与星级表同一套口径。
+ * 长按选中的 chip 打开这张拐卡的「售后服务」（[onOpenService]）：传本槽位的增幅类别、
+ * 卡 id 与这枚 chip 的形态下标，弹层标题跟着形态走；拐卡的食神谱、品阶、结晶、独立开关
+ * 与跨行增幅开关会改它给出的倍率，改完直接叠到这一档上，与星级表同一套口径。
  *
  * 拐卡的倍率跟着自己的星级走，滑杆默认停在 0 星；金卡拐卡可拖到 Max / Ultra，
  * 普通卡只到 16 星。换到被上限规则归零的格子时，状态行直接写「不生效」而不是显示 0 倍
@@ -695,7 +749,7 @@ private fun AmplifierSlotCard(
     pick: AmplifierPick,
     services: Map<String, AmplifierAdjustment>,
     onPickChange: (AmplifierPick) -> Unit,
-    onOpenService: (String, Int) -> Unit,
+    onOpenService: (AmplifierCategory, String, Int) -> Unit,
 ) {
     // 拐卡自己的售后服务算出来的加值：长按调完直接作用在这一档上。
     val bonus = remember(pick.cardId, services) {
@@ -778,7 +832,7 @@ private fun AmplifierSlotCard(
                         },
                         // 只有选中的那枚才有可调的倍率：没选中的不接长按。
                         // 长按带上这枚 chip 的形态下标，弹层标题才和选中的形态对得上。
-                        onLongPress = if (selected) ({ onOpenService(ref.cardId, index) }) else null,
+                        onLongPress = if (selected) ({ onOpenService(slot.category, ref.cardId, index) }) else null,
                     )
                 }
             }

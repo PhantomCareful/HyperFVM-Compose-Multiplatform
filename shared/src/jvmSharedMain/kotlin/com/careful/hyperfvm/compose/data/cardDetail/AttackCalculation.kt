@@ -73,6 +73,26 @@ internal object AttackRoutes {
     )
 
     /**
+     * 三线投掷（投掷类/多线投手·三线投手）：向前方三行分别投出一个投掷物。
+     *
+     * 投掷物是抛物线，不是直飞子弹，吃的是投掷增幅（子弹类）而不是平射；
+     * 溅射伤害同样受投掷增幅加成。不分方向，一路通吃。
+     */
+    val ThreeLaneThrow: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Throw)),
+    )
+
+    /**
+     * 追踪投掷（投掷类/多线投手·追踪投手）：投掷物在 3 行（幻影蛇二转 5 行）范围内追踪老鼠。
+     *
+     * 「追踪」只是索敌方式：这张卡不属于追踪类，追踪增幅的名单不认它；
+     * CSV 的拐卡名单也只有「投手增幅卡」，所以这一路吃投掷增幅。
+     */
+    val TrackingThrow: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Throw)),
+    )
+
+    /**
      * 一行一列（传统直线类里的三向卡）：正前方一行吃平射，横过来的一列不吃。
      *
      * 结果与 [FourDirection] 相同，但语义不同：三向卡只打「一行 + 一列」，

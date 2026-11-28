@@ -230,6 +230,28 @@ internal class CardAmplifyToggle(
 )
 
 /**
+ * 售后服务里的「跨行增幅」开关，目前只有欧若拉神使终转有这一节。
+ *
+ * 终转的能力是「加成范围扩大到 3 行，上下 2 行加成 20%」：星级表里跨行加成叠满
+ * （上下各 0.2、合计 1.4 倍）单独占一行，另一行是四转的底倍率。开关打开用前一行、
+ * 关闭退回后一行，只在作为拐卡且选中的是 [stage]（终转）形态时出现在售后服务里。
+ */
+internal class CardCrossRowBoost(
+    /** 小节标题（弹层里的 SmallTitle 文案）。 */
+    val section: String,
+    /** 开关标题。 */
+    val title: String,
+    /** 开关摘要。 */
+    val summary: String,
+    /** 出现这个开关的形态阶段（终转）。 */
+    val stage: CardStage,
+    /** 打开时取的倍率行标签（「终转×1.4」）。 */
+    val boostedRow: String,
+    /** 关闭时取的倍率行标签（「四转倍率」）。 */
+    val baseRow: String,
+)
+
+/**
  * 人话解释的一条。
  *
  * 详情页把 [title] 做成带底色的标签（与卡片属性的标题同一枚），[content] 排在右侧；
@@ -341,6 +363,15 @@ internal interface DefenseCard {
      * 打开后把 [CardAmplifyToggle.bonus] 直接加到星级倍率表每一格上，与食神谱、结晶同一口径。
      */
     val amplifyToggle: CardAmplifyToggle? get() = null
+
+    /**
+     * 售后服务里的跨行增幅开关（欧若拉神使终转）；null 表示没有这一节。
+     *
+     * 只在作为拐卡、且长按选中的是 [CardCrossRowBoost.stage] 形态时出现在嵌套的售后服务里：
+     * 打开取 [CardCrossRowBoost.boostedRow] 那一行，关闭取 [CardCrossRowBoost.baseRow]。
+     * 开关状态存在槽位选择（[AmplifierPick.crossRowBoost]）里，跟着这一路的选择走。
+     */
+    val crossRowBoost: CardCrossRowBoost? get() = null
 
     /**
      * 卡片属性小节（如「减速」「穿透」）；为空表示这张卡没有可列出的属性。

@@ -10,6 +10,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.BerryDessertCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BlueberrySignalTowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusGrillCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusSashimiCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CandyBallThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CauldronSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CherryPuddingCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeeCupCard
@@ -22,6 +23,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleLayerXiaolongbao
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleWaterPipeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonWhiskerNoodleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DualGunCatCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.EggStealingDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EnergyCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FirePotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FiveElementSnakeCard
@@ -30,6 +32,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.FloatingTeaCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FreyrEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FrozenXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FruitTowerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.GoldenCrowHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrainHarvestCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrilledLanternfishCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GunTowerCatCard
@@ -46,6 +49,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MajesticTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MugwortCakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MusicBoxHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.NobleXiaolongbaoCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.PhantomSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigBoosterCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigHunterCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PuddingDogCard
@@ -53,6 +57,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SagittariusElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShotgunCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiceTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SpoonRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StoneMillSoyMilkCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TaurusElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThaliaEnvoyCard
@@ -67,6 +72,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.WarBannerHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WarmStovePupCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WaterTeaCupCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.XiaolongbaoCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.YmirEnvoyCard
 
 /**
  * 已完成重制的卡（防御卡 / 拐）。
@@ -92,6 +98,9 @@ internal object CardLibrary {
      * 再往后是「管线类/枪塔类」的 3 张卡（普通卡仙人掌刺身 + 生肖卡枪塔喵 / 弩箭牛）：
      * 前方三行加正后方各一发，四发都沿水平线直飞，全部吃平射增幅；
      * 弩箭牛因为弗雷三转的实装错位，额外吃五向增幅。
+     * 最后是「投掷类/多线投手」的 6 张卡（三线投手：金卡尤弥尔神使 + 生肖卡勺勺兔 / 窃蛋龙；
+     * 追踪投手：普通卡全能糖球投手 + 生肖卡幻影蛇 / 金乌马）：投掷物都是抛物线，
+     * 吃投掷增幅而不是平射，「追踪」只是索敌方式；投掷物不会被反弹，都不挂反弹槽。
      */
     val cards: List<DefenseCard> = listOf(
         FirePotCard,
@@ -167,6 +176,14 @@ internal object CardLibrary {
         CactusSashimiCard,
         GunTowerCatCard,
         CrossbowCowCard,
+        // 投掷类/多线投手：三线投手与追踪投手的投掷物都是抛物线，吃投掷增幅而不是平射；
+        // 「追踪」只是索敌方式，不吃追踪增幅；投掷物不会被反弹，不挂反弹槽。
+        YmirEnvoyCard,
+        SpoonRabbitCard,
+        EggStealingDragonCard,
+        CandyBallThrowerCard,
+        PhantomSnakeCard,
+        GoldenCrowHorseCard,
     )
 
     /**

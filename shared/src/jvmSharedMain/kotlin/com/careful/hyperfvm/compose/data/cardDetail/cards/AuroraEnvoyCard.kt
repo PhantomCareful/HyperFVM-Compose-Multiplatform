@@ -5,6 +5,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrossRowBoost
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -260,6 +261,17 @@ internal object AuroraEnvoyCard : DefenseCard {
     // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedMaterials(FruitTowerCard, PigBoosterCard)
+
+    // 终转的跨行加成（上下 2 行各 0.2、叠满 1.4 倍）在星级表里单独列成「终转×1.4」一行；
+    // 投掷卡长按终转形态打开本卡的售后服务时，用这个开关就在「终转×1.4」与「四转倍率」两行之间切换。
+    override val crossRowBoost: CardCrossRowBoost = CardCrossRowBoost(
+        section = "跨行增幅",
+        title = "增幅倍率×1.4",
+        summary = "将自动计算出启用后的数据",
+        stage = CardStage.Final,
+        boostedRow = "终转×1.4",
+        baseRow = "四转倍率",
+    )
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()
 }
