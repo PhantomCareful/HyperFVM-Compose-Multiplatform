@@ -2,6 +2,8 @@ package com.careful.hyperfvm.compose.data.cardDetail
 
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FreyrEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ThaliaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WarBannerHorseCard
 
 /**
@@ -224,6 +226,22 @@ internal fun straightSlot(): AmplifierSlot = AmplifierSlot(
 internal fun throwSlot(): AmplifierSlot = AmplifierSlot(
     category = AmplifierCategory.Throw,
     candidates = AmplifierCards.thrown.map { AmplifierRef(it.id, AmplifierCategory.Throw) },
+)
+
+/**
+ * 追踪增幅槽：马卡龙烤箱专用，候选是精灵龙与塔利亚神使。
+ *
+ * 追踪是名单类增幅，名单在每张卡之间都有细微差别（见 [AmplifierCards] 的说明），
+ * 所以不并进分组，由攻击卡自己的 [DefenseCard.amplifierSlots] 逐张声明。
+ * 马卡龙烤箱的 CSV 拐卡名单就是这两张（精灵龙 / 宴飨女神），它吃追踪增幅而不是投掷增幅
+ * （见 [AttackRoutes.TrackingRosterThrow]）。
+ */
+internal fun trackingSlot(): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.Tracking,
+    candidates = listOf(
+        AmplifierRef(SpiritDragonCard.id, AmplifierCategory.Tracking),
+        AmplifierRef(ThaliaEnvoyCard.id, AmplifierCategory.Tracking),
+    ),
 )
 
 /**

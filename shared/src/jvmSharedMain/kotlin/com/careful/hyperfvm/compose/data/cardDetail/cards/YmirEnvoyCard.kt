@@ -6,12 +6,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
 import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
@@ -151,6 +154,15 @@ internal object YmirEnvoyCard : DefenseCard {
     )
 
     override val collections: List<String> = emptyList()
+
+    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「巨神结晶」（0x14900093）补，
+    // 「嵌入真爱谱中，可以加强巨神尤弥尔的攻击力」→ 攻击力 ×1.01~×1.5。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "巨神结晶",
+        image = "x14900093",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
+    )
 
     override val attributes: List<CardAttribute> = listOf(
         CardAttribute(title = "溅射", content = "溅射吃投掷增幅"),

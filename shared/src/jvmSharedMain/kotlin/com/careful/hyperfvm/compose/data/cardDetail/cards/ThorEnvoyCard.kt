@@ -14,6 +14,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
@@ -161,7 +163,14 @@ internal object ThorEnvoyCard : DefenseCard {
         "攻速提升10%，金卡收集点≥45可激活",
     )
 
-    override val crystal: CardCrystal? = null
+    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「雷神结晶」（0x14900040）补，
+    // 「嵌入真爱谱中，可以加强雷神的攻击力」→ 攻击力 ×1.01~×1.5。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "雷神结晶",
+        image = "x14900040",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
+    )
 
     override val attributes: List<CardAttribute> = listOf(
         CardAttribute(title = "减速", content = "子弹附带减速效果"),

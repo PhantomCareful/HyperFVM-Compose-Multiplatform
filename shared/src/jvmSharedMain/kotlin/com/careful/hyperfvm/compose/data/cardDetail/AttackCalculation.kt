@@ -93,6 +93,27 @@ internal object AttackRoutes {
     )
 
     /**
+     * 灼烧投掷（投掷类/灼烧投手）：向前方投出会持续燃烧的投掷物。
+     *
+     * 与 [SingleLineThrow] 一样是抛物线投掷物，吃投掷增幅而不是平射；
+     * 单独列一项是为了让「灼烧投手」这一组卡数据写明自己的类别。
+     */
+    val BurnThrow: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Throw)),
+    )
+
+    /**
+     * 灼烧投掷 + 追踪增幅（马卡龙烤箱）：投掷物追踪 3 行（二转 5 行）范围内最近的鼠军。
+     *
+     * 与 [TrackingThrow] 不同：马卡龙烤箱的 CSV 拐卡名单是「精灵龙 / 宴飨女神」，
+     * 它真的在追踪增幅的名单里，所以这一路吃追踪增幅（名单类）而不是投掷增幅。
+     * 追踪增幅是名单类，按路线类别判定，与子弹类增幅用同一套 [AttackRoute] 结构。
+     */
+    val TrackingRosterThrow: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Tracking)),
+    )
+
+    /**
      * 单线投掷（投掷类/单线投手）：向前方一行投出一个投掷物。
      *
      * 与 [StraightLine] 同为单向，但投掷物是抛物线，吃的是投掷增幅（子弹类）而不是平射；
