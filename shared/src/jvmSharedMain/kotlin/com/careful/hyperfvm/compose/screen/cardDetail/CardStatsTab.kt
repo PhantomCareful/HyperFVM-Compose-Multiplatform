@@ -135,7 +135,7 @@ private val SectionTitleLineGap = 12.dp
 /**
  * 「各种数据」版块：星级数据 → 品阶数据 → 技能数据 → 分解兑换。
  *
- * 各节按数据有无自动显隐：品阶数据只有融合卡的 `star_fusion` 才有（目前是刺梨烧烤盘）；
+ * 各节按数据有无自动显隐：品阶数据只有融合卡的 `star_fusion` 才有（目前是刺梨烧烤盘与雪芭煮蛋器）；
  * 不支持技能的卡保留技能节，只换成一句说明。
  *
  * 星级 / 品阶是同一套结构（[StatBlock]），共用 [StatTable]；有攻击路线的卡在星级表里
@@ -392,7 +392,7 @@ private fun StatTable(
         )
         return
     }
-    // 有分两行写的表头（攻击力列）时整张表一起加高：各行行首才能与右侧逐行对齐。
+    // 有分两行写的表头（攻击力列与带形态小标题的列）时整张表一起加高：各行行首才能与右侧逐行对齐。
     val headerHeight = if (columns.any { it.detail.isNotEmpty() }) {
         StatTableHeaderTwoLineHeight
     } else {
@@ -568,8 +568,8 @@ private fun StatHorizontalScroll(
 /**
  * 摊平后的一列：表头文字、逐星级的格子文字，以及这一列是否吃过增幅或体力倍率。
  *
- * 表头拆成 [title] 与 [detail] 两段：普通列只有 [title]，攻击力列的 [detail] 写
- * 形态与方向（「不转·水平」）——手机竖屏分两行写，[oneLineLabel] 再供 PAD 拼回一行。
+ * 表头拆成 [title] 与 [detail] 两段：普通列只有 [title]；攻击力列与只写形态（「不转」
+ * 「初级融合」）的列带 [detail] 作小标题——手机竖屏分两行写，[oneLineLabel] 再供 PAD 拼回一行。
  */
 private class StatColumn(
     val title: String,
@@ -591,8 +591,9 @@ private fun buildColumns(
     val bonus = if (block.kind == StatKind.Amplify) amplifyBonus else 0.0
     val scale = if (block.kind == StatKind.Health) healthScale else 1.0
     block.rows.map { row ->
+        val (title, detail) = columnHeader(block, row)
         StatColumn(
-            title = columnLabel(block, row),
+            title = title,
             values = levels.map { level ->
                 statText(
                     value = row.values.getOrNull(level) ?: StatValue.Missing,
@@ -603,6 +604,7 @@ private fun buildColumns(
                 )
             },
             amplified = bonus != 0.0 || scale != 1.0,
+            detail = detail,
         )
     }
 }
@@ -630,8 +632,8 @@ private fun rememberStatCellWidth(labels: List<String>, values: List<String>): D
 /**
  * 裸表头：数据名直接画在页面底色上，不包 Card，与下方数据格同宽对齐。
  *
- * [detail] 是第二行的限定说明：只有攻击力列会带（「不转·水平」这类形态 / 方向），
- * 其余列留空、保持单行。两行都不换行，放不下时各自按阶梯字号缩字；
+ * [detail] 是第二行的限定说明：攻击力列写形态 / 方向（「不转·水平」），
+ * 只写形态的数据列写「初级融合」这类小标题，其余列留空、保持单行。两行都不换行，放不下时各自按阶梯字号缩字；
  * [height] 要和同一张表的其它表头一致，否则列头高度不同、右侧逐行就不齐了；
  * 转置表里行首的数据名也用它画，传数据行高才能与右侧数值格逐行对齐。
  */
@@ -801,19 +803,23 @@ private fun StatLabelCell(
 }
 
 /**
- * 表头文字：能直接看懂的标签原样用；只有「不转 / 二转」这种纯形态名才补块标题，
- * 否则能量喵的平射与投手两张表都会只剩「不转 / 二转」，分不清是哪一项。
+ * 表头：能直接看懂的标签原样用；只有「不转 / 二转」「初级融合」这种纯形态名才拆成两段——
+ * 大标题写属性名（去掉「倍率」后缀），小标题写形态，手机竖屏分两行、PAD 拼回一行。
+ *
+ * 否则能量喵的平射与投手两张表都会只剩「不转 / 二转」，分不清是哪一项；
+ * 雪芭煮蛋器的品阶表则会丢掉「定身概率」这类大标题。
  */
-private fun columnLabel(block: StatBlock, row: StatRow): String {
-    if (row.label == block.title) return block.title
-    if (row.label in FormOnlyLabels) {
-        return block.title.removeSuffix("倍率") + "·" + row.label
-    }
-    return row.label
+private fun columnHeader(block: StatBlock, row: StatRow): Pair<String, String> {
+    if (row.label == block.title) return block.title to ""
+    if (row.label in FormOnlyLabels) return block.title.removeSuffix("倍率") to row.label
+    return row.label to ""
 }
 
-/** star_detail 里只写形态、不写属性的行标签。 */
-private val FormOnlyLabels = setOf("不转", "一转", "二转", "三转", "四转", "终转")
+/** star_detail / star_fusion_detail 里只写形态、不写属性的行标签。 */
+private val FormOnlyLabels = setOf(
+    "不转", "一转", "二转", "三转", "四转", "终转",
+    "初级融合", "深度融合", "灵魂融合",
+)
 
 /** 表格里统一的阶梯字号：title4（18sp）封顶，列宽不够时逐级缩字，下限 [minFontSize]。 */
 @Composable

@@ -150,7 +150,7 @@ internal object CupidEnvoyCard : DefenseCard {
     override val certificates: List<TransferCertificate> = emptyList()
 
     override val traits: List<CardTrait> = listOf(
-        CardTrait(title = "子弹数量(三转加中路，四转加侧路)", content = "6/6.5/8.5/8.5"),
+        CardTrait(title = "子弹数量", content = "6/6.5/8.5/8.5（三转加中路，四转加侧路）"),
         CardTrait(title = "攻击前摇", content = "0.4/0/0/0秒"),
         CardTrait(title = "三转", content = "中路增加的子弹仅50%伤害"),
         CardTrait(title = "终转", content = "终转第4n+1轮（n∈N）攻击的侧路额外发射1发3倍伤害穿透**不过火**的超级子弹（即首轮攻击发射后间隔3轮发射1次）"),

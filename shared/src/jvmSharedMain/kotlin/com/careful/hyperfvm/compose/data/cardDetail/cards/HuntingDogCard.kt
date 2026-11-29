@@ -131,7 +131,7 @@ internal object HuntingDogCard : DefenseCard {
     override val certificates: List<TransferCertificate> = emptyList()
 
     override val traits: List<CardTrait> = listOf(
-        CardTrait(title = "子弹数量(一转加中路，二转加三路)", content = "3/4/7"),
+        CardTrait(title = "子弹数量", content = "3/4/7（一转加中路，二转加三路）"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()

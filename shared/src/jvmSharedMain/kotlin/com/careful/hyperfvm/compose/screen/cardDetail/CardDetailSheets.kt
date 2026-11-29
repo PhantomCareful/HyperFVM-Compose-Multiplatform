@@ -184,8 +184,9 @@ private val HandbookBadgeHeight = 55.dp
  * 才参与「各种数据」与基础资料里的计算。
  *
  * 版块顺序与攻击力公式一致：品阶 → 食神谱 → 真爱结晶 → 图鉴加成 → 金卡援护 → 承载 →
- * 增幅类别 → 其他独立开关。品阶选出来的附加倍率与食神谱项一样会叠到星级倍率表上（[fusion] 为 null
- * 时整段不出现）；有真爱结晶的卡在食神谱之后单列一节（同样叠到倍率表上）；
+ * 增幅类别 → 其他独立开关。品阶选出来的附加倍率与食神谱项一样会叠到星级倍率表上，
+ * 灵魂融合的附加攻击力则进攻击力公式的「品阶附加攻击力」（[fusion] 为 null 时整段不出现）；
+ * 有真爱结晶的卡在食神谱之后单列一节（同样叠到倍率表上）；
  * 有独立规则开关的卡（阿斯特神使的「四转攻击力提升」）排在最后。
  *
  * 与攻击力计算有关的卡（自己走攻击路线，或会作为拐参与别人的计算）在最顶上多一张
@@ -533,11 +534,12 @@ private fun LazyListScope.calculationGroup(
 }
 
 /**
- * 品阶卡：初级 / 灵魂两个开关 + 当前档位的品阶与总附加倍率 + 带档位点的滑杆（I~XVI）。
+ * 品阶卡：按这张融合卡的品阶表决定出哪几个开关，再跟一条当前档位的状态行与带档位点的滑杆（I~XVI）。
  *
- * 初始两个开关全关、滑杆停在 I 级；关掉初级融合时灵魂开关、状态行与滑杆一起收起，
- * 选择回到默认值——再打开仍从 I 级、只开初级开始。灵魂融合是在初级之上再叠一份
- * 灵魂附加倍率，不开就只有初级那一段。
+ * 刺梨烧烤盘有初级 / 灵魂两段附加倍率：先开初级，灵魂开关、状态行与滑杆才出现。
+ * 雪芭煮蛋器只有灵魂融合的附加攻击力：灵魂开关直接当闸门，打开后才出滑杆。
+ * 初始全部关、滑杆停在 I 级；关掉闸门时滑杆一起收起，选择回到默认值。
+ * 状态行只写这次真的开了的几段（「总附加倍率：X」「附加攻击力：Y」）。
  */
 @Composable
 private fun FusionCard(
@@ -553,39 +555,51 @@ private fun FusionCard(
         cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(color = sheetCardColor()),
     ) {
-        SwitchPreference(
-            title = "启用初级融合附加倍率",
-            summary = "将自动计算出启用后的数据",
-            checked = selection.primaryEnabled,
-            onCheckedChange = { checked ->
-                onSelectionChange(if (checked) selection.copy(primaryEnabled = true) else FusionSelection())
-            },
-        )
-        AnimatedVisibility(visible = selection.primaryEnabled) {
-            Column {
+        if (fusion.hasPrimaryAmplify) {
+            SwitchPreference(
+                title = "启用初级融合附加倍率",
+                summary = "将自动计算出启用后的数据",
+                checked = selection.primaryEnabled,
+                onCheckedChange = { checked ->
+                    onSelectionChange(if (checked) selection.copy(primaryEnabled = true) else FusionSelection())
+                },
+            )
+        }
+        if (fusion.hasSoulAmplify || fusion.hasSoulAttack) {
+            // 有初级附加倍率的卡先开初级才轮到灵魂开关；只有灵魂附加攻击力的卡直接出开关。
+            AnimatedVisibility(visible = !fusion.hasPrimaryAmplify || selection.primaryEnabled) {
                 SwitchPreference(
-                    title = "启用灵魂融合附加倍率",
+                    title = if (fusion.hasSoulAmplify) "启用灵魂融合附加倍率" else "启用灵魂融合附加攻击力",
                     summary = "将自动计算出启用后的数据",
                     checked = selection.soulEnabled,
                     onCheckedChange = { checked -> onSelectionChange(selection.copy(soulEnabled = checked)) },
                 )
-                SliderPreference(
-                    value = selection.level.toFloat(),
-                    onValueChange = { value -> onSelectionChange(selection.copy(level = value.roundToInt())) },
-                    // 状态行直接当滑杆标题：与滑杆同属一个组件，间距最紧凑。
-                    title = "当前品阶：${tierNumeral(selection.level)}，总附加倍率：" +
-                        formatStatNumber(fusion.amplifyAt(selection)),
-                    valueRange = 1f..fusion.maxLevel.toFloat(),
-                    // 1~16 共 16 档：两端之外再插 14 个离散档位，拖动只能停在整档上。
-                    steps = fusion.maxLevel - 2,
-                    // 每档画一个点：16 个点与品阶 I~XVI 一一对应。
-                    showKeyPoints = true,
-                    keyPoints = (1..fusion.maxLevel).map { it.toFloat() },
-                )
             }
+        }
+        AnimatedVisibility(visible = selection.primaryEnabled || selection.soulEnabled) {
+            SliderPreference(
+                value = selection.level.toFloat(),
+                onValueChange = { value -> onSelectionChange(selection.copy(level = value.roundToInt())) },
+                // 状态行直接当滑杆标题：与滑杆同属一个组件，间距最紧凑。
+                title = "当前品阶：${tierNumeral(selection.level)}，${fusionActiveText(fusion, selection)}",
+                valueRange = 1f..fusion.maxLevel.toFloat(),
+                // 1~16 共 16 档：两端之外再插 14 个离散档位，拖动只能停在整档上。
+                steps = fusion.maxLevel - 2,
+                // 每档画一个点：16 个点与品阶 I~XVI 一一对应。
+                showKeyPoints = true,
+                keyPoints = (1..fusion.maxLevel).map { it.toFloat() },
+            )
         }
     }
 }
+
+/** 品阶状态行里当前生效的几段数值：只列这次真的开了的。 */
+private fun fusionActiveText(fusion: CardFusion, selection: FusionSelection): String = buildList {
+    if (fusion.hasPrimaryAmplify) add("总附加倍率：${formatStatNumber(fusion.amplifyAt(selection))}")
+    if (fusion.hasSoulAttack && selection.soulEnabled) {
+        add("附加攻击力：${formatStatNumber(fusion.attackAt(selection))}")
+    }
+}.joinToString("，")
 
 /**
  * 真爱结晶卡：结晶说明 + 开关 + 带档位点的滑杆（0~16）。

@@ -13,10 +13,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.FusionEffect
+import com.careful.hyperfvm.compose.data.cardDetail.FusionSeries
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.fusionNumbers
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
@@ -87,21 +90,45 @@ internal object CactusGrillCard : DefenseCard {
     // 品阶：CSV 的 star_fusion / star_fusion_detail / star_fusion_1..16。
     // CSV 里的「附加倍率总和」是初级 + 灵魂手动相加的结果，不迁移，界面上按开关与滑杆现算。
     override val fusion: CardFusion = CardFusion(
-        primaryAmplify = listOf(
-            0.66, 0.72, 0.77, 0.83, 0.88, 0.94, 0.99, 1.05,
-            1.1, 1.21, 1.32, 1.43, 1.54, 1.65, 1.76, 1.87,
-        ),
-        soulAmplify = listOf(
-            0.66, 0.72, 0.77, 0.83, 0.88, 0.94, 0.99, 1.05,
-            1.1, 1.21, 1.32, 1.43, 1.54, 1.65, 1.76, 1.87,
-        ),
-        frostPower = listOf(
-            48.0, 56.0, 64.0, 80.0, 96.0, 112.0, 136.0, 160.0,
-            184.0, 216.0, 248.0, 280.0, 312.0, 344.0, 376.0, 408.0,
-        ),
-        frostInterval = listOf(
-            45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0,
-            45.0, 42.0, 39.0, 36.0, 33.0, 30.0, 25.0, 18.0,
+        listOf(
+            FusionSeries(
+                title = "附加倍率",
+                label = "初级附加倍率",
+                kind = StatKind.Amplify,
+                values = fusionNumbers(
+                    0.66, 0.72, 0.77, 0.83, 0.88, 0.94, 0.99, 1.05,
+                    1.1, 1.21, 1.32, 1.43, 1.54, 1.65, 1.76, 1.87,
+                ),
+                effect = FusionEffect.PrimaryAmplify,
+            ),
+            FusionSeries(
+                title = "附加倍率",
+                label = "灵魂附加倍率",
+                kind = StatKind.Amplify,
+                values = fusionNumbers(
+                    0.66, 0.72, 0.77, 0.83, 0.88, 0.94, 0.99, 1.05,
+                    1.1, 1.21, 1.32, 1.43, 1.54, 1.65, 1.76, 1.87,
+                ),
+                effect = FusionEffect.SoulAmplify,
+            ),
+            FusionSeries(
+                title = "深度寒气",
+                label = "深度寒气威力",
+                kind = StatKind.Other,
+                values = fusionNumbers(
+                    48.0, 56.0, 64.0, 80.0, 96.0, 112.0, 136.0, 160.0,
+                    184.0, 216.0, 248.0, 280.0, 312.0, 344.0, 376.0, 408.0,
+                ),
+            ),
+            FusionSeries(
+                title = "深度寒气",
+                label = "深度寒气间隔",
+                kind = StatKind.Cooldown,
+                values = fusionNumbers(
+                    45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0,
+                    45.0, 42.0, 39.0, 36.0, 33.0, 30.0, 25.0, 18.0,
+                ),
+            ),
         ),
     )
 

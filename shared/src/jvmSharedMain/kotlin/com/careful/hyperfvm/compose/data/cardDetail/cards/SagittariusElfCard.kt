@@ -134,7 +134,7 @@ internal object SagittariusElfCard : DefenseCard {
     override val certificates: List<TransferCertificate> = emptyList()
 
     override val traits: List<CardTrait> = listOf(
-        CardTrait(title = "子弹数量(二转加侧路)", content = "4/4/6"),
+        CardTrait(title = "子弹数量", content = "4/4/6（二转加侧路）"),
     )
 
     override val cookeries: List<CardCookery> = listOf(

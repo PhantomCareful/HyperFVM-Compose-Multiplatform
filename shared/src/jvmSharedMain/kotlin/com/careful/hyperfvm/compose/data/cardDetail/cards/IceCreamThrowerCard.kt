@@ -22,6 +22,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.throwSlot
@@ -166,7 +167,10 @@ internal object IceCreamThrowerCard : DefenseCard {
         - 冰冻子弹对命中单位造成平射伤害，溅射伤害（含本体）为投掷伤害，**均不吃任何增幅**
     """.trimIndent()
 
-    override val relatedCards: List<RelatedCard> = emptyList()
+    // 相关卡片：这张卡是雪芭煮蛋器的初级融合材料，反向入口用雪芭煮蛋器的初级融合形态；
+    // 写成 getter，融合卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedFusionCard(SorbetEggBoilerCard, CardStage.FusionInitial)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(throwSlot(), universalSlot())
 

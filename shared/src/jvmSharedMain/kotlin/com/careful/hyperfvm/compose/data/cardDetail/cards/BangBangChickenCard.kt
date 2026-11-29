@@ -140,7 +140,7 @@ internal object BangBangChickenCard : DefenseCard {
     override val certificates: List<TransferCertificate> = emptyList()
 
     override val traits: List<CardTrait> = listOf(
-        CardTrait(title = "子弹数量(一转加中路，二转加侧路)", content = "3/4/6"),
+        CardTrait(title = "子弹数量", content = "3/4/6（一转加中路，二转加侧路）"),
         CardTrait(title = "二转", content = "子弹威力提升5%"),
     )
 

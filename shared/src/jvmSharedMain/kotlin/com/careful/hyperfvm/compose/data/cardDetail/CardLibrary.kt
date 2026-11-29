@@ -70,6 +70,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SagittariusElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SaladThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShootingTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShotgunCowCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SorbetEggBoilerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiceTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpoonRabbitCard
@@ -121,6 +122,9 @@ internal object CardLibrary {
      * 吃投掷增幅而不是平射，「追踪」只是索敌方式；投掷物不会被反弹，都不挂反弹槽。
      * 最后是「投掷类/单线投手」的 18 张卡（10 张普通卡 + 金卡索尔神使 + 星座卡双鱼座精灵
      * + 6 张生肖卡）：投掷物同样是抛物线，吃投掷增幅而不是平射，也不挂反弹槽。
+     * 两张融合卡也在其中：刺梨烧烤盘归在增幅类，雪芭煮蛋器（投掷类/中型投手）列在末尾；
+     * 雪芭煮蛋器的四张材料卡（强袭煮蛋器 / 水果雪芭投手 / 铁板臭豆腐投手 / 终结者酒架）
+     * 都在上面的投掷、管线分组里，两边通过「相关卡片」互跳。
      */
     val cards: List<DefenseCard> = listOf(
         FirePotCard,
@@ -223,6 +227,8 @@ internal object CardLibrary {
         FlyingFishCatCard,
         StrongOxCard,
         ShootingTigerCard,
+        // 融合卡：雪芭煮蛋器（投掷类/中型投手），三种融合形态都是抛物线投掷物，吃投掷增幅。
+        SorbetEggBoilerCard,
     )
 
     /**

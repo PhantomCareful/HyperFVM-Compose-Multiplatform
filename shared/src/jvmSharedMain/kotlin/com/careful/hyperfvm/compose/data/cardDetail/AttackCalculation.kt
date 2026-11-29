@@ -158,11 +158,18 @@ internal class AttackSeries(
  * 攻击力计算的全部输入。
  *
  * [bonus] 是食神谱 / 图鉴算出的倍率（体力、冷却也在这里，星级表与技能表各自取用）；
+ * [tierBonus] 是融合卡品阶表里的品阶附加攻击力（雪芭煮蛋器灵魂融合的附加攻击力）；
  * [crystal] 与 [goldenSupport] 是售后服务里真爱结晶与金卡援护选出来的两段；
  * [amplifiers] 是拐小节选出来的拐卡数值，按类别索引；[carry] 是国王体内小笼包的总攻击力。
  */
 internal class AttackInputs(
     val bonus: CalculationBonus,
+    /**
+     * 品阶附加攻击力：先加到基础攻击力上，再乘食神谱 / 结晶 / 图鉴；0 表示没开。
+     *
+     * 只有融合卡才有这一段，取值见 [CardFusion.attackAt]。
+     */
+    val tierBonus: Double = 0.0,
     /** 真爱结晶的攻击力倍率；1.0 表示没开或没有攻击型结晶。 */
     val crystal: Double = 1.0,
     /** 金卡援护的固定加值；只有金卡有这一项。 */
@@ -175,10 +182,10 @@ internal class AttackInputs(
      */
     val carry: Int = 0,
 ) {
-    /** 内部四段（食神谱 / 结晶 / 图鉴 / 金卡援护）与承载里有没有任何一项生效。 */
+    /** 内部四段（食神谱 / 结晶 / 图鉴 / 金卡援护）、品阶附加与承载里有没有任何一项生效。 */
     val hasBaseBoost: Boolean
         get() = bonus.cookeryAttack != 1.0 || bonus.collectionAttack != 1.0 ||
-            crystal != 1.0 || goldenSupport != 0.0 || carry != 0
+            crystal != 1.0 || goldenSupport != 0.0 || tierBonus != 0.0 || carry != 0
 }
 
 /** 增幅攻击力列表头的第一行；形态与方向写进第二行，不拼在这一串里。 */
@@ -235,8 +242,8 @@ private fun baseAt(row: StatRow, index: Int): Double? =
     (row.values.getOrNull(index) as? StatValue.Num)?.value
 
 /**
- * 增幅攻击力：内部四段倍率算完，再乘这一路的名单类 / 子弹类增幅、加反弹增伤、叠全能增幅，
- * 最后加上国王承载的小笼包攻击力。
+ * 增幅攻击力：内部算出总攻击力（基础 + 品阶附加，乘内部三段、加金卡援护），
+ * 再乘这一路的名单类 / 子弹类增幅、加反弹增伤、叠全能增幅，最后加上国王承载的小笼包攻击力。
  *
  * 承载加在每一路的最后：子弹往哪个方向打，带的小笼包攻击力都一样，
  * 它也不参与外面的任何乘算。
@@ -244,6 +251,7 @@ private fun baseAt(row: StatRow, index: Int): Double? =
 private fun attackFinal(base: Double, inputs: AttackInputs, outer: OuterFactors): Int = computeAttack(
     AttackFactors(
         base = base,
+        tierBonus = inputs.tierBonus,
         cookery = inputs.bonus.cookeryAttack,
         crystal = inputs.crystal,
         collection = inputs.bonus.collectionAttack,

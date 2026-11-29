@@ -217,10 +217,11 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             (if (amplifyToggleEnabled) card?.amplifyToggle?.bonus ?: 0.0 else 0.0)
     }
 
-    // 星级表里攻击力列的全部输入：食神谱 / 图鉴、真爱结晶、金卡援护、承载与拐卡。
+    // 星级表里攻击力列的全部输入：食神谱 / 图鉴、真爱结晶、金卡援护、品阶附加攻击力、承载与拐卡。
     val attackInputs = remember(
         bonus,
         card,
+        fusionSelection,
         crystalSelection,
         goldenSupportSelection,
         amplifiers,
@@ -229,6 +230,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     ) {
         AttackInputs(
             bonus = bonus,
+            // 融合卡灵魂融合的附加攻击力先加到基础攻击力上，再乘各段倍率。
+            tierBonus = card?.fusion?.attackAt(fusionSelection) ?: 0.0,
             crystal = card?.crystal?.attackScaleAt(crystalSelection) ?: 1.0,
             goldenSupport = card?.goldenSupport?.valueAt(
                 goldenSupportSelection.horizontal,
@@ -534,7 +537,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
  * 留给「各种数据」版块。
  *
  * 相关卡片按合成关系的两个方向展示：金卡页列两张原材料（二转形态），原材料页反过来列
- * 它合成的那张金卡（不转形态），点击都进对应详情页；融合卡的合成材料等材料卡详情页建完再接。
+ * 它合成的那张金卡（不转形态）；融合卡页列四张材料卡（二转形态），材料卡页反过来列
+ * 融合卡的对应形态。点击都进对应详情页。
  */
 @Composable
 private fun CardBaseInfoTab(
@@ -742,6 +746,7 @@ private fun FormListCard(forms: List<CardForm>, profile: CardProfile) {
  * 相关卡片的一条：合成关系的入口，一条一张卡。
  *
  * 金卡页是两张原材料（二转形态），原材料页是合成出的那张金卡（不转形态）；
+ * 融合卡页是四张材料卡（二转形态），材料卡页反过来是融合卡对应的融合形态（初级融合 / 深度融合 / 灵魂融合）。
  * 右侧是这一条要展示的形态卡图，点整行进它自己的数据详情页（新开一页，返回回到本卡）。
  */
 @Composable

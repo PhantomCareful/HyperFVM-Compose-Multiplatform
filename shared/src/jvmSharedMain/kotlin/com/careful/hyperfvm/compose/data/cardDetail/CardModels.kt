@@ -394,7 +394,8 @@ internal interface DefenseCard {
      * 金卡页列出两张原材料（默认二转名 + 二转卡图，少数金卡按 CSV 锁的是一转，如忒提丝神使）；
      * 原材料页反过来只有一张金卡（不转名 + 不转卡图）。CSV 的 `corresponding_golden_card_name`
      * 记在原材料那一行，两边分别用 [relatedMaterials] / [relatedGoldenCard] 拼出来，
-     * 展示形态与文案都只在那处定。融合卡的合成材料等材料卡详情页建完再接，先留空。
+     * 展示形态与文案都只在那处定。融合卡与它的材料卡之间用 [relatedFusionMaterials] /
+     * [relatedFusionCard] 互列，两边都写材料参与的融合阶段（「参与初级融合」这类）。
      *
      * 覆盖时必须写成 getter：金卡与原材料互相引用，写成初始化值会在 object 初始化时互相触发。
      */
@@ -467,3 +468,22 @@ internal fun relatedMaterials(vararg materials: Pair<DefenseCard, CardForm>): Li
 /** 原材料页合成出的那张金卡：用不转形态展示。 */
 internal fun relatedGoldenCard(golden: DefenseCard): List<RelatedCard> =
     listOf(RelatedCard(golden, golden.forms.first(), "本卡片是合成此金卡的必要素材"))
+
+/**
+ * 融合卡页的合成材料：默认用二转形态展示（与金卡页一致），[stage] 写这张材料参与的融合阶段，
+ * 文案统一写「参与初级融合」这类。
+ *
+ * 雪芭煮蛋器的四张材料里，强袭煮蛋器与水果雪芭投手参与初级融合、铁板臭豆腐投手参与深度融合、
+ * 终结者酒架参与灵魂融合；材料卡页再用 [relatedFusionCard] 反向列出同一个阶段。
+ */
+internal fun relatedFusionMaterials(vararg materials: Pair<DefenseCard, CardStage>): List<RelatedCard> =
+    materials.map { (card, stage) -> RelatedCard(card, card.secondForm, "参与${stage.label}") }
+
+/**
+ * 材料卡页的融合卡入口：融合卡用 [stage] 对应的形态展示（初级 / 深度 / 灵魂融合），
+ * 文案与融合卡页一致，两个方向对得上。
+ */
+internal fun relatedFusionCard(fusion: DefenseCard, stage: CardStage): List<RelatedCard> {
+    val form = fusion.forms.firstOrNull { it.stage == stage } ?: fusion.forms.first()
+    return listOf(RelatedCard(fusion, form, "参与${stage.label}"))
+}
