@@ -138,9 +138,9 @@ internal object CactusGrillCard : DefenseCard {
     override val certificates: List<TransferCertificate> = emptyList()
 
     override val traits: List<CardTrait> = listOf(
-        CardTrait(title = "初级融合后", content = "增加啃咬反伤"),
-        CardTrait(title = "深度融合后", content = "每 [寒气间隔] 秒释放5×5寒气，间隔1秒造成 [寒气威力] 伤害，减速4秒，共8次"),
-        CardTrait(title = "灵魂融合后", content = "子弹附加死亡碎冰效果"),
+        CardTrait(title = "初级融合", content = "增加啃咬反伤"),
+        CardTrait(title = "深度融合", content = "每 [寒气间隔] 秒释放5×5寒气，间隔1秒造成 [寒气威力] 伤害，减速4秒，共8次"),
+        CardTrait(title = "灵魂融合", content = "子弹附加死亡碎冰效果"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
