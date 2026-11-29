@@ -476,8 +476,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                     amplifierAdjustments = amplifierAdjustments +
                         (amplifier.id to adjustment.copy(amplifyToggle = enabled))
                 },
-                // 跨行增幅（欧若拉神使终转）：只有长按的正是终转形态才给这一节。
-                // 开关状态存在这一路的槽位选择里，打开用「终转×1.4」一行，关闭退回「四转倍率」。
+                // 档位增幅（欧若拉神使的跨行、弗雷神使的叠加）：只有长按的正是终转形态才给这一节。
+                // 开关状态存在这一路的槽位选择里，打开用叠满行，关闭退回「四转倍率」。
                 crossRowBoost = amplifier.crossRowBoost?.takeIf {
                     amplifier.forms.getOrNull(amplifierServiceForm)?.stage == it.stage
                 },

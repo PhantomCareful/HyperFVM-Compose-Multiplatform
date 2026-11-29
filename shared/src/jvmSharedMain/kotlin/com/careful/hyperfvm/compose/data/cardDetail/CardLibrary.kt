@@ -16,6 +16,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusGrillCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusSashimiCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CandyBallThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CauldronSnakeCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ChakraRabbitCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CharcoalGrilledSeaStarCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CherryPuddingCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeeCupCard
@@ -45,6 +47,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.GrainHarvestCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrilledLanternfishCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrilledLizardThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GunTowerCatCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.GyroCatCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.HadesEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HuntingDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HuskyDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCreamThrowerCard
@@ -65,6 +69,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.NobleXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PanFriedPotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PhantomSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigBoosterCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.PigCookingMachineCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigHunterCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PiscesElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PuddingDogCard
@@ -132,6 +137,12 @@ internal object CardLibrary {
      * 最后是「投掷类/灼烧投手」的 6 张卡（3 张普通卡 + 金卡祝融神使 + 2 张生肖卡
      * 铛铛虎 / 霜霜蛇）：灼烧物同样是抛物线投掷物，吃投掷增幅；马卡龙烤箱是特例——
      * CSV 的拐卡名单是精灵龙与塔利亚神使，吃追踪增幅（名单类）而不是投掷增幅。
+     * 再往后是「(类)海星类 & 竞技类」的「海星类」5 张卡（普通卡炭烧海星 + 金卡哈迪斯神使
+     * + 3 张生肖卡猪猪料理机 / 陀螺喵 / 查克拉兔）：子弹向 5 个方向斜射（±35.26°、±90°、180°），
+     * 属于 5 方向类卡，整类吃全部五向增幅卡；五向 / 反弹 / 全能对五个方向一律有效，不分方向。
+     * 猪猪料理机是例外：背向子弹能过火（吃平射），且背向与其他方向的攻击力本就是两套数值，
+     * 两行各配一路；背向还不吃食神谱加成，其余加成照常。拐卡名单里写了「平射增幅卡」的也只有它。
+     * 全部子弹可被反弹，都挂反弹槽。
      * 两张融合卡也在其中：刺梨烧烤盘归在增幅类，雪芭煮蛋器（投掷类/中型投手）紧跟煮蛋器投手；
      * 雪芭煮蛋器的四张材料卡（强袭煮蛋器 / 水果雪芭投手 / 铁板臭豆腐投手 / 终结者酒架）
      * 都在上面的投掷、管线分组里，两边通过「相关卡片」互跳。
@@ -248,6 +259,14 @@ internal object CardLibrary {
         ZhurongEnvoyCard, // 祝融神使
         DangDangTigerCard, // 铛铛虎
         ShuangShuangSnakeCard, // 霜霜蛇
+        // (类)海星类 & 竞技类/海星类：子弹向 5 个方向斜射（±35.26°、±90°、180°），
+        // 5 方向类卡整类吃全部五向增幅卡，五向 / 反弹 / 全能对五个方向一律有效，不分方向；
+        // 猪猪料理机例外：背向子弹能过火（吃平射）、数值单独一行，两行各配一路，且背向不吃食神谱。
+        CharcoalGrilledSeaStarCard, // 炭烧海星
+        HadesEnvoyCard, // 哈迪斯神使
+        PigCookingMachineCard, // 猪猪料理机
+        GyroCatCard, // 陀螺喵
+        ChakraRabbitCard, // 查克拉兔
     )
 
     /**

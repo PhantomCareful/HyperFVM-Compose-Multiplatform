@@ -568,8 +568,9 @@ private fun StatHorizontalScroll(
 /**
  * 摊平后的一列：表头文字、逐星级的格子文字，以及这一列是否吃过增幅或体力倍率。
  *
- * 表头拆成 [title] 与 [detail] 两段：普通列只有 [title]；攻击力列与只写形态（「不转」
- * 「初级融合」）的列带 [detail] 作小标题——手机竖屏分两行写，[oneLineLabel] 再供 PAD 拼回一行。
+ * 表头拆成 [title] 与 [detail] 两段：普通列只有 [title]；攻击力列（「攻击力」+「紫红子弹」）
+ * 与只写形态（「不转」「初级融合」）的列带 [detail] 作小标题——手机竖屏分两行写，
+ * [oneLineLabel] 再供 PAD 拼回一行。
  */
 private class StatColumn(
     val title: String,
@@ -803,17 +804,32 @@ private fun StatLabelCell(
 }
 
 /**
- * 表头：能直接看懂的标签原样用；只有「不转 / 二转」「初级融合」这种纯形态名才拆成两段——
- * 大标题写属性名（去掉「倍率」后缀），小标题写形态，手机竖屏分两行、PAD 拼回一行。
+ * 表头：块标题括号里只是「有哪几个形态」的备忘（「攻击力(不转、一转)」），大标题只取属性名；
+ * 行标签能拆的再拆两段——大标题写属性名，小标题写形态 / 方向 / 子弹类型，
+ * 手机竖屏分两行、PAD 拼回一行「攻击力（不转）」。
+ *
+ * 拆法按行标签的形态分三种：
+ * 1. 纯形态名（「不转」「初级融合」），或形态 + 属性词（「不转攻击力」「不转倍率」「二转体力」）：
+ *    去掉形态后留下的属性名当大标题；
+ * 2. 攻击力块与增幅块里没有固定词尾的行（「紫红子弹」「其他方向」「终转×1.4」「终转叠加两次」）：
+ *    大标题直接写块名，整段行标签进小标题；
+ * 3. 其余块（「体力」「定身概率」这类行标签本身就能看懂）保持单行。
  *
  * 否则能量喵的平射与投手两张表都会只剩「不转 / 二转」，分不清是哪一项；
  * 雪芭煮蛋器的品阶表则会丢掉「定身概率」这类大标题。
  */
 private fun columnHeader(block: StatBlock, row: StatRow): Pair<String, String> {
-    if (row.label == block.title) return block.title to ""
-    if (row.label in FormOnlyLabels) return block.title.removeSuffix("倍率") to row.label
+    val title = block.title.substringBefore('(')
+    if (row.label == title) return title to ""
+    if (row.label in FormOnlyLabels) return title.removeSuffix("倍率") to row.label
+    val suffix = StatRowLabelSuffixes.firstOrNull { row.label.endsWith(it) && row.label.length > it.length }
+    if (suffix != null) return title to row.label.removeSuffix(suffix)
+    if (block.kind == StatKind.Attack || block.kind == StatKind.Amplify) return title to row.label
     return row.label to ""
 }
+
+/** 行标签里跟在形态后面的属性词（「不转攻击力」的「攻击力」），拆表头时去掉。 */
+private val StatRowLabelSuffixes = listOf("攻击力", "反弹增伤", "体力", "倍率")
 
 /** star_detail / star_fusion_detail 里只写形态、不写属性的行标签。 */
 private val FormOnlyLabels = setOf(

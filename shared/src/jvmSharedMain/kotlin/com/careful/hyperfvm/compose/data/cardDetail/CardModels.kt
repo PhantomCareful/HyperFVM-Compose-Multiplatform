@@ -230,11 +230,15 @@ internal class CardAmplifyToggle(
 )
 
 /**
- * 售后服务里的「跨行增幅」开关，目前只有欧若拉神使终转有这一节。
+ * 售后服务里的「档位增幅」开关：在星级表的两行倍率之间切换，目前有两处用它。
  *
- * 终转的能力是「加成范围扩大到 3 行，上下 2 行加成 20%」：星级表里跨行加成叠满
- * （上下各 0.2、合计 1.4 倍）单独占一行，另一行是四转的底倍率。开关打开用前一行、
- * 关闭退回后一行，只在作为拐卡且选中的是 [stage]（终转）形态时出现在售后服务里。
+ * - 欧若拉神使的「跨行增幅」：终转能力「加成范围扩大到 3 行，上下 2 行加成 20%」，
+ *   星级表里跨行加成叠满（上下各 0.2、合计 1.4 倍）单独占一行，另一行是四转的底倍率；
+ * - 弗雷神使的「叠加增幅」：终转能力「同类卡片加成可以叠加 2 次」，
+ *   星级表里叠满三份（[StatRow.copies] = 3）单独占一行，另一行也是四转的底倍率。
+ *
+ * 开关打开用 [boostedRow]、关闭退回 [baseRow]，只在作为拐卡且选中的是 [stage]（终转）
+ * 形态时出现在售后服务里；关是默认档——场上没有另外的同类卡时不叠加。
  */
 internal class CardCrossRowBoost(
     /** 小节标题（弹层里的 SmallTitle 文案）。 */
@@ -365,7 +369,7 @@ internal interface DefenseCard {
     val amplifyToggle: CardAmplifyToggle? get() = null
 
     /**
-     * 售后服务里的跨行增幅开关（欧若拉神使终转）；null 表示没有这一节。
+     * 售后服务里的档位增幅开关（欧若拉神使的跨行增幅、弗雷神使的叠加增幅）；null 表示没有这一节。
      *
      * 只在作为拐卡、且长按选中的是 [CardCrossRowBoost.stage] 形态时出现在嵌套的售后服务里：
      * 打开取 [CardCrossRowBoost.boostedRow] 那一行，关闭取 [CardCrossRowBoost.baseRow]。
@@ -418,6 +422,8 @@ internal interface DefenseCard {
      * 水管类只有前后两路（[AttackRoutes.ForwardBack]），一路吃平射增幅；四方向卡把水平（前后）
      * 与垂直（左右）拆成两路（[AttackRoutes.FourDirection]）：水平吃平射、垂直不吃；
      * 五向卡的水平方向同时吃五向与平射，其余方向只吃五向（[AttackRoutes.FiveWay]）。
+     * 海星类（五向斜射）不分方向，五向 / 反弹 / 全能对五个方向全部有效（[AttackRoutes.SeaStarFiveWay]）；
+     * 猪猪料理机例外：背向子弹能过火且数值单独一行，两行各配一路（[AttackRoutes.SeaStarBackward]）。
      */
     val attackRoutes: List<AttackRoute> get() = emptyList()
 

@@ -25,10 +25,11 @@ internal data class AmplifierPick(
     /** 选中的星级：0~16；金卡拐卡多出 Max / Ultra 两档（17、18），普通卡 [starLevelCount] 停 17 档。 */
     val star: Int = 0,
     /**
-     * 跨行增幅是否计入倍率（只有欧若拉神使终转有这一项）。
+     * 档位增幅是否计入倍率（欧若拉神使的跨行增幅、弗雷神使的叠加增幅）。
      *
-     * 打开用星级表的「终转×1.4」一行，关闭退回「四转倍率」；
-     * 选中的不是终转形态时这一位不起作用。默认关——跨行加成要有邻行的欧若拉才叠得满。
+     * 打开用星级表的叠满行（「终转×1.4」「终转叠加两次」），关闭退回「四转倍率」；
+     * 选中的不是终转形态时这一位不起作用。默认关——跨行 / 叠加都要场上真有
+     * 多张同类卡才叠得满。
      */
     val crossRowBoost: Boolean = false,
 )
@@ -121,7 +122,8 @@ internal fun AmplifierRef.allowedFormIndices(card: DefenseCard): List<Int> =
  * 已按星级、形态、拐卡自身加成与强制归零上限处理过。
  * 倍率行按所选形态向下对应（[rowAtStage]）；星级默认由滑杆停在 0。
  * 形态本身没有这一项（樱桃布丁的反弹增伤只有二转）时同样返回 null，按不生效处理。
- * 带跨行增幅开关的拐卡（欧若拉神使终转）按 [AmplifierPick.crossRowBoost] 在两行倍率之间选。
+ * 带档位增幅开关的拐卡（欧若拉神使 / 弗雷神使终转）按 [AmplifierPick.crossRowBoost]
+ * 在两行倍率之间选。
  *
  * [bonus] 是这张拐卡自己的售后服务算出来的倍率加值，按行内叠加份数逐份加
  * （[StatRow.copies]），与星级表的增幅口径一致。
@@ -135,8 +137,9 @@ internal fun amplifierValue(ref: AmplifierRef, pick: AmplifierPick, bonus: Doubl
     // 槽位限定了形态的拐卡（丰饶神三转起才能增幅多向类卡）：更早的形态这一路不生效。
     if ((pick.formIndex ?: card.forms.lastIndex) !in ref.allowedFormIndices(card)) return null
     val form = card.formOf(pick)
-    // 欧若拉神使终转：跨行加成（上下各 0.2、叠满 1.4 倍）在星级表里单独占一行，
-    // 开关在「终转×1.4」与「四转倍率」两行之间切换；其它卡、其它形态照常按形态向下对应。
+    // 欧若拉神使（跨行加成叠满 1.4 倍）与弗雷神使（叠加两次、三份相加）的终转加成
+    // 在星级表里各自单独占一行，开关在「叠满行」与「四转倍率」之间切换；
+    // 其它卡、其它形态照常按形态向下对应。
     val crossRow = card.crossRowBoost?.takeIf { it.stage == form.stage }
     val row = crossRow?.let { boost ->
         rows.firstOrNull { it.label == if (pick.crossRowBoost) boost.boostedRow else boost.baseRow }
@@ -242,6 +245,17 @@ internal fun trackingSlot(): AmplifierSlot = AmplifierSlot(
         AmplifierRef(SpiritDragonCard.id, AmplifierCategory.Tracking),
         AmplifierRef(ThaliaEnvoyCard.id, AmplifierCategory.Tracking),
     ),
+)
+
+/**
+ * 5 方向类卡片（海星类）的五向增幅槽：五向增幅卡整类生效，四张都能选、不限形态。
+ *
+ * 与 [multiDirectionFiveWaySlot] 相对：四方向 / 多向类卡只认丰饶神三转及后续形态，
+ * 5 方向类卡才是其余五向增幅卡（龙须面 / 五谷丰登 / 五行蛇 / 丰饶神）的名单对象。
+ */
+internal fun fiveWaySlot(): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.FiveWay,
+    candidates = AmplifierCards.fiveWay.map { AmplifierRef(it.id, AmplifierCategory.FiveWay) },
 )
 
 /**

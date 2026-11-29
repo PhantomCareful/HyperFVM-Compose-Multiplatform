@@ -12,6 +12,21 @@ internal class AttackRoute(
     val label: String,
     /** 这一路能命中的增幅类别。 */
     val categories: Set<AmplifierCategory>,
+    /**
+     * 这一路只作用于标签命中的攻击力 [StatRow]；空集合表示作用于所有行。
+     *
+     * 猪猪料理机是唯一分行配路的卡：其他方向与背向各有一行自己的攻击力曲线，
+     * 两行对应两条路线，命中后每行只出自己那一路的增幅攻击力，不会出现错配的交叉列。
+     * 不要和「空集合 = 所有行」的路线混用在同一张卡上，否则该行会被算两次。
+     */
+    val rows: Set<String> = emptySet(),
+    /**
+     * 这一路不吃食神谱加成（其他加成照常）。
+     *
+     * 猪猪料理机的后方子弹就是这种情况：食神谱的攻击力提升只作用在其他方向，
+     * 背向仍是未加食神谱的数值——只开食神谱时背向列不变，也不换强调色。
+     */
+    val noCookery: Boolean = false,
 )
 
 /** 攻击路线的预设，卡数据直接引用。 */
@@ -152,6 +167,38 @@ internal object AttackRoutes {
         ),
         AttackRoute(label = "垂直", categories = setOf(AmplifierCategory.FiveWay)),
     )
+
+    /**
+     * 五向（海星类）：五个方向的子弹对增幅卡一视同仁，不拆方向。
+     *
+     * 海星类的子弹向 ±35.26°、±90°、180° 五个方向斜射，五向增幅、反弹增伤、
+     * 全能增幅对五个方向全部有效，所以这里只有一条不带方向的路线。
+     * 猪猪料理机的背向子弹另有一套数值且能过火（吃平射），用 [SeaStarBackward]。
+     */
+    val SeaStarFiveWay: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.FiveWay)),
+    )
+
+    /**
+     * 五向分背向（猪猪料理机）：其他方向与背向各一行攻击力，两行各配一路。
+     *
+     * 背向子弹在正后方 180° 射出，能过火——也就是吃平射增幅，所以这一路带上
+     * 五向与平射；其他方向只吃五向。背向还不吃食神谱加成（[AttackRoute.noCookery]），
+     * 其他加成照常。两路靠 [AttackRoute.rows] 绑到各自的行上（「其他方向」「后方向」）。
+     */
+    val SeaStarBackward: List<AttackRoute> = listOf(
+        AttackRoute(
+            label = "",
+            categories = setOf(AmplifierCategory.FiveWay),
+            rows = setOf("其他方向"),
+        ),
+        AttackRoute(
+            label = "",
+            categories = setOf(AmplifierCategory.FiveWay, AmplifierCategory.Straight),
+            rows = setOf("后方向"),
+            noCookery = true,
+        ),
+    )
 }
 
 /**
@@ -203,10 +250,18 @@ internal class AttackInputs(
      */
     val carry: Int = 0,
 ) {
+    /**
+     * 内部四段里除了食神谱以外的增益、品阶附加与承载里有没有任何一项生效。
+     *
+     * 不吃食神谱的行（猪猪料理机后方子弹）用它判断强调色：只开食神谱时那一列不变、不点亮。
+     */
+    val hasBaseBoostExceptCookery: Boolean
+        get() = bonus.collectionAttack != 1.0 || crystal != 1.0 ||
+            goldenSupport != 0.0 || tierBonus != 0.0 || carry != 0
+
     /** 内部四段（食神谱 / 结晶 / 图鉴 / 金卡援护）、品阶附加与承载里有没有任何一项生效。 */
     val hasBaseBoost: Boolean
-        get() = bonus.cookeryAttack != 1.0 || bonus.collectionAttack != 1.0 ||
-            crystal != 1.0 || goldenSupport != 0.0 || tierBonus != 0.0 || carry != 0
+        get() = hasBaseBoostExceptCookery || bonus.cookeryAttack != 1.0
 }
 
 /** 增幅攻击力列表头的第一行；形态与方向写进第二行，不拼在这一串里。 */
@@ -225,20 +280,31 @@ private const val AttackMissing = ""
  *
  * 内部公式的两段（食神谱 / 图鉴）来自 [AttackInputs.bonus]，真爱结晶与金卡援护
  * 分别来自 [AttackInputs.crystal]、[AttackInputs.goldenSupport]，与游戏内两段式公式一致。
+ * 标了 [AttackRoute.noCookery] 的路线（猪猪料理机后方子弹）跳过食神谱那一段，其余照常。
  *
  * 表头不拼成一长串：形态与方向放进 [AttackSeries.detail]，由表格决定分两行还是括号一行。
  */
 internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> {
-    val rows = blocks.filter { it.kind == StatKind.Attack }.flatMap { it.rows }
+    // 块与行两级 kind 都要是攻击力：块里的辅助行（哈迪斯的蓝子弹，只有正常子弹 20% 的攻击力）
+    // 归入 Other 只作展示，不出增幅攻击力列，也不参与任何加成计算。
+    val rows = blocks.filter { it.kind == StatKind.Attack }.flatMap { block ->
+        block.rows.filter { it.kind == StatKind.Attack }
+    }
     if (rows.isEmpty() || attackRoutes.isEmpty()) return emptyList()
     return buildList {
         rows.forEach { row ->
+            // 只带自己那一路：空 rows 的路线作用于所有行，带 rows 的路线只作用于命中行
+            // （猪猪料理机的其他方向 / 背向两行各配一路，不出错配的交叉列）。
+            val rowRoutes = attackRoutes.filter { it.rows.isEmpty() || row.label in it.rows }
+            require(rowRoutes.isNotEmpty()) { "攻击力行「${row.label}」没有匹配的攻击路线" }
             // 多条攻击力行时，表头第二行带上形态前缀；只有一行时不带。
             val form = row.label.removeSuffix(StatKind.Attack.label)
-            attackRoutes.forEach { route ->
+            rowRoutes.forEach { route ->
                 val outer = inputs.amplifiers.outerFactors(route)
+                // 不吃食神谱的路线（猪猪料理机后方子弹）跳过食神谱那一段，其余增益照常。
+                val cookery = if (route.noCookery) 1.0 else inputs.bonus.cookeryAttack
                 val values = List(StarLevel.Count) { index ->
-                    baseAt(row, index)?.let { attackFinal(it, inputs, outer) }
+                    baseAt(row, index)?.let { attackFinal(it, inputs, outer, cookery) }
                 }
                 add(
                     AttackSeries(
@@ -249,8 +315,10 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
                             route.label.ifEmpty { null },
                         ).joinToString("·"),
                         values = values.map { it?.toString() ?: AttackMissing },
-                        // 这一路真的吃到增益才换强调色：平射增幅只点亮水平那一路。
-                        amplified = inputs.hasBaseBoost || outer.boosted,
+                        // 这一路真的吃到增益才换强调色：平射增幅只点亮水平那一路；
+                        // 不吃食神谱的行也不因只开食神谱而点亮。
+                        amplified = (if (route.noCookery) inputs.hasBaseBoostExceptCookery else inputs.hasBaseBoost) ||
+                            outer.boosted,
                     ),
                 )
             }
@@ -266,14 +334,15 @@ private fun baseAt(row: StatRow, index: Int): Double? =
  * 增幅攻击力：内部算出总攻击力（基础 + 品阶附加，乘内部三段、加金卡援护），
  * 再乘这一路的名单类 / 子弹类增幅、加反弹增伤、叠全能增幅，最后加上国王承载的小笼包攻击力。
  *
+ * [cookery] 一般是食神谱的攻击力倍率；不吃食神谱的路线由调用方传 1.0。
  * 承载加在每一路的最后：子弹往哪个方向打，带的小笼包攻击力都一样，
  * 它也不参与外面的任何乘算。
  */
-private fun attackFinal(base: Double, inputs: AttackInputs, outer: OuterFactors): Int = computeAttack(
+private fun attackFinal(base: Double, inputs: AttackInputs, outer: OuterFactors, cookery: Double): Int = computeAttack(
     AttackFactors(
         base = base,
         tierBonus = inputs.tierBonus,
-        cookery = inputs.bonus.cookeryAttack,
+        cookery = cookery,
         crystal = inputs.crystal,
         collection = inputs.bonus.collectionAttack,
         goldenSupport = inputs.goldenSupport,

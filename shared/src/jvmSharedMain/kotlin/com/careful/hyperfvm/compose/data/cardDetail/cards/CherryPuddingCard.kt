@@ -83,12 +83,12 @@ internal object CherryPuddingCard : DefenseCard {
             ),
         ),
         StatBlock(
-            title = "二转反弹增伤",
+            title = "反弹增伤",
             kind = StatKind.Rebound,
             amplifierCategory = AmplifierCategory.Rebound,
             rows = listOf(
                 StatRow(
-                    label = "二转反弹增伤",
+                    label = "二转",
                     kind = StatKind.Rebound,
                     values = stars(
                         10.0, 12.0, 14.0, 16.0, 18.0, 20.0, 22.0, 24.0,
