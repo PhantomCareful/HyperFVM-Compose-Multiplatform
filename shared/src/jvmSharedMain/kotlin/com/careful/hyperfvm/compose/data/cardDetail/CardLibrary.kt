@@ -18,10 +18,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CandyBallThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CauldronSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChakraRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CharcoalGrilledSeaStarCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ChefTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CherryPuddingCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeeCupCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CookieDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CornCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CroissantCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CrossbowCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CupidEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DangDangTigerCard
@@ -34,7 +37,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.DualGunCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EggBoilerThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EggStealingDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EnergyCatCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.EvilAvocadoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FirePotCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.FireworkTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FiveElementSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FloatingTeaCard
@@ -66,16 +71,22 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MechanicalDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MugwortCakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MusicBoxHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.NobleXiaolongbaoCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.NutStirFryerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PanFriedPotCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.PerchCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PhantomSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigBoosterCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigCookingMachineCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigHunterCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PiscesElfCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.PooDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PuddingDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RiceWineBallCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.RiegEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.RoastChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SagittariusElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SaladThrowerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ShieldDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShootingTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShotgunCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShuangShuangSnakeCard
@@ -83,6 +94,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SorbetEggBoilerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiceTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpoonRabbitCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.StarRabbitCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.StinkySquidCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StinkyTofuThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StoneMillSoyMilkCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StrongOxCard
@@ -100,8 +113,10 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.WandSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WarBannerHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WarmStovePupCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WaterTeaCupCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.WindmillDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.XiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.YmirEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.YuanbaoDumplingPotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ZhurongEnvoyCard
 
 /**
@@ -116,72 +131,54 @@ internal object CardLibrary {
      * 已登记的全部卡。
      *
      * 每行行尾的注释是这张卡的不转名（融合卡写初级融合名），调整顺序时照着核对即可。
-     * 目前是「增幅类」的全部 28 张拐卡：火盆在 [FirePotCard] 里手写（带星级曲线），
-     * 其余 27 张由 `tool/_gen_amplifier_cards.py` 从 CSV 生成；后面跟着「反弹类」的 5 张卡
-     * （樱桃反弹布丁 / 艾草粑粑 / 布丁汪 / 凉粉牛 / 忒提丝神使），形态与星级曲线都手写。
-     * 最后是「管线类/水管类」的 8 张防御卡（7 张突破卡 + 金卡阿瑞斯神使），
+     * 顺序按卡种 / 类别分组：先是「防御卡」的各类攻击卡，最后是「增幅类」的 28 张拐卡
+     * 与「反弹类」的 5 张卡（具体分组见各段前的行内注释）。
+     *
+     * 「管线类/水管类」的 8 张防御卡（7 张突破卡 + 金卡阿瑞斯神使）：
      * 带拐卡槽位与攻击路线，是攻击力计算表的第一个样本组。
-     * 再往后是「管线类/三线类」的 7 张卡（6 张突破卡 + 金卡丘比特神使）：
+     * 「管线类/三线类」的 7 张卡（6 张突破卡 + 金卡丘比特神使）：
      * 三行子弹都沿正前方直飞，同样全部吃平射增幅。
-     * 最后是「管线类/传统直线类」的 16 张卡（15 张普通卡 + 生肖卡包包龙）：
+     * 「管线类/传统直线类」的 16 张卡（15 张普通卡 + 生肖卡包包龙）：
      * 子弹只往正前方一条直线飞，全部吃平射增幅；咖啡杯与水上茶杯没有配套增幅卡，
      * 不挂拐卡槽位。
-     * 再往后是「管线类/枪塔类」的 3 张卡（普通卡仙人掌刺身 + 生肖卡枪塔喵 / 弩箭牛）：
+     * 「管线类/枪塔类」的 3 张卡（普通卡仙人掌刺身 + 生肖卡枪塔喵 / 弩箭牛）：
      * 前方三行加正后方各一发，四发都沿水平线直飞，全部吃平射增幅；
      * 弩箭牛因为弗雷三转的实装错位，额外吃五向增幅。
-     * 再往后是「投掷类/多线投手」的 6 张卡（三线投手：金卡尤弥尔神使 + 生肖卡勺勺兔 / 窃蛋龙；
+     * 「投掷类/多线投手」的 6 张卡（三线投手：金卡尤弥尔神使 + 生肖卡勺勺兔 / 窃蛋龙；
      * 追踪投手：普通卡全能糖球投手 + 生肖卡幻影蛇 / 金乌马）：投掷物都是抛物线，
      * 吃投掷增幅而不是平射，「追踪」只是索敌方式；投掷物不会被反弹，都不挂反弹槽。
-     * 再往后是「投掷类/单线投手」的 18 张卡（10 张普通卡 + 金卡索尔神使 + 星座卡双鱼座精灵
+     * 「投掷类/单线投手」的 18 张卡（10 张普通卡 + 金卡索尔神使 + 星座卡双鱼座精灵
      * + 6 张生肖卡）：投掷物同样是抛物线，吃投掷增幅而不是平射，也不挂反弹槽。
-     * 最后是「投掷类/灼烧投手」的 6 张卡（3 张普通卡 + 金卡祝融神使 + 2 张生肖卡
+     * 「投掷类/灼烧投手」的 6 张卡（3 张普通卡 + 金卡祝融神使 + 2 张生肖卡
      * 铛铛虎 / 霜霜蛇）：灼烧物同样是抛物线投掷物，吃投掷增幅；马卡龙烤箱是特例——
      * CSV 的拐卡名单是精灵龙与塔利亚神使，吃追踪增幅（名单类）而不是投掷增幅。
-     * 再往后是「(类)海星类 & 竞技类」的「海星类」5 张卡（普通卡炭烧海星 + 金卡哈迪斯神使
+     * 「(类)海星类 & 竞技类」的「海星类」5 张卡（普通卡炭烧海星 + 金卡哈迪斯神使
      * + 3 张生肖卡猪猪料理机 / 陀螺喵 / 查克拉兔）：子弹向 5 个方向斜射（±35.26°、±90°、180°），
      * 属于 5 方向类卡，整类吃全部五向增幅卡；五向 / 反弹 / 全能对五个方向一律有效，不分方向。
      * 猪猪料理机是例外：背向子弹能过火（吃平射），且背向与其他方向的攻击力本就是两套数值，
      * 两行各配一路；背向还不吃食神谱加成，其余加成照常。拐卡名单里写了「平射增幅卡」的也只有它。
      * 全部子弹可被反弹，都挂反弹槽。
+     * 同一分组的「类海星类」9 张卡（4 张普通卡坚果爆炒机 / 邪恶牛油果 / 怪味鱿鱼 /
+     * 元宝饺子鼎 + 金卡里格神使 + 4 张生肖卡厨师虎 / 烟花虎 / 星星兔 / 风车龙）：
+     * 同样走 5 方向路线，但五向增幅的名单分三档——
+     * 只有三转及以后的弗雷神使能吃：厨师虎 / 烟花虎 / 风车龙（多向五向槽）；
+     * 全部五向增幅卡都能吃：星星兔 / 坚果爆炒机 / 里格神使；
+     * 所有五向增幅卡都不能吃：邪恶牛油果（只挂全能槽）；
+     * 怪味鱿鱼多一张二转的龙须面（八方五向槽）；元宝饺子鼎改走固定轨迹，吃固定轨迹增幅。
+     * 星星兔是双名单：中路同时吃平射与五向，侧路只吃五向；
+     * 里格神使另有终转叠加：场上 10 张四转 / 终转守护神时攻击力 ×1.45。
+     * 「竞技类」的 6 张卡（3 张普通卡鲈鱼 / 烧鸡 / 牛角面包 + 3 张生肖卡便便汪 /
+     * 饼干汪 / 盾盾汪）：直接打对方区域或钻地挡子弹，自己不发子弹，不挂拐卡槽位；
+     * 烧鸡是例外：食神谱「劲爆鸡米花」有攻击力提升，攻击力表照常出列（竞技类直接攻击路线）。
+     * 「增幅类」的 28 张拐卡（排在防御卡之后）：火盆在 [FirePotCard] 里手写（带星级曲线），
+     * 其余 27 张由 `tool/_gen_amplifier_cards.py` 从 CSV 生成。
+     * 最后是「反弹类」的 5 张卡（樱桃反弹布丁 / 艾草粑粑 / 布丁汪 / 凉粉牛 / 忒提丝神使），
+     * 形态与星级曲线都手写。
      * 两张融合卡也在其中：刺梨烧烤盘归在增幅类，雪芭煮蛋器（投掷类/中型投手）紧跟煮蛋器投手；
      * 雪芭煮蛋器的四张材料卡（强袭煮蛋器 / 水果雪芭投手 / 铁板臭豆腐投手 / 终结者酒架）
      * 都在上面的投掷、管线分组里，两边通过「相关卡片」互跳。
      */
     val cards: List<DefenseCard> = listOf(
-        FirePotCard, // 火盆
-        BlueberrySignalTowerCard, // 蓝莓信号塔塔
-        FruitTowerCard, // 美味水果塔
-        BerryDessertCard, // 莓果点心
-        DragonWhiskerNoodleCard, // 龙须面
-        GrainHarvestCard, // 五谷丰登
-        JuicerCard, // 加速榨汁机
-        FloatingTeaCard, // 浮生茶
-        Anniversary11BoxCard, // 11周年美食盒子
-        CactusGrillCard, // 刺梨烧烤盘
-        LokiEnvoyCard, // 洛基神使
-        AuroraEnvoyCard, // 欧若拉神使
-        ThaliaEnvoyCard, // 塔利亚神使
-        FreyrEnvoyCard, // 弗雷神使
-        ThalassaEnvoyCard, // 塔拉萨神使
-        AsterEnvoyCard, // 阿斯特神使
-        TaurusElfCard, // 金牛座精灵
-        WarmStovePupCard, // 暖炉汪
-        PigBoosterCard, // 猪猪加强器
-        EnergyCatCard, // 能量喵
-        SpiceTigerCard, // 香料虎
-        FlameRabbitCard, // 炎焱兔
-        SpiritDragonCard, // 精灵龙
-        CauldronSnakeCard, // 坩埚蛇
-        FiveElementSnakeCard, // 五行蛇
-        WandSnakeCard, // 魔杖蛇
-        MusicBoxHorseCard, // 音盒马
-        WarBannerHorseCard, // 战旗马
-        // 反弹类：4 张原材料 + 1 张金卡。
-        CherryPuddingCard, // 樱桃反弹布丁
-        MugwortCakeCard, // 艾草粑粑
-        PuddingDogCard, // 布丁汪
-        JellyCowCard, // 凉粉牛
-        ThetisEnvoyCard, // 忒提丝神使
         // 管线类/水管类：子弹都是「前后直飞」或「四方向 / 五向」，全部可吃反弹增伤。
         DoubleWaterPipeCard, // 双向水管
         DizzyChickenCard, // 呆呆鸡
@@ -267,6 +264,58 @@ internal object CardLibrary {
         PigCookingMachineCard, // 猪猪料理机
         GyroCatCard, // 陀螺喵
         ChakraRabbitCard, // 查克拉兔
+        // (类)海星类 & 竞技类/类海星类：同样走 5 方向路线，五向增幅名单分三档，见上方注释。
+        NutStirFryerCard, // 坚果爆炒机
+        EvilAvocadoCard, // 邪恶牛油果
+        StinkySquidCard, // 怪味鱿鱼
+        YuanbaoDumplingPotCard, // 元宝饺子鼎
+        RiegEnvoyCard, // 里格神使
+        ChefTigerCard, // 厨师虎
+        FireworkTigerCard, // 烟花虎
+        StarRabbitCard, // 星星兔
+        WindmillDragonCard, // 风车龙
+        // 竞技类：直接打对方区域或钻地挡子弹，自己不发子弹，不挂拐卡槽位、不做攻击力计算。
+        PerchCard, // 鲈鱼
+        RoastChickenCard, // 烧鸡
+        CroissantCard, // 牛角面包
+        PooDogCard, // 便便汪
+        CookieDogCard, // 饼干汪
+        ShieldDogCard, // 盾盾汪
+        // 增幅类
+        FirePotCard, // 火盆
+        CactusGrillCard, // 刺梨烧烤盘
+        TaurusElfCard, // 金牛座精灵
+        LokiEnvoyCard, // 洛基神使
+        WarmStovePupCard, // 暖炉汪
+        CauldronSnakeCard, // 坩埚蛇
+        PigBoosterCard, // 猪猪加强器
+        EnergyCatCard, // 能量喵
+        BlueberrySignalTowerCard, // 蓝莓信号塔塔
+        FruitTowerCard, // 美味水果塔
+        AuroraEnvoyCard, // 欧若拉神使
+        BerryDessertCard, // 莓果点心
+        SpiceTigerCard, // 香料虎
+        ThaliaEnvoyCard, // 塔利亚神使
+        SpiritDragonCard, // 精灵龙
+        FlameRabbitCard, // 炎焱兔
+        MusicBoxHorseCard, // 音盒马
+        FloatingTeaCard, // 浮生茶
+        AsterEnvoyCard, // 阿斯特神使
+        DragonWhiskerNoodleCard, // 龙须面
+        GrainHarvestCard, // 五谷丰登
+        FiveElementSnakeCard, // 五行蛇
+        FreyrEnvoyCard, // 弗雷神使
+        JuicerCard, // 加速榨汁机
+        WandSnakeCard, // 魔杖蛇
+        ThalassaEnvoyCard, // 塔拉萨神使
+        Anniversary11BoxCard, // 11周年美食盒子
+        WarBannerHorseCard, // 战旗马
+        // 反弹类：4 张原材料 + 1 张金卡。
+        CherryPuddingCard, // 樱桃反弹布丁
+        MugwortCakeCard, // 艾草粑粑
+        PuddingDogCard, // 布丁汪
+        JellyCowCard, // 凉粉牛
+        ThetisEnvoyCard, // 忒提丝神使
     )
 
     /**

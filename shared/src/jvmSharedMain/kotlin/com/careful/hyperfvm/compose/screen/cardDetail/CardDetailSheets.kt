@@ -188,9 +188,10 @@ private val HandbookBadgeHeight = 55.dp
  * 增幅卡不会被别的增幅卡增幅，所以来源里只有食神谱与图鉴；开关默认全关，只有打开的项
  * 才参与「各种数据」与基础资料里的计算。
  *
- * 版块顺序与攻击力公式一致：品阶 → 食神谱 → 真爱结晶 → 图鉴加成 → 金卡援护 → 承载 →
- * 增幅类别 → 其他独立开关。品阶选出来的附加倍率与食神谱项一样会叠到星级倍率表上，
- * 灵魂融合的附加攻击力则进攻击力公式的「品阶附加攻击力」（[fusion] 为 null 时整段不出现）；
+ * 版块顺序与攻击力公式一致：品阶 → 档位增幅（叠加/跨行）→ 食神谱 → 真爱结晶 →
+ * 图鉴加成 → 金卡援护 → 承载 → 增幅类别 → 其他独立开关。品阶选出来的附加倍率与食神谱项
+ * 一样会叠到星级倍率表上，灵魂融合的附加攻击力则进攻击力公式的「品阶附加攻击力」
+ * （[fusion] 为 null 时整段不出现）；档位增幅乘在基础攻击力上，所以排在食神谱之前；
  * 有真爱结晶的卡在食神谱之后单列一节（同样叠到倍率表上）；
  * 有独立规则开关的卡（阿斯特神使的「四转攻击力提升」）排在最后。
  *
@@ -207,7 +208,9 @@ private val HandbookBadgeHeight = 55.dp
  * 回调带上本槽位的增幅类别与这枚 chip 的形态下标，弹层标题跟着它报名字（三转就写三转的卡名，
  * 不是整张卡的不转名）。长按欧若拉神使 / 弗雷神使的终转时，那层弹层多一节档位增幅
  * （[crossRowBoost]）：开关决定用星级表的叠满行（「终转×1.4」「终转叠加两次」）
- * 还是「四转倍率」一行。
+ * 还是「四转倍率」一行。攻击卡（里格神使）则在自卡的售后服务里多出同一节：
+ * 打开后星级表的攻击力行多出一列「四转/终转×1.45」——那一列只在场上有 10 张
+ * 四转 / 终转守护神时才生效。
  *
  * 金卡在图鉴与拐之间有一节「金卡援护」：两张原材料卡的技能等级各一把滑杆，拖到几级
  * 就看几级的援护加值，完整的数据表不铺给用户看。
@@ -255,11 +258,12 @@ internal fun CardCalculationSheet(
     amplifyToggleEnabled: Boolean,
     onAmplifyToggleChange: (Boolean) -> Unit,
     /**
-     * 档位增幅开关（欧若拉神使的跨行增幅、弗雷神使的叠加增幅）：
-     * 只有作为拐卡、且长按的正是终转形态时才非 null。
+     * 档位增幅开关（欧若拉神使的跨行增幅、弗雷神使的叠加增幅、里格神使的四转/终转叠加）：
+     * 拐卡只有作为拐卡、且长按的正是终转形态时才非 null；攻击卡在自己卡的售后服务里直接用。
      *
-     * 打开取星级表的叠满行（「终转×1.4」「终转叠加两次」），关闭退回「四转倍率」；
-     * 开关状态存在槽位选择里。
+     * 都乘在基础攻击力上，所以在食神谱之前：拐卡打开取星级表的叠满行（「终转×1.4」
+     * 「终转叠加两次」），关闭退回「四转倍率」；攻击卡打开在基础攻击力行后补一列
+     * （「四转/终转×1.45」）。开关状态存在槽位选择里（攻击卡则在自卡的服务配置里）。
      */
     crossRowBoost: CardCrossRowBoost?,
     crossRowBoostEnabled: Boolean,
@@ -321,7 +325,7 @@ internal fun CardCalculationSheet(
             // 左右边距由各小节自己补（本弹层的 insideMargin 归零），这里只留上下。
             contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp + navigationBarBottom),
         ) {
-            // 版块顺序与攻击力公式一致：品阶 → 食神谱 → 真爱结晶 → 图鉴加成 → 金卡援护 → 承载 → 增幅类别 → 其他独立开关。
+            // 版块顺序与攻击力公式一致：品阶 → 档位增幅（叠加/跨行）→ 食神谱 → 真爱结晶 → 图鉴加成 → 金卡援护 → 承载 → 增幅类别 → 其他独立开关。
             // 跟攻击力计算有关的卡，最顶上先给一张公式小抄。
             if (showAttackFormula) {
                 item(key = "attackFormula") {
@@ -358,6 +362,21 @@ internal fun CardCalculationSheet(
                         fusion = fusion,
                         selection = fusionSelection,
                         onSelectionChange = onFusionSelectionChange,
+                    )
+                }
+            }
+            if (crossRowBoost != null) {
+                // 档位增幅乘在基础攻击力上，排在食神谱之前：欧若拉神使的「跨行增幅」、
+                // 弗雷神使的「叠加增幅」选星级表用哪一行倍率；里格神使的「叠加增幅」
+                // 打开后在攻击力列的基础行之后补一列（星级表里没有叠满行）。
+                item(key = "crossRowBoostTitle") {
+                    SmallTitle(text = crossRowBoost.section, insideMargin = SheetSectionTitleMargin)
+                }
+                item(key = "crossRowBoostCard") {
+                    CrossRowBoostCard(
+                        boost = crossRowBoost,
+                        enabled = crossRowBoostEnabled,
+                        onEnabledChange = onCrossRowBoostChange,
                     )
                 }
             }
@@ -427,20 +446,6 @@ internal fun CardCalculationSheet(
                 }
             }
             // 其他独立开关（如阿斯特神使的「四转攻击力提升」）排在最后。
-            // 欧若拉神使的「跨行增幅」与弗雷神使的「叠加增幅」也在这一档：
-            // 开关决定用星级表的叠满行（「终转×1.4」「终转叠加两次」）还是「四转倍率」那一行。
-            if (crossRowBoost != null) {
-                item(key = "crossRowBoostTitle") {
-                    SmallTitle(text = crossRowBoost.section, insideMargin = SheetSectionTitleMargin)
-                }
-                item(key = "crossRowBoostCard") {
-                    CrossRowBoostCard(
-                        boost = crossRowBoost,
-                        enabled = crossRowBoostEnabled,
-                        onEnabledChange = onCrossRowBoostChange,
-                    )
-                }
-            }
             if (amplifyToggle != null) {
                 item(key = "amplifyToggleTitle") {
                     SmallTitle(text = amplifyToggle.section, insideMargin = SheetSectionTitleMargin)
@@ -712,11 +717,12 @@ private fun AmplifyToggleCard(
 }
 
 /**
- * 档位增幅开关卡：只有一条开关（欧若拉神使的「增幅倍率×1.4」、弗雷神使的「增幅倍率×3」）。
+ * 档位增幅开关卡：只有一条开关（欧若拉神使的「增幅倍率×1.4」、弗雷神使的「增幅倍率×3」、
+ * 里格神使的「攻击力×1.45」）。
  *
- * 打开后这一档倍率改用星级表的叠满行（「终转×1.4」「终转叠加两次」），
- * 关闭退回「四转倍率」；与其它独立开关一样只给一份文案，
- * 不再按形态细分（这一节本来就只在终转形态出现）。
+ * 拐卡打开后改用星级表的叠满行（「终转×1.4」「终转叠加两次」），关闭退回「四转倍率」；
+ * 攻击卡打开后在攻击力列的基础行之后补一列「四转/终转×1.45」（星级表里没有这一行）。
+ * 与其它独立开关一样只给一份文案，不再按形态细分（拐卡这一节本来就只在终转形态出现）。
  */
 @Composable
 private fun CrossRowBoostCard(

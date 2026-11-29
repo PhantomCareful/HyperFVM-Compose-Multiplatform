@@ -230,15 +230,18 @@ internal class CardAmplifyToggle(
 )
 
 /**
- * 售后服务里的「档位增幅」开关：在星级表的两行倍率之间切换，目前有两处用它。
+ * 售后服务里的「档位增幅」开关，目前有三处用它。
  *
  * - 欧若拉神使的「跨行增幅」：终转能力「加成范围扩大到 3 行，上下 2 行加成 20%」，
  *   星级表里跨行加成叠满（上下各 0.2、合计 1.4 倍）单独占一行，另一行是四转的底倍率；
  * - 弗雷神使的「叠加增幅」：终转能力「同类卡片加成可以叠加 2 次」，
- *   星级表里叠满三份（[StatRow.copies] = 3）单独占一行，另一行也是四转的底倍率。
+ *   星级表里叠满三份（[StatRow.copies] = 3）单独占一行，另一行也是四转的底倍率；
+ * - 里格神使的「叠加增幅」：四转 / 终转能力「同类卡片提升伤害」，场上 10 张四转 / 终转
+ *   守护神叠满 1.45 倍。它是攻击卡，星级表不单列叠满行——打开后直接拿
+ *   基础攻击力（三转）乘 [attackMultiplier]，在攻击力表里补一列。
  *
- * 开关打开用 [boostedRow]、关闭退回 [baseRow]，只在作为拐卡且选中的是 [stage]（终转）
- * 形态时出现在售后服务里；关是默认档——场上没有另外的同类卡时不叠加。
+ * 拐卡（欧若拉 / 弗雷）的开关打开用 [boostedRow]、关闭退回 [baseRow]，只在作为拐卡且
+ * 选中的是 [stage] 形态时出现；关是默认档——场上没有另外的同类卡时不叠加。
  */
 internal class CardCrossRowBoost(
     /** 小节标题（弹层里的 SmallTitle 文案）。 */
@@ -247,12 +250,16 @@ internal class CardCrossRowBoost(
     val title: String,
     /** 开关摘要。 */
     val summary: String,
-    /** 出现这个开关的形态阶段（终转）。 */
+    /** 出现这个开关的形态阶段（拐卡是终转，里格神使是四转）。 */
     val stage: CardStage,
-    /** 打开时取的倍率行标签（「终转×1.4」）。 */
-    val boostedRow: String,
-    /** 关闭时取的倍率行标签（「四转倍率」）。 */
-    val baseRow: String,
+    /** 拐卡：打开时取的倍率行标签（「终转×1.4」）；攻击卡自叠加不用。 */
+    val boostedRow: String? = null,
+    /** 拐卡：关闭时取的倍率行标签（「四转倍率」）；攻击卡自叠加时是叠加所乘的基础攻击力行。 */
+    val baseRow: String? = null,
+    /** 攻击卡：打开后基础攻击力乘的倍率（里格神使 1.45）；拐卡为 null。 */
+    val attackMultiplier: Double? = null,
+    /** 攻击卡：计算表里叠满列的表头文案（「四转/终转×1.45」）；拐卡为 null。 */
+    val attackLabel: String? = null,
 )
 
 /**
@@ -371,9 +378,12 @@ internal interface DefenseCard {
     /**
      * 售后服务里的档位增幅开关（欧若拉神使的跨行增幅、弗雷神使的叠加增幅）；null 表示没有这一节。
      *
-     * 只在作为拐卡、且长按选中的是 [CardCrossRowBoost.stage] 形态时出现在嵌套的售后服务里：
-     * 打开取 [CardCrossRowBoost.boostedRow] 那一行，关闭取 [CardCrossRowBoost.baseRow]。
-     * 开关状态存在槽位选择（[AmplifierPick.crossRowBoost]）里，跟着这一路的选择走。
+     * 拐卡（欧若拉 / 弗雷）只在作为拐卡、且长按选中的是 [CardCrossRowBoost.stage] 形态时
+     * 出现在嵌套的售后服务里：打开取 [CardCrossRowBoost.boostedRow] 那一行，关闭取
+     * [CardCrossRowBoost.baseRow]。开关状态存在槽位选择（[AmplifierPick.crossRowBoost]）里。
+     * 攻击卡（里格神使）则在自卡的售后服务里出现：星级表不单列叠满行，打开后
+     * [attackRoutes] 下的攻击力表在基础行之后多出一列（基础攻击力 ×
+     * [CardCrossRowBoost.attackMultiplier]），开关状态存在 [CardServiceConfig.crossRowBoost] 里。
      */
     val crossRowBoost: CardCrossRowBoost? get() = null
 

@@ -39,6 +39,10 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.WarmStovePupCard
  * 追踪 / 喷壶不在这里分组——它们的增幅名单在每张卡之间都有细微差别
  * （限定形态、限定弹道、只认某几张卡），仍由攻击卡自己的
  * [DefenseCard.amplifierSlots] 逐张声明。
+ *
+ * 组内卡片按 [CardLibrary.cards] 的登记顺序排列（chip 行也按这个顺序展开），
+ * 调整顺序时直接改对应列表、并保持与登记表一致；组与组之间的先后不属于这里，
+ * 由槽位的公式顺序决定（见 `List<AmplifierSlot>.inFormulaOrder()`）。
  */
 internal object AmplifierCards {
 
@@ -51,8 +55,8 @@ internal object AmplifierCards {
     val straight: List<DefenseCard> = listOf(
         FirePotCard,
         CactusGrillCard,
-        LokiEnvoyCard,
         TaurusElfCard,
+        LokiEnvoyCard,
         WarmStovePupCard,
         CauldronSnakeCard,
         EnergyCatCard,
@@ -60,18 +64,18 @@ internal object AmplifierCards {
 
     /** 投掷增幅卡；能量喵的两套倍率见 [straight]。 */
     val thrown: List<DefenseCard> = listOf(
-        AuroraEnvoyCard,
-        BlueberrySignalTowerCard,
-        FruitTowerCard,
         PigBoosterCard,
         EnergyCatCard,
+        BlueberrySignalTowerCard,
+        FruitTowerCard,
+        AuroraEnvoyCard,
     )
 
     /** 固定轨迹增幅卡。 */
     val fixedPath: List<DefenseCard> = listOf(
-        AsterEnvoyCard,
-        FloatingTeaCard,
         MusicBoxHorseCard,
+        FloatingTeaCard,
+        AsterEnvoyCard,
     )
 
     /** 产能增幅卡。 */
@@ -87,8 +91,8 @@ internal object AmplifierCards {
     val fiveWay: List<DefenseCard> = listOf(
         DragonWhiskerNoodleCard,
         GrainHarvestCard,
-        FreyrEnvoyCard,
         FiveElementSnakeCard,
+        FreyrEnvoyCard,
     )
 
     /**

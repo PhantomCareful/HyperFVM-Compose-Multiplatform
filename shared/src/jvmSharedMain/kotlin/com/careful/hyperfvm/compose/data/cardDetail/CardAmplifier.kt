@@ -1,6 +1,7 @@
 package com.careful.hyperfvm.compose.data.cardDetail
 
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonWhiskerNoodleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FreyrEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThaliaEnvoyCard
@@ -139,8 +140,9 @@ internal fun amplifierValue(ref: AmplifierRef, pick: AmplifierPick, bonus: Doubl
     val form = card.formOf(pick)
     // 欧若拉神使（跨行加成叠满 1.4 倍）与弗雷神使（叠加两次、三份相加）的终转加成
     // 在星级表里各自单独占一行，开关在「叠满行」与「四转倍率」之间切换；
-    // 其它卡、其它形态照常按形态向下对应。
-    val crossRow = card.crossRowBoost?.takeIf { it.stage == form.stage }
+    // 其它卡、其它形态照常按形态向下对应。攻击卡自己的叠加增幅（里格神使）
+    // 没有 boostedRow，不进这条拐卡路径。
+    val crossRow = card.crossRowBoost?.takeIf { it.stage == form.stage && it.boostedRow != null }
     val row = crossRow?.let { boost ->
         rows.firstOrNull { it.label == if (pick.crossRowBoost) boost.boostedRow else boost.baseRow }
     } ?: rows.rowAtStage(form.stage) ?: return null
@@ -232,7 +234,7 @@ internal fun throwSlot(): AmplifierSlot = AmplifierSlot(
 )
 
 /**
- * 追踪增幅槽：马卡龙烤箱专用，候选是精灵龙与塔利亚神使。
+ * 追踪增幅槽：马卡龙烤箱专用，候选是塔利亚神使与精灵龙（按 CardLibrary.cards 登记顺序）。
  *
  * 追踪是名单类增幅，名单在每张卡之间都有细微差别（见 [AmplifierCards] 的说明），
  * 所以不并进分组，由攻击卡自己的 [DefenseCard.amplifierSlots] 逐张声明。
@@ -242,8 +244,8 @@ internal fun throwSlot(): AmplifierSlot = AmplifierSlot(
 internal fun trackingSlot(): AmplifierSlot = AmplifierSlot(
     category = AmplifierCategory.Tracking,
     candidates = listOf(
-        AmplifierRef(SpiritDragonCard.id, AmplifierCategory.Tracking),
         AmplifierRef(ThaliaEnvoyCard.id, AmplifierCategory.Tracking),
+        AmplifierRef(SpiritDragonCard.id, AmplifierCategory.Tracking),
     ),
 )
 
@@ -259,11 +261,20 @@ internal fun fiveWaySlot(): AmplifierSlot = AmplifierSlot(
 )
 
 /**
+ * 丰饶神（弗雷神使）能增幅多向 / 8 方向类卡片的形态下标：三转起。
+ *
+ * 不转 / 一转 / 二转的形态不可用——三转（弗雷圣神）起的能力才「可增幅多向类卡片」。
+ */
+private val FreyrAmplifyingForms: List<Int> =
+    FreyrEnvoyCard.forms.indices.filter { FreyrEnvoyCard.forms[it].stage.ordinal >= CardStage.Third.ordinal }
+
+/**
  * 四方向（多向类）卡的五向增幅槽：只放丰饶神，且只有三转及后续形态能增幅。
  *
  * 其余五向增幅卡（龙须面 / 五谷丰登 / 五行蛇）的名单只认 5 方向类卡片，不列进候选；
  * 丰饶神自己也是五向增幅卡，但三转（弗雷圣神）起的能力才「可增幅多向类卡片」，
- * 不转 / 一转 / 二转的形态不给出这一路用（[AmplifierRef.forms] 限定第 1~3 号形态）。
+ * 不转 / 一转 / 二转的形态不给出这一路用（[AmplifierRef.forms] 限定三转及后续形态）。
+ * 8 方向类卡片（章鱼类）另见 [eightDirectionFiveWaySlot]。
  */
 internal fun multiDirectionFiveWaySlot(): AmplifierSlot = AmplifierSlot(
     category = AmplifierCategory.FiveWay,
@@ -271,11 +282,47 @@ internal fun multiDirectionFiveWaySlot(): AmplifierSlot = AmplifierSlot(
         AmplifierRef(
             cardId = FreyrEnvoyCard.id,
             category = AmplifierCategory.FiveWay,
-            forms = FreyrEnvoyCard.forms.indices.filter {
-                FreyrEnvoyCard.forms[it].stage.ordinal >= CardStage.Third.ordinal
-            },
+            forms = FreyrAmplifyingForms,
         ),
     ),
+)
+
+/**
+ * 8 方向类卡片（章鱼类）的五向增幅槽：只放龙须面（二转）与丰饶神（三转起）。
+ *
+ * 8 方向卡片的五向名单比 5 方向类窄：龙须面只有二转（佛跳墙龙须面）的能力
+ * 「可为8方向卡片增加攻击力」才增幅它们，一转与不转不生效；
+ * 丰饶神与多向类一样从三转起才生效（[FreyrAmplifyingForms]）。
+ * 五谷丰登 / 五行蛇的名单不认 8 方向卡，不列进候选；
+ * 候选顺序按 [CardLibrary.cards] 的登记顺序（龙须面在前）。
+ */
+internal fun eightDirectionFiveWaySlot(): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.FiveWay,
+    candidates = listOf(
+        AmplifierRef(
+            cardId = DragonWhiskerNoodleCard.id,
+            category = AmplifierCategory.FiveWay,
+            forms = DragonWhiskerNoodleCard.forms.indices.filter {
+                DragonWhiskerNoodleCard.forms[it].stage == CardStage.Second
+            },
+        ),
+        AmplifierRef(
+            cardId = FreyrEnvoyCard.id,
+            category = AmplifierCategory.FiveWay,
+            forms = FreyrAmplifyingForms,
+        ),
+    ),
+)
+
+/**
+ * 固定轨迹增幅槽：三张固定轨迹增幅卡任选其一。
+ *
+ * 固定轨迹是名单类增幅，按「子弹沿固定轨迹飞行」整类生效；目前只有元宝饺子鼎
+ * （类海星类/旋涡类）吃这一路（见 [AttackRoutes.FixedPath]）。
+ */
+internal fun fixedPathSlot(): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.FixedPath,
+    candidates = AmplifierCards.fixedPath.map { AmplifierRef(it.id, AmplifierCategory.FixedPath) },
 )
 
 /** 反弹增伤槽：五张反弹卡任选其一，加值是固定增伤，落在攻击力公式外层。 */

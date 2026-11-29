@@ -198,6 +198,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     var crystalSelection by remember(image) { mutableStateOf(savedConfig.crystal) }
     // 「四转攻击力提升」这类独立开关小节：打开后固定加值直接叠到星级倍率表。
     var amplifyToggleEnabled by remember(image) { mutableStateOf(savedConfig.amplifyToggle) }
+    // 攻击卡自己的档位增幅（里格神使的四转/终转叠加）：打开后攻击力列多一列叠满值。
+    var crossRowBoostEnabled by remember(image) { mutableStateOf(savedConfig.crossRowBoost) }
     // 拐：这张卡能吃的每一类增幅（平射 / 五向 / 全能 / 反弹）各挑一枚形态。
     // 没存过的卡全部不选：星级表先给裸增幅攻击力，玩家按自己游戏里的实际配置逐项挂上。
     var amplifierSelection by remember(image) { mutableStateOf(savedConfig.amplifiers) }
@@ -231,6 +233,7 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
         fusion = fusionSelection,
         crystal = crystalSelection,
         amplifyToggle = amplifyToggleEnabled,
+        crossRowBoost = crossRowBoostEnabled,
         amplifiers = amplifierSelection,
         amplifierAdjustments = amplifierAdjustments,
         goldenSupport = goldenSupportSelection,
@@ -279,6 +282,7 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
         amplifiers,
         carrySelection.enabled,
         carryAttack,
+        crossRowBoostEnabled,
     ) {
         AttackInputs(
             bonus = bonus,
@@ -292,6 +296,7 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             amplifiers = amplifiers,
             // 承载的小笼包攻击力在增幅攻击力之后整体加上；关掉开关就是 0。
             carry = if (carrySelection.enabled) carryAttack else 0,
+            crossRowBoost = crossRowBoostEnabled,
         )
     }
 
@@ -299,7 +304,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     // 金卡援护、承载、拐。一项都没有的卡（如能量喵）不显示按钮，否则点开只剩一句空态。
     val hasCalculationItems = calculationSources.isNotEmpty() ||
         card?.fusion != null || card?.crystal != null || card?.amplifyToggle != null ||
-        card?.goldenSupport != null || card?.carry != null || !card?.amplifierSlots.isNullOrEmpty()
+        card?.crossRowBoost != null || card?.goldenSupport != null || card?.carry != null ||
+        !card?.amplifierSlots.isNullOrEmpty()
 
     ScreenScaffold(
         title = card?.primaryName ?: "防御卡",
@@ -412,10 +418,11 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             amplifyToggle = card.amplifyToggle,
             amplifyToggleEnabled = amplifyToggleEnabled,
             onAmplifyToggleChange = { amplifyToggleEnabled = it },
-            // 跨行增幅只在「作为拐卡被长按」的那层弹层里出现：这里是自己这张卡的售后服务，没有槽位可选。
-            crossRowBoost = null,
-            crossRowBoostEnabled = false,
-            onCrossRowBoostChange = {},
+            // 档位增幅：拐卡（欧若拉 / 弗雷）在长按拐卡的弹层里调；攻击卡（里格神使）自己的叠加
+            // 增幅（attackMultiplier）在自己卡的售后服务里调，打开后攻击力列多一列叠加列。
+            crossRowBoost = card.crossRowBoost?.takeIf { it.attackMultiplier != null },
+            crossRowBoostEnabled = crossRowBoostEnabled,
+            onCrossRowBoostChange = { crossRowBoostEnabled = it },
             goldenSupport = card.goldenSupport,
             goldenSupportSelection = goldenSupportSelection,
             onGoldenSupportSelectionChange = { goldenSupportSelection = it },
@@ -478,8 +485,9 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                 },
                 // 档位增幅（欧若拉神使的跨行、弗雷神使的叠加）：只有长按的正是终转形态才给这一节。
                 // 开关状态存在这一路的槽位选择里，打开用叠满行，关闭退回「四转倍率」。
+                // 攻击卡自己的叠加（里格神使）没有 boostedRow，不改变它给出的拐倍率，这里不列。
                 crossRowBoost = amplifier.crossRowBoost?.takeIf {
-                    amplifier.forms.getOrNull(amplifierServiceForm)?.stage == it.stage
+                    it.boostedRow != null && amplifier.forms.getOrNull(amplifierServiceForm)?.stage == it.stage
                 },
                 crossRowBoostEnabled = amplifierServiceCategory?.let { amplifierSelection.pickAt(it) }
                     ?.crossRowBoost == true,

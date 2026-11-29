@@ -180,6 +180,21 @@ internal object AttackRoutes {
     )
 
     /**
+     * 五向扇形 + 中路过火（星星兔）：中路同时吃五向与平射，侧路只吃五向。
+     *
+     * 类海星类/扇形类的子弹向 0°、±22.5°、±45° 五个方向射出；中路是水平直线，
+     * 能过火，所以这一路同时带五向与平射。海星类里只有星星兔的拐卡名单同时写了
+     * 「平射增幅卡」与「五向增幅卡」，所以单独列一项，不并进 [SeaStarFiveWay]。
+     */
+    val SeaStarFanFire: List<AttackRoute> = listOf(
+        AttackRoute(
+            label = "中路",
+            categories = setOf(AmplifierCategory.FiveWay, AmplifierCategory.Straight),
+        ),
+        AttackRoute(label = "侧路", categories = setOf(AmplifierCategory.FiveWay)),
+    )
+
+    /**
      * 五向分背向（猪猪料理机）：其他方向与背向各一行攻击力，两行各配一路。
      *
      * 背向子弹在正后方 180° 射出，能过火——也就是吃平射增幅，所以这一路带上
@@ -198,6 +213,27 @@ internal object AttackRoutes {
             rows = setOf("后方向"),
             noCookery = true,
         ),
+    )
+
+    /**
+     * 固定轨迹（类海星类/旋涡类，元宝饺子鼎）：子弹沿螺旋固定轨迹飞行。
+     *
+     * 固定轨迹是名单类增幅，按「子弹沿固定轨迹飞行」整类生效，
+     * 与平射 / 投掷这些按弹道判定的子弹类增幅无关；不分方向，一路通吃。
+     */
+    val FixedPath: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.FixedPath)),
+    )
+
+    /**
+     * 直接攻击对方区域（竞技类）：卡片不对着场地发子弹，而是直接打对面的格子。
+     *
+     * 没有子弹飞行过程，任何子弹类 / 名单类增幅都不作用于它，[AttackRoute.categories]
+     * 为空；食神谱、图鉴、结晶这些落在内部四段的加成照常生效——烧鸡的「劲爆鸡米花」
+     * 攻击力提升 10% 就乘在这一路的基础攻击力上。
+     */
+    val ArenaStrike: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = emptySet()),
     )
 }
 
@@ -249,6 +285,14 @@ internal class AttackInputs(
      * 它不参与任何拐的乘算——（三向）小笼包直接放在国王体内，吃不到外面的拐卡增幅。
      */
     val carry: Int = 0,
+    /**
+     * 攻击卡自己的档位增幅开关（里格神使的四转/终转叠加）；默认关。
+     *
+     * 打开后 [DefenseCard.attackSeries] 在基础攻击力行之后多出一列「四转/终转×1.45」：
+     * 数值是那条基础攻击力 ×1.45，星级表里不另占一行——场上没叠满 10 张
+     * 四转/终转守护神时这一列不生效。拐卡的档位增幅不是这一项，存在槽位选择里。
+     */
+    val crossRowBoost: Boolean = false,
 ) {
     /**
      * 内部四段里除了食神谱以外的增益、品阶附加与承载里有没有任何一项生效。
@@ -283,6 +327,9 @@ private const val AttackMissing = ""
  * 标了 [AttackRoute.noCookery] 的路线（猪猪料理机后方子弹）跳过食神谱那一段，其余照常。
  *
  * 表头不拼成一长串：形态与方向放进 [AttackSeries.detail]，由表格决定分两行还是括号一行。
+ *
+ * 攻击卡自己的叠加增幅（里格神使）不占星级表的行：开关打开后，在它乘的那条
+ * 基础攻击力行之后补一列叠满值（基础攻击力 ×1.45），关着时只有基础行。
  */
 internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> {
     // 块与行两级 kind 都要是攻击力：块里的辅助行（哈迪斯的蓝子弹，只有正常子弹 20% 的攻击力）
@@ -291,8 +338,19 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
         block.rows.filter { it.kind == StatKind.Attack }
     }
     if (rows.isEmpty() || attackRoutes.isEmpty()) return emptyList()
+    // 拐卡在星级表里单独占一行的叠满行（欧若拉 / 弗雷）：只在开关打开时出列。
+    val boostRow = crossRowBoost?.boostedRow
+    // 攻击卡自己的叠加增幅（里格神使）：星级表不单列叠满行，开关打开时在基础行之后
+    // 补一列叠满值（基础攻击力 × attackMultiplier）。
+    val selfBoost = crossRowBoost?.let { boost ->
+        if (!inputs.crossRowBoost) return@let null
+        val factor = boost.attackMultiplier ?: return@let null
+        val baseRow = boost.baseRow ?: return@let null
+        factor to baseRow
+    }
     return buildList {
         rows.forEach { row ->
+            if (boostRow != null && row.label == boostRow && !inputs.crossRowBoost) return@forEach
             // 只带自己那一路：空 rows 的路线作用于所有行，带 rows 的路线只作用于命中行
             // （猪猪料理机的其他方向 / 背向两行各配一路，不出错配的交叉列）。
             val rowRoutes = attackRoutes.filter { it.rows.isEmpty() || row.label in it.rows }
@@ -316,11 +374,35 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
                         ).joinToString("·"),
                         values = values.map { it?.toString() ?: AttackMissing },
                         // 这一路真的吃到增益才换强调色：平射增幅只点亮水平那一路；
-                        // 不吃食神谱的行也不因只开食神谱而点亮。
+                        // 不吃食神谱的行也不因只开食神谱而点亮。档位增幅行本身就叠满了 1.45 倍，
+                        // 开关打开时直接点亮。
                         amplified = (if (route.noCookery) inputs.hasBaseBoostExceptCookery else inputs.hasBaseBoost) ||
-                            outer.boosted,
+                            outer.boosted || (boostRow != null && row.label == boostRow),
                     ),
                 )
+            }
+            // 叠加增幅列：基础攻击力乘上倍率后再走同一套公式，跟在基础行后面。
+            if (selfBoost != null && row.label == selfBoost.second) {
+                val factor = selfBoost.first
+                rowRoutes.forEach { route ->
+                    val outer = inputs.amplifiers.outerFactors(route)
+                    val cookery = if (route.noCookery) 1.0 else inputs.bonus.cookeryAttack
+                    val values = List(StarLevel.Count) { index ->
+                        baseAt(row, index)?.let { attackFinal(it * factor, inputs, outer, cookery) }
+                    }
+                    add(
+                        AttackSeries(
+                            title = AmplifiedAttackLabel,
+                            detail = listOfNotNull(
+                                crossRowBoost?.attackLabel,
+                                route.label.ifEmpty { null },
+                            ).joinToString("·"),
+                            values = values.map { it?.toString() ?: AttackMissing },
+                            // 叠满列本身就乘了 1.45 倍，直接点亮强调色。
+                            amplified = true,
+                        ),
+                    )
+                }
             }
         }
     }

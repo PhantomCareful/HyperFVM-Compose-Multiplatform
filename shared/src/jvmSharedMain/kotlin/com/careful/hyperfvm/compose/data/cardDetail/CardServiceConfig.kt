@@ -25,6 +25,12 @@ internal data class CardServiceConfig(
     val crystal: CrystalSelection = CrystalSelection(),
     /** 「四转攻击力提升」这类独立开关。 */
     val amplifyToggle: Boolean = false,
+    /**
+     * 攻击卡自己的档位增幅开关（里格神使的四转/终转叠加）：打开后攻击力列多一列叠满值。
+     *
+     * 与拐卡槽位里的 [AmplifierPick.crossRowBoost] 是两回事：这里存的是这张卡自己的开关。
+     */
+    val crossRowBoost: Boolean = false,
     /** 拐卡槽位：按增幅类别各挑一枚形态。 */
     val amplifiers: AmplifierSelection = AmplifierSelection(),
     /** 长按拐卡调出来的售后服务：按拐卡 id 存它自己的选择。 */
@@ -94,6 +100,7 @@ internal class CardServiceConfigStore(env: AppEnv) {
         .put("fusion", encodeFusion(config.fusion))
         .put("crystal", encodeCrystal(config.crystal))
         .put("toggle", config.amplifyToggle)
+        .put("crossRow", config.crossRowBoost)
         .put(
             "picks",
             JSONObject().apply {
@@ -130,6 +137,7 @@ internal class CardServiceConfigStore(env: AppEnv) {
         fusion = json.optJSONObject("fusion").toFusion(),
         crystal = json.optJSONObject("crystal").toCrystal(),
         amplifyToggle = json.optBoolean("toggle", false),
+        crossRowBoost = json.optBoolean("crossRow", false),
         amplifiers = json.optJSONObject("picks")?.let(::decodeSelection) ?: AmplifierSelection(),
         amplifierAdjustments = json.optJSONObject("adjust").toAdjustments(),
         goldenSupport = json.optJSONObject("support")?.let { support ->
