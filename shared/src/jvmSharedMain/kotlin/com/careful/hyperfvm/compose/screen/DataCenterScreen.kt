@@ -180,6 +180,7 @@ private val FeatureEntries = listOf(
     FeatureEntry("clothing", "套装合集", "查看全部套装的预览图、体力与续费价格", Route.ClothingCollection),
     FeatureEntry("wing", "翅膀合集", "查看全部翅膀的预览图、体力与续费价格", Route.WingCollection),
     FeatureEntry("itemQuery", "道具查询", "查询游戏内道具的描述和作用", null),
+    FeatureEntry("honorHall", "荣誉殿堂", "查看部分平台的榜单数据", Route.HonorHall),
 )
 
 /**

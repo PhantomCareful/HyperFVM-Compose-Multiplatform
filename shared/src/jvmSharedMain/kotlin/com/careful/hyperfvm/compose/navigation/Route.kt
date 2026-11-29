@@ -166,6 +166,21 @@ sealed interface Route : NavKey {
     data object FraudList : Route
 
     /**
+     * 荣誉殿堂目录页：五个游戏内排行榜（经验榜 / 富豪榜 / 竞技经验榜 / 公会点榜 / 功勋榜）。
+     *
+     * 不带参数：目录直接由榜单枚举生成，进页后再压栈到单个榜单页。
+     */
+    data object HonorHall : Route
+
+    /**
+     * 单个排行榜页：平台 / 区服筛选与搜索都在页面内完成。
+     *
+     * 只存榜单 id（[com.careful.hyperfvm.compose.data.honorHall.HonorRankKind.id]）：
+     * 榜单数据由页面自己按周期加载与缓存，返回栈恢复后按 id 就能找回同一个榜单。
+     */
+    data class HonorRank(val kindId: String) : Route
+
+    /**
      * 更新公告页：在 App 内直接浏览云端仓库里那条 B 站图文公告。
      *
      * 不带参数：页面自己拉最新链接，同一期公告的正文与图片都有本地缓存。
@@ -243,6 +258,8 @@ sealed interface Route : NavKey {
             CookeryIndex -> "cookeryIndex"
             is IcuFraud -> "icuFraud/$qq"
             FraudList -> "fraudList"
+            HonorHall -> "honorHall"
+            is HonorRank -> "honorRank/$kindId"
             is CardDetail -> repeatableId(pageId, instance)
             is CookeryDetail -> repeatableId(pageId, instance)
         }
@@ -256,6 +273,9 @@ sealed interface Route : NavKey {
 
         /** [IcuFraud] 的 id 前缀，后面跟 QQ 号。 */
         private const val IcuFraudIdPrefix = "icuFraud/"
+
+        /** [HonorRank] 的 id 前缀，后面跟榜单 id。 */
+        private const val HonorRankIdPrefix = "honorRank/"
 
         /** [AnnouncementArticle] 的 id 前缀，后面跟 cv 号。 */
         private const val AnnouncementArticleIdPrefix = "announcementArticle/"
@@ -300,6 +320,10 @@ sealed interface Route : NavKey {
                 val qq = id.removePrefix(IcuFraudIdPrefix)
                 return qq.takeIf { it.isNotEmpty() }?.let(::IcuFraud)
             }
+            if (id.startsWith(HonorRankIdPrefix)) {
+                val kindId = id.removePrefix(HonorRankIdPrefix)
+                return kindId.takeIf { it.isNotEmpty() }?.let(::HonorRank)
+            }
             if (id.startsWith(AnnouncementArticleIdPrefix)) {
                 val cvId = id.removePrefix(AnnouncementArticleIdPrefix)
                 return cvId.takeIf { it.isNotEmpty() }?.let(::AnnouncementArticle)
@@ -343,6 +367,7 @@ sealed interface Route : NavKey {
                 "wingCollection" -> WingCollection
                 "cookeryIndex" -> CookeryIndex
                 "fraudList" -> FraudList
+                "honorHall" -> HonorHall
                 else -> null
             }
         }

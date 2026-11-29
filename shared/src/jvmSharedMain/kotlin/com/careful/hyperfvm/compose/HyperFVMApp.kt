@@ -53,6 +53,7 @@ import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.Toaster
 import com.careful.hyperfvm.compose.platform.supportsExpansionTransition
 import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
+import com.careful.hyperfvm.compose.data.honorHall.HonorRankKind
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.LocalUpdateSettings
 import com.careful.hyperfvm.compose.data.settings.SettingsStore
@@ -88,6 +89,8 @@ import com.careful.hyperfvm.compose.screen.dataCenter.cookery.CookeryDetailScree
 import com.careful.hyperfvm.compose.screen.dataCenter.cookery.CookeryIndexScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.fraud.FraudListScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.fraud.IcuFraudScreen
+import com.careful.hyperfvm.compose.screen.dataCenter.honorHall.HonorHallScreen
+import com.careful.hyperfvm.compose.screen.dataCenter.honorHall.HonorRankScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.LotteryOddsInfoScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclosureIndexScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclosureInfoScreen
@@ -538,6 +541,16 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     }
                     entry<Route.FraudList>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         FraudListScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.HonorHall>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                        HonorHallScreen(onBack = { navigator.pop() })
+                    }
+                    // 单个榜单页：路由只存榜单 id，恢复时按 id 找回同一个榜单。
+                    entry<Route.HonorRank>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
+                        HonorRankScreen(
+                            kind = HonorRankKind.fromId(route.kindId) ?: HonorRankKind.Experience,
+                            onBack = { navigator.pop() },
+                        )
                     }
                     entry<Route.IcuFraud>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
                         IcuFraudScreen(qq = route.qq, onBack = { navigator.pop() })
