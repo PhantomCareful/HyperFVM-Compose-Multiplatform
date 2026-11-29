@@ -22,12 +22,17 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -653,7 +658,7 @@ private fun CrystalCard(
                     value = selection.level.toFloat(),
                     onValueChange = { value -> onSelectionChange(selection.copy(level = value.roundToInt())) },
                     // 状态行直接当滑杆标题：与滑杆同属一个组件，间距最紧凑。
-                    title = "当前结晶等级：${selection.level}，${crystal.kind.label}提升：" +
+                    title = "当前等级：${selection.level}，${crystal.kind.label}提升：" +
                         crystalLevelValueText(crystal, selection.level),
                     valueRange = 0f..(CardCrystal.LevelCount - 1).toFloat(),
                     // 0~16 共 17 档：两端之外再插 15 个离散档位。
@@ -749,6 +754,9 @@ private fun CrossRowBoostCard(
  *
  * chip 行的第一个是「不选」：清掉这一路的选择，攻击力表就只剩裸增幅攻击力那一列。
  *
+ * 弹层重新打开时，chip 行会把已选中的那枚摆到视口正中（只在首次布局时定位一次，直接设
+ * 滚动量、不带动画）：选过之后再进来不用从最左侧一路滑过去找，也不会看到一段自动滑动的过程。
+ *
  * 长按选中的 chip 打开这张拐卡的「售后服务」（[onOpenService]）：传本槽位的增幅类别、
  * 卡 id 与这枚 chip 的形态下标，弹层标题跟着形态走；拐卡的食神谱、品阶、结晶、独立开关
  * 与跨行增幅开关会改它给出的倍率，改完直接叠到这一档上，与星级表同一套口径。
@@ -779,6 +787,24 @@ private fun AmplifierSlotCard(
         pick.cardId?.let { CardLibrary.cardOf(it)?.starLevelCount } ?: StarLevel.Standard.size
     }
     val chipScrollState = rememberScrollState()
+    // chip 行视口宽度（Row 是 fillMaxWidth，宽度就是可视区宽），居中换算要用。
+    var chipViewportWidth by remember { mutableIntStateOf(0) }
+    // 选中 chip 中心在内容行里的位置（加回了滚动量，换算成内容里的静态坐标）。
+    var selectedChipCenter by remember { mutableStateOf<Float?>(null) }
+    // chip 行从最左端起步：视口宽与选中 chip 中心都量到后，把它的中心对准视口正中。
+    // 直接改滚动量、不带动画，且在布局回调里同步执行——chip 行刚出现在画面里的那一帧
+    // 就已经是居中的，不会先闪一下左端再跳过去。两个 onGloballyPositioned 谁先回调
+    // 都行，后到的那个把定位补上。
+    var restoreSelection by remember { mutableStateOf(pick.cardId != null) }
+    fun restoreChipPosition() {
+        if (!restoreSelection) return
+        val center = selectedChipCenter ?: return
+        val viewport = chipViewportWidth
+        if (viewport <= 0) return
+        restoreSelection = false
+        val target = (center - viewport / 2f).roundToInt().coerceIn(0, chipScrollState.maxValue)
+        chipScrollState.dispatchRawDelta((target - chipScrollState.value).toFloat())
+    }
     Column {
         // 顶部卡：当前选中的拐卡与倍率。类别名已经由外面的小标题承载，这里只写状态。
         AppCard(
@@ -806,6 +832,11 @@ private fun AmplifierSlotCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                // 视口宽度要在 horizontalScroll 外面量：里面量到的是整排内容的宽度。
+                .onGloballyPositioned {
+                    chipViewportWidth = it.size.width
+                    restoreChipPosition()
+                }
                 .padding(bottom = SheetCardBottomPadding)
                 .desktopHorizontalScroll(chipScrollState)
                 .horizontalScroll(chipScrollState)
@@ -847,6 +878,20 @@ private fun AmplifierSlotCard(
                         // 只有选中的那枚才有可调的倍率：没选中的不接长按。
                         // 长按带上这枚 chip 的形态下标，弹层标题才和选中的形态对得上。
                         onLongPress = if (selected) ({ onOpenService(slot.category, ref.cardId, index) }) else null,
+                        // 打开弹层时把当前选中的这枚摆到正中央：只定位一次，之后
+                        // 用户自己滑动或换选都不打扰。
+                        modifier = if (selected) {
+                            Modifier.onGloballyPositioned { coordinates ->
+                                // positionInParent 会随横滚平移，加回当前滚动量换算成内容里的
+                                // 静态位置；首次回调时滚动量为 0，加不加都一样。
+                                selectedChipCenter = coordinates.positionInParent().x +
+                                    chipScrollState.value +
+                                    coordinates.size.width / 2f
+                                restoreChipPosition()
+                            }
+                        } else {
+                            Modifier
+                        },
                     )
                 }
             }
@@ -900,6 +945,7 @@ private fun AmplifierChip(
     selected: Boolean,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     val colors = if (selected) {
         importantCardColors()
@@ -907,6 +953,7 @@ private fun AmplifierChip(
         CardDefaults.defaultColors(color = sheetCardColor())
     }
     AppCard(
+        modifier = modifier,
         cornerRadius = 14.dp,
         // 四边同宽 10dp：卡图到卡片左 / 上 / 下三边、文字到右边缘的间距都一样。
         insideMargin = PaddingValues(10.dp),
