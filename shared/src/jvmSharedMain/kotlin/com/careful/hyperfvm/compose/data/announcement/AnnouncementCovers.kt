@@ -8,7 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 
 /**
  * 合集列表的封面缩略图。
@@ -97,7 +97,7 @@ object AnnouncementCovers {
         url.substringBefore('@').replaceFirst("http://", "https://") + SpecSuffix
 
     private fun download(url: String, target: File) {
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val connection = URI.create(url).toURL().openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = ConnectTimeoutMs
             connection.readTimeout = ReadTimeoutMs

@@ -2,7 +2,7 @@ package com.careful.hyperfvm.compose.data.meishi
 
 import org.json.JSONObject
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 
 /**
  * 温馨礼包的三个网络动作，移植自 Java 版 `MeishiLinkUtil` / `GiftFetchHelper`：
@@ -96,7 +96,7 @@ object MeishiNetwork {
 
     /** 不带缓存绕行的 GET：这两个接口都按 openid 实时返回，不需要 CDN 参数。 */
     private fun request(url: String): Response = try {
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val connection = URI.create(url).toURL().openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = ConnectTimeoutMs
             connection.readTimeout = ReadTimeoutMs

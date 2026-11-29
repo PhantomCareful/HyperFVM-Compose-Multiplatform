@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import java.io.File
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 
 /**
  * 云端清单里的一条：一张图（或它的深浅色变体）的文件名、版本号与下载地址。
@@ -115,7 +115,7 @@ object DataImageStore {
      * 拉取云端清单。网络异常、JSON 结构异常都会抛出来，由调用方展示错误态。
      */
     fun fetchRemoteList(): List<DataImageRemoteInfo> {
-        val connection = URL(RemoteListUrl).openConnection() as HttpURLConnection
+        val connection = URI.create(RemoteListUrl).toURL().openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = ConnectTimeoutMs
             connection.readTimeout = ReadTimeoutMs

@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 import java.util.Collections
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -324,7 +324,7 @@ class DataImageDownloadEngine(
         var output: FileOutputStream? = null
         try {
             val existing = if (temp.isFile) temp.length() else 0L
-            connection = (URL(info.url).openConnection() as HttpURLConnection).apply {
+            connection = (URI.create(info.url).toURL().openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000
                 readTimeout = 20_000
                 requestMethod = "GET"

@@ -7,7 +7,7 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 import java.security.cert.CertificateException
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
@@ -93,7 +93,7 @@ object FraudRepository {
     }
 
     private fun fetch(url: String): String {
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val connection = URI.create(url).toURL().openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = ConnectTimeoutMs
             connection.readTimeout = ReadTimeoutMs

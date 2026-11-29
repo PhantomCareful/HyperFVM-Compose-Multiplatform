@@ -116,14 +116,11 @@ class DataImageDownloadService : Service() {
 
     // ==================== 任务生命周期 ====================
 
-    @Suppress("UNCHECKED_CAST")
     private fun handleStart(intent: Intent) {
         // 已有任务在跑时忽略重复启动（防止连点重复下载）。
         if (engine?.isActive == true) return
 
-        val list = (intent.getSerializableExtra(ExtraImageList) as? ArrayList<DataImageRemoteInfo>)
-            ?.toList()
-            .orEmpty()
+        val list = readImageList(intent)?.toList().orEmpty()
         val newestVersion = intent.getLongExtra(ExtraNewestVersion, 0L)
 
         if (list.isEmpty()) {
@@ -148,6 +145,23 @@ class DataImageDownloadService : Service() {
         )
         this.engine = engine
         engine.start(list, newestVersion)
+    }
+
+    /**
+     * 读取启动参数里的下载列表。
+     *
+     * API 33 起无类型的 `getSerializableExtra` 已弃用；minSdk 31 仍需保留旧分支，
+     * 33 及以上走带类型的新接口。
+     */
+    @Suppress("DEPRECATION")
+    private fun readImageList(intent: Intent): ArrayList<DataImageRemoteInfo>? {
+        val raw = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getSerializableExtra(ExtraImageList, ArrayList::class.java)
+        } else {
+            intent.getSerializableExtra(ExtraImageList)
+        }
+        @Suppress("UNCHECKED_CAST")
+        return raw as? ArrayList<DataImageRemoteInfo>
     }
 
     /** 引擎跑完（含被取消）时收尾：完成态留在通知栏，取消态撤掉通知。 */

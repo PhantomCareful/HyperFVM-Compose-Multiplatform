@@ -1,7 +1,7 @@
 package com.careful.hyperfvm.compose.data.dashboard
 
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 import kotlin.random.Random
 
 /**
@@ -17,7 +17,7 @@ internal object DashboardNetwork {
     private const val ReadTimeoutMs = 15_000
 
     fun fetch(url: String): String? = try {
-        val connection = URL(withCacheBuster(url)).openConnection() as HttpURLConnection
+        val connection = URI.create(withCacheBuster(url)).toURL().openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = ConnectTimeoutMs
             connection.readTimeout = ReadTimeoutMs

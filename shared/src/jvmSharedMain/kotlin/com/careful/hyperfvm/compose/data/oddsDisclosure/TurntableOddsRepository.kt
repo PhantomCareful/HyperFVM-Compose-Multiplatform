@@ -3,7 +3,7 @@ package com.careful.hyperfvm.compose.data.oddsDisclosure
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 
 /**
  * 幸运转转概率公示的动态数据源。
@@ -95,7 +95,7 @@ object TurntableOddsRepository {
     private fun fetchHtml(): String? = try {
         // 带时间戳绕开 CDN 缓存：拿到旧页面等于拿到过期的概率。
         val url = "$Url?_=${System.currentTimeMillis()}"
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val connection = URI.create(url).toURL().openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = ConnectTimeoutMs
             connection.readTimeout = ReadTimeoutMs

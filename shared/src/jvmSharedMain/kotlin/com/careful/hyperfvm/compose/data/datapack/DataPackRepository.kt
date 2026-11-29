@@ -24,7 +24,7 @@ import java.io.File
 import java.net.ConnectException
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
-import java.net.URL
+import java.net.URI
 import java.net.UnknownHostException
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
@@ -430,7 +430,7 @@ object DataPackRepository {
     }
 
     private fun open(url: String): HttpURLConnection =
-        (URL(url).openConnection() as HttpURLConnection).apply {
+        (URI.create(url).toURL().openConnection() as HttpURLConnection).apply {
             connectTimeout = ConnectTimeoutMs
             readTimeout = ReadTimeoutMs
             requestMethod = "GET"

@@ -22,7 +22,7 @@ import java.io.File
 import java.net.ConnectException
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
-import java.net.URL
+import java.net.URI
 import java.net.UnknownHostException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -456,7 +456,7 @@ object CatalogRepository {
     private fun downloadToFile(url: String, target: File) {
         target.parentFile?.mkdirs()
         val temp = File(target.parentFile, "${target.name}.part")
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+        val connection = (URI.create(url).toURL().openConnection() as HttpURLConnection).apply {
             connectTimeout = ConnectTimeoutMs
             readTimeout = ReadTimeoutMs
             setRequestProperty("User-Agent", "Mozilla/5.0")
