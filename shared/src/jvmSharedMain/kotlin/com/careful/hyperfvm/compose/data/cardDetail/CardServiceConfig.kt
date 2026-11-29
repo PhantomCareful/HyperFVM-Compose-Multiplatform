@@ -1,0 +1,261 @@
+package com.careful.hyperfvm.compose.data.cardDetail
+
+import com.careful.hyperfvm.compose.platform.AppEnv
+import com.careful.hyperfvm.compose.platform.KeyValueStore
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * 一张卡「售后服务」的全部选择。
+ *
+ * 关掉弹层、换一张卡再回来、甚至重启 App 再进来，读到的都是上次停下的样子；
+ * 字段与详情页里那组状态一一对应：食神谱 / 图鉴开关、品阶、真爱结晶、独立开关、
+ * 拐卡槽位、各拐卡自己的售后服务、金卡援护、承载与承载卡的售后服务。
+ *
+ * 只存选择、不存数据：卡片重制后条目有增删，读不到的 id 自然不生效，
+ * 不会因为存档里留着旧条目而打不开详情页。
+ *
+ * 新增一种售后服务选择时，除这里的字段，还要同步 [CardServiceConfigStore] 的编解码
+ * 与详情页（CardDetailScreen）的状态初始化 / 汇总，否则重启后会静默丢失。
+ */
+internal data class CardServiceConfig(
+    /** 打开的食神谱 / 图鉴条目 id；默认全关。 */
+    val enabledSources: Set<String> = emptySet(),
+    val fusion: FusionSelection = FusionSelection(),
+    val crystal: CrystalSelection = CrystalSelection(),
+    /** 「四转攻击力提升」这类独立开关。 */
+    val amplifyToggle: Boolean = false,
+    /** 拐卡槽位：按增幅类别各挑一枚形态。 */
+    val amplifiers: AmplifierSelection = AmplifierSelection(),
+    /** 长按拐卡调出来的售后服务：按拐卡 id 存它自己的选择。 */
+    val amplifierAdjustments: Map<String, AmplifierAdjustment> = emptyMap(),
+    val goldenSupport: GoldenSupportSelection = GoldenSupportSelection(),
+    val carry: CarrySelection = CarrySelection(),
+    /** 长按「承载」说明行调出来的被承载卡售后服务。 */
+    val carryAdjustment: AmplifierAdjustment = AmplifierAdjustment(),
+)
+
+/**
+ * 售后服务选择的存储。
+ *
+ * 按卡 id（[DefenseCard.id]，即不转形态的卡图 id）各存一段 JSON，与设置、
+ * 温馨礼包账号表一样走 [KeyValueStore]：Android 是 SharedPreferences，桌面是 Properties 文件。
+ *
+ * 读盘一律容错：整段 JSON 坏掉或某个字段类型不对，都退回默认值，不让一份坏存档卡住详情页。
+ */
+internal class CardServiceConfigStore(env: AppEnv) {
+
+    private val prefs: KeyValueStore = env.prefs(PrefsName)
+
+    /**
+     * 进程内缓存：同一张卡的详情页可能叠着好几层，重新进入时先拿到「刚改过的值」，
+     * 不必等上一层的落盘完成。只由主线程（组合与输入回调）访问。
+     */
+    private val cache = mutableMapOf<String, CardServiceConfig>()
+
+    /** 改过、还没落盘的卡：没改过的页子进出不产生多余写入。 */
+    private val dirty = mutableSetOf<String>()
+
+    /** 读一张卡的售后服务选择；没存过或数据坏掉时返回默认（全部不选）。 */
+    fun read(cardId: String): CardServiceConfig = cache.getOrPut(cardId) { readDisk(cardId) }
+
+    /** 只更新内存、不落盘：滑杆这类连续改动用它把最新值留给下一次读取。 */
+    fun stage(cardId: String, config: CardServiceConfig) {
+        if (cache[cardId] == config) return
+        cache[cardId] = config
+        dirty += cardId
+    }
+
+    /** 有改动才落盘：防抖结束后与页面退出时都走这里。 */
+    fun flush(cardId: String) {
+        if (cardId !in dirty) return
+        cache[cardId]?.let { write(cardId, it) }
+    }
+
+    /** 写一张卡的选择；全默认时删掉这条记录，不让存储里堆一堆空 JSON。 */
+    private fun write(cardId: String, config: CardServiceConfig) {
+        dirty -= cardId
+        cache[cardId] = config
+        if (config == CardServiceConfig()) {
+            prefs.remove(cardId)
+        } else {
+            prefs.putString(cardId, encode(config))
+        }
+        prefs.commit()
+    }
+
+    private fun readDisk(cardId: String): CardServiceConfig {
+        val raw = prefs.getString(cardId, null)?.takeIf { it.isNotBlank() } ?: return CardServiceConfig()
+        return runCatching { decode(JSONObject(raw)) }.getOrDefault(CardServiceConfig())
+    }
+
+    private fun encode(config: CardServiceConfig): String = JSONObject()
+        .put("enabled", JSONArray(config.enabledSources.toList()))
+        .put("fusion", encodeFusion(config.fusion))
+        .put("crystal", encodeCrystal(config.crystal))
+        .put("toggle", config.amplifyToggle)
+        .put(
+            "picks",
+            JSONObject().apply {
+                config.amplifiers.picks.forEach { (category, pick) ->
+                    put(category.name, encodePick(pick))
+                }
+            },
+        )
+        .put(
+            "adjust",
+            JSONObject().apply {
+                config.amplifierAdjustments.forEach { (cardId, adjustment) ->
+                    put(cardId, encodeAdjustment(adjustment))
+                }
+            },
+        )
+        .put(
+            "support",
+            JSONObject()
+                .put("horizontal", config.goldenSupport.horizontal)
+                .put("vertical", config.goldenSupport.vertical),
+        )
+        .put(
+            "carry",
+            JSONObject()
+                .put("enabled", config.carry.enabled)
+                .put("star", config.carry.star),
+        )
+        .put("carryAdjust", encodeAdjustment(config.carryAdjustment))
+        .toString()
+
+    private fun decode(json: JSONObject): CardServiceConfig = CardServiceConfig(
+        enabledSources = json.optJSONArray("enabled").toStringSet(),
+        fusion = json.optJSONObject("fusion").toFusion(),
+        crystal = json.optJSONObject("crystal").toCrystal(),
+        amplifyToggle = json.optBoolean("toggle", false),
+        amplifiers = json.optJSONObject("picks")?.let(::decodeSelection) ?: AmplifierSelection(),
+        amplifierAdjustments = json.optJSONObject("adjust").toAdjustments(),
+        goldenSupport = json.optJSONObject("support")?.let { support ->
+            GoldenSupportSelection(
+                // 援护表是 0 级起，负值是坏数据。
+                horizontal = support.optInt("horizontal", 0).coerceAtLeast(0),
+                vertical = support.optInt("vertical", 0).coerceAtLeast(0),
+            )
+        } ?: GoldenSupportSelection(),
+        carry = json.optJSONObject("carry")?.let { carry ->
+            CarrySelection(
+                enabled = carry.optBoolean("enabled", false),
+                star = carry.optInt("star", 0).coerceIn(0, StarLevel.Count - 1),
+            )
+        } ?: CarrySelection(),
+        carryAdjustment = json.optJSONObject("carryAdjust").toAdjustment(),
+    )
+
+    private fun decodeSelection(json: JSONObject): AmplifierSelection = AmplifierSelection(
+        picks = buildMap {
+            json.keys().forEach { name ->
+                // 认不出的类别名（存档来自更早 / 更新的版本）直接跳过。
+                val category = AmplifierCategory.entries.firstOrNull { it.name == name } ?: return@forEach
+                json.optJSONObject(name)?.let { put(category, decodePick(it)) }
+            }
+        },
+    )
+
+    private fun decodePick(json: JSONObject): AmplifierPick = AmplifierPick(
+        cardId = json.optString("card").takeIf { it.isNotEmpty() },
+        // 「没写形态」与「写了 0」不是一回事：前者是「用最后一种形态」。
+        formIndex = if (json.has("form")) json.optInt("form") else null,
+        star = json.optInt("star", 0).coerceIn(0, StarLevel.Count - 1),
+        crossRowBoost = json.optBoolean("cross", false),
+    )
+
+    private fun encodePick(pick: AmplifierPick): JSONObject = JSONObject().apply {
+        pick.cardId?.let { put("card", it) }
+        pick.formIndex?.let { put("form", it) }
+        put("star", pick.star)
+        put("cross", pick.crossRowBoost)
+    }
+
+    private fun encodeAdjustment(adjustment: AmplifierAdjustment): JSONObject = JSONObject()
+        .put("enabled", JSONArray(adjustment.enabled.toList()))
+        .put("fusion", encodeFusion(adjustment.fusion))
+        .put("crystal", encodeCrystal(adjustment.crystal))
+        .put("toggle", adjustment.amplifyToggle)
+
+    private fun encodeFusion(selection: FusionSelection): JSONObject = JSONObject()
+        .put("primary", selection.primaryEnabled)
+        .put("soul", selection.soulEnabled)
+        .put("level", selection.level)
+
+    private fun encodeCrystal(selection: CrystalSelection): JSONObject = JSONObject()
+        .put("enabled", selection.enabled)
+        .put("level", selection.level)
+
+    private companion object {
+        const val PrefsName = "hyperfvm_card_service"
+    }
+}
+
+/** JSON 里的字符串数组 → 集合；缺项与非字符串项都跳过。 */
+private fun JSONArray?.toStringSet(): Set<String> {
+    if (this == null) return emptySet()
+    return buildSet {
+        for (index in 0 until length()) {
+            optString(index).takeIf { it.isNotEmpty() }?.let(::add)
+        }
+    }
+}
+
+/** 品阶选择；缺项按默认（两个开关全关、滑杆停在 I 级）。 */
+private fun JSONObject?.toFusion(): FusionSelection {
+    if (this == null) return FusionSelection()
+    return FusionSelection(
+        primaryEnabled = optBoolean("primary", false),
+        soulEnabled = optBoolean("soul", false),
+        // 品阶从 I 开始（滑杆下限 1），负值与 0 都按 1 兜底。
+        level = optInt("level", 1).coerceAtLeast(1),
+    )
+}
+
+/** 真爱结晶选择；等级按 0~16 兜底。 */
+private fun JSONObject?.toCrystal(): CrystalSelection {
+    if (this == null) return CrystalSelection()
+    return CrystalSelection(
+        enabled = optBoolean("enabled", false),
+        level = optInt("level", 0).coerceIn(0, CardCrystal.LevelCount - 1),
+    )
+}
+
+/** 一条拐卡 / 被承载卡的售后服务选择。 */
+private fun JSONObject?.toAdjustment(): AmplifierAdjustment {
+    if (this == null) return AmplifierAdjustment()
+    return AmplifierAdjustment(
+        enabled = optJSONArray("enabled").toStringSet(),
+        fusion = optJSONObject("fusion").toFusion(),
+        crystal = optJSONObject("crystal").toCrystal(),
+        amplifyToggle = optBoolean("toggle", false),
+    )
+}
+
+/** 按拐卡 id 索引的售后服务表；单条坏掉只丢那一条。 */
+private fun JSONObject?.toAdjustments(): Map<String, AmplifierAdjustment> {
+    if (this == null) return emptyMap()
+    return buildMap {
+        keys().forEach { cardId ->
+            optJSONObject(cardId)?.let { item -> put(cardId, item.toAdjustment()) }
+        }
+    }
+}
+
+/**
+ * 进程内唯一的售后服务存储。
+ *
+ * 详情页可以叠好几层（从一张卡的相关卡、食神谱再跳进来），共享同一个实例才能读到
+ * 彼此刚改过的值；按 env 缓存一份，写法与温馨礼包账号表（`MeishiAccounts`）一致。
+ */
+internal object CardServiceConfigs {
+
+    @Volatile
+    private var instance: CardServiceConfigStore? = null
+
+    fun of(env: AppEnv): CardServiceConfigStore = instance ?: synchronized(this) {
+        instance ?: CardServiceConfigStore(env).also { instance = it }
+    }
+}

@@ -21,6 +21,8 @@ import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +53,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.CalculationBonus
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardLibrary
 import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
+import com.careful.hyperfvm.compose.data.cardDetail.CardServiceConfig
+import com.careful.hyperfvm.compose.data.cardDetail.CardServiceConfigStore
+import com.careful.hyperfvm.compose.data.cardDetail.CardServiceConfigs
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
 import com.careful.hyperfvm.compose.data.cardDetail.CarrySelection
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
@@ -73,6 +78,7 @@ import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.navigation.rememberNavExpansionTarget
+import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppBottomBar
 import com.careful.hyperfvm.compose.ui.AppBottomBarItem
@@ -84,6 +90,7 @@ import com.careful.hyperfvm.compose.ui.TagLabel
 import com.careful.hyperfvm.compose.ui.emphasizedText
 import com.careful.hyperfvm.compose.ui.isTabletLayout
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
@@ -133,6 +140,9 @@ private val ProfileValueAutoSize = TextAutoSize.StepBased(
     stepSize = 0.5.sp,
 )
 
+/** 售后服务选择的落盘防抖：滑杆拖动会连着触发，等手停一小会儿再写。 */
+private const val ServiceConfigWriteDelayMillis = 250L
+
 /** 详情页的两个版块。 */
 private enum class CardDetailTab(val label: String) {
     Base("基本资料"),
@@ -154,10 +164,18 @@ private val CardDetailBottomBarItems: List<AppBottomBarItem> = listOf(
  * 顶栏固定小标题，标题取自这张卡的不转 / 初级融合名；底栏切成
  * 「基本资料」与「各种数据」两版块。内容从 [CardLibrary] 按形态卡图 id 取，
  * 目录页点卡时只把这张图传进来。
+ *
+ * 「售后服务」里的全部选择按卡落盘（[CardServiceConfigStore]）：关掉弹层、
+ * 换一张卡再回来、甚至重启 App 再进来，读到的都是上次停下的样子。
  */
 @Composable
 internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     val card = remember(image) { CardLibrary.cardOf(image) }
+    // 售后服务的存档：先整份读出来，下面每个状态都从它起步。
+    // 存储是进程内共享的（详情页可能叠好几层），重新进入时能直接拿到刚改过的值。
+    val env = LocalAppEnv.current
+    val serviceConfigStore = remember(env) { CardServiceConfigs.of(env) }
+    val savedConfig = remember(card) { card?.let { serviceConfigStore.read(it.id) } ?: CardServiceConfig() }
     // 「售后服务」里的食神谱卡点开要进对应的食神谱详情页；弹层留在栈里不关。
     val navigator = LocalNavigator.current
     // 「参与计算」的条目：食神谱逐条、图鉴逐行；卡还没重制完时为空列表。
@@ -168,24 +186,23 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     var showAttributes by remember(image) { mutableStateOf(false) }
     var showNotes by remember(image) { mutableStateOf(false) }
     var showCalculation by remember(image) { mutableStateOf(false) }
-    // 记录「打开」而不是「关掉」：默认全关，没动过的卡就是空集合。
-    var enabledSources by remember(image) { mutableStateOf(emptySet<String>()) }
+    // 记录「打开」而不是「关掉」：没存过的卡就是空集合。
+    var enabledSources by remember(image) { mutableStateOf(savedConfig.enabledSources) }
     // 打开的食神谱 / 图鉴里能落到界面上的加成：体力、冷却时间与增幅倍率。
     val bonus = remember(calculationSources, enabledSources) {
         calculationSources.calculationBonus(enabledSources)
     }
-    // 融合卡的品阶选择：两个开关默认全关，滑杆默认 I 级；有结晶的卡另有自己的开关与滑杆。
-    var fusionSelection by remember(image) { mutableStateOf(FusionSelection()) }
-    var crystalSelection by remember(image) { mutableStateOf(CrystalSelection()) }
-    // 「四转攻击力提升」这类独立开关小节：默认关，打开后固定加值直接叠到星级倍率表。
-    var amplifyToggleEnabled by remember(image) { mutableStateOf(false) }
+    // 融合卡的品阶选择：没存过的卡两个开关全关、滑杆停在 I 级；
+    // 有结晶的卡另有自己的开关与滑杆。
+    var fusionSelection by remember(image) { mutableStateOf(savedConfig.fusion) }
+    var crystalSelection by remember(image) { mutableStateOf(savedConfig.crystal) }
+    // 「四转攻击力提升」这类独立开关小节：打开后固定加值直接叠到星级倍率表。
+    var amplifyToggleEnabled by remember(image) { mutableStateOf(savedConfig.amplifyToggle) }
     // 拐：这张卡能吃的每一类增幅（平射 / 五向 / 全能 / 反弹）各挑一枚形态。
-    // 初始全部不选：星级表先给裸增幅攻击力，玩家按自己游戏里的实际配置逐项挂上。
-    var amplifierSelection by remember(image) { mutableStateOf(AmplifierSelection()) }
+    // 没存过的卡全部不选：星级表先给裸增幅攻击力，玩家按自己游戏里的实际配置逐项挂上。
+    var amplifierSelection by remember(image) { mutableStateOf(savedConfig.amplifiers) }
     // 长按拐卡调出来的售后服务：按拐卡 id 存它自己的计算项选择，改完会叠到它给出的倍率上。
-    var amplifierAdjustments by remember(image) {
-        mutableStateOf(emptyMap<String, AmplifierAdjustment>())
-    }
+    var amplifierAdjustments by remember(image) { mutableStateOf(savedConfig.amplifierAdjustments) }
     // 正在调售后服务的那张拐卡与它的弹层开关：关掉后保留 target，下次长按同一张卡能接着调。
     var amplifierServiceTarget by remember(image) { mutableStateOf<DefenseCard?>(null) }
     // 长按的那枚 chip 是哪个形态：弹层标题跟着它报名字，而不是整张卡的不转名。
@@ -197,16 +214,51 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     val amplifiers = remember(card, amplifierSelection, amplifierAdjustments) {
         card?.amplifierValues(amplifierSelection, amplifierAdjustments).orEmpty()
     }
-    // 金卡援护：两张原材料卡的技能等级，默认 0 级（援护加值为 0）。
-    var goldenSupportSelection by remember(image) { mutableStateOf(GoldenSupportSelection()) }
-    // 承载：国王体内那张小笼包的星级与它自己的非拐卡增幅，默认关、滑杆停在 0 星；
+    // 金卡援护：两张原材料卡的技能等级（没存过时都是 0 级，援护加值为 0）。
+    var goldenSupportSelection by remember(image) { mutableStateOf(savedConfig.goldenSupport) }
+    // 承载：国王体内那张小笼包的星级与它自己的非拐卡增幅；
     // 长按售后服务里的说明行再调出它自己的售后服务。
-    var carrySelection by remember(image) { mutableStateOf(CarrySelection()) }
-    var carryAdjustment by remember(image) { mutableStateOf(AmplifierAdjustment()) }
+    var carrySelection by remember(image) { mutableStateOf(savedConfig.carry) }
+    var carryAdjustment by remember(image) { mutableStateOf(savedConfig.carryAdjustment) }
     var showCarryService by remember(image) { mutableStateOf(false) }
     // 被承载卡的总攻击力：星级 + 它自己的食神谱 / 图鉴 / 结晶，不含任何拐卡增幅。
     val carryAttack = remember(card, carrySelection.star, carryAdjustment) {
         card?.carry?.card?.carriedAttack(carrySelection.star, carryAdjustment) ?: 0
+    }
+    // 上面 9 项状态的集合，就是这张卡售后服务的全部选择：任何一项变了都整份落盘。
+    val serviceConfig = CardServiceConfig(
+        enabledSources = enabledSources,
+        fusion = fusionSelection,
+        crystal = crystalSelection,
+        amplifyToggle = amplifyToggleEnabled,
+        amplifiers = amplifierSelection,
+        amplifierAdjustments = amplifierAdjustments,
+        goldenSupport = goldenSupportSelection,
+        carry = carrySelection,
+        carryAdjustment = carryAdjustment,
+    )
+    // 首次组合只是读档，不算改动；之后 serviceConfig 每变一次都算动过。
+    // 用「动过」而不是「与进页值不同」：改回原样也要再落盘一次，
+    // 否则盘上会留着中途写过的那个值。没动过的页子退出时不写盘，
+    // 同一张卡叠了好几层时不会拿旧值覆盖别处刚写入的更新。
+    var touched by remember(card) { mutableStateOf(false) }
+    LaunchedEffect(serviceConfig) {
+        if (card == null) return@LaunchedEffect
+        if (!touched) {
+            touched = true
+            return@LaunchedEffect
+        }
+        // 内存先记下最新值（切页 / 重进马上能读到），手停下后再落盘。
+        serviceConfigStore.stage(card.id, serviceConfig)
+        delay(ServiceConfigWriteDelayMillis)
+        serviceConfigStore.flush(card.id)
+    }
+    DisposableEffect(card) {
+        onDispose {
+            // 退出页面（返回上一页、切到别的卡）把还没落盘的改动补写：
+            // 防抖窗口里改的最后一下不会丢。
+            if (touched) card?.let { serviceConfigStore.flush(it.id) }
+        }
     }
     // 星级倍率表实际叠的加值：食神谱 / 图鉴的增幅 + 品阶附加倍率 + 结晶的增幅倍率
     // + 独立开关小节的固定加值。
