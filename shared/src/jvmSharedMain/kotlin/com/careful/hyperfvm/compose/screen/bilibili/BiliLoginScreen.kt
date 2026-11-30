@@ -7,16 +7,13 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,9 +81,8 @@ private const val PollIntervalMillis = 2_000L
 /** 二维码里那块白底的圆角；扫码时要保持纯白，不跟随主题。 */
 private val QrCornerRadius = 16.dp
 
-/** 白底上的文字只能用固定深色：这两种颜色不随深浅色主题变，任何主题下都看得清。 */
+/** 白底上的提示文字与转圈只能用固定深色：不随深浅色主题变，任何主题下都看得清。 */
 private val QrInk = Color(0xFF1A1A1A)
-private val QrInkVariant = Color(0xFF7A7A7A)
 
 /** 组件渐显 / 渐隐的时长：与全站其它页面统一成「220 显、160 隐」。 */
 private const val RevealMillis = 220
@@ -335,10 +331,14 @@ fun BiliLoginScreen(onBack: () -> Unit) {
 }
 
 /**
- * 二维码区：白底码块 + 状态文案；过期与失败时提示层浮在淡化的码块上，点一下换一张。
+ * 二维码区：白底码块 + 状态文案；过期与失败时提示层浮在淡化的码块上，
+ * 刷新入口统一是码块下方的按钮，码本身不接点击。
  *
  * 二维码 / 转圈 / 过期提示三层各自独立进出，切换时交叉淡化：刷新时旧码淡出、
  * 转圈淡入，拿到新码再反着来，中间不会闪成空白。
+ *
+ * 刷新按钮常驻在码块下方：刷新期间只是禁用而不是隐藏，按钮位置不会跳，
+ * 也避免连续点击一次发多张码。
  */
 @Composable
 private fun QrSection(
@@ -368,7 +368,7 @@ private fun QrSection(
             .padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        QrCodeBox(ticket = ticket, phase = phase, stale = stale, qrAlpha = qrAlpha, onRefresh = onRefresh)
+        QrCodeBox(ticket = ticket, phase = phase, stale = stale, qrAlpha = qrAlpha)
         AnimatedContent(
             targetState = statusText(phase),
             transitionSpec = { FadeEnter togetherWith FadeExit },
@@ -384,21 +384,17 @@ private fun QrSection(
                 textAlign = TextAlign.Center,
             )
         }
-        AnimatedVisibility(
-            visible = phase == QrPhase.Waiting || phase == QrPhase.Scanned,
-            enter = FadeEnter + expandVertically(tween(RevealMillis)),
-            exit = FadeExit + shrinkVertically(tween(HideMillis)),
-        ) {
-            TextButton(
-                text = "刷新二维码",
-                onClick = onRefresh,
-                // 与白底码块同宽：二维码和它的刷新入口读作一个整体。
-                modifier = Modifier
-                    .width(QrBoxSize)
-                    .padding(top = 4.dp),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
-        }
+        // 刷新期间禁用而不是隐藏：按钮位置不跳，也避免重复点击再发一张码。
+        TextButton(
+            text = "刷新二维码",
+            onClick = onRefresh,
+            enabled = phase != QrPhase.Loading,
+            // 与白底码块同宽：二维码和它的刷新入口读作一个整体。
+            modifier = Modifier
+                .width(QrBoxSize)
+                .padding(top = 4.dp),
+            colors = ButtonDefaults.textButtonColorsPrimary(),
+        )
     }
 }
 
@@ -414,7 +410,6 @@ private fun QrCodeBox(
     phase: QrPhase,
     stale: Boolean,
     qrAlpha: Float,
-    onRefresh: () -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -451,20 +446,16 @@ private fun QrCodeBox(
         ) {
             QrHint(
                 title = if (phase == QrPhase.Expired) "二维码已过期" else "加载失败",
-                action = if (phase == QrPhase.Expired) "点击刷新" else "点击重试",
-                onClick = onRefresh,
             )
         }
     }
 }
 
-/** 白底码块上的两行提示：第一行说怎么了，第二行说点一下会怎样。 */
+/** 白底码块上的提示：只说明当前为什么没有码，刷新统一走下方按钮。 */
 @Composable
-private fun QrHint(title: String, action: String, onClick: () -> Unit) {
+private fun QrHint(title: String) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .clickable(onClick = onClick),
+        modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -474,21 +465,15 @@ private fun QrHint(title: String, action: String, onClick: () -> Unit) {
             fontSize = MiuixTheme.textStyles.body1.fontSize,
             fontWeight = FontWeight.Medium,
         )
-        Text(
-            text = action,
-            modifier = Modifier.padding(top = 4.dp),
-            color = QrInkVariant,
-            fontSize = MiuixTheme.textStyles.body2.fontSize,
-        )
     }
 }
 
-/** 状态文案：过期与失败的「怎么办」交给码块上的提示和下方的刷新入口，不在这里重复。 */
+/** 状态文案：过期时引导点下方常驻的刷新按钮；失败原因直接用异常里带回的文案。 */
 private fun statusText(phase: QrPhase): String = when (phase) {
     QrPhase.Loading -> "正在生成二维码"
     QrPhase.Waiting -> "请使用哔哩哔哩手机客户端扫码"
     QrPhase.Scanned -> "已扫码，请在手机上确认登录"
-    QrPhase.Expired -> "二维码已过期，点击上方二维码刷新"
+    QrPhase.Expired -> "二维码已过期，点击下方按钮刷新"
     QrPhase.Success -> "登录成功"
     is QrPhase.Failed -> phase.message
 }

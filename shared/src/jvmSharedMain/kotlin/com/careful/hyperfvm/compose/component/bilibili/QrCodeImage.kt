@@ -15,21 +15,25 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
- * 二维码的编码边长（像素）。
+ * 交给 ZXing 的编码尺寸：0 表示不放大，直接拿「每模块 1 像素」的原始矩阵。
  *
- * 只是编码时给 ZXing 一个矩阵上限，最终像素尺寸取决于布局给的尺寸；
- * 640 足够让 232dp 的框在高密度屏上也按模块整数倍绘制。
+ * 放大到最终尺寸由 [QrCodeImage] 的 Canvas 按模块整数倍完成。不能先在这里放大
+ * （曾传 640）：矩阵宽度会变成 640 左右，而绘制时把矩阵宽度当模块数用，
+ * 232dp 码块去掉 12dp 内边距后，PAD（约 416px）与桌面（约 208px）都小于它，
+ * 整张码会因「一个模块不足一个像素」被跳掉，只在 3.5x 手机上恰好能画出来。
  */
-private const val EncodeSidePixels = 640
+private const val EncodeSidePixels = 0
 
 /**
  * 把一段文本画成二维码。
  *
- * 用 ZXing 只算矩阵、绘制自己用 [Canvas] 做：Android 侧的 `zxing-android` 要拉
- * CaptureActivity，桌面侧根本没有现成实现，两端共用的最省事做法就是「一份矩阵 + 一处绘制」。
+ * 用 ZXing 只算模块矩阵（每模块 1 像素）、绘制自己用 [Canvas] 做：Android 侧的
+ * `zxing-android` 要拉 CaptureActivity，桌面侧根本没有现成实现，
+ * 两端共用的最省事做法就是「一份矩阵 + 一处绘制」。
  *
  * 模块尺寸取整到整数像素再铺：半像素的相邻色块在抗锯齿下会留出淡淡的接缝，
  * 放大后能看见一条条浅线；取整后每个模块都是同样的整数边长，边界严丝合缝。
+ * 矩阵不预先放大，整数倍由这里的 `cell` 现算，手机、PAD 与桌面任何密度下都能画出来。
  * 四周留一圈白边（[EncodeHintType.MARGIN] = 1），扫码识别不受背景色影响。
  */
 @Composable
