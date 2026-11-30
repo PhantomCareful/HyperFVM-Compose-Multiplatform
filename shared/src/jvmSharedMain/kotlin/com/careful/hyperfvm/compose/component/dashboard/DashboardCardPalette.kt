@@ -40,12 +40,14 @@ internal data class DashboardCardPalette(
  * | 外观 | 卡面 | 标题 | 右侧状态 | 进度条 |
  * |---|---|---|---|---|
  * | [DashboardStyle.Neutral] | 白 | 常规标题色 | 有进度用主题色，否则次要字色 | 主题色 × 15% |
- * | [DashboardStyle.Green] | 状态绿 | 常规标题色 | 强调绿 | 内容色 × 15% |
+ * | [DashboardStyle.Green] | 状态绿 | 内容色（同右侧状态） | 强调绿 | 内容色 × 15% |
  * | [DashboardStyle.GreenProgress] | 白 | 常规标题色 | 强调绿 | 状态绿（不透明） |
  * | [DashboardStyle.Red] | 勘误红 | 勘误红 | 勘误红 | 勘误红 × 15% |
  *
- * 绿卡与白卡共用「常规标题色」，两种卡同屏时标题不会深浅不一；绿只出现在底色
- * 和右侧那句状态上。红色卡是例外：它是整卡醒目的提示，标题也跟着染红。
+ * 绿卡的标题与右侧状态同用卡面内容色：深色 Monet 下 tertiaryContainer 本身就是偏深的彩色，
+ * 常规标题色压上去会发灰；两者统一成 onTertiaryContainer 后整卡才像一个整体。
+ * 白卡仍用常规标题色，绿只出现在底色和右侧那句状态上。
+ * 红色卡是例外：它是整卡醒目的提示，标题也跟着染红。
  *
  * [hasProgress] 只影响白卡：只有「12/21」这种进度状态才把右侧文字提到主题色。
  */
@@ -71,7 +73,9 @@ internal fun dashboardCardPalette(style: DashboardStyle, hasProgress: Boolean): 
             )
             DashboardCardPalette(
                 card = card,
-                title = scheme.onSurfaceContainer,
+                // 标题与右侧状态同色：深色 Monet 下内容色是 onTertiaryContainer，
+                // 跟卡面配套，不会像常规标题色那样在彩色底上发灰。
+                title = card.contentColor,
                 detail = card.contentColor.copy(alpha = DetailAlpha),
                 status = activeStatusCardAccentColor(),
                 progress = card.contentColor.copy(alpha = ProgressAlpha),

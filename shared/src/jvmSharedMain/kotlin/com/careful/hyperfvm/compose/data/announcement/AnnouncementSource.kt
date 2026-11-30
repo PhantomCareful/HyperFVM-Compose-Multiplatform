@@ -1,5 +1,6 @@
 package com.careful.hyperfvm.compose.data.announcement
 
+import com.careful.hyperfvm.compose.data.bilibili.BiliAccount
 import com.careful.hyperfvm.compose.platform.Logs
 import org.json.JSONArray
 import org.json.JSONObject
@@ -76,6 +77,9 @@ internal object AnnouncementSource {
             "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
     private const val Referer = "https://www.bilibili.com/"
+
+    /** 登录 Cookie 只发给这个域名及其子域；云端仓库在 gitee，不能顺手把登录态带走。 */
+    private const val BilibiliDomain = "bilibili.com"
 
     private const val ConnectTimeoutMs = 10_000
     private const val ReadTimeoutMs = 15_000
@@ -351,7 +355,8 @@ internal object AnnouncementSource {
 
     private fun opusUrl(id: String): String = "$OpusWebBaseUrl/$id"
 
-    private fun articleUrl(cvId: String): String = "$ArticleWebBaseUrl/$cvId"
+    /** 专栏号直接跟在 `cv` 后面（`read/cv26340084`），多一层斜杠就是 404。 */
+    private fun articleUrl(cvId: String): String = "$ArticleWebBaseUrl$cvId"
 
     /** 拉合集列表：每篇给 cv 号与 `dyn_id_str`（就是 opus id），正文留到点开时再拉。 */
     fun fetchReadlistJson(): String = try {
@@ -477,7 +482,7 @@ internal object AnnouncementSource {
     /** 抓专栏网页，从 SSR 数据里抠出 `detail` 对象；空壳页算这一轮没拿到。 */
     private fun fetchArticleFromPage(cvId: String): FetchOutcome {
         val html = try {
-            getText("$ArticleWebBaseUrl/$cvId")
+            getText(articleUrl(cvId))
         } catch (e: Exception) {
             return FetchOutcome.Failed(e)
         } ?: return FetchOutcome.Failed()
@@ -610,7 +615,15 @@ internal object AnnouncementSource {
             connection.requestMethod = "GET"
             connection.setRequestProperty("User-Agent", UserAgent)
             connection.setRequestProperty("Referer", Referer)
+            // 登录过哔哩哔哩就带上账号 Cookie：未登录时这套接口被 -352 / -509 风控拦下的概率高得多。
+            if (isBilibiliHost(url)) {
+                BiliAccount.cookieHeader.takeIf { it.isNotEmpty() }?.let { cookie ->
+                    connection.setRequestProperty("Cookie", cookie)
+                }
+            }
             val code = connection.responseCode
+            // 顺带收下 buvid3 这类匿名 Cookie：后续请求带上它们，更像真实浏览器。
+            BiliAccount.harvestAnonymous(connection.headerFields)
             if (code !in 200..299) {
                 Logs.w(Tag, "http $code <- $url")
                 null
@@ -620,5 +633,13 @@ internal object AnnouncementSource {
         } finally {
             connection.disconnect()
         }
+    }
+
+    /** 请求是不是发给哔哩哔哩（含子域）；是才允许附上登录 Cookie。 */
+    private fun isBilibiliHost(url: String): Boolean = try {
+        val host = URI.create(url).host.orEmpty().lowercase()
+        host == BilibiliDomain || host.endsWith(".$BilibiliDomain")
+    } catch (_: Exception) {
+        false
     }
 }

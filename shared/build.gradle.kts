@@ -52,6 +52,11 @@ kotlin {
         // 自定义 JVM 中间源集：androidMain 与 desktopMain 都依赖它。
         val jvmSharedMain by creating {
             dependsOn(commonMain.get())
+            dependencies {
+                // 哔哩哔哩扫码登录：ZXing 是纯 JVM 库，不发布 common 变体，只能挂在 JVM 中间源集上。
+                // 它只负责把登录链接编成二维码矩阵，像素仍由 Compose Canvas 画。
+                implementation(libs.zxing.core)
+            }
         }
 
         commonMain.dependencies {

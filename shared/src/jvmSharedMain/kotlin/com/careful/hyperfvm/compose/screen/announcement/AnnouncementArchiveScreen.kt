@@ -35,11 +35,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.careful.hyperfvm.compose.component.bilibili.BiliSessionExpiredTip
+import com.careful.hyperfvm.compose.component.card.ErrataCard
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.data.announcement.AnnouncementArchive
 import com.careful.hyperfvm.compose.data.announcement.AnnouncementCovers
 import com.careful.hyperfvm.compose.data.announcement.AnnouncementEntry
 import com.careful.hyperfvm.compose.data.announcement.AnnouncementRepository
+import com.careful.hyperfvm.compose.data.bilibili.BiliAccount
+import com.careful.hyperfvm.compose.data.bilibili.BiliLoginApi
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
@@ -64,10 +68,13 @@ import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.ArrowRight
 import top.yukonga.miuix.kmp.icon.extended.Image as ImageIcon
+import top.yukonga.miuix.kmp.icon.extended.ContactsCircle
 import top.yukonga.miuix.kmp.icon.extended.Sort
+import top.yukonga.miuix.kmp.icon.glass.ContactsCircle as GlassContactsCircle
 import top.yukonga.miuix.kmp.icon.glass.Sort as GlassSort
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
+import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -115,11 +122,11 @@ private val ArchiveMaxWidth = 720.dp
 private val SortOptions = listOf("倒序查看（最新在前）", "顺序查看（最早在前）")
 
 /**
- * 列表顶部的提示：合集与正文都是免登录接口拿的，连续快点容易被风控拦下；
- * 实在打不开还可以走详情页右上角的浏览器入口。
+ * 列表顶部的提示（未登录）：合集与正文都是免登录接口拿的，连续快点容易被风控拦下；
+ * 扫码登录后同样的请求会带上账号 Cookie，风控会宽松很多。
  */
 private const val ArchiveTips =
-    "当前为免登录获取内容，请勿频繁操作。如加载失败，请尝试重新加载或在公告详情页点击右上角的链接按钮通过浏览器查看。"
+    "当前为免登录获取更新公告，频繁操作可能会触发风控导致加载失败。如需更好的使用体验，您可以点击右上角的按钮登录您的哔哩哔哩账号。"
 
 /**
  * 更新公告合集页：B 站「版本更新」文集里的全部历史公告，一期一张卡。
@@ -159,7 +166,16 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
     // 年份筛选是空集时表示「全部年份」；勾了某几年就只看那几年。
     var selectedYears by rememberSaveable { mutableStateOf(setOf<Int>()) }
 
-    LaunchedEffect(reloadToken) {
+    // 登录态随时可能在别处失效：进页面静默校验一次，失效就回退到免登录并在顶部亮勘误卡。
+    LaunchedEffect(Unit) {
+        if (BiliAccount.isLoggedIn &&
+            BiliLoginApi.checkSession() == BiliLoginApi.SessionState.Expired
+        ) {
+            BiliAccount.markExpired()
+        }
+    }
+
+    LaunchedEffect(reloadToken, BiliAccount.isLoggedIn) {
         val userRefresh = reloadToken > 0
         try {
             if (!userRefresh) {
@@ -273,6 +289,18 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
         onRefresh = requestRefresh,
         refreshing = refreshing,
         actions = {
+            // 账号入口：未登录时是「去登录」，登录后可以在这里查看 / 退出账号。
+            AppTopBarIconButton(
+                onClick = { navigator.push(Route.BiliLogin) },
+                // 顶栏圆钮：起点取半个 44dp 钮的半径，与数据中心进查黑系统同款。
+                modifier = Modifier.navExpansionSource(Route.BiliLogin, cornerRadius = 22.dp),
+            ) {
+                AppTopBarIcon(
+                    base = MiuixIcons.ContactsCircle,
+                    glass = MiuixIcons.Glass.GlassContactsCircle,
+                    contentDescription = if (BiliAccount.isLoggedIn) "已登录哔哩哔哩账号" else "登录哔哩哔哩账号",
+                )
+            }
             // 排序与年份合成一个菜单：点某项不会收起（年份要多选），点空白处或再点图标
             // 才收起；菜单右缘对齐与点击震动都由组件内部处理。
             AppIconDropdownMenu(
@@ -326,8 +354,11 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
                         ),
                     ) {
                         // 提示卡不参与筛选：不管看全部还是只看某几年，都先读一遍这段提醒。
-                        item(key = "tips") {
-                            TipsCard(tips = ArchiveTips)
+                        // 已登录且会话正常时不提示；会话过期时换成勘误卡，提醒重新登录。
+                        if (BiliAccount.sessionExpired) {
+                            item(key = "loginExpired") { ErrataCard(text = BiliSessionExpiredTip) }
+                        } else if (!BiliAccount.isLoggedIn) {
+                            item(key = "tips") { TipsCard(tips = ArchiveTips) }
                         }
                         items(items = entries, key = { it.cvId }) { entry ->
                             ArchiveEntryCard(

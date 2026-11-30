@@ -40,6 +40,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import com.careful.hyperfvm.compose.component.bilibili.BiliSessionExpiredTip
+import com.careful.hyperfvm.compose.component.card.ErrataCard
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.dialog.UrlConfirmDialog
 import com.careful.hyperfvm.compose.component.dialog.UrlTarget
@@ -55,7 +57,12 @@ import com.careful.hyperfvm.compose.data.announcement.AnnouncementEntry
 import com.careful.hyperfvm.compose.data.announcement.AnnouncementException
 import com.careful.hyperfvm.compose.data.announcement.AnnouncementImages
 import com.careful.hyperfvm.compose.data.announcement.AnnouncementRepository
+import com.careful.hyperfvm.compose.data.bilibili.BiliAccount
+import com.careful.hyperfvm.compose.data.bilibili.BiliLoginApi
 import com.careful.hyperfvm.compose.data.image.DataImageThumbnails
+import com.careful.hyperfvm.compose.navigation.LocalNavigator
+import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
@@ -77,7 +84,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Image as ImageIcon
+import top.yukonga.miuix.kmp.icon.extended.ContactsCircle
 import top.yukonga.miuix.kmp.icon.extended.Link
+import top.yukonga.miuix.kmp.icon.glass.ContactsCircle as GlassContactsCircle
 import top.yukonga.miuix.kmp.icon.glass.Link as GlassLink
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -150,6 +159,7 @@ fun AnnouncementScreen(
 ) {
     val env = LocalAppEnv.current
     val toaster = LocalToaster.current
+    val navigator = LocalNavigator.current
     var reloadToken by remember { mutableIntStateOf(0) }
     var state by remember { mutableStateOf<AnnouncementUiState>(AnnouncementUiState.Loading) }
     var pendingUrl by remember { mutableStateOf<UrlTarget?>(null) }
@@ -167,7 +177,16 @@ fun AnnouncementScreen(
         contentReady = true
     }
 
-    LaunchedEffect(reloadToken, articleCvId, opusId) {
+    // 登录态随时可能在别处失效：进页面静默校验一次，失效就回退到免登录并在正文顶部亮勘误卡。
+    LaunchedEffect(Unit) {
+        if (BiliAccount.isLoggedIn &&
+            BiliLoginApi.checkSession() == BiliLoginApi.SessionState.Expired
+        ) {
+            BiliAccount.markExpired()
+        }
+    }
+
+    LaunchedEffect(reloadToken, articleCvId, opusId, BiliAccount.isLoggedIn) {
         val refresh = reloadToken > 0
         // 只有「最新一期」有那层预填充：任意动态没有旧的同篇内容可以直接上屏。
         if (articleCvId == null && opusId == null) {
@@ -217,6 +236,18 @@ fun AnnouncementScreen(
             outerPadding = PaddingValues(0.dp),
             onBack = onBack,
             actions = {
+                // 账号入口：扫码登录后，本页的请求会带上账号 Cookie，风控会松很多。
+                AppTopBarIconButton(
+                    onClick = { navigator.push(Route.BiliLogin) },
+                    // 顶栏圆钮：起点取半个 44dp 钮的半径，与数据中心进查黑系统同款。
+                    modifier = Modifier.navExpansionSource(Route.BiliLogin, cornerRadius = 22.dp),
+                ) {
+                    AppTopBarIcon(
+                        base = MiuixIcons.ContactsCircle,
+                        glass = MiuixIcons.Glass.GlassContactsCircle,
+                        contentDescription = if (BiliAccount.isLoggedIn) "已登录哔哩哔哩账号" else "登录哔哩哔哩账号",
+                    )
+                }
                 AppTopBarIconButton(
                     onClick = { announcement?.let { openUrl(env, toaster, it.url) } },
                     enabled = announcement != null,
@@ -410,6 +441,10 @@ private fun AnnouncementContent(
                 bottom = padding.calculateBottomPadding() + 24.dp,
             ),
         ) {
+            // 会话过期时先在正文顶部亮勘误卡：本次请求已回退到免登录方式。
+            if (BiliAccount.sessionExpired) {
+                item(key = "loginExpired") { ErrataCard(text = BiliSessionExpiredTip) }
+            }
             item(key = "header") { AnnouncementHeader(announcement) }
             itemsIndexed(
                 items = announcement.blocks,

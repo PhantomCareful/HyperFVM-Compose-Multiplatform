@@ -5,7 +5,7 @@ import androidx.compose.runtime.Immutable
 /** opus 图文动态的网页地址前缀：App 内解析失败时用它在浏览器里打开。 */
 internal const val OpusWebBaseUrl = "https://www.bilibili.com/opus"
 
-/** 老式 cv 专栏的网页地址前缀，老公告解析失败时用它兜底。 */
+/** 老式 cv 专栏的网页地址前缀：专栏号直接跟在 `cv` 后面（如 `read/cv26340084`），解析失败时用它兜底。 */
 internal const val ArticleWebBaseUrl = "https://www.bilibili.com/read/cv"
 
 /**

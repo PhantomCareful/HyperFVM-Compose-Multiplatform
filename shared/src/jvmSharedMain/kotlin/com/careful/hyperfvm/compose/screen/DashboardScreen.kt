@@ -488,7 +488,13 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                 }
                 // 成对的行永远显示，所以列表不会空，不用再准备「全部隐藏」的占位。
                 items(items = visibleSlots, key = { it.token }) { slot ->
-                    ReorderableItem(state = reorderableState, key = slot.token) { _ ->
+                    // 月末提醒固定在首位，不参与交换：若它仍是可落点，拖到它上面时
+                    // 顺序只会挪到第二格，库却按「换到了第一格」补偿位移，卡片会瞬移一段。
+                    ReorderableItem(
+                        state = reorderableState,
+                        key = slot.token,
+                        enabled = slot != MonthEndSlot,
+                    ) { _ ->
                         val interactionSource = remember { MutableInteractionSource() }
                         // 整行就是拖动手柄：长按任意位置都能开始排序，成对的两张卡一起走。
                         // 月末提醒是重要通知，固定在顶端，所以不给它手柄。

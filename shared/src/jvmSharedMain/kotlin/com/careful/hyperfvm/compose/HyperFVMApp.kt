@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerHostOverlay
+import com.careful.hyperfvm.compose.data.bilibili.BiliAccount
 import com.careful.hyperfvm.compose.data.datapack.DataPackRepository
 import com.careful.hyperfvm.compose.data.datapack.DataPackState
 import com.careful.hyperfvm.compose.screen.datapack.DataPackSetupScreen
@@ -70,6 +71,7 @@ import com.careful.hyperfvm.compose.screen.about.ThanksAppScreen
 import com.careful.hyperfvm.compose.screen.about.ThanksGameScreen
 import com.careful.hyperfvm.compose.screen.announcement.AnnouncementArchiveScreen
 import com.careful.hyperfvm.compose.screen.announcement.AnnouncementScreen
+import com.careful.hyperfvm.compose.screen.bilibili.BiliLoginScreen
 import com.careful.hyperfvm.compose.screen.cardDetail.CardDetailScreen
 import com.careful.hyperfvm.compose.screen.DashboardScreen
 import com.careful.hyperfvm.compose.screen.DataCenterScreen
@@ -197,6 +199,9 @@ fun HyperFVMApp(env: AppEnv, store: SettingsStore, pendingRoute: MutableStateFlo
                 // 就是 Ready，主界面首帧直接出，不会先闪一下「正在检查」；没装才是 Missing，
                 // 由引导页接管整个界面。下载与索引建立继续交给 check 在后台跑。
                 remember(env) { DataPackRepository.prime(env) }
+                // 哔哩哔哩登录态（扫码登录留下的 Cookie）：启动时从磁盘读回，
+                // 公告请求与账号页都直接读它，不必各自再碰一次存储。
+                remember(env) { BiliAccount.init(env) }
                 val packState by DataPackRepository.state.collectAsState()
                 LaunchedEffect(Unit) { DataPackRepository.check(env) }
                 // 只有本地缺包时才停在引导页；数据包更新走主界面里的二级页（Route.DataPackUpdate），
@@ -466,6 +471,10 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                             title = route.title,
                             onBack = { navigator.pop() },
                         )
+                    }
+                    // 哔哩哔哩账号：扫码登录 / 退出登录，登录后的 Cookie 由公告请求带上。
+                    entry<Route.BiliLogin>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                        BiliLoginScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.Permission>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         PermissionScreen(onBack = { navigator.pop() })

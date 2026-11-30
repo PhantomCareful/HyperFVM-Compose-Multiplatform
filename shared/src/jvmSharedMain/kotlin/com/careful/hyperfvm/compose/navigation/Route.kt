@@ -211,6 +211,13 @@ sealed interface Route : NavKey {
     data class BilibiliOpus(val opusId: String, val title: String) : Route
 
     /**
+     * 哔哩哔哩账号页：扫码登录 / 查看当前账号 / 退出登录。
+     *
+     * 不带参数：二维码与登录态都由页面自己管，进程回收后重新生成一张就行。
+     */
+    data object BiliLogin : Route
+
+    /**
      * 允许在返回栈里同时存在多份的路由。
      *
      * 返回栈按 key 去重，同一张卡 / 同一张食神谱从不同路径点进来时会叠成多层，
@@ -239,6 +246,7 @@ sealed interface Route : NavKey {
             AnnouncementArchive -> "announcementArchive"
             is AnnouncementArticle -> "announcementArticle/$cvId"
             is BilibiliOpus -> "bilibiliOpus/$opusId/$title"
+            BiliLogin -> "biliLogin"
             Permission -> "permission"
             CoContributorTeam -> "coContributorTeam"
             ThanksGame -> "thanksGame"
@@ -351,6 +359,7 @@ sealed interface Route : NavKey {
                 "themeSettings" -> ThemeSettings
                 "announcement" -> Announcement
                 "announcementArchive" -> AnnouncementArchive
+                "biliLogin" -> BiliLogin
                 "permission" -> Permission
                 "coContributorTeam" -> CoContributorTeam
                 "thanksGame" -> ThanksGame
