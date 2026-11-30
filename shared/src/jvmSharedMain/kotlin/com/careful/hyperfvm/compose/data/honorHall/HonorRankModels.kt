@@ -194,15 +194,15 @@ data class HonorRankBoard(
     val mergedServerGroups: List<MergedServerGroup> = emptyList(),
 )
 
-/** 「平台-区服」的展示文案，如 `4399-835服`；合服时显示整组范围，如 `4399-2~6服`。 */
+/** 「平台·区服」的展示文案，如 `4399·835服`；合服时显示整组范围，如 `4399·2-6服`。 */
 fun HonorRankEntry.serverLabel(): String {
     val servers = mergedServers
     val range = if (servers != null && servers.size > 1) formatServerNumbers(servers) else "$server"
-    return "${platform.title}-${range}服"
+    return "${platform.title}·${range}服"
 }
 
 /**
- * 把区服号压缩成展示文案：连续的区段写成 `2~6`，不连续的段用顿号隔开。
+ * 把区服号压缩成展示文案：连续的区段写成 `2-6`，不连续的段用顿号隔开。
  *
  * 合服组目前都是连续编号，这里仍按通用写法处理，将来出现跳号也不会展示错。
  */
@@ -218,18 +218,18 @@ fun formatServerNumbers(servers: List<Int>): String {
             previous = current
             continue
         }
-        parts += if (start == previous) "$start" else "$start~$previous"
+        parts += if (start == previous) "$start" else "$start-$previous"
         start = current
         previous = current
     }
-    parts += if (start == previous) "$start" else "$start~$previous"
+    parts += if (start == previous) "$start" else "$start-$previous"
     return parts.joinToString(separator = "、")
 }
 
 /**
  * 把任意区服号折算成榜单里的代表区服号：合服组内的成员都指向组里最小的号码。
  *
- * 区服筛选用：输入 150 服时展示 129~192 那一组的数据。
+ * 区服筛选用：输入 150 服时展示 129-192 那一组的数据。
  */
 fun HonorRankBoard.representativeServer(platform: HonorPlatform, server: Int): Int =
     mergedServerGroups
@@ -242,6 +242,6 @@ fun HonorRankBoard.representativeServer(platform: HonorPlatform, server: Int): I
 fun HonorRankBoard.mergedServersOf(platform: HonorPlatform, server: Int): List<Int>? =
     mergedServerGroups.firstOrNull { it.platform == platform && server in it.servers }?.servers
 
-/** 区服号码的展示文案：合服时是整组范围（如 `129~192`），否则就是号码本身。 */
+/** 区服号码的展示文案：合服时是整组范围（如 `129-192`），否则就是号码本身。 */
 fun HonorRankBoard.serverRangeLabel(platform: HonorPlatform, server: Int): String =
     mergedServersOf(platform, server)?.let { formatServerNumbers(it) } ?: "$server"

@@ -30,6 +30,9 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -261,6 +264,11 @@ fun HonorRankFilterSheet(
     val focusManager = LocalFocusManager.current
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val maxServer = platform?.let { honorRankMaxServer(it, maxServer4399) }
+    // 取消勾选平台后 platform 立刻变 null；退出动画期间若按 null 判空，整块内容会瞬间塌掉。
+    // 留一份最后选中的平台，让开关与输入框按原样收起。
+    val lastPlatform = remember { mutableStateOf<HonorPlatform?>(null) }
+    SideEffect { if (platform != null) lastPlatform.value = platform }
+    val shownPlatform = platform ?: lastPlatform.value
     // 只输数字：解析不出来（超长数字）按越界处理；超上限才算错误，空值交给提示文案引导。
     val serverOverRange = serverMode && serverInput.isNotEmpty() &&
         (serverInput.toIntOrNull() ?: Int.MAX_VALUE) > (maxServer ?: Int.MAX_VALUE)
@@ -304,7 +312,7 @@ fun HonorRankFilterSheet(
             }
             // 区服开关只在选了平台后才有意义：大总榜状态下整块隐藏。
             AnimatedVisibility(visible = platform != null) {
-                if (platform != null) {
+                if (shownPlatform != null) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Spacer(modifier = Modifier.size(PlatformCardGap))
                         AppCard(
@@ -339,9 +347,9 @@ fun HonorRankFilterSheet(
                                 Spacer(modifier = Modifier.size(ServerHintGap))
                                 Text(
                                     text = if (serverOverRange) {
-                                        "区服号码超出范围，${honorRankServerRangeText(platform, maxServer4399)}"
+                                        "区服号码超出范围，${honorRankServerRangeText(shownPlatform, maxServer4399)}"
                                     } else {
-                                        honorRankServerRangeText(platform, maxServer4399)
+                                        honorRankServerRangeText(shownPlatform, maxServer4399)
                                     },
                                     modifier = Modifier.padding(horizontal = 16.dp),
                                     fontSize = MiuixTheme.textStyles.body2.fontSize,
