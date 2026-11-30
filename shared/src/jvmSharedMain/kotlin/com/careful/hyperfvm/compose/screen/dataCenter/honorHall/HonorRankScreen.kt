@@ -84,7 +84,7 @@ private const val DefaultErrorTips = "榜单加载失败，请检查网络后重
  * 区服号码则看该服的原始排名；再点一次已选平台取消选择，回到大总榜。
  * 筛选与搜索都是即时生效的本地计算，不重新联网。
  *
- * 平台 / 区服选择存在本地，下次进入按上次的选择展示；抓取时仍然是全部平台区服。
+ * 平台 / 区服选择按榜单分别存在本地，五个榜单各记一套；抓取时仍然是全部平台区服。
  *
  * 列表每次最多 100 条，滑到接近底部自动追加；第一名（当前视图的第一）
  * 用 Important 强调色。
@@ -101,25 +101,26 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
     val listState = rememberLazyListState()
     val pullToRefreshState = rememberPullToRefreshState()
 
-    // 上次的平台 / 区服选择跨启动保存；没存过时 platformId 为 null，即大总榜。
+    // 上次的平台 / 区服选择按榜单分别跨启动保存；没存过时 platformId 为 null，即大总榜。
     val preferences = remember(env) { HonorRankPreferences(env) }
-    val initialSelection = remember(preferences) { preferences.readSelection() }
+    val initialSelection = remember(preferences, kind) { preferences.readSelection(kind) }
     // 平台为 null 表示大总榜：三个平台的全部区服一起排。
-    var platformId by rememberSaveable {
+    var platformId by rememberSaveable(kind) {
         // 存过但已不认识的平台 id 按大总榜处理，避免旧配置把页面锁进空列表。
         mutableStateOf(initialSelection.platformId?.takeIf { HonorPlatform.fromId(it) != null })
     }
     val platform = platformId?.let { HonorPlatform.fromId(it) }
-    var serverMode by rememberSaveable { mutableStateOf(initialSelection.serverMode) }
-    var serverInput by rememberSaveable { mutableStateOf(initialSelection.serverInput) }
+    var serverMode by rememberSaveable(kind) { mutableStateOf(initialSelection.serverMode) }
+    var serverInput by rememberSaveable(kind) { mutableStateOf(initialSelection.serverInput) }
     var query by rememberSaveable { mutableStateOf("") }
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
     var showFilter by rememberSaveable { mutableStateOf(false) }
     val keyword = query.trim()
 
-    // 选择一变就落盘：下次进入只换视图，数据仍然抓全部平台区服。
-    LaunchedEffect(platformId, serverMode, serverInput) {
+    // 选择一变就按榜单落盘：各榜各记一套，下次进入只换视图，数据仍然抓全部平台区服。
+    LaunchedEffect(kind, platformId, serverMode, serverInput) {
         preferences.saveSelection(
+            kind,
             HonorRankFilterSelection(
                 platformId = platformId,
                 serverMode = serverMode,
