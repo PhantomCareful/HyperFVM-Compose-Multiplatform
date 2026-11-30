@@ -24,16 +24,16 @@ import java.util.concurrent.atomic.AtomicInteger
  * 荣誉殿堂的数据层：把三个平台所有区服的榜单 XML 拉下来，合并成一个总榜。
  *
  * 数据量最大的是 4399：区服号持续增长（2026 年末已经到 835 服），单榜约 45 KB，
- * 全量约 40 MB。因此：
+ * 八百多个区服全量约 40 MB；按合服表折叠后只剩几十份。因此：
  * - 4399 的区服上限不等同于固定值：缓存里没有时用「翻倍找上界 + 二分」探测，
  *   与榜单一样按每天 08:00 的周期记录，同一周期内只探测一次；
  * - 拉取走 24 路并发，界面显示已完成的区服数；
- * - 合服的区服（如 4399 的 2~6 服）共用一份榜单，识别后只保留代表区服的一份，
- *   否则总榜里同一个人会重复上榜（见 [dedupeMergedServers]）；
+ * - 合服的区服（如 4399 的 2~6 服）数据互通，按人工维护的合服表（[HonorMergedServers]）
+ *   每组只抓代表区服，否则总榜里同一个人会重复上榜；
  * - 合并结果按周期落盘（[HonorRankCache]），同一天再次进入直接读缓存。
  *
- * 任何一个区服失败（网络抖动或该服没有这一榜）都只是跳过并计数，
- * 只有全部区服都失败时才把整次加载判为失败。
+ * 任何一个抓取目标失败（网络抖动或该服没有这一榜）都只是跳过并计数，
+ * 只有全部目标都失败时才把整次加载判为失败。
  */
 object HonorRankRepository {
 
@@ -62,7 +62,7 @@ object HonorRankRepository {
     /** CDN 对浏览器之外的请求偶尔会拦，带一个常规 UA 最稳。 */
     private const val UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 
-    /** 加载进度：先探测 4399 区服范围，再逐个拉取。 */
+    /** 加载进度：先探测 4399 区服范围，再逐个拉取抓取目标。 */
     data class Progress(
         /** true 表示正在探测 4399 的区服上限。 */
         val probing: Boolean,
@@ -121,7 +121,7 @@ object HonorRankRepository {
         }
     }
 
-    /** 真正联网的那一段：探测上限 → 并发抓取全部区服 → 合并排序 → 落盘。 */
+    /** 真正联网的那一段：探测上限 → 按合服表折叠抓取 → 合并排序 → 落盘。 */
     private suspend fun fetchBoard(
         env: AppEnv,
         kind: HonorRankKind,
@@ -132,22 +132,19 @@ object HonorRankRepository {
         val maxServer4399 = probeMaxServer4399(env, kind, period)
         HonorRankCache.writeMeta(env, HonorRankCache.Meta(periodKey = period, maxServer4399 = maxServer4399))
 
-        val targets = buildList {
-            HonorPlatform.entries.forEach { platform ->
-                val max = platform.fixedMaxServer ?: maxServer4399
-                for (server in 1..max) add(platform to server)
-            }
-        }
+        // 合服表：同组的区服数据互通，只抓代表区服，其余成员直接沿用这一份。
+        val mergedGroups = HonorMergedServers.load(env)
+        val targets = buildTargets(maxServer4399, mergedGroups)
         reportProgress(onProgress, Progress(probing = false, finished = 0, total = targets.size))
 
         val semaphore = Semaphore(Concurrency)
         val finished = AtomicInteger(0)
         val results = coroutineScope {
-            targets.map { (platform, server) ->
+            targets.map { target ->
                 async {
                     semaphore.withPermit {
                         val entries = try {
-                            fetchServerWithRetry(kind, platform, server)
+                            fetchServerWithRetry(kind, target.platform, target.server)
                         } catch (e: CancellationException) {
                             throw e
                         } catch (_: Exception) {
@@ -160,19 +157,24 @@ object HonorRankRepository {
                                 Progress(probing = false, finished = done, total = targets.size),
                             )
                         }
-                        entries?.let { FetchedServer(platform = platform, server = server, entries = it) }
+                        val mergedServers = target.mergedServers
+                        when {
+                            entries == null -> null
+                            // 合服组抓的是代表区服，补上整组成员供标签与区服筛选用。
+                            mergedServers == null -> entries
+                            else -> entries.map { it.copy(mergedServers = mergedServers) }
+                        }
                     }
                 }
             }.awaitAll()
         }
 
         val failedServers = results.count { it == null }
-        // 合服识别：同一平台下内容完全相同的区服只留一份，避免总榜里同一个人重复上榜。
-        val deduped = dedupeMergedServers(results.filterNotNull())
-        if (deduped.entries.isEmpty()) throw IOException("所有区服都没有返回数据，请检查网络后重试")
+        val entries = results.filterNotNull().flatten()
+        if (entries.isEmpty()) throw IOException("所有区服都没有返回数据，请检查网络后重试")
 
         // 总榜按数值降序；同值时按平台、区服、原排名稳定排列，两次加载的顺序不会抖。
-        val sorted = deduped.entries.sortedWith(
+        val sorted = entries.sortedWith(
             compareByDescending<HonorRankEntry> { it.value }
                 .thenBy { it.platform.ordinal }
                 .thenBy { it.server }
@@ -184,7 +186,7 @@ object HonorRankRepository {
             maxServer4399 = maxServer4399,
             failedServers = failedServers,
             entries = sorted.mapIndexed { index, entry -> entry.copy(rank = index + 1) },
-            mergedServerGroups = deduped.mergedGroups,
+            mergedServerGroups = mergedGroups,
         )
         HonorRankCache.write(env, board)
         synchronized(memoryLock) { memoryBoard = board }
@@ -192,84 +194,33 @@ object HonorRankRepository {
     }
 
     /**
-     * 合服去重。
+     * 抓取目标：合服组只取代表区服（组里最小的号码），成员之间数据互通，抓一份就够；
+     * 其余区服各抓一份。
      *
-     * 合服的区服共用同一份榜单，抓回来的内容完全一样（如 4399 的 2~6 服、129~192 服）。
-     * 这里按解析后的榜单内容识别：同平台下逐条字段都相同的区服并成一组，只保留组里
-     * 最小的区服作为代表，其余成员不再上榜；分组留在 board 上，标签与区服筛选接着用。
+     * 代表区服超过平台上限的组整组跳过；组内号码都比代表大，本来也不会抓。
      */
-    private fun dedupeMergedServers(fetched: List<FetchedServer>): DedupeResult {
-        val kept = ArrayList<HonorRankEntry>()
-        val groups = mutableListOf<MergedServerGroup>()
+    private fun buildTargets(maxServer4399: Int, groups: List<MergedServerGroup>): List<FetchTarget> {
+        val targets = ArrayList<FetchTarget>()
         HonorPlatform.entries.forEach { platform ->
-            // 空榜单（该服这一榜还没生成）不参与识别，免得一群空服互相「合并」。
-            val boards = fetched.filter { it.platform == platform && it.entries.isNotEmpty() }
-            // 先按签名分桶再逐条比对：签名相同只是候选，防止哈希碰撞把两份不同的榜单并掉。
-            for (bucket in boards.groupBy { rankingSignature(it.entries) }.values) {
-                val pending = bucket.sortedBy { it.server }.toMutableList()
-                while (pending.isNotEmpty()) {
-                    val head = pending.removeAt(0)
-                    val members = mutableListOf(head)
-                    val iterator = pending.iterator()
-                    while (iterator.hasNext()) {
-                        val candidate = iterator.next()
-                        if (sameRanking(head.entries, candidate.entries)) {
-                            members += candidate
-                            iterator.remove()
-                        }
-                    }
-                    val servers = members.map { it.server }.sorted()
-                    if (servers.size > 1) {
-                        groups += MergedServerGroup(platform = platform, servers = servers)
-                        kept += head.entries.map { it.copy(mergedServers = servers) }
-                    } else {
-                        kept += head.entries
-                    }
-                }
+            val max = platform.fixedMaxServer ?: maxServer4399
+            val merged = HashSet<Int>()
+            groups.filter { it.platform == platform && it.servers.first() <= max }.forEach { group ->
+                merged += group.servers
+                targets += FetchTarget(platform = platform, server = group.servers.first(), mergedServers = group.servers)
+            }
+            for (server in 1..max) {
+                if (server !in merged) targets += FetchTarget(platform = platform, server = server, mergedServers = null)
             }
         }
-        return DedupeResult(entries = kept, mergedGroups = groups)
+        return targets
     }
 
-    /** 榜单内容的签名：把可能相同的区服快速分到同一桶，桶内再逐条比对。 */
-    private fun rankingSignature(entries: List<HonorRankEntry>): Long {
-        var hash = entries.size.toLong()
-        for (entry in entries) {
-            hash = hash * 31 + entry.serverRank
-            hash = hash * 31 + entry.value
-            hash = hash * 31 + entry.guildLevel
-            hash = hash * 31 + entry.name.hashCode()
-            hash = hash * 31 + entry.unionName.hashCode()
-        }
-        return hash
-    }
-
-    /** 两份榜单是否逐条一致；不比较平台与区服号，合服的区服只在号码上不同。 */
-    private fun sameRanking(a: List<HonorRankEntry>, b: List<HonorRankEntry>): Boolean {
-        if (a.size != b.size) return false
-        for (index in a.indices) {
-            val x = a[index]
-            val y = b[index]
-            if (x.serverRank != y.serverRank || x.value != y.value || x.guildLevel != y.guildLevel ||
-                x.name != y.name || x.unionName != y.unionName
-            ) {
-                return false
-            }
-        }
-        return true
-    }
-
-    /** 抓取成功的一个区服：区服号要留到合服识别用。 */
-    private class FetchedServer(
+    /** 一个抓取目标：独立区服，或一个合服组的代表区服。 */
+    private class FetchTarget(
         val platform: HonorPlatform,
         val server: Int,
-        val entries: List<HonorRankEntry>,
-    )
-
-    /** 合服去重的结果：只保留代表区服的数据，附带分组信息。 */
-    private class DedupeResult(
-        val entries: List<HonorRankEntry>,
-        val mergedGroups: List<MergedServerGroup>,
+        /** 合服组的全部成员（含代表区服自己）；独立区服为 null。 */
+        val mergedServers: List<Int>?,
     )
 
     /**

@@ -465,7 +465,7 @@ fun HonorRankSearchBar(
 /**
  * 首次加载的加载态：无限指示器 + 进度文案。
  *
- * 首次进入要把三个平台四百多个区服全部拉一遍，进度按已完成区服数展示，
+ * 首次进入要把三个平台的区服拉一遍（合服组只抓代表区服），进度按已完成区服数展示，
  * 4399 区服上限还在探测时给单独的文案。
  */
 @Composable
@@ -493,7 +493,7 @@ fun HonorRankLoading(
                 fontSize = MiuixTheme.textStyles.body2.fontSize,
             )
             Text(
-                text = "首次加载需要抓取全部区服，请稍候",
+                text = "首次加载需要逐个抓取区服榜单，请稍候",
                 modifier = Modifier.padding(top = 6.dp),
                 color = MiuixTheme.colorScheme.onBackgroundVariant,
                 fontSize = MiuixTheme.textStyles.body2.fontSize,

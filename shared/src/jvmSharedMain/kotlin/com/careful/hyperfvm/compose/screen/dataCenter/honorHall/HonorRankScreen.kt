@@ -375,7 +375,8 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
                             item(key = "failedServers") {
                                 // 部分区服没拿到数据用勘误卡提醒：淡红底 + 亮红字，与全站警示语义一致。
                                 ErrataCard(
-                                    text = "有 ${currentBoard.failedServers} 个区服本次没有返回数据" +
+                                    // 合服组只抓代表区服，失败时按 1 个目标计数。
+                                    text = "有 ${currentBoard.failedServers} 个区服或合服组本次没有返回数据" +
                                         "（可能是新区服榜单尚未生成），已跳过。",
                                     outerPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 10.dp),
                                 )

@@ -10,7 +10,7 @@ import java.io.File
 /**
  * 排行榜数据的磁盘缓存（`honor_rank_<kind>.bin`）。
  *
- * 榜单每天 08:00 才换一次，同一天里反复进出页面没必要把四百多个区服重新拉一遍：
+ * 榜单每天 08:00 才换一次，同一天里反复进出页面没必要把几十个区服 / 合服组重新拉一遍：
  * 整份合并结果按二进制落盘，下次直接读回。文件头带上更新周期与格式版本，
  * 换榜或解析规则变了就自动作废，回退到重新抓取。
  *
@@ -22,7 +22,7 @@ internal object HonorRankCache {
     private const val Magic = 0x48524B31
 
     /** 序列化格式版本：字段增删或解析规则变化时 +1，旧缓存自动作废。 */
-    private const val FormatVersion = 2
+    private const val FormatVersion = 3
 
     /** 条目数上限：文件损坏时不能按一个巨大的数字去预分配（满量约 4~5 万条）。 */
     private const val MaxEntries = 2_000_000
