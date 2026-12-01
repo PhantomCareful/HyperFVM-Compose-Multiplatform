@@ -198,6 +198,14 @@ sealed interface Route : NavKey {
     data object WeeklyRecharge : Route
 
     /**
+     * 单笔特惠页：按档位展示单笔充值的奖励。
+     *
+     * 不带参数：数据与周氪数据同源（同一份 `rechargeActivity.xml`），两套活动各自挑本期；
+     * 进程重建后自己重新加载一份。
+     */
+    data object SingleRecharge : Route
+
+    /**
      * 更新公告页：在 App 内直接浏览云端仓库里那条 B 站图文公告。
      *
      * 不带参数：页面自己拉最新链接，同一期公告的正文与图片都有本地缓存。
@@ -287,6 +295,7 @@ sealed interface Route : NavKey {
             is HonorRank -> "honorRank/$kindId"
             HolidayDeals -> "holidayDeals"
             WeeklyRecharge -> "weeklyRecharge"
+            SingleRecharge -> "singleRecharge"
             is CardDetail -> repeatableId(pageId, instance)
             is CookeryDetail -> repeatableId(pageId, instance)
         }
@@ -398,6 +407,7 @@ sealed interface Route : NavKey {
                 "honorHall" -> HonorHall
                 "holidayDeals" -> HolidayDeals
                 "weeklyRecharge" -> WeeklyRecharge
+                "singleRecharge" -> SingleRecharge
                 else -> null
             }
         }

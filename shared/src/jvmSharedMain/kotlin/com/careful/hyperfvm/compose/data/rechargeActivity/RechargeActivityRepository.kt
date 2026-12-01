@@ -3,6 +3,9 @@ package com.careful.hyperfvm.compose.data.rechargeActivity
 import com.careful.hyperfvm.compose.data.dashboard.XmlDom
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import org.w3c.dom.Element
 import java.io.ByteArrayInputStream
@@ -27,6 +30,9 @@ import kotlin.random.Random
  *
  * 配置里同时存着历史上各期，[currentPeriod] 按当前时间挑出正在进行的那一期：
  * 两期之间的空档取最近开过的一期，全都还没开始则取最早的一期。
+ *
+ * 周氪与单笔特惠同源：一次下载同时带回两套活动，任意一页刷新成功，另一页拿到的
+ * 也是同一份新数据；[state] 把结果共享给所有正在显示的页面，不必各拉各的。
  */
 object RechargeActivityRepository {
 
@@ -35,6 +41,16 @@ object RechargeActivityRepository {
 
     /** 配置包里的目标条目（zip 内为平铺结构）。 */
     private const val ZipEntryName = "rechargeActivity.xml"
+
+    /** 累计充值（周氪）那套活动的标签名。 */
+    private const val WeeklyTag = "HolidayRechargeActivity"
+
+    /**
+     * 单笔充值（单笔特惠）那套活动的标签名。
+     *
+     * 游戏自己把这个标签拼成了 `HoliSingle...`（写错的 Holi），按原样匹配。
+     */
+    private const val SingleTag = "HoliSingleRechargeActivity"
 
     /** 磁盘缓存文件名，放在 `env.cacheDir` 下。 */
     private const val CacheName = "recharge_activity.xml"
@@ -49,11 +65,17 @@ object RechargeActivityRepository {
 
     private const val SecondsPerDay = 86_400L
 
-    /** 上一次取到的结果，仪表盘与二级页共用一份。 */
-    @Volatile
-    private var cache: RechargeActivityState.Ready? = null
+    /**
+     * 上一次取到的结果，周氪与单笔特惠共用一份。
+     *
+     * 一次下载就同时带回两套活动，所以任一页刷新成功都会推到这里；正在显示的
+     * 另一页通过 [state] 跟着换数据，不会出现一页新一页旧。
+     */
+    private val _state = MutableStateFlow<RechargeActivityState.Ready?>(null)
 
-    fun cached(): RechargeActivityState.Ready? = cache
+    val state: StateFlow<RechargeActivityState.Ready?> = _state.asStateFlow()
+
+    fun cached(): RechargeActivityState.Ready? = _state.value
 
     /**
      * 首次取数：内存 → 新鲜磁盘缓存 → 在线拉取 → 旧磁盘缓存。
@@ -61,23 +83,23 @@ object RechargeActivityRepository {
      * 只有连磁盘缓存都没有时才返回 [RechargeActivityState.Failed]。
      */
     suspend fun load(env: AppEnv): RechargeActivityState {
-        cache?.let { return it }
+        _state.value?.let { return it }
         return withContext(Dispatchers.IO) {
-            cache ?: run {
+            _state.value ?: run {
                 val disk = readDisk(env)
                 if (disk != null && !disk.stale) {
-                    cache = disk
+                    _state.value = disk
                     return@run disk
                 }
                 val online = fetch(env)
                 when {
                     online != null -> {
-                        cache = online
+                        _state.value = online
                         online
                     }
 
                     disk != null -> {
-                        cache = disk
+                        _state.value = disk
                         disk
                     }
 
@@ -88,19 +110,16 @@ object RechargeActivityRepository {
     }
 
     /**
-     * 下拉刷新：无条件重新拉取，失败时保留已有数据（内存或磁盘），不把界面清空。
+     * 下拉刷新：无条件重新拉取，一次带回周氪与单笔两套活动；
+     * 失败时保留已有数据（内存或磁盘），不把界面清空。
      */
     suspend fun refresh(env: AppEnv): RechargeActivityState = withContext(Dispatchers.IO) {
         val online = fetch(env)
-        when {
-            online != null -> {
-                cache = online
-                online
-            }
-
-            cache != null -> cache!!
-            else -> readDisk(env)?.also { cache = it } ?: RechargeActivityState.Failed(FailureMessage)
+        if (online != null) {
+            _state.value = online
+            return@withContext online
         }
+        _state.value ?: readDisk(env)?.also { _state.value = it } ?: RechargeActivityState.Failed(FailureMessage)
     }
 
     /** 下载 → 解密 → 解包 → 解析 → 写缓存；任何一步失败返回 null。 */
@@ -108,9 +127,9 @@ object RechargeActivityRepository {
         val packageBytes = download() ?: return null
         val plain = RechargeActivityCipher.decrypt(packageBytes) ?: return null
         val xml = unzip(plain) ?: return null
-        val activity = currentPeriod(parse(xml) ?: return null) ?: return null
+        val activities = pick(parse(xml) ?: return null) ?: return null
         writeDisk(env, xml)
-        return RechargeActivityState.Ready(activity, stale = false)
+        return RechargeActivityState.Ready(activities, stale = false)
     }
 
     private fun download(): ByteArray? = try {
@@ -152,15 +171,28 @@ object RechargeActivityRepository {
     }.getOrNull()
 
     /**
-     * 解析全部期数；没有可用的 `<HolidayRechargeActivity>` 时返回 null。
+     * 解析两套活动的全部期数；一份都解不出来时返回 null。
      *
      * 单期里个别档位或道具缺字段只丢那一项，不连累整期。
      */
-    internal fun parse(xml: String): List<RechargeActivity>? {
+    internal fun parse(xml: String): ParsedActivities? {
         val document = XmlDom.parse(xml) ?: return null
-        val periods = XmlDom.elements(document, "HolidayRechargeActivity")
+        val weekly = XmlDom.elements(document, WeeklyTag)
             .mapNotNull(::parsePeriod)
-        return periods.takeIf { it.isNotEmpty() }
+        val single = XmlDom.elements(document, SingleTag)
+            .mapNotNull(::parsePeriod)
+        return ParsedActivities(weekly = weekly, single = single)
+            .takeIf { weekly.isNotEmpty() || single.isNotEmpty() }
+    }
+
+    /**
+     * 从全部历史里挑出本页要展示的两套本期活动。
+     *
+     * 周氪那套一期都没有时算配置不可用（返回 null）；单笔那套允许缺失，对应页面会提示。
+     */
+    private fun pick(parsed: ParsedActivities): RechargeActivitySet? {
+        val weekly = currentPeriod(parsed.weekly) ?: return null
+        return RechargeActivitySet(weekly = weekly, single = currentPeriod(parsed.single))
     }
 
     private fun parsePeriod(element: Element): RechargeActivity? {
@@ -174,6 +206,9 @@ object RechargeActivityRepository {
             startEpochSecond = start,
             endEpochSecond = end,
             tiers = tiers,
+            // 属性名是游戏自己拼错的 acticityDesc，按原样取；
+            // 里面用 `|` 分句，逐句换行在 [RechargeActivity.descriptionText] 里做。
+            description = XmlDom.attr(element, "acticityDesc")?.trim()?.takeIf { it.isNotEmpty() },
         )
     }
 
@@ -238,9 +273,9 @@ object RechargeActivityRepository {
     private fun readDisk(env: AppEnv): RechargeActivityState.Ready? {
         val file = cacheFile(env)
         val body = runCatching { file.readText() }.getOrNull()?.takeIf { it.isNotBlank() } ?: return null
-        val activity = currentPeriod(parse(body) ?: return null) ?: return null
+        val activities = pick(parse(body) ?: return null) ?: return null
         val fresh = System.currentTimeMillis() - file.lastModified() <= CacheMaxAgeMs
-        return RechargeActivityState.Ready(activity, stale = !fresh)
+        return RechargeActivityState.Ready(activities, stale = !fresh)
     }
 
     /** 写磁盘缓存：先写临时文件再改名，写一半被杀掉不会留下半个 XML。 */
@@ -259,3 +294,13 @@ object RechargeActivityRepository {
         if (!written) temp.delete()
     }
 }
+
+/**
+ * 解析结果：两套活动的全部历史期，还没按时间挑本期。
+ *
+ * 只在 [RechargeActivityRepository] 内部流转：解析一次，两套各挑各的。
+ */
+internal data class ParsedActivities(
+    val weekly: List<RechargeActivity>,
+    val single: List<RechargeActivity>,
+)

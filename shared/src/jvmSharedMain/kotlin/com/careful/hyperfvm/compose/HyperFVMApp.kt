@@ -97,6 +97,7 @@ import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.LotteryOdds
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclosureIndexScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclosureInfoScreen
 import com.careful.hyperfvm.compose.screen.holidayDeals.HolidayDealsScreen
+import com.careful.hyperfvm.compose.screen.holidayDeals.SingleRechargeScreen
 import com.careful.hyperfvm.compose.screen.holidayDeals.WeeklyRechargeScreen
 import com.careful.hyperfvm.compose.screen.luckyEgg.LuckyEggAwardScreen
 import com.careful.hyperfvm.compose.screen.luckyEgg.LuckyEggRewardListScreen
@@ -568,6 +569,9 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     }
                     entry<Route.WeeklyRecharge>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         WeeklyRechargeScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.SingleRecharge>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                        SingleRechargeScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.IcuFraud>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
                         IcuFraudScreen(qq = route.qq, onBack = { navigator.pop() })

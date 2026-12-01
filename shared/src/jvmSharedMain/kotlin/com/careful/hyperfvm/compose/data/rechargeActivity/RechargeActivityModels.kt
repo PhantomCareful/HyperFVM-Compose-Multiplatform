@@ -6,14 +6,15 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * 一期累计充值（游戏里叫「周氪」）活动，对应 rechargeActivity.xml 里的
- * 一个 `<HolidayRechargeActivity>`。
+ * 一期充值活动，对应 rechargeActivity.xml 里的一个 `<HolidayRechargeActivity>`（累计充值）
+ * 或 `<HoliSingleRechargeActivity>`（单笔充值）节点。
  *
- * 配置里同时存着历史上各期：每期有独立的起止时间与档位表，界面按服务器时间
+ * 配置里同时存着历史上各期：每期有独立的起止时间、活动说明与档位表，界面按服务器时间
  * 挑出「当前这一期」展示（见 [RechargeActivityRepository]）。
  *
  * [id] 是配置里的期号；[startEpochSecond] / [endEpochSecond] 是秒级时间戳，
- * 与游戏一致按北京时间解释。
+ * 与游戏一致按北京时间解释；[description] 是配置里原样的活动说明，界面按
+ * [descriptionText] 分段换行展示。
  */
 @Immutable
 data class RechargeActivity(
@@ -21,6 +22,20 @@ data class RechargeActivity(
     val startEpochSecond: Long,
     val endEpochSecond: Long,
     val tiers: List<RechargeTier>,
+    val description: String? = null,
+)
+
+/**
+ * 一份配置里两套充值活动。
+ *
+ * [weekly] 是累计充值（游戏内叫「周氪」）：达到金额领取前几档全部奖励；
+ * [single] 是单笔充值（「单笔特惠」）：单笔达到金额领取该档对应的奖励。
+ * 两套活动档期各自独立，仓库按当前时间分别挑出本期；配置里没有单笔那套时 [single] 为 null。
+ */
+@Immutable
+data class RechargeActivitySet(
+    val weekly: RechargeActivity,
+    val single: RechargeActivity?,
 )
 
 /**
@@ -65,7 +80,7 @@ data class RechargeItem(
 sealed interface RechargeActivityState {
 
     data class Ready(
-        val activity: RechargeActivity,
+        val activities: RechargeActivitySet,
         val stale: Boolean = false,
     ) : RechargeActivityState
 
@@ -84,6 +99,23 @@ fun rechargeTimeText(epochSecond: Long): String =
 /** 本期活动时间，形如「2026-11-26 10:10:00至2026-12-03 10:00:00」。 */
 val RechargeActivity.timeRangeText: String
     get() = "${rechargeTimeText(startEpochSecond)}至${rechargeTimeText(endEpochSecond)}"
+
+/**
+ * 活动说明的成品文案，直接取配置里的 `acticityDesc`。
+ *
+ * 配置把几句话用 `|` 串在一起（如「……逾期将无法领取|本期活动时间：……」），这里一段一行拼好，
+ * 交给 Text 自然换行；配置里用的是英文逗号，展示前统一换成中文逗号；
+ * 空段直接丢掉，整段缺失时返回 null，界面再回退到 [timeRangeText]。
+ */
+val RechargeActivity.descriptionText: String?
+    get() {
+        val lines = description
+            ?.split('|')
+            ?.map { it.trim().replace(',', '，') }
+            ?.filter { it.isNotEmpty() }
+            .orEmpty()
+        return lines.takeIf { it.isNotEmpty() }?.joinToString("\n")
+    }
 
 /**
  * 长按提示里道具名后面的括号：等级在前、有效天数在后，如「（15级，30天）」。

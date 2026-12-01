@@ -17,8 +17,8 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 /**
  * 假期特惠的目录页：周氪数据 / 单笔特惠 / 兑换清单三个版块。
  *
- * 三个版块的数据都来自同一份 `rechargeActivity.xml`，本轮先实现周氪数据，
- * 其余两个入口等对应页面做完再补，不在这里放「敬请期待」占位。
+ * 三个版块的数据都来自同一份 `rechargeActivity.xml`，周氪数据与单笔特惠已实现，
+ * 兑换清单的入口等对应页面做完再补，不在这里放「敬请期待」占位。
  *
  * 每张卡同时是「一镜到底」转场的起点，目标路由不带参数。
  */
@@ -52,6 +52,16 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
                     ArrowPreference(
                         title = "周氪数据",
                         onClick = { navigator.push(Route.WeeklyRecharge) },
+                    )
+                }
+            }
+            item(key = "singleRecharge") {
+                AboutContentCard(
+                    modifier = Modifier.navExpansionSource(Route.SingleRecharge),
+                ) {
+                    ArrowPreference(
+                        title = "单笔特惠",
+                        onClick = { navigator.push(Route.SingleRecharge) },
                     )
                 }
             }
