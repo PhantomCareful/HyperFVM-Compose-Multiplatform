@@ -76,17 +76,24 @@ private val ContentMaxWidth = 600.dp
 /** 网格的列间距，同时也是内容栏与左右边缘的距离。 */
 private val GridSpacing = 12.dp
 
-/** 奖品卡圆角与内边距：比大卡片小一档，密排时不显得笨重。 */
-private val RewardCardCornerRadius = 16.dp
+/**
+ * 奖品卡的圆角：比大卡片小一档，密排时不显得笨重。
+ *
+ * 兑换清单里的道具卡也复用这一套尺寸，同一件道具换页面看不会变样。
+ */
+internal val RewardCardCornerRadius = 16.dp
 
 /**
  * 卡内留白。左右与顶部 10dp，底部收到 6dp：
  * 数量那行文字自带一行下行余量，底部再给 10dp 图像+数量就会显得整体靠上。
+ *
+ * 四边都是这一档：左右若收得比顶部紧（例如 6dp），接近正方形的高清图在窄卡里
+ * 左右几乎贴边、顶部却仍是 10dp，看上去上边距就比其它三边都大。
  */
-private val RewardCardInsideMargin = PaddingValues(start = 10.dp, top = 10.dp, end = 10.dp, bottom = 6.dp)
+internal val RewardCardInsideMargin = PaddingValues(start = 10.dp, top = 10.dp, end = 10.dp, bottom = 6.dp)
 
 /** 奖品卡的高宽比：比正方形高出一行，给图片下方的数量留位置，道具图不会被压小。 */
-private const val RewardCardAspectRatio = 0.85f
+internal const val RewardCardAspectRatio = 0.85f
 
 /** 档位标题上下的呼吸位：比默认的 8dp 稍大，与网格间距合起来形成版块分隔。 */
 private val TierTitleVerticalPadding = 10.dp

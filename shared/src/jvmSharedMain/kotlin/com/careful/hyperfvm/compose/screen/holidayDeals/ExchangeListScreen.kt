@@ -149,20 +149,13 @@ private val EntryCardCornerRadius = 16.dp
 /** 兑换条目卡的内边距：标题行与道具行共用这一圈留白。 */
 private val EntryCardInsideMargin = PaddingValues(12.dp)
 
-/** 条目里单件道具卡：圆角与内边距再小一档，四张并排才不会挤成一团。 */
-private val TileCornerRadius = 12.dp
-
-/**
- * 单件道具卡的内边距：顶部 10dp、左右 6dp、底部 4dp。
+/*
+ * 条目里单件道具卡的圆角、内边距与高宽比，直接沿用周氪、单笔奖品卡的一套
+ * （RewardCardCornerRadius / RewardCardInsideMargin / RewardCardAspectRatio）。
  *
- * 卡内是「道具图 + ×N」两行，道具图是 40×50 的竖图。四边等宽时图会被数量行挤得
- * 贴着卡顶，左右反而留下大片空白，看起来上边距和另外三边不一样；参照周氪奖品卡
- * 的做法，顶部多留一点、底部收一点（数量文字自带一行下行余量）。
+ * 一行里还要排「+」「=」，卡片比奖品卡窄，但四边留白必须同一套比例：
+ * 左右若收得比顶部紧，接近正方形的高清图在窄卡里几乎贴边，上边距就会显得比另外三边都大。
  */
-private val TileInsideMargin = PaddingValues(start = 6.dp, top = 10.dp, end = 6.dp, bottom = 4.dp)
-
-/** 单件道具卡的高宽比：比正方形高出一行，道具图才能撑满宽度、上下留白接近。 */
-private const val TileAspectRatio = 0.82f
 
 /** 「+」「=」这一列的固定宽度：既留出呼吸位，又不至于把道具卡压得太窄。 */
 private val SignWidth = 14.dp
@@ -922,7 +915,7 @@ private fun ExchangeSign(sign: String) {
 }
 
 /**
- * 兑换流程里的一张道具卡：图在上、数量在下，卡片按 [TileAspectRatio] 随可用宽度缩放。
+ * 兑换流程里的一张道具卡：图在上、数量在下，卡片按 [RewardCardAspectRatio] 随可用宽度缩放。
  *
  * 配色跟语义走：绑定道具用勘误卡那套淡粉底 + 亮红字，不绑定的用 [importantCardColors]
  * （与 TipsCard 同源），一眼能分出两类。
@@ -948,9 +941,9 @@ private fun ExchangeItemTile(
         AppCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(TileAspectRatio),
-            cornerRadius = TileCornerRadius,
-            insideMargin = TileInsideMargin,
+                .aspectRatio(RewardCardAspectRatio),
+            cornerRadius = RewardCardCornerRadius,
+            insideMargin = RewardCardInsideMargin,
             colors = colors,
             pressFeedbackType = PressFeedbackType.Sink,
             showIndication = true,
@@ -992,9 +985,9 @@ private fun ExchangeItemTile(
 @Composable
 private fun EmptyItemTile(modifier: Modifier = Modifier) {
     AppCard(
-        modifier = modifier.aspectRatio(TileAspectRatio),
-        cornerRadius = TileCornerRadius,
-        insideMargin = TileInsideMargin,
+        modifier = modifier.aspectRatio(RewardCardAspectRatio),
+        cornerRadius = RewardCardCornerRadius,
+        insideMargin = RewardCardInsideMargin,
         colors = CardDefaults.defaultColors(),
     ) {
         ItemIcon(
