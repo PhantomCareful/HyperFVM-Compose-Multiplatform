@@ -207,6 +207,13 @@ object ItemQueryRepository {
     }
 
     /**
+     * 按 id 建一份索引，供「一屏要查很多道具」的页面（如充值活动奖品）一次扫完。
+     *
+     * 键统一小写：配置里的 `itemID` 大小写不一定稳定，而条目 id 本身是小写十六进制。
+     */
+    fun indexById(all: List<ItemEntry>): Map<String, ItemEntry> = all.associateBy { it.id.lowercase() }
+
+    /**
      * 只清内存里的那份：磁盘缓存仍然有效。
      *
      * 启动时的 [DataPackRepository.check] 会走这里，此时数据包没换，

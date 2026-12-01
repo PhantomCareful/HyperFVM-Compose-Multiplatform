@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.dashboard.DashboardDataImageUpdateCard
 import com.careful.hyperfvm.compose.component.dashboard.DashboardDataPackUpdateCard
 import com.careful.hyperfvm.compose.component.dashboard.DashboardDetailSheet
-import com.careful.hyperfvm.compose.component.dashboard.DashboardGiftPairRow
+import com.careful.hyperfvm.compose.component.dashboard.DashboardEntryCards
 import com.careful.hyperfvm.compose.component.dashboard.DashboardMonthEndCard
 import com.careful.hyperfvm.compose.component.dashboard.DashboardSimulationWarningCard
 import com.careful.hyperfvm.compose.component.dashboard.DashboardStatusCard
@@ -44,6 +44,7 @@ import com.careful.hyperfvm.compose.component.dashboard.LuckyEggCard
 import com.careful.hyperfvm.compose.component.dashboard.LuckyEggSheet
 import com.careful.hyperfvm.compose.component.dialog.openUrl
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerHost
+import com.careful.hyperfvm.compose.component.itemQuery.ItemQuerySheet
 import com.careful.hyperfvm.compose.data.announcement.AnnouncementSource
 import com.careful.hyperfvm.compose.data.dashboard.DashboardCardId
 import com.careful.hyperfvm.compose.data.dashboard.DashboardEntry
@@ -213,6 +214,8 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     val pullToRefreshState = rememberPullToRefreshState()
 
     var showCardSheet by remember { mutableStateOf(false) }
+    // 道具查询弹层：入口是顶部四张卡里的「道具查询」，从数据中心搬过来后照样开在页面里。
+    var showItemQuery by remember { mutableStateOf(false) }
     val tipsState = rememberTooltipState(isPersistent = true)
 
     // 详情弹层的数据与显隐分开存：收起动画期间内容不能清空。
@@ -518,7 +521,9 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                             progressReveal = progressReveal,
                             // 公告卡直接进合集：倒序列表的第一项就是最新一期，历史上翻也在同一页里。
                             onNoticeClick = { navigator.push(Route.AnnouncementArchive) },
+                            onHolidayDealsClick = { navigator.push(Route.HolidayDeals) },
                             onGiftClick = openMeishi,
+                            onItemQueryClick = { showItemQuery = true },
                             onOpenSheet = { sheet ->
                                 detailSheet = sheet
                                 showDetailSheet = true
@@ -579,6 +584,12 @@ fun DashboardScreen(outerPadding: PaddingValues) {
             )
         }
 
+        // 道具查询弹层：与卡片管理同层，随页面一起被二级页盖住。
+        ItemQuerySheet(
+            show = showItemQuery,
+            onDismissRequest = { showItemQuery = false },
+        )
+
         // 详情与欢乐扭蛋弹层：show 状态始终保留，离开仪表盘时随本页一起被二级页盖住，
         // 返回后原样还在，不需要重新打开。
         DashboardDetailSheet(
@@ -627,7 +638,7 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     }
 }
 
-/** 一行卡片：成对的那一行排两张半宽卡，其余就是一张普通状态卡。 */
+/** 一行卡片：顶部那一行是四张入口卡，其余就是一张普通状态卡。 */
 @Composable
 private fun DashboardSlotRow(
     slot: DashboardSlot,
@@ -635,7 +646,9 @@ private fun DashboardSlotRow(
     loaded: Boolean,
     progressReveal: Animatable<Float, AnimationVector1D>,
     onNoticeClick: () -> Unit,
+    onHolidayDealsClick: () -> Unit,
     onGiftClick: () -> Unit,
+    onItemQueryClick: () -> Unit,
     onOpenSheet: (DashboardSheet) -> Unit,
     luckyEgg: LuckyEggState?,
     onLuckyEggClick: () -> Unit,
@@ -645,15 +658,18 @@ private fun DashboardSlotRow(
     when (slot) {
         DashboardSlot.GiftPair -> {
             val gift = entryOf(DashboardCardId.SweetGift, entries, loaded)
-            DashboardGiftPairRow(
+            DashboardEntryCards(
                 giftStatus = gift.status,
                 giftFailed = gift.error,
                 onGiftClick = onGiftClick,
+                onItemQueryClick = onItemQueryClick,
                 noticeStatus = NoticeCardStatus,
                 onNoticeClick = onNoticeClick,
+                onHolidayDealsClick = onHolidayDealsClick,
                 modifier = modifier,
                 // 公告卡是常驻跳转，起点直接挂它；温馨礼包的源由调用方按保护锁状态决定。
                 noticeModifier = Modifier.navExpansionSource(Route.AnnouncementArchive),
+                holidayModifier = Modifier.navExpansionSource(Route.HolidayDeals),
                 giftModifier = giftModifier,
             )
         }
@@ -729,7 +745,8 @@ private fun entryOf(
  *
  * 拨开关只改显隐，顺序要等弹层关闭（[DashboardPreferences.settleOrder]）才重排。
  * 所以这个列表在弹层期间纹丝不动：关掉的卡片当场还能拨回来，回到原来的位置。
- * 成对的温馨礼包 / 更新公告固定并排、不能单独隐藏，这里不列它们。
+ * 顶部那四张入口卡（温馨礼包 / 道具查询 / 更新公告 / 假期特惠）固定成一组、不能单独隐藏，
+ * 这里不列它们。
  */
 @Composable
 private fun CardManagementSheet(

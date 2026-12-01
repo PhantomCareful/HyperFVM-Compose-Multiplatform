@@ -96,6 +96,8 @@ import com.careful.hyperfvm.compose.screen.dataCenter.honorHall.HonorRankScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.LotteryOddsInfoScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclosureIndexScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclosureInfoScreen
+import com.careful.hyperfvm.compose.screen.holidayDeals.HolidayDealsScreen
+import com.careful.hyperfvm.compose.screen.holidayDeals.WeeklyRechargeScreen
 import com.careful.hyperfvm.compose.screen.luckyEgg.LuckyEggAwardScreen
 import com.careful.hyperfvm.compose.screen.luckyEgg.LuckyEggRewardListScreen
 import com.careful.hyperfvm.compose.screen.meishi.MeishiWechatScreen
@@ -560,6 +562,12 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                             kind = HonorRankKind.fromId(route.kindId) ?: HonorRankKind.Experience,
                             onBack = { navigator.pop() },
                         )
+                    }
+                    entry<Route.HolidayDeals>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                        HolidayDealsScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.WeeklyRecharge>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                        WeeklyRechargeScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.IcuFraud>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
                         IcuFraudScreen(qq = route.qq, onBack = { navigator.pop() })

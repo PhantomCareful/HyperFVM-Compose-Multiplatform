@@ -1,7 +1,6 @@
 package com.careful.hyperfvm.compose.screen.cardDetail
 
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -38,6 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.careful.hyperfvm.compose.component.card.LineSectionTitle
 import com.careful.hyperfvm.compose.component.card.importantCardColors
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.data.cardDetail.AttackInputs
@@ -128,10 +127,6 @@ private val SkillLevelWidth = 112.dp
 /** 技能表的行高：技能书 40dp 上下各留 16dp，与分解兑换表同高，三列齐平。 */
 private val SkillRowHeight = DecomposeImageSize + BasicComponentInsideMargin * 2
 
-/** 居中标题两侧的分隔线：1dp 细线，颜色与 summary 文字一致。 */
-private val SectionTitleLineThickness = 1.dp
-private val SectionTitleLineGap = 12.dp
-
 /**
  * 「各种数据」版块：星级数据 → 品阶数据 → 技能数据 → 分解兑换。
  *
@@ -209,43 +204,10 @@ private fun useRowDirectionTable(): Boolean {
     }
 }
 
-/**
- * 小节标题：居中，字号 / 字重 / 颜色与 BasicComponent 的 title 一致
- * （headline1 字号 + Medium + onBackground），左右各带一条 1dp 细线
- * （颜色取 summary 文字的 onSurfaceVariantSummary），把不同版块从视觉上分开。
- */
+/** 小节标题：与其它页面共用横线分节标题，表格自带 12dp 版心，标题跟着缩进。 */
 @Composable
 private fun StatSectionTitle(text: String) {
-    val lineColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = StatsSidePadding)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SectionTitleLine(color = lineColor)
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = SectionTitleLineGap),
-            fontSize = MiuixTheme.textStyles.headline1.fontSize,
-            fontWeight = FontWeight.Medium,
-            color = MiuixTheme.colorScheme.onBackground,
-            maxLines = 1,
-        )
-        SectionTitleLine(color = lineColor)
-    }
-}
-
-/** 标题两侧的细分隔线：占满剩余宽度，与标题垂直居中。 */
-@Composable
-private fun RowScope.SectionTitleLine(color: Color) {
-    Box(
-        modifier = Modifier
-            .weight(1f)
-            .height(SectionTitleLineThickness)
-            .background(color),
-    )
+    LineSectionTitle(text = text, horizontalPadding = StatsSidePadding)
 }
 
 /**

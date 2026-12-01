@@ -181,6 +181,23 @@ sealed interface Route : NavKey {
     data class HonorRank(val kindId: String) : Route
 
     /**
+     * 假期特惠的目录页：周氪数据 / 单笔特惠 / 兑换清单三个入口。
+     *
+     * 不带参数：三个版块的数据都在同一份 `rechargeActivity.xml` 里，
+     * 由各子页面自己加载。
+     */
+    data object HolidayDeals : Route
+
+    /**
+     * 周氪数据页：按档位展示累计充值奖励。
+     *
+     * 不带参数：数据从
+     * [com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityRepository]
+     * 取，进程重建后自己重新加载一份。
+     */
+    data object WeeklyRecharge : Route
+
+    /**
      * 更新公告页：在 App 内直接浏览云端仓库里那条 B 站图文公告。
      *
      * 不带参数：页面自己拉最新链接，同一期公告的正文与图片都有本地缓存。
@@ -268,6 +285,8 @@ sealed interface Route : NavKey {
             FraudList -> "fraudList"
             HonorHall -> "honorHall"
             is HonorRank -> "honorRank/$kindId"
+            HolidayDeals -> "holidayDeals"
+            WeeklyRecharge -> "weeklyRecharge"
             is CardDetail -> repeatableId(pageId, instance)
             is CookeryDetail -> repeatableId(pageId, instance)
         }
@@ -377,6 +396,8 @@ sealed interface Route : NavKey {
                 "cookeryIndex" -> CookeryIndex
                 "fraudList" -> FraudList
                 "honorHall" -> HonorHall
+                "holidayDeals" -> HolidayDeals
+                "weeklyRecharge" -> WeeklyRecharge
                 else -> null
             }
         }

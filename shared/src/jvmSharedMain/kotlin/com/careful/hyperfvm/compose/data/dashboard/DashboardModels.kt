@@ -14,9 +14,9 @@ import java.time.temporal.ChronoUnit
  * 首次进入时按这个顺序展示；用户拖动排序后以本地保存的顺序为准。
  * [title] 与 Java 版 `title_dashboard_*` 文案一致。
  *
- * 温馨礼包与更新公告固定并排占一行（见 [DashboardSlot.GiftPair]），
- * 其余卡片各占一行。App 公告（`global_notification`）后续会换新实现，本轮不迁移；
- * 声望翻倍也不单独成卡，它的状态并进了美食悬赏的副标题。
+ * 顶部四张入口卡（温馨礼包、道具查询、更新公告、假期特惠）固定成一组，见
+ * [DashboardSlot.GiftPair]，其余卡片各占一行。App 公告（`global_notification`）后续会换新实现，
+ * 本轮不迁移；声望翻倍也不单独成卡，它的状态并进了美食悬赏的副标题。
  *
  * [LuckyEgg] 是 Compose 版新增的卡，不在 Java 版顺序里，首次出现在列表末尾；
  * 它与其它卡一样参与拖动排序与卡片管理。
@@ -47,14 +47,19 @@ enum class DashboardCardId(val title: String) {
     LuckyEgg("欢乐扭蛋"),
 }
 
-/** 与温馨礼包同处一行、固定展示、不能单独隐藏的卡片。 */
+/**
+ * 固定展示、不能单独隐藏的卡片。
+ *
+ * 这两张卡连同道具查询与假期特惠一起，由卡片组件按固定顺序画在同一组里；
+ * 后两张纯粹是入口，不需要数据源与开关，所以不占枚举。
+ */
 val DashboardCardId.isPairedWithGift: Boolean
     get() = this == DashboardCardId.SweetGift || this == DashboardCardId.UpdateNotice
 
 /**
- * 仪表盘上的一行。
+ * 仪表盘上的一组卡片。
  *
- * 绝大多数卡独占一行；温馨礼包与更新公告并排放在同一行里，作为整体参与排序，
+ * 绝大多数卡独占一行；顶部四张入口卡固定成一组，作为整体参与排序，
  * 所以在顺序、拖动和卡片管理里都只算一项。
  */
 sealed interface DashboardSlot {
@@ -62,7 +67,7 @@ sealed interface DashboardSlot {
     /** 独占一行的普通卡片。 */
     data class Single(val id: DashboardCardId) : DashboardSlot
 
-    /** 温馨礼包 + 更新公告的并排行：固定显示，不参与显隐。 */
+    /** 顶部四张入口卡（温馨礼包 / 道具查询 / 更新公告 / 假期特惠）：固定显示，不参与显隐。 */
     data object GiftPair : DashboardSlot
 
     companion object {
@@ -70,7 +75,7 @@ sealed interface DashboardSlot {
         /** 存进 SharedPreferences 的标记，普通卡直接存枚举名。 */
         const val PairToken = "giftPair"
 
-        /** 默认顺序：按枚举顺序排，两张成对的卡归到同一个 [GiftPair]。 */
+        /** 默认顺序：按枚举顺序排，顶部这几张固定的卡归到同一个 [GiftPair]。 */
         val defaults: List<DashboardSlot> = DashboardCardId.entries
             .map(::of)
             .distinct()
@@ -78,7 +83,7 @@ sealed interface DashboardSlot {
         fun of(id: DashboardCardId): DashboardSlot =
             if (id.isPairedWithGift) GiftPair else Single(id)
 
-        /** 旧版本把两张成对的卡分别存成 `SweetGift` / `UpdateNotice`，这里一并归成 [GiftPair]。 */
+        /** 旧版本把温馨礼包与更新公告分别存成 `SweetGift` / `UpdateNotice`，这里一并归成 [GiftPair]。 */
         fun fromToken(token: String): DashboardSlot? {
             if (token == PairToken) return GiftPair
             val id = DashboardCardId.entries.firstOrNull { it.name == token } ?: return null
@@ -87,14 +92,14 @@ sealed interface DashboardSlot {
     }
 }
 
-/** 存盘用的字符串：成对的行用固定标记，其余用卡片枚举名。 */
+/** 存盘用的字符串：固定的那一组用固定标记，其余用卡片枚举名。 */
 val DashboardSlot.token: String
     get() = when (this) {
         DashboardSlot.GiftPair -> DashboardSlot.PairToken
         is DashboardSlot.Single -> id.name
     }
 
-/** 成对的行永远显示；普通卡看它有没有被关掉。 */
+/** 固定的那一组永远显示；普通卡看它有没有被关掉。 */
 fun DashboardSlot.isVisible(hidden: Set<DashboardCardId>): Boolean = when (this) {
     DashboardSlot.GiftPair -> true
     is DashboardSlot.Single -> id !in hidden

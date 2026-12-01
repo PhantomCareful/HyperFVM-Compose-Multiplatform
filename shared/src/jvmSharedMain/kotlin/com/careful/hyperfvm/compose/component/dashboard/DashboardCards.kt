@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -32,6 +34,7 @@ import com.careful.hyperfvm.compose.component.card.statusCardBackgroundColor
 import com.careful.hyperfvm.compose.data.dashboard.DashboardCardId
 import com.careful.hyperfvm.compose.data.dashboard.DashboardEntry
 import com.careful.hyperfvm.compose.ui.AppCard
+import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -50,21 +53,27 @@ private val CardVerticalPadding = 14.dp
 /** 标题与状态之间的最小距离，状态文案长时靠它兜底。 */
 private val TitleStatusGap = 12.dp
 
-/** 温馨礼包卡的高度，够放下 22sp 标题、16sp 状态和右下角的大图标。 */
-private val GiftCardHeight = 96.dp
+/** 顶部四张入口卡之间的缝：2×2 里横竖都是 8dp。 */
+private val EntryCardGap = 8.dp
 
 /**
- * 右下角大图标的尺寸与溢出距离。半宽卡里图标再大就会盖住文字，
- * 所以这一套是「与更新公告并排」时的尺寸。
+ * 入口卡共用的尺寸与图标位置，照搬添加假期特惠之前那对半宽卡。
+ *
+ * 右下角图标差不多和卡片一样高，从右下角越出边界、被卡片自己裁掉外面那截（KernelSU 的
+ * 状态卡就是这么画的）。白底卡上它是水印，盖在文字上也不硌眼。
  */
-private val GiftIconSize = 90.dp
-private val GiftIconOffsetX = 20.dp
-private val GiftIconOffsetY = 23.dp
-private val PairCardHorizontalPadding = 14.dp
-private val PairCardVerticalPadding = 12.dp
+private val EntryCardHeight = 96.dp
+private val EntryIconSize = 90.dp
+private val EntryIconOffsetX = 20.dp
+private val EntryIconOffsetY = 23.dp
 
-/** 温馨礼包与更新公告之间的缝，和竖向的 [CardCornerRadius] 同量级。 */
-private val PairCardGap = 8.dp
+/** 入口卡的文字内边距：左右 14dp，标题上 14dp、摘要下 10dp。 */
+private val EntryCardHorizontalPadding = 14.dp
+private val EntryCardTitleVerticalPadding = 14.dp
+private val EntryCardSummaryVerticalPadding = 10.dp
+
+/** 白底卡右下角图标的水印透明度，与原更新公告卡一致。 */
+private const val WatermarkIconAlpha = 0.16f
 
 /** 摘要文字的透明度：对“当前版本”那一档，取内容色的 70%。 */
 private const val SummaryAlpha = 0.7f
@@ -84,42 +93,69 @@ private const val MonthEndText = "月末了，请注意清空积分和金券"
 private const val SimulatedDataWarningText =
     "数据刷新失败，已通过上一次获取到的数据进行本地模拟。数据可能不准确，请尽快刷新。"
 
+/** 假期特惠卡的标题与摘要：三个版块都收在它的目录页里。 */
+private const val HolidayDealsTitle = "假期特惠"
+private const val HolidayDealsSummary = "周氪、单笔、兑换"
+
+/** 道具查询卡：从数据中心的「特色功能」搬过来，点一下在仪表盘里弹查询弹层。 */
+private const val ItemQueryTitle = "道具查询"
+private const val ItemQuerySummary = "查询游戏内的道具"
+
 /**
- * 仪表盘上「温馨礼包 + 更新公告」并排的一行：两张半宽卡，固定成对出现。
+ * 仪表盘顶部四张入口卡，2×2 排布：左上温馨礼包、右上更新公告，
+ * 左下道具查询、右下假期特惠。
  *
- * 它们作为整体参与拖动排序与卡片管理，所以这里只负责把两张卡排好：
- * 左边是 KernelSU 同款的状态卡，右边是进公告页的入口。
+ * 四张卡共用同一套排版（[DashboardEntryCard]）：左上标题、左下摘要、右下角一张压出边界的
+ * 图标。它们作为整体参与拖动排序与卡片管理，所以这里只负责把四张卡排好。
  *
- * @param noticeModifier 只作用于右侧的更新公告卡：它是这一行里常驻的跳转入口，
- *   「一镜到底」的起点必须挂到它身上，不能跟着 [modifier] 落到整行。
- * @param giftModifier 只作用于左侧的温馨礼包卡：保护锁关闭（或设备没有验证手段）时
+ * @param noticeModifier 只作用于更新公告卡：它是常驻的跳转入口，「一镜到底」的起点挂在它身上。
+ * @param holidayModifier 只作用于假期特惠卡，同样用来挂转场起点。
+ * @param giftModifier 只作用于温馨礼包卡：保护锁关闭（或设备没有验证手段）时
  *   由调用方挂上「一镜到底」起点；开着保护锁时没挂源，入栈自动回退默认转场。
  */
 @Composable
-internal fun DashboardGiftPairRow(
+internal fun DashboardEntryCards(
     giftStatus: String,
     giftFailed: Boolean,
     onGiftClick: () -> Unit,
+    onItemQueryClick: () -> Unit,
     noticeStatus: String,
     onNoticeClick: () -> Unit,
+    onHolidayDealsClick: () -> Unit,
     modifier: Modifier = Modifier,
     noticeModifier: Modifier = Modifier,
+    holidayModifier: Modifier = Modifier,
     giftModifier: Modifier = Modifier,
 ) {
-    Row(modifier = modifier.fillMaxWidth()) {
-        DashboardGiftCard(
-            title = DashboardCardId.SweetGift.title,
-            status = giftStatus,
-            failed = giftFailed,
-            onClick = onGiftClick,
-            modifier = giftModifier.weight(1f),
-        )
-        Spacer(modifier = Modifier.width(PairCardGap))
-        DashboardNoticeCard(
-            status = noticeStatus,
-            onClick = onNoticeClick,
-            modifier = noticeModifier.weight(1f),
-        )
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            DashboardGiftCard(
+                title = DashboardCardId.SweetGift.title,
+                status = giftStatus,
+                failed = giftFailed,
+                onClick = onGiftClick,
+                modifier = giftModifier.weight(1f),
+            )
+            Spacer(modifier = Modifier.width(EntryCardGap))
+            DashboardNoticeCard(
+                status = noticeStatus,
+                onClick = onNoticeClick,
+                modifier = noticeModifier.weight(1f),
+            )
+        }
+        Spacer(modifier = Modifier.height(EntryCardGap))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            // 道具查询就在温馨礼包底下：两张入口卡并排，不用再为高度互相迁就。
+            DashboardItemQueryCard(
+                onClick = onItemQueryClick,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(modifier = Modifier.width(EntryCardGap))
+            DashboardHolidayDealsCard(
+                onClick = onHolidayDealsClick,
+                modifier = holidayModifier.weight(1f),
+            )
+        }
     }
 }
 
@@ -210,9 +246,8 @@ internal fun DashboardStatusCard(
 /**
  * 温馨礼包卡：照搬 KernelSU 的 miuix 运行状态卡。
  *
- * 左上标题、左下状态、右下角一张压出边界的大图标（Material 的 Rounded CheckCircleOutline，
- * 与 KernelSU 同款）。这里用固定高度的 Box 代替 KernelSU 的 `fillMaxSize()`：miuix 的
- * Card 高度由内容决定，`fillMaxSize()` 在无界约束下会退化成 0，显式给高度更稳。
+ * 排版与另三张入口卡共用 [DashboardEntryCard]：左上标题、左下状态、右下角一张压出边界的
+ * 大对勾（Material 的 Rounded CheckCircleOutline，与 KernelSU 同款），只是换了一套状态卡底色。
  *
  * 文字配色对齐防御卡目录的版本卡：标题取卡片内容色（同版本号），
  * 左下那句状态取它的 70% 透明度（同「当前版本」）。
@@ -236,74 +271,140 @@ internal fun DashboardGiftCard(
     } else {
         CardDefaults.defaultColors(color = statusCardBackgroundColor())
     }
-    val contentColor = colors.contentColor
-    AppCard(
-        modifier = modifier.fillMaxWidth(),
-        cornerRadius = CardCornerRadius,
-        colors = colors,
-        pressFeedbackType = PressFeedbackType.Tilt,
-        showIndication = true,
+    DashboardEntryCard(
+        title = title,
+        summary = status,
         // 点击进温馨礼包链接管理页（进页前已做过保护锁验证）。
         onClick = onClick,
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(GiftCardHeight)
-                // 右下角图标故意溢出卡片边界，靠卡片自己裁。Android 上靠的是图层的矩形边界，
-                // 桌面（Skiko）的离屏图层不裁边界，按压倾斜动画时就会看到溢出的那半截，
-                // 所以这里显式裁一次，两端表现才一致。
-                .clip(RoundedCornerShape(CardCornerRadius)),
-        ) {
+        modifier = modifier,
+        colors = colors,
+        icon = { iconModifier ->
             Icon(
                 painter = painterResource(
                     if (failed) Res.drawable.ic_error_circle_outline else Res.drawable.ic_check_circle_outline,
                 ),
                 contentDescription = null,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(x = GiftIconOffsetX, y = GiftIconOffsetY)
-                    .size(GiftIconSize),
-                tint = if (failed) contentColor else statusCardAccentColor(),
+                modifier = iconModifier,
+                tint = if (failed) colors.contentColor else statusCardAccentColor(),
             )
-            Text(
-                text = title,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(horizontal = PairCardHorizontalPadding, vertical = CardVerticalPadding),
-                style = MiuixTheme.textStyles.title3,
-                fontWeight = FontWeight.SemiBold,
-                color = contentColor,
-            )
-            Text(
-                text = status,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(horizontal = PairCardHorizontalPadding, vertical = 10.dp),
-                style = MiuixTheme.textStyles.body1,
-                fontWeight = FontWeight.Medium,
-                color = contentColor.copy(alpha = SummaryAlpha),
-            )
-        }
-    }
+        },
+    )
 }
 
 /**
- * 更新公告卡：点一下进 App 内的公告页。
+ * 道具查询卡：点一下在仪表盘里弹道具查询弹层。
  *
- * 与温馨礼包同一套几何（同高、同圆角、右下角淡色大图标），
- * 但用普通白底，和左边那张绿卡区分开。
+ * 图标与更新公告、假期特惠同款（[MiuixIcons.Notes]）且同样是右下角水印：三张白底卡共用一套
+ * 视觉，只有标题与摘要不同。
  */
+@Composable
+internal fun DashboardItemQueryCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    DashboardPlainEntryCard(
+        title = ItemQueryTitle,
+        summary = ItemQuerySummary,
+        onClick = onClick,
+        icon = MiuixIcons.Notes,
+        modifier = modifier,
+    )
+}
+
+/** 更新公告卡：点一下进 App 内的公告页。 */
 @Composable
 internal fun DashboardNoticeCard(
     status: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    DashboardPlainEntryCard(
+        title = DashboardCardId.UpdateNotice.title,
+        summary = status,
+        onClick = onClick,
+        icon = MiuixIcons.Notes,
+        modifier = modifier,
+    )
+}
+
+/**
+ * 假期特惠卡：点一下进周氪 / 单笔 / 兑换的目录页。
+ *
+ * 图标与更新公告卡同款（[MiuixIcons.Notes]）且同样是右下角的水印：两张卡都是「去看一样
+ * 东西」的入口，认出其中一张就知道另一张怎么点。
+ */
+@Composable
+internal fun DashboardHolidayDealsCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    DashboardPlainEntryCard(
+        title = HolidayDealsTitle,
+        summary = HolidayDealsSummary,
+        onClick = onClick,
+        icon = MiuixIcons.Notes,
+        modifier = modifier,
+    )
+}
+
+/**
+ * 白底入口卡：更新公告原来那套画法——标题取 `onBackground`、摘要取 `onBackgroundVariant`，
+ * 右下角一枚 90dp 图标压出边界、只留 16% 透明度当水印。
+ *
+ * 水印不挡字，所以半宽卡上也照原样排：图标比卡片还高，越出去的部分被卡片自己裁掉。
+ */
+@Composable
+private fun DashboardPlainEntryCard(
+    title: String,
+    summary: String,
+    onClick: () -> Unit,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+) {
+    DashboardEntryCard(
+        title = title,
+        summary = summary,
+        onClick = onClick,
+        modifier = modifier,
+        titleColor = MiuixTheme.colorScheme.onBackground,
+        summaryColor = MiuixTheme.colorScheme.onBackgroundVariant,
+        icon = { iconModifier ->
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = iconModifier,
+                tint = MiuixTheme.colorScheme.onBackgroundVariant.copy(alpha = WatermarkIconAlpha),
+            )
+        },
+    )
+}
+
+/**
+ * 顶部四张入口卡共用的排版：左上标题、左下摘要、右下角一张压出边界的大图标。
+ *
+ * 几何与添加假期特惠之前的半宽卡完全一致（卡高 96dp、图标 90dp、溢出 20/23dp）：图标故意
+ * 压在卡片边界上，越出去的那截被裁掉；白底卡上它只是水印刷淡，压到摘要上也看不出来。
+ *
+ * @param titleColor 标题颜色，默认取卡片内容色。
+ * @param summaryColor 左下摘要的颜色，默认取内容色的 70%。
+ * @param icon 画右下角那张图：调用方拿到已经摆好位置的 modifier，只负责挑图标与颜色。
+ */
+@Composable
+private fun DashboardEntryCard(
+    title: String,
+    summary: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    colors: CardColors = CardDefaults.defaultColors(),
+    titleColor: Color = colors.contentColor,
+    summaryColor: Color = colors.contentColor.copy(alpha = SummaryAlpha),
+    icon: @Composable (Modifier) -> Unit,
+) {
     AppCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = CardCornerRadius,
-        colors = CardDefaults.defaultColors(),
+        colors = colors,
+        // KernelSU 原样的按压倾斜反馈：四张卡统一，不因白底/绿底而手感不同。
         pressFeedbackType = PressFeedbackType.Tilt,
         showIndication = true,
         onClick = onClick,
@@ -311,36 +412,47 @@ internal fun DashboardNoticeCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(GiftCardHeight)
-                // 同上：图标压出卡片，显式裁剪才能跨端一致。
+                .height(EntryCardHeight)
+                // 右下角图标故意溢出卡片边界，靠卡片自己裁。Android 上靠的是图层的矩形边界，
+                // 桌面（Skiko）的离屏图层不裁边界，按压倾斜时就会看到溢出的那半截，
+                // 所以这里显式裁一次，两端表现才一致。
                 .clip(RoundedCornerShape(CardCornerRadius)),
         ) {
-            Icon(
-                imageVector = MiuixIcons.Notes,
-                contentDescription = null,
-                modifier = Modifier
+            icon(
+                Modifier
                     .align(Alignment.BottomEnd)
-                    .offset(x = GiftIconOffsetX, y = GiftIconOffsetY)
-                    .size(GiftIconSize),
-                tint = MiuixTheme.colorScheme.onBackgroundVariant.copy(alpha = 0.16f),
+                    .offset(x = EntryIconOffsetX, y = EntryIconOffsetY)
+                    .size(EntryIconSize),
             )
             Text(
-                text = DashboardCardId.UpdateNotice.title,
+                text = title,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(horizontal = PairCardHorizontalPadding, vertical = PairCardVerticalPadding),
+                    .padding(
+                        start = EntryCardHorizontalPadding,
+                        end = EntryCardHorizontalPadding,
+                        top = EntryCardTitleVerticalPadding,
+                        bottom = EntryCardTitleVerticalPadding,
+                    ),
                 style = MiuixTheme.textStyles.title3,
                 fontWeight = FontWeight.SemiBold,
-                color = MiuixTheme.colorScheme.onBackground,
+                color = titleColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = status,
+                text = summary,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(horizontal = PairCardHorizontalPadding, vertical = 10.dp),
+                    .padding(
+                        start = EntryCardHorizontalPadding,
+                        end = EntryCardHorizontalPadding,
+                        top = EntryCardSummaryVerticalPadding,
+                        bottom = EntryCardSummaryVerticalPadding,
+                    ),
                 style = MiuixTheme.textStyles.body1,
                 fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onBackgroundVariant,
+                color = summaryColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.dialog.UrlTarget
 import com.careful.hyperfvm.compose.component.dialog.VisitUrlDialog
 import com.careful.hyperfvm.compose.component.image.PackImage
-import com.careful.hyperfvm.compose.component.itemQuery.ItemQuerySheet
 import com.careful.hyperfvm.compose.data.datacenter.DataCenterPreferences
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
@@ -169,8 +168,8 @@ private data class FeatureEntry(
     val id: String,
     val title: String,
     val summary: String,
-    /** 压栈目标；null 表示在页面内打开弹层（道具查询）。 */
-    val route: Route?,
+    /** 压栈目标。 */
+    val route: Route,
 )
 
 private val FeatureEntries = listOf(
@@ -179,7 +178,6 @@ private val FeatureEntries = listOf(
     FeatureEntry("odds", "概率公示合集", "展示官方已公示的宝箱与抽奖概率信息", Route.OddsDisclosure),
     FeatureEntry("clothing", "套装合集", "查看全部套装的预览图、体力与续费价格", Route.ClothingCollection),
     FeatureEntry("wing", "翅膀合集", "查看全部翅膀的预览图、体力与续费价格", Route.WingCollection),
-    FeatureEntry("itemQuery", "道具查询", "查询游戏内道具的描述和作用", null),
     FeatureEntry("honorHall", "荣誉殿堂", "查看部分平台的榜单数据", Route.HonorHall),
 )
 
@@ -188,8 +186,9 @@ private val FeatureEntries = listOf(
  * `fragment_data_center.xml` 的 `title_data_center_special_features` 与
  * `title_data_center_data_station` 分组，顺序也保持一致。
  *
- * 特色功能目前有数据图合集、食神谱合集、概率公示合集、套装合集、翅膀合集与道具查询六个入口，
- * 前五个点击直接压栈，道具查询是弹层；入口可长按拖动调整顺序，顺序存在本地。
+ * 特色功能目前有数据图合集、食神谱合集、概率公示合集、套装合集、翅膀合集与荣誉殿堂六个入口，
+ * 点击直接压栈；入口可长按拖动调整顺序，顺序存在本地。
+ * 道具查询已搬到仪表盘顶部那组入口卡里，这里不再列它。
  * 美食数据站都是外链，点击先弹 [VisitUrlDialog]，确认后才调起浏览器。
  *
  * 顶栏右侧是查黑系统的入口（Java 版在 Fragment 右上角的悬浮按钮），
@@ -202,7 +201,6 @@ fun DataCenterScreen(outerPadding: PaddingValues) {
     val haptic = LocalHapticFeedback.current
     // 弹窗状态提到列表外面，才能保证列表项被回收时弹窗不被一起销毁。
     var pendingUrl by remember { mutableStateOf<UrlTarget?>(null) }
-    var showItemQuery by remember { mutableStateOf(false) }
 
     // 特色功能的顺序：存过的在前，代码里新增、还没存过的入口按默认顺序接在末尾。
     val preferences = remember(env) { DataCenterPreferences(env) }
@@ -273,7 +271,6 @@ fun DataCenterScreen(outerPadding: PaddingValues) {
             items(items = features, key = { it.id }) { feature ->
                 ReorderableItem(state = reorderableState, key = feature.id) { _ ->
                     val interactionSource = remember { MutableInteractionSource() }
-                    val route = feature.route
                     AboutContentCard(
                         modifier = Modifier
                             .longPressDraggableHandle(
@@ -283,15 +280,12 @@ fun DataCenterScreen(outerPadding: PaddingValues) {
                                 onDragStopped = { preferences.saveOrder(featureOrder) },
                                 interactionSource = interactionSource,
                             )
-                            // 道具查询是弹层，没有目标页，不挂展开起点。
-                            .then(if (route != null) Modifier.navExpansionSource(route) else Modifier),
+                            .navExpansionSource(feature.route),
                     ) {
                         ArrowPreference(
                             title = feature.title,
                             summary = feature.summary,
-                            onClick = {
-                                if (route != null) navigator.push(route) else showItemQuery = true
-                            },
+                            onClick = { navigator.push(feature.route) },
                         )
                     }
                 }
@@ -324,11 +318,6 @@ fun DataCenterScreen(outerPadding: PaddingValues) {
         VisitUrlDialog(
             target = pendingUrl,
             onDismiss = { pendingUrl = null },
-        )
-
-        ItemQuerySheet(
-            show = showItemQuery,
-            onDismissRequest = { showItemQuery = false },
         )
     }
 }
