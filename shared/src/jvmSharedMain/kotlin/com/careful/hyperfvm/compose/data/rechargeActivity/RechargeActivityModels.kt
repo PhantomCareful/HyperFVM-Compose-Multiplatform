@@ -26,16 +26,18 @@ data class RechargeActivity(
 )
 
 /**
- * 一份配置里两套充值活动。
+ * 一份配置里的全部内容。
  *
  * [weekly] 是累计充值（游戏内叫「周氪」）：达到金额领取前几档全部奖励；
- * [single] 是单笔充值（「单笔特惠」）：单笔达到金额领取该档对应的奖励。
+ * [single] 是单笔充值（「单笔特惠」）：单笔达到金额领取该档对应的奖励；
+ * [exchanges] 是兑换清单：只留 type 1~4 且当前在有效期内的条目。
  * 两套活动档期各自独立，仓库按当前时间分别挑出本期；配置里没有单笔那套时 [single] 为 null。
  */
 @Immutable
-data class RechargeActivitySet(
+data class RechargeConfig(
     val weekly: RechargeActivity,
     val single: RechargeActivity?,
+    val exchanges: List<ExchangeEntry> = emptyList(),
 )
 
 /**
@@ -52,7 +54,7 @@ data class RechargeTier(
 )
 
 /**
- * 档位里的一件道具，对应 `<element>`。
+ * 档位或兑换奖励里的一件道具，对应充值档位的 `<element>` 与兑换的 `<award><item>`。
  *
  * [itemId] 统一成数据包与图床用的 `x` + 十六进制（如 `x13b12630`）；
  * [level] 为 0 表示没有等级概念，否则展示时补「（15级）」；
@@ -72,6 +74,62 @@ data class RechargeItem(
 )
 
 /**
+ * 一条兑换项，对应 `<HolidayExchange>` 下的一个 `<exchange>`。
+ *
+ * [type] 1 节日兑换 / 2 限时兑换 / 3 长期兑换 / 4 其他兑换（5~10 不对用户展示，解析时就丢掉）；
+ * [tab] 是配置里的 `exchangeTab`，整份配置只有 11 条目录锚点带这个属性，对应 [ExchangeTabTitles]；
+ * [count] 是可兑换次数；[costs] 是 `<need>` 里的货币与道具（保持配置顺序），
+ * [award] 是 `<award>` 里那唯一一件奖励。
+ */
+@Immutable
+data class ExchangeEntry(
+    val id: Int,
+    val startEpochSecond: Long,
+    val endEpochSecond: Long,
+    val type: Int,
+    val tab: Int?,
+    val count: Int,
+    val costs: List<ExchangeCost>,
+    val award: RechargeItem,
+)
+
+/** 兑换需要付出的东西：货币或道具，界面上一律画成一张小卡。 */
+@Immutable
+sealed interface ExchangeCost {
+
+    /**
+     * 货币消耗，对应 `<point>`。
+     *
+     * [type] 1 点券 / 2 金币 / 3 礼券 / 4 威望币 / 5 魅力币；[itemId] 是货币自己的
+     * 道具 id（直接拿来显示图标）；[value] 是数量。
+     */
+    @Immutable
+    data class Point(val type: Int, val itemId: String, val value: Int) : ExchangeCost
+
+    /** 道具消耗，对应 `<need>` 里的 `<item>`；[bound] 只管要不要显示绑定角标。 */
+    @Immutable
+    data class Item(val itemId: String, val num: Int, val bound: Boolean) : ExchangeCost
+}
+
+/** 兑换清单的四个 Tab 标题，下标 0 对应配置里的 type 1。 */
+val ExchangeTypeTitles = listOf("节日兑换", "限时兑换", "长期兑换", "其他兑换")
+
+/** `exchangeTab` 的值 → 子版块名（取自配置注释，实际只出现 1~11）。 */
+val ExchangeTabTitles: Map<Int, String> = mapOf(
+    1 to "豪华累充(每日)",
+    2 to "美食悬赏",
+    3 to "欢乐假期",
+    4 to "三岛福利",
+    5 to "金卡礼券",
+    6 to "返场生肖",
+    7 to "食神谱",
+    8 to "背包兑换",
+    9 to "结晶祝福",
+    10 to "四叶草",
+    11 to "新手累充",
+)
+
+/**
  * 一次取数的结果。
  *
  * [Ready.stale] 为 true 表示这次没能从游戏服务器拿到新配置，展示的是上一次
@@ -80,7 +138,7 @@ data class RechargeItem(
 sealed interface RechargeActivityState {
 
     data class Ready(
-        val activities: RechargeActivitySet,
+        val config: RechargeConfig,
         val stale: Boolean = false,
     ) : RechargeActivityState
 
@@ -92,9 +150,15 @@ private val BeiJing: ZoneId = ZoneId.of("GMT+8")
 
 private val TimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
+private val MinuteFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+
 /** 秒级时间戳 → 「2026-11-26 10:10:00」。 */
 fun rechargeTimeText(epochSecond: Long): String =
     Instant.ofEpochSecond(epochSecond).atZone(BeiJing).format(TimeFormatter)
+
+/** 秒级时间戳 → 「2026-12-31 10:00」。兑换截止时间用它：日期不够精确，秒又太长。 */
+fun rechargeDateTimeText(epochSecond: Long): String =
+    Instant.ofEpochSecond(epochSecond).atZone(BeiJing).format(MinuteFormatter)
 
 /** 本期活动时间，形如「2026-11-26 10:10:00至2026-12-03 10:00:00」。 */
 val RechargeActivity.timeRangeText: String

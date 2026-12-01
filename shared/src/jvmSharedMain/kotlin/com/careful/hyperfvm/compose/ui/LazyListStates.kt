@@ -1,6 +1,7 @@
 package com.careful.hyperfvm.compose.ui
 
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
@@ -35,4 +36,28 @@ fun rememberLazyListStates(count: Int): List<LazyListState> {
         )
     }
     return rememberSaveable(saver = saver) { List(count) { LazyListState() } }
+}
+
+/**
+ * 一组「每页一个」的 [LazyGridState]，与 [rememberLazyListStates] 同一套保管方式，
+ * 供分页网格（如兑换清单）使用。
+ *
+ * @param count 分组数量，与调用处 Pager 的页数、`gridStates[page]` 的下标范围一致。
+ */
+@Composable
+fun rememberLazyGridStates(count: Int): List<LazyGridState> {
+    val saver = remember(count) {
+        listSaver<List<LazyGridState>, Int>(
+            save = { states ->
+                states.flatMap { listOf(it.firstVisibleItemIndex, it.firstVisibleItemScrollOffset) }
+            },
+            restore = { saved ->
+                val restored = saved.chunked(2).mapNotNull { pair ->
+                    if (pair.size == 2) LazyGridState(pair[0], pair[1]) else null
+                }
+                List(count) { index -> restored.getOrNull(index) ?: LazyGridState() }
+            },
+        )
+    }
+    return rememberSaveable(saver = saver) { List(count) { LazyGridState() } }
 }

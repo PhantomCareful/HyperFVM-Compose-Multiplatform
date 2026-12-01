@@ -16,11 +16,11 @@ import java.util.zip.ZipInputStream
 import kotlin.random.Random
 
 /**
- * 「假期特惠 · 周氪」的数据源。
+ * 「假期特惠」的数据源：周氪、单笔特惠、兑换清单三个版块。
  *
  * 游戏的 `rechargeActivity.xml` 没有独立文件（单独请求会被 CDN 403），只能整包下载
  * `config/config.data`（约 1.6 MB 的加密 zip）解密后取出——累计充值、单笔特惠、
- * 兑换清单三个版块都在这一个 XML 里，后续两页可以直接复用这份缓存。
+ * 兑换清单三个版块都在这一个 XML 里，共用这一份缓存。
  *
  * 取数顺序：
  * 1. 内存缓存（同一次运行内只解析一次）；
@@ -29,9 +29,10 @@ import kotlin.random.Random
  *    并把 [RechargeActivityState.Ready.stale] 置为 true。
  *
  * 配置里同时存着历史上各期，[currentPeriod] 按当前时间挑出正在进行的那一期：
- * 两期之间的空档取最近开过的一期，全都还没开始则取最早的一期。
+ * 两期之间的空档取最近开过的一期，全都还没开始则取最早的一期；兑换清单不按期，
+ * 而是逐条按自己的起止时间过滤。
  *
- * 周氪与单笔特惠同源：一次下载同时带回两套活动，任意一页刷新成功，另一页拿到的
+ * 三个版块同源：一次下载同时带回全部内容，任意一页刷新成功，其它页拿到的
  * 也是同一份新数据；[state] 把结果共享给所有正在显示的页面，不必各拉各的。
  */
 object RechargeActivityRepository {
@@ -52,6 +53,12 @@ object RechargeActivityRepository {
      */
     private const val SingleTag = "HoliSingleRechargeActivity"
 
+    /** 兑换清单里每一条的标签名（都在 `<HolidayExchange>` 下面）。 */
+    private const val ExchangeTag = "exchange"
+
+    /** 兑换清单只展示的 type：1 节日 / 2 限时 / 3 长期 / 4 其他。 */
+    private val ShownExchangeTypes = 1..4
+
     /** 磁盘缓存文件名，放在 `env.cacheDir` 下。 */
     private const val CacheName = "recharge_activity.xml"
 
@@ -66,10 +73,10 @@ object RechargeActivityRepository {
     private const val SecondsPerDay = 86_400L
 
     /**
-     * 上一次取到的结果，周氪与单笔特惠共用一份。
+     * 上一次取到的结果，三个版块共用一份。
      *
-     * 一次下载就同时带回两套活动，所以任一页刷新成功都会推到这里；正在显示的
-     * 另一页通过 [state] 跟着换数据，不会出现一页新一页旧。
+     * 一次下载就同时带回全部内容，所以任一页刷新成功都会推到这里；正在显示的
+     * 其它页通过 [state] 跟着换数据，不会出现一页新一页旧。
      */
     private val _state = MutableStateFlow<RechargeActivityState.Ready?>(null)
 
@@ -110,7 +117,7 @@ object RechargeActivityRepository {
     }
 
     /**
-     * 下拉刷新：无条件重新拉取，一次带回周氪与单笔两套活动；
+     * 下拉刷新：无条件重新拉取，一次带回周氪、单笔特惠与兑换清单；
      * 失败时保留已有数据（内存或磁盘），不把界面清空。
      */
     suspend fun refresh(env: AppEnv): RechargeActivityState = withContext(Dispatchers.IO) {
@@ -127,9 +134,9 @@ object RechargeActivityRepository {
         val packageBytes = download() ?: return null
         val plain = RechargeActivityCipher.decrypt(packageBytes) ?: return null
         val xml = unzip(plain) ?: return null
-        val activities = pick(parse(xml) ?: return null) ?: return null
+        val config = pick(parse(xml) ?: return null) ?: return null
         writeDisk(env, xml)
-        return RechargeActivityState.Ready(activities, stale = false)
+        return RechargeActivityState.Ready(config = config, stale = false)
     }
 
     private fun download(): ByteArray? = try {
@@ -171,9 +178,10 @@ object RechargeActivityRepository {
     }.getOrNull()
 
     /**
-     * 解析两套活动的全部期数；一份都解不出来时返回 null。
+     * 解析两套活动与兑换清单的全部条目；一份都解不出来时返回 null。
      *
-     * 单期里个别档位或道具缺字段只丢那一项，不连累整期。
+     * 单期里个别档位或道具缺字段只丢那一项，不连累整期；
+     * 兑换清单里 type 5~10 的条目（甜蜜岛 / 暗金商店等）不对用户展示，这里就丢掉。
      */
     internal fun parse(xml: String): ParsedActivities? {
         val document = XmlDom.parse(xml) ?: return null
@@ -181,18 +189,30 @@ object RechargeActivityRepository {
             .mapNotNull(::parsePeriod)
         val single = XmlDom.elements(document, SingleTag)
             .mapNotNull(::parsePeriod)
-        return ParsedActivities(weekly = weekly, single = single)
-            .takeIf { weekly.isNotEmpty() || single.isNotEmpty() }
+        val exchanges = XmlDom.elements(document, ExchangeTag)
+            .mapNotNull(::parseExchange)
+            .filter { it.type in ShownExchangeTypes }
+        return ParsedActivities(weekly = weekly, single = single, exchanges = exchanges)
+            .takeIf { weekly.isNotEmpty() || single.isNotEmpty() || exchanges.isNotEmpty() }
     }
 
     /**
-     * 从全部历史里挑出本页要展示的两套本期活动。
+     * 从全部历史里挑出本页要展示的内容。
      *
      * 周氪那套一期都没有时算配置不可用（返回 null）；单笔那套允许缺失，对应页面会提示。
+     * 兑换清单在解析时已经按 type 筛过，这里再按各自的起止时间过滤一遍——
+     * 磁盘缓存每次读都会重新走这里，过期条目的剔除不依赖联网。
      */
-    private fun pick(parsed: ParsedActivities): RechargeActivitySet? {
-        val weekly = currentPeriod(parsed.weekly) ?: return null
-        return RechargeActivitySet(weekly = weekly, single = currentPeriod(parsed.single))
+    private fun pick(
+        parsed: ParsedActivities,
+        now: Long = System.currentTimeMillis() / 1000L,
+    ): RechargeConfig? {
+        val weekly = currentPeriod(parsed.weekly, now) ?: return null
+        return RechargeConfig(
+            weekly = weekly,
+            single = currentPeriod(parsed.single, now),
+            exchanges = parsed.exchanges.filter { now in it.startEpochSecond..it.endEpochSecond },
+        )
     }
 
     private fun parsePeriod(element: Element): RechargeActivity? {
@@ -220,6 +240,67 @@ object RechargeActivityRepository {
             posId = XmlDom.attr(element, "posID")?.toIntOrNull() ?: 0,
             rechargePoint = point,
             items = items,
+        )
+    }
+
+    /** 解析一个 `<exchange>`：need 里至少得有一项消耗，award 里那唯一一件拿不到就整条丢掉。 */
+    private fun parseExchange(element: Element): ExchangeEntry? {
+        val id = XmlDom.attr(element, "id")?.toIntOrNull() ?: return null
+        val start = XmlDom.attr(element, "startTime")?.toLongOrNull() ?: return null
+        val end = XmlDom.attr(element, "endTime")?.toLongOrNull() ?: return null
+        val type = XmlDom.attr(element, "type")?.toIntOrNull() ?: return null
+        val award = element.childElements("award")
+            .firstOrNull()
+            ?.childElements("item")
+            ?.firstOrNull()
+            ?.let(::parseItem)
+            ?: return null
+        val costs = element.childElements("need").flatMap(::parseCosts)
+        if (costs.isEmpty()) return null
+        return ExchangeEntry(
+            id = id,
+            startEpochSecond = start,
+            endEpochSecond = end,
+            type = type,
+            // 整份配置只有 11 条目录锚点带这个属性，其余条目为 null。
+            tab = XmlDom.attr(element, "exchangeTab")?.toIntOrNull(),
+            count = XmlDom.attr(element, "count")?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+            costs = costs,
+            award = award,
+        )
+    }
+
+    /**
+     * 解析一个 `<need>`：`<item>` 与 `<point>` 可以混排，按配置顺序收集，
+     * 界面上的「A+B=C」才和游戏内一致。
+     */
+    private fun parseCosts(need: Element): List<ExchangeCost> {
+        val nodes = need.childNodes
+        return (0 until nodes.length).mapNotNull { index ->
+            val child = nodes.item(index) as? Element ?: return@mapNotNull null
+            when (child.tagName) {
+                "item" -> parseNeedItem(child)
+                "point" -> parsePoint(child)
+                else -> null
+            }
+        }
+    }
+
+    /** 货币消耗：`type` 决定币种，`itemID` 直接拿来显示图标，`value` 是数量。 */
+    private fun parsePoint(element: Element): ExchangeCost.Point? {
+        val type = XmlDom.attr(element, "type")?.toIntOrNull() ?: return null
+        val itemId = itemIdOf(XmlDom.attr(element, "itemID")) ?: return null
+        val value = XmlDom.attr(element, "value")?.toIntOrNull() ?: return null
+        return ExchangeCost.Point(type = type, itemId = itemId, value = value)
+    }
+
+    /** 道具消耗：没有等级与有效期，数量默认 1。 */
+    private fun parseNeedItem(element: Element): ExchangeCost.Item? {
+        val itemId = itemIdOf(XmlDom.attr(element, "itemID")) ?: return null
+        return ExchangeCost.Item(
+            itemId = itemId,
+            num = XmlDom.attr(element, "num")?.toIntOrNull()?.coerceAtLeast(1) ?: 1,
+            bound = XmlDom.attr(element, "isBind") == "1",
         )
     }
 
@@ -273,9 +354,9 @@ object RechargeActivityRepository {
     private fun readDisk(env: AppEnv): RechargeActivityState.Ready? {
         val file = cacheFile(env)
         val body = runCatching { file.readText() }.getOrNull()?.takeIf { it.isNotBlank() } ?: return null
-        val activities = pick(parse(body) ?: return null) ?: return null
+        val config = pick(parse(body) ?: return null) ?: return null
         val fresh = System.currentTimeMillis() - file.lastModified() <= CacheMaxAgeMs
-        return RechargeActivityState.Ready(activities, stale = !fresh)
+        return RechargeActivityState.Ready(config, stale = !fresh)
     }
 
     /** 写磁盘缓存：先写临时文件再改名，写一半被杀掉不会留下半个 XML。 */
@@ -296,11 +377,13 @@ object RechargeActivityRepository {
 }
 
 /**
- * 解析结果：两套活动的全部历史期，还没按时间挑本期。
+ * 解析结果：两套活动的全部历史期与全部兑换条目，还没按时间挑本期。
  *
- * 只在 [RechargeActivityRepository] 内部流转：解析一次，两套各挑各的。
+ * 只在 [RechargeActivityRepository] 内部流转：解析一次，两套各挑各的，
+ * 兑换清单再按有效期过滤。
  */
 internal data class ParsedActivities(
     val weekly: List<RechargeActivity>,
     val single: List<RechargeActivity>,
+    val exchanges: List<ExchangeEntry> = emptyList(),
 )

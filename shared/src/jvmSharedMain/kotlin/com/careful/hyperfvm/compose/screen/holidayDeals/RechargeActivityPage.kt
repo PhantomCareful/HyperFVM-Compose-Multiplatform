@@ -34,15 +34,15 @@ import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.LineSectionTitle
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.card.errataCardColors
-import com.careful.hyperfvm.compose.component.card.errataContentColor
+import com.careful.hyperfvm.compose.component.card.importantCardColors
 import com.careful.hyperfvm.compose.component.image.ItemIcon
 import com.careful.hyperfvm.compose.component.itemQuery.ItemDetailCard
 import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
 import com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivity
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityRepository
-import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivitySet
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityState
+import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeConfig
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeTier
 import com.careful.hyperfvm.compose.data.rechargeActivity.descriptionText
@@ -56,7 +56,6 @@ import com.careful.hyperfvm.compose.ui.AppCard
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PullToRefresh
@@ -95,17 +94,17 @@ private val TierTitleVerticalPadding = 10.dp
 /** 配置里没有活动说明时的兜底前缀，后面接结构化出的本期时间。 */
 private const val TipsFallbackPrefix = "本期活动时间："
 
-/** 奖品卡配色的说明：白色底是不绑定的道具。 */
-private const val BoundTips = "白色卡片表示道具不绑定"
+/** 奖品卡配色的说明：红色底是绑定的道具。兑换清单页复用同一句话。 */
+internal const val BoundTips = "红色卡片表示道具绑定"
 
 /** 两套活动共用的副标题：手势说明与活动类型无关。 */
 private const val PageSubtitle = "长按查看道具名称，点击查看详情"
 
 /** 已有数据时刷新失败的轻提示；刷新成功不打扰。 */
-private const val RefreshFailedTips = "刷新失败，当前为上次获取的数据"
+internal const val RefreshFailedTips = "刷新失败，当前为上次获取的数据"
 
 /** 一次都没加载成功时的兜底文案（正常异常里自带更具体的信息）。 */
-private const val DefaultErrorTips = "获取假期特惠配置失败，请检查网络后重试。"
+internal const val DefaultErrorTips = "获取假期特惠配置失败，请检查网络后重试。"
 
 /**
  * 「假期特惠」里两套充值活动共用的页面。
@@ -120,7 +119,7 @@ private const val DefaultErrorTips = "获取假期特惠配置失败，请检查
  * 宽屏不增加列数，而是把内容栏收窄到 [ContentMaxWidth] 居中，卡片尺寸与手机上一致。
  *
  * @param title 顶栏标题。
- * @param select 从两套本期活动里取本页要展示的那一套；返回 null 表示配置里没有这套活动。
+ * @param select 从三个版块里取本页要展示的那一套活动；返回 null 表示配置里没有这套活动。
  * @param tierTitle 档位分节标题的写法，例如「2000档」「单笔充值2000点券」。
  * @param missingTips [select] 取不到活动时的提示文案（如单笔那套整个缺失）。
  * @param onBack 顶栏返回。
@@ -128,7 +127,7 @@ private const val DefaultErrorTips = "获取假期特惠配置失败，请检查
 @Composable
 internal fun RechargeActivityPage(
     title: String,
-    select: (RechargeActivitySet) -> RechargeActivity?,
+    select: (RechargeConfig) -> RechargeActivity?,
     tierTitle: (RechargeTier) -> String,
     missingTips: String,
     onBack: () -> Unit,
@@ -139,18 +138,18 @@ internal fun RechargeActivityPage(
     val pullToRefreshState = rememberPullToRefreshState()
 
     // 内存里已有这份配置就先渲染；进程被回收过才重新联网 / 读缓存。
-    var activity by remember { mutableStateOf(RechargeActivityRepository.cached()?.activities?.let(select)) }
+    var activity by remember { mutableStateOf(RechargeActivityRepository.cached()?.config?.let(select)) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(activity == null) }
     var refreshing by remember { mutableStateOf(false) }
     var reloadToken by remember { mutableIntStateOf(0) }
     var forceRefresh by remember { mutableStateOf(false) }
 
-    // 两套活动来自同一次下载：另一页刷新成功后，这里也跟着换成同一份新数据，
+    // 三个版块来自同一次下载：另一页刷新成功后，这里也跟着换成同一份新数据，
     // 不会出现「周氪刚刷新、单笔还是上一次」的情况。
     LaunchedEffect(Unit) {
         RechargeActivityRepository.state.collect { ready ->
-            val picked = ready?.activities?.let(select)
+            val picked = ready?.config?.let(select)
             if (picked != null) activity = picked
         }
     }
@@ -193,7 +192,7 @@ internal fun RechargeActivityPage(
         }
         when (result) {
             is RechargeActivityState.Ready -> {
-                val picked = select(result.activities)
+                val picked = select(result.config)
                 if (picked != null) {
                     activity = picked
                     error = null
@@ -261,8 +260,8 @@ internal fun RechargeActivityPage(
                         },
                     )
 
-                    loading -> LoadingState(padding)
-                    else -> FailedState(
+                    loading -> RechargeLoadingState(padding)
+                    else -> RechargeFailedState(
                         padding = padding,
                         message = error.orEmpty().ifEmpty { DefaultErrorTips },
                         onRetry = retry,
@@ -338,10 +337,12 @@ private fun RechargeGrid(
                 )
             }
             // 奖品卡的配色说明单独一张，与活动时间那张分开：绑定与否是看图的规矩，不随活动变。
+            // 配色用勘误提醒那套：这张卡本身就在说「什么样子是绑定」，与绑定卡同色最好认。
             item(key = "tipsBind", span = { GridItemSpan(maxLineSpan) }) {
                 TipsCard(
                     tips = BoundTips,
                     outerPadding = PaddingValues(0.dp),
+                    colors = errataCardColors(),
                 )
             }
             activity.tiers.forEach { tier ->
@@ -375,7 +376,8 @@ private fun itemDisplayName(item: RechargeItem, itemsById: Map<String, ItemEntry
 /**
  * 一张奖品卡：上面一张道具图，下面一行居中写数量（×1 也写）。
  *
- * 绑定道具（isBind = 1）整卡换成勘误警告那套淡粉底 + 亮红字的配色，不再另画锁图标。
+ * 配色跟绑定与否走：绑定道具（isBind = 1）整卡换成勘误警告那套淡粉底 + 亮红字，
+ * 不绑定的用 [importantCardColors]（与 TipsCard 同源），不再另画锁图标。
  *
  * 长按与单击并存：Tooltip 关掉自带的输入处理，长按由卡片手动触发提示，
  * 单击则打开详情弹层——两者都在同一张卡上，互不抢手势。
@@ -388,7 +390,7 @@ private fun RechargeRewardCard(
 ) {
     val tooltipState = rememberTooltipState(isPersistent = false)
     val scope = rememberCoroutineScope()
-    val colors = if (item.bound) errataCardColors() else CardDefaults.defaultColors()
+    val colors = if (item.bound) errataCardColors() else importantCardColors()
     TooltipBox(
         text = displayName,
         state = tooltipState,
@@ -424,11 +426,7 @@ private fun RechargeRewardCard(
                     text = "×${item.num}",
                     modifier = Modifier.fillMaxWidth(),
                     style = MiuixTheme.textStyles.body2,
-                    color = if (item.bound) {
-                        errataContentColor()
-                    } else {
-                        MiuixTheme.colorScheme.onSurfaceContainer
-                    },
+                    color = colors.contentColor,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                 )
@@ -441,7 +439,7 @@ private fun RechargeRewardCard(
 
 /** 第一次取配置：居中转圈，不提前画空网格。 */
 @Composable
-private fun LoadingState(padding: PaddingValues) {
+internal fun RechargeLoadingState(padding: PaddingValues) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -462,7 +460,7 @@ private fun LoadingState(padding: PaddingValues) {
 
 /** 一次都没加载成功时的失败态：说明卡 + 「重新加载」。 */
 @Composable
-private fun FailedState(
+internal fun RechargeFailedState(
     padding: PaddingValues,
     message: String,
     onRetry: () -> Unit,

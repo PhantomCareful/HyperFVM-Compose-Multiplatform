@@ -206,6 +206,14 @@ sealed interface Route : NavKey {
     data object SingleRecharge : Route
 
     /**
+     * 兑换清单页：按节日 / 限时 / 长期 / 其他四个 Tab 展示有效期内的兑换项。
+     *
+     * 不带参数：数据与周氪、单笔同源（同一份 `rechargeActivity.xml`），
+     * 进程重建后自己重新加载一份。
+     */
+    data object ExchangeList : Route
+
+    /**
      * 更新公告页：在 App 内直接浏览云端仓库里那条 B 站图文公告。
      *
      * 不带参数：页面自己拉最新链接，同一期公告的正文与图片都有本地缓存。
@@ -296,6 +304,7 @@ sealed interface Route : NavKey {
             HolidayDeals -> "holidayDeals"
             WeeklyRecharge -> "weeklyRecharge"
             SingleRecharge -> "singleRecharge"
+            ExchangeList -> "exchangeList"
             is CardDetail -> repeatableId(pageId, instance)
             is CookeryDetail -> repeatableId(pageId, instance)
         }
@@ -408,6 +417,7 @@ sealed interface Route : NavKey {
                 "holidayDeals" -> HolidayDeals
                 "weeklyRecharge" -> WeeklyRecharge
                 "singleRecharge" -> SingleRecharge
+                "exchangeList" -> ExchangeList
                 else -> null
             }
         }
