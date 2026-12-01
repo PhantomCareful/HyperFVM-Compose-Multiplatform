@@ -29,10 +29,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -1107,6 +1109,7 @@ private fun CarryCard(
 ) {
     // 指针输入不会跟着重组重启，长按回调包一层最新的引用。
     val currentOnOpenService by rememberUpdatedState(onOpenService)
+    val haptic = LocalHapticFeedback.current
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -1120,7 +1123,13 @@ private fun CarryCard(
             // 长按手势由 pointerInput 单独识别。
             modifier = Modifier
                 .pointerInput(Unit) {
-                    detectTapGestures(onLongPress = { currentOnOpenService() })
+                    detectTapGestures(
+                        onLongPress = {
+                            // 不在 AppCard 里，振动得自己补：长按手势靠触觉确认已识别。
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            currentOnOpenService()
+                        },
+                    )
                 }
                 .pressable(
                     interactionSource = null,

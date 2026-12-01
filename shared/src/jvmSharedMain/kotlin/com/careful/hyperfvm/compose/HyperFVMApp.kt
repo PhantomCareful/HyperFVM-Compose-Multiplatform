@@ -91,7 +91,6 @@ import com.careful.hyperfvm.compose.screen.dataCenter.cookery.CookeryDetailScree
 import com.careful.hyperfvm.compose.screen.dataCenter.cookery.CookeryIndexScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.fraud.FraudListScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.fraud.IcuFraudScreen
-import com.careful.hyperfvm.compose.screen.dataCenter.honorHall.HonorHallScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.honorHall.HonorRankScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.LotteryOddsInfoScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclosureIndexScreen
@@ -554,9 +553,6 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     }
                     entry<Route.FraudList>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         FraudListScreen(onBack = { navigator.pop() })
-                    }
-                    entry<Route.HonorHall>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
-                        HonorHallScreen(onBack = { navigator.pop() })
                     }
                     // 单个榜单页：路由只存榜单 id，恢复时按 id 找回同一个榜单。
                     entry<Route.HonorRank>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->

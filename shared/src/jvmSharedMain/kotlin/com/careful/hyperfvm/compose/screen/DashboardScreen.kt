@@ -429,7 +429,8 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                 modifier = Modifier.fillMaxSize(),
                 state = lazyListState,
                 contentPadding = PaddingValues(
-                    top = padding.calculateTopPadding() + CardGap,
+                    // 顶栏到首张卡只留一小段：下拉刷新指示器展开时自带高度，不再按卡片间距（CardGap）留白。
+                    top = padding.calculateTopPadding() + 4.dp,
                     bottom = padding.calculateBottomPadding() + 12.dp,
                 ),
             ) {
@@ -521,7 +522,7 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                             progressReveal = progressReveal,
                             // 公告卡直接进合集：倒序列表的第一项就是最新一期，历史上翻也在同一页里。
                             onNoticeClick = { navigator.push(Route.AnnouncementArchive) },
-                            onHolidayDealsClick = { navigator.push(Route.HolidayDeals) },
+                            onContentDirectClick = { navigator.push(Route.HolidayDeals) },
                             onGiftClick = openMeishi,
                             onItemQueryClick = { showItemQuery = true },
                             onOpenSheet = { sheet ->
@@ -646,7 +647,7 @@ private fun DashboardSlotRow(
     loaded: Boolean,
     progressReveal: Animatable<Float, AnimationVector1D>,
     onNoticeClick: () -> Unit,
-    onHolidayDealsClick: () -> Unit,
+    onContentDirectClick: () -> Unit,
     onGiftClick: () -> Unit,
     onItemQueryClick: () -> Unit,
     onOpenSheet: (DashboardSheet) -> Unit,
@@ -665,11 +666,11 @@ private fun DashboardSlotRow(
                 onItemQueryClick = onItemQueryClick,
                 noticeStatus = NoticeCardStatus,
                 onNoticeClick = onNoticeClick,
-                onHolidayDealsClick = onHolidayDealsClick,
+                onContentDirectClick = onContentDirectClick,
                 modifier = modifier,
                 // 公告卡是常驻跳转，起点直接挂它；温馨礼包的源由调用方按保护锁状态决定。
                 noticeModifier = Modifier.navExpansionSource(Route.AnnouncementArchive),
-                holidayModifier = Modifier.navExpansionSource(Route.HolidayDeals),
+                contentDirectModifier = Modifier.navExpansionSource(Route.HolidayDeals),
                 giftModifier = giftModifier,
             )
         }
@@ -745,7 +746,7 @@ private fun entryOf(
  *
  * 拨开关只改显隐，顺序要等弹层关闭（[DashboardPreferences.settleOrder]）才重排。
  * 所以这个列表在弹层期间纹丝不动：关掉的卡片当场还能拨回来，回到原来的位置。
- * 顶部那四张入口卡（温馨礼包 / 道具查询 / 更新公告 / 假期特惠）固定成一组、不能单独隐藏，
+ * 顶部那四张入口卡（温馨礼包 / 道具查询 / 更新公告 / 内容直达）固定成一组、不能单独隐藏，
  * 这里不列它们。
  */
 @Composable

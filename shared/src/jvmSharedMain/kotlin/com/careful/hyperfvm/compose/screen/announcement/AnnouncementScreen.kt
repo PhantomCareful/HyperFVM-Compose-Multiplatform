@@ -29,11 +29,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -391,7 +389,6 @@ private fun AnnouncementContent(
 
     // 长按配图弹出的保存 / 分享面板。正文里长按只对这张图做事，不进查看器。
     var actionsImage by remember(announcement.id) { mutableStateOf<AnnouncementBlock.Image?>(null) }
-    val hapticFeedback = LocalHapticFeedback.current
 
     fun openViewer(index: Int) {
         // 查看器翻的是本地文件，整期的图到齐才放行；点得太早先提示一下。
@@ -423,8 +420,7 @@ private fun AnnouncementContent(
             toaster.show("公告配图还在加载，请稍候")
             return
         }
-        // 长按手势靠触觉确认已识别，与查看器里长按一致。
-        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+        // 长按振动由 AppCard 统一给出，这里只负责弹出面板。
         actionsImage = image
     }
 

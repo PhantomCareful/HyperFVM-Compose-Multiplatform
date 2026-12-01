@@ -166,13 +166,6 @@ sealed interface Route : NavKey {
     data object FraudList : Route
 
     /**
-     * 荣誉殿堂目录页：五个游戏内排行榜（经验榜 / 富豪榜 / 竞技经验榜 / 公会点榜 / 功勋榜）。
-     *
-     * 不带参数：目录直接由榜单枚举生成，进页后再压栈到单个榜单页。
-     */
-    data object HonorHall : Route
-
-    /**
      * 单个排行榜页：平台 / 区服筛选与搜索都在页面内完成。
      *
      * 只存榜单 id（[com.careful.hyperfvm.compose.data.honorHall.HonorRankKind.id]）：
@@ -181,10 +174,11 @@ sealed interface Route : NavKey {
     data class HonorRank(val kindId: String) : Route
 
     /**
-     * 假期特惠的目录页：周氪数据 / 单笔特惠 / 兑换清单三个入口。
+     * 内容直达的目录页（仪表盘入口原叫「假期特惠」）：假期特惠、荣誉殿堂、衣橱三组入口。
      *
-     * 不带参数：三个版块的数据都在同一份 `rechargeActivity.xml` 里，
-     * 由各子页面自己加载。
+     * 不带参数：三组入口的卡片直接由榜单枚举与固定列表生成；
+     * 周氪 / 单笔 / 兑换三页各自下拉刷新，一页刷新同时更新三页与本页的摘要。
+     * id 保留 `holidayDeals`：改名会让用户存过的返回栈失效。
      */
     data object HolidayDeals : Route
 
@@ -299,7 +293,6 @@ sealed interface Route : NavKey {
             CookeryIndex -> "cookeryIndex"
             is IcuFraud -> "icuFraud/$qq"
             FraudList -> "fraudList"
-            HonorHall -> "honorHall"
             is HonorRank -> "honorRank/$kindId"
             HolidayDeals -> "holidayDeals"
             WeeklyRecharge -> "weeklyRecharge"
@@ -413,7 +406,6 @@ sealed interface Route : NavKey {
                 "wingCollection" -> WingCollection
                 "cookeryIndex" -> CookeryIndex
                 "fraudList" -> FraudList
-                "honorHall" -> HonorHall
                 "holidayDeals" -> HolidayDeals
                 "weeklyRecharge" -> WeeklyRecharge
                 "singleRecharge" -> SingleRecharge

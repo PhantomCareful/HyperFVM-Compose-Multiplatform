@@ -53,6 +53,7 @@ import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.AppTooltipBox
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -61,7 +62,6 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.basic.rememberTooltipState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -100,7 +100,7 @@ internal const val BoundTips = "红色卡片表示道具绑定"
 /** 两套活动共用的副标题：手势说明与活动类型无关。 */
 private const val PageSubtitle = "长按查看道具名称，点击查看详情"
 
-/** 已有数据时刷新失败的轻提示；刷新成功不打扰。 */
+/** 已有数据时配置取不到的轻提示。 */
 internal const val RefreshFailedTips = "刷新失败，当前为上次获取的数据"
 
 /** 一次都没加载成功时的兜底文案（正常异常里自带更具体的信息）。 */
@@ -110,11 +110,14 @@ internal const val DefaultErrorTips = "获取假期特惠配置失败，请检�
  * 「假期特惠」里两套充值活动共用的页面。
  *
  * 周氪数据与单笔特惠只有标题、档位写法与「取哪一套活动」不同，说明卡、四列奖品网格、
- * 道具详情弹层、下拉刷新与失败态完全一致，所以收在这一个页面里。
+ * 道具详情弹层与失败态完全一致，所以收在这一个页面里。
  *
- * 数据从游戏的配置包在线获取（见 [RechargeActivityRepository]），失败时回退本地缓存；
- * 下拉或顶栏刷新会跳过缓存重新拉取。每个档位一个横线分节标题，标题下是固定的四列
- * 道具卡：长按显示名称（带等级与有效期的括号），单击弹出道具详情。
+ * 数据从游戏的配置包在线获取（见 [RechargeActivityRepository]），失败时回退本地缓存。
+ * 下拉（桌面端为顶栏刷新按钮）在这一页直接刷新：一次下载同时带回周氪、单笔与兑换清单，
+ * 三页共用同一份配置，刷新哪一页其它页跟着换新。
+ *
+ * 每个档位一个横线分节标题，标题下是固定的四列道具卡：长按显示名称（带等级与有效期的括号），
+ * 单击弹出道具详情。
  *
  * 宽屏不增加列数，而是把内容栏收窄到 [ContentMaxWidth] 居中，卡片尺寸与手机上一致。
  *
@@ -139,18 +142,25 @@ internal fun RechargeActivityPage(
 
     // 内存里已有这份配置就先渲染；进程被回收过才重新联网 / 读缓存。
     var activity by remember { mutableStateOf(RechargeActivityRepository.cached()?.config?.let(select)) }
+
+    // 名称补丁：数据包的道具表由维护者定期打包，新道具常常晚一步进包，
+    // 这里用配置包自带的道具表把名字补上（详情仍以数据包为准）。
+    var itemNames by remember {
+        mutableStateOf(RechargeActivityRepository.cached()?.config?.itemNames.orEmpty())
+    }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(activity == null) }
     var refreshing by remember { mutableStateOf(false) }
     var reloadToken by remember { mutableIntStateOf(0) }
     var forceRefresh by remember { mutableStateOf(false) }
 
-    // 三个版块来自同一次下载：另一页刷新成功后，这里也跟着换成同一份新数据，
+    // 三个版块来自同一次下载：任一页刷新成功后，这里也跟着换成同一份新数据，
     // 不会出现「周氪刚刷新、单笔还是上一次」的情况。
     LaunchedEffect(Unit) {
         RechargeActivityRepository.state.collect { ready ->
             val picked = ready?.config?.let(select)
             if (picked != null) activity = picked
+            ready?.config?.itemNames?.let { itemNames = it }
         }
     }
 
@@ -172,7 +182,7 @@ internal fun RechargeActivityPage(
         }
     }
 
-    // 失败页的「重新加载」不是下拉刷新，但同样要跳过缓存重新拉。
+    // 失败页的「重新加载」不是下拉刷新，但同样要跳过缓存重新抓。
     val retry: () -> Unit = {
         if (!loading) {
             loading = true
@@ -193,15 +203,19 @@ internal fun RechargeActivityPage(
         when (result) {
             is RechargeActivityState.Ready -> {
                 val picked = select(result.config)
-                if (picked != null) {
-                    activity = picked
-                    error = null
-                } else if (hasData) {
-                    toaster.show(RefreshFailedTips)
-                } else {
+                when {
+                    picked != null -> {
+                        activity = picked
+                        error = null
+                        // stale = true：这次没拉到新配置（手里还是上次那份），下拉刷新得告知失败。
+                        if (forceRefresh && result.stale) toaster.show(RefreshFailedTips)
+                    }
+
+                    hasData -> toaster.show(RefreshFailedTips)
                     // 配置里根本没有这套活动（如单笔那套整段缺失）：当失败态处理。
-                    error = missingTips
+                    else -> error = missingTips
                 }
+                itemNames = result.config.itemNames
             }
 
             is RechargeActivityState.Failed -> if (hasData) {
@@ -252,6 +266,7 @@ internal fun RechargeActivityPage(
                     current != null -> RechargeGrid(
                         activity = current,
                         itemsById = itemsById,
+                        itemNames = itemNames,
                         padding = padding,
                         tierTitle = tierTitle,
                         onItemClick = { item ->
@@ -309,6 +324,7 @@ internal fun RechargeActivityPage(
 private fun RechargeGrid(
     activity: RechargeActivity,
     itemsById: Map<String, ItemEntry>,
+    itemNames: Map<String, String>,
     padding: PaddingValues,
     tierTitle: (RechargeTier) -> String,
     onItemClick: (RechargeItem) -> Unit,
@@ -323,7 +339,8 @@ private fun RechargeGrid(
             contentPadding = PaddingValues(
                 start = sideGutter + GridSpacing,
                 end = sideGutter + GridSpacing,
-                top = padding.calculateTopPadding() + GridSpacing,
+                // 顶栏到首张卡只留一小段：下拉刷新指示器展开时自带高度，再垫一层 12dp 会显得空。
+                top = padding.calculateTopPadding() + 4.dp,
                 bottom = padding.calculateBottomPadding() + 24.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(GridSpacing),
@@ -358,7 +375,7 @@ private fun RechargeGrid(
                 ) { _, item ->
                     RechargeRewardCard(
                         item = item,
-                        displayName = itemDisplayName(item, itemsById),
+                        displayName = itemDisplayName(item, itemsById, itemNames),
                         onClick = { onItemClick(item) },
                     )
                 }
@@ -367,9 +384,18 @@ private fun RechargeGrid(
     }
 }
 
-/** 长按提示里的文案：道具名 + 等级 / 有效期的括号；查不到名称时退回道具 id。 */
-private fun itemDisplayName(item: RechargeItem, itemsById: Map<String, ItemEntry>): String {
-    val name = itemsById[item.itemId.lowercase()]?.name ?: item.itemId
+/**
+ * 长按提示里的文案：道具名 + 等级 / 有效期的括号；
+ * 名称先查数据包道具表，查不到再用配置包补丁，都没有才退回道具 id。
+ */
+private fun itemDisplayName(
+    item: RechargeItem,
+    itemsById: Map<String, ItemEntry>,
+    itemNames: Map<String, String>,
+): String {
+    val name = itemsById[item.itemId.lowercase()]?.name
+        ?: itemNames[item.itemId.lowercase()]
+        ?: item.itemId
     return name + item.nameSuffix.orEmpty()
 }
 
@@ -379,7 +405,7 @@ private fun itemDisplayName(item: RechargeItem, itemsById: Map<String, ItemEntry
  * 配色跟绑定与否走：绑定道具（isBind = 1）整卡换成勘误警告那套淡粉底 + 亮红字，
  * 不绑定的用 [importantCardColors]（与 TipsCard 同源），不再另画锁图标。
  *
- * 长按与单击并存：Tooltip 关掉自带的输入处理，长按由卡片手动触发提示，
+ * 长按与单击并存：提示卡只负责显示（[AppTooltipBox]），长按由卡片手动触发提示，
  * 单击则打开详情弹层——两者都在同一张卡上，互不抢手势。
  */
 @Composable
@@ -391,11 +417,9 @@ private fun RechargeRewardCard(
     val tooltipState = rememberTooltipState(isPersistent = false)
     val scope = rememberCoroutineScope()
     val colors = if (item.bound) errataCardColors() else importantCardColors()
-    TooltipBox(
+    AppTooltipBox(
         text = displayName,
         state = tooltipState,
-        // enabled = false：Tooltip 只负责显示，长按手势交给下面的卡片自己派发。
-        enabled = false,
     ) {
         AppCard(
             modifier = Modifier

@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,17 +39,19 @@ import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
+import com.careful.hyperfvm.compose.ui.AppTooltipBox
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.isTabletLayout
 import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
 import com.careful.hyperfvm.compose.ui.topItemPosition
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TooltipBox
+import top.yukonga.miuix.kmp.basic.rememberTooltipState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.ListView
 import top.yukonga.miuix.kmp.icon.glass.ListView as GlassListView
@@ -249,6 +252,9 @@ private fun RewardGrid(
  *
  * 卡片宽度由网格均分，`aspectRatio(1f)` 让高度跟着宽度走——同一行、跨行、
  * 换列数之后所有卡片仍然一样大。点击没有动作，但 SINK 按压反馈与水波纹都保留。
+ *
+ * 长按与周氪同款：提示卡只负责显示（[AppTooltipBox]），手势交给卡片自己派发，
+ * 振动反馈由 [AppCard] 统一给出。
  */
 @Composable
 private fun RewardCard(
@@ -256,7 +262,12 @@ private fun RewardCard(
     preferHighRes: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    TooltipBox(text = reward.name) {
+    val tooltipState = rememberTooltipState(isPersistent = false)
+    val scope = rememberCoroutineScope()
+    AppTooltipBox(
+        text = reward.name,
+        state = tooltipState,
+    ) {
         AppCard(
             modifier = modifier
                 .fillMaxWidth()
@@ -266,6 +277,7 @@ private fun RewardCard(
             pressFeedbackType = PressFeedbackType.Sink,
             showIndication = true,
             onClick = {},
+            onLongPress = { scope.launch { tooltipState.show() } },
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 ItemIcon(

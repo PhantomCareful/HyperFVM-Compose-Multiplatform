@@ -349,7 +349,8 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
                         contentPadding = PaddingValues(
                             start = sideGutter,
                             end = sideGutter,
-                            top = padding.calculateTopPadding() + 12.dp,
+                            // 顶栏到首张卡只留一小段：下拉刷新指示器展开时自带高度，再垫一层 12dp 会显得空。
+                            top = padding.calculateTopPadding() + 4.dp,
                             bottom = padding.calculateBottomPadding() + 24.dp,
                         ),
                     ) {

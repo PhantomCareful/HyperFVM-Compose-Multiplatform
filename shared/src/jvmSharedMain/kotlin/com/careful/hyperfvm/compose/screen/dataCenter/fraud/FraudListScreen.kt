@@ -199,7 +199,8 @@ fun FraudListScreen(onBack: () -> Unit) {
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        top = padding.calculateTopPadding() + 8.dp,
+                        // 顶栏（含搜索框）到首条卡只留一小段：下拉刷新指示器展开时自带高度。
+                        top = padding.calculateTopPadding() + 4.dp,
                         bottom = maxOf(padding.calculateBottomPadding(), imeBottomPadding) + 12.dp,
                     ),
                 ) {

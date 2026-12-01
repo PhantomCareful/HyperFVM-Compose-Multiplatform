@@ -32,12 +32,20 @@ data class RechargeActivity(
  * [single] 是单笔充值（「单笔特惠」）：单笔达到金额领取该档对应的奖励；
  * [exchanges] 是兑换清单：只留 type 1~4 且当前在有效期内的条目。
  * 两套活动档期各自独立，仓库按当前时间分别挑出本期；配置里没有单笔那套时 [single] 为 null。
+ *
+ * [itemNames] 是补丁层：数据包里的道具表由维护者定期打包，活动配置却是实时下发的，
+ * 新道具往往先在活动里出现、之后才进数据包。同一个配置包里带着最新的道具表，
+ * 仓库只从里面抽出活动引用到的那些 id 的名称，数据包查不到时用它兜底。
+ *
+ * [fetchedAtEpochSecond] 是这份配置取到的时间（秒级），目录页的兑换清单用它显示「刷新时间」。
  */
 @Immutable
 data class RechargeConfig(
     val weekly: RechargeActivity,
     val single: RechargeActivity?,
     val exchanges: List<ExchangeEntry> = emptyList(),
+    val itemNames: Map<String, String> = emptyMap(),
+    val fetchedAtEpochSecond: Long = 0L,
 )
 
 /**
@@ -97,6 +105,9 @@ data class ExchangeEntry(
 @Immutable
 sealed interface ExchangeCost {
 
+    /** 道具 id，`x` + 十六进制，与 [RechargeItem.itemId] 同构。 */
+    val itemId: String
+
     /**
      * 货币消耗，对应 `<point>`。
      *
@@ -104,11 +115,11 @@ sealed interface ExchangeCost {
      * 道具 id（直接拿来显示图标）；[value] 是数量。
      */
     @Immutable
-    data class Point(val type: Int, val itemId: String, val value: Int) : ExchangeCost
+    data class Point(val type: Int, override val itemId: String, val value: Int) : ExchangeCost
 
     /** 道具消耗，对应 `<need>` 里的 `<item>`；[bound] 只管要不要显示绑定角标。 */
     @Immutable
-    data class Item(val itemId: String, val num: Int, val bound: Boolean) : ExchangeCost
+    data class Item(override val itemId: String, val num: Int, val bound: Boolean) : ExchangeCost
 }
 
 /** 兑换清单的四个 Tab 标题，下标 0 对应配置里的 type 1。 */

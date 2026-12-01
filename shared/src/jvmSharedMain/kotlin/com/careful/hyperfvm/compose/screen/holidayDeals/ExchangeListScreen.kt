@@ -1,7 +1,12 @@
 package com.careful.hyperfvm.compose.screen.holidayDeals
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,12 +38,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -68,6 +75,8 @@ import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
+import com.careful.hyperfvm.compose.ui.AppSearchCancelAction
+import com.careful.hyperfvm.compose.ui.AppTooltipBox
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.desktopHorizontalScroll
@@ -78,13 +87,14 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PullToRefresh
+import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.basic.rememberTooltipState
 import top.yukonga.miuix.kmp.glass.GlassTabRow
@@ -100,6 +110,9 @@ import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 /** TabRow 在顶栏 bottomContent 里的上下留白，与食神谱合集页一致。 */
 private val TabRowVerticalPadding = 6.dp
+
+/** 搜索框上下的留白，与防御卡合集、查黑系统的搜索框一致。 */
+private val SearchFieldVerticalPadding = 6.dp
 
 /**
  * 单个 Tab 的最小宽度：要放得下「节日兑换」这样的四个汉字再加左右留白。
@@ -138,7 +151,18 @@ private val EntryCardInsideMargin = PaddingValues(12.dp)
 
 /** 条目里单件道具卡：圆角与内边距再小一档，四张并排才不会挤成一团。 */
 private val TileCornerRadius = 12.dp
-private val TileInsideMargin = PaddingValues(6.dp)
+
+/**
+ * 单件道具卡的内边距：顶部 10dp、左右 6dp、底部 4dp。
+ *
+ * 卡内是「道具图 + ×N」两行，道具图是 40×50 的竖图。四边等宽时图会被数量行挤得
+ * 贴着卡顶，左右反而留下大片空白，看起来上边距和另外三边不一样；参照周氪奖品卡
+ * 的做法，顶部多留一点、底部收一点（数量文字自带一行下行余量）。
+ */
+private val TileInsideMargin = PaddingValues(start = 6.dp, top = 10.dp, end = 6.dp, bottom = 4.dp)
+
+/** 单件道具卡的高宽比：比正方形高出一行，道具图才能撑满宽度、上下留白接近。 */
+private const val TileAspectRatio = 0.82f
 
 /** 「+」「=」这一列的固定宽度：既留出呼吸位，又不至于把道具卡压得太窄。 */
 private val SignWidth = 14.dp
@@ -217,10 +241,14 @@ private data class ExchangeJump(val page: Int, val index: Int)
  * 所以右上角菜单只列当前 Tab 里实际出现的版块，点一下滚到对应条目；
  * 当前 Tab 一个锚点都没有时菜单直接隐藏。
  *
+ * TabRow 下方的搜索框按当前版块过滤：需求与奖励里任一道具的名称或 id 命中关键词就算，
+ * 搜索词跨 Tab 保留。
+ *
  * 列数：手机竖屏每行 1 条，其余场景每行 2 条。
  *
- * 数据与周氪、单笔共用 [RechargeActivityRepository]：任一页刷新成功，
- * 这里也通过 [RechargeActivityRepository.state] 换成同一份新数据。
+ * 数据与周氪、单笔共用 [RechargeActivityRepository]。下拉（桌面端为顶栏刷新按钮）在本页
+ * 直接刷新：一次下载同时带回全部内容，另外两页通过 [RechargeActivityRepository.state]
+ * 跟着换成同一份新数据。
  */
 @Composable
 internal fun ExchangeListScreen(onBack: () -> Unit) {
@@ -232,6 +260,19 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
     val pagerState = rememberPagerState(pageCount = { ExchangeTypeTitles.size })
     val gridStates = rememberLazyGridStates(ExchangeTypeTitles.size)
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+
+    // 搜索词按当前版块过滤：need 与 award 里任一道具命中就算。跨 Tab 保留，
+    // 切到别的版块能接着找同一个道具。
+    var query by rememberSaveable { mutableStateOf("") }
+    var searchExpanded by rememberSaveable { mutableStateOf(false) }
+    val keyword = query.trim()
+
+    fun closeSearch() {
+        query = ""
+        searchExpanded = false
+        focusManager.clearFocus()
+    }
 
     // 手机竖屏一行一条，其余场景一行两条。平板判定看最短边，横屏看窗口宽高比。
     val windowSize = LocalWindowInfo.current.containerSize
@@ -240,6 +281,12 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
 
     // 内存里已有这份配置就先渲染；进程被回收过才重新联网 / 读缓存。
     var exchanges by remember { mutableStateOf(RechargeActivityRepository.cached()?.config?.exchanges) }
+
+    // 名称补丁：数据包的道具表由维护者定期打包，新道具常常晚一步进包，
+    // 这里用配置包自带的道具表把名字补上（详情仍以数据包为准）。
+    var itemNames by remember {
+        mutableStateOf(RechargeActivityRepository.cached()?.config?.itemNames.orEmpty())
+    }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(exchanges == null) }
     var refreshing by remember { mutableStateOf(false) }
@@ -247,10 +294,11 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
     var forceRefresh by remember { mutableStateOf(false) }
     var jumpTarget by remember { mutableStateOf<ExchangeJump?>(null) }
 
-    // 四个版块来自同一次下载：另一页刷新成功后，这里也跟着换成同一份新数据。
+    // 四个版块来自同一次下载：任一页刷新成功后，这里也跟着换成同一份新数据。
     LaunchedEffect(Unit) {
         RechargeActivityRepository.state.collect { ready ->
             ready?.config?.exchanges?.let { exchanges = it }
+            ready?.config?.itemNames?.let { itemNames = it }
         }
     }
 
@@ -262,6 +310,7 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
         }.getOrDefault(emptyMap())
     }
 
+    // 同一份回调喂两处：Android 端管触摸下拉，桌面端管顶栏上的刷新按钮。
     val requestRefresh: () -> Unit = {
         if (!refreshing) {
             refreshing = true
@@ -270,6 +319,7 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
         }
     }
 
+    // 失败页的「重新加载」不是下拉刷新，但同样要跳过缓存重新抓。
     val retry: () -> Unit = {
         if (!loading) {
             loading = true
@@ -290,7 +340,10 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
         when (result) {
             is RechargeActivityState.Ready -> {
                 exchanges = result.config.exchanges
+                itemNames = result.config.itemNames
                 error = null
+                // stale = true：这次没拉到新配置（手里还是上次那份），下拉刷新得告知失败。
+                if (forceRefresh && result.stale) toaster.show(RefreshFailedTips)
             }
 
             is RechargeActivityState.Failed -> if (hasData) {
@@ -309,7 +362,16 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
     var showDetail by remember { mutableStateOf(false) }
 
     // 每页的网格项：锚点插在它那条兑换项前面，目录跳转的下标按这份列表算。
-    val pageItems = remember(exchanges) { buildExchangePages(exchanges.orEmpty()) }
+    // 搜索词、道具表与名称补丁都参与过滤：道具表是异步加载的，加载完成后名称匹配才生效。
+    val pageItems = remember(exchanges, keyword, itemsById, itemNames) {
+        buildExchangePages(exchanges.orEmpty(), keyword, itemsById, itemNames)
+    }
+
+    // 过滤会缩短列表：搜索词一变就把当前页滚回顶部，别停在过滤后的空白处。
+    LaunchedEffect(keyword) {
+        val page = pagerState.currentPage.coerceIn(gridStates.indices)
+        if (pageItems.getOrNull(page)?.isNotEmpty() == true) gridStates[page].scrollToItem(0)
+    }
 
     ScreenScaffold(
         title = "兑换清单",
@@ -356,7 +418,8 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
             }
         },
         bottomContent = {
-            Box(modifier = Modifier.padding(vertical = TabRowVerticalPadding)) {
+            // 顶栏底部常驻两条：上面是四个版块，下面是搜索当前版块的输入框。
+            Column(modifier = Modifier.fillMaxWidth().padding(top = TabRowVerticalPadding)) {
                 val tabs = ExchangeTypeTitles
                 // 点 Tab 用弹簧动画翻页，左右滑动时选中态也同步。
                 val onTabSelected: (Int) -> Unit = { index ->
@@ -452,6 +515,14 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
                         }
                     }
                 }
+                ExchangeSearchField(
+                    query = query,
+                    expanded = searchExpanded,
+                    onQueryChange = { query = it },
+                    onSearch = { focusManager.clearFocus() },
+                    onExpandedChange = { searchExpanded = it },
+                    onCancel = { closeSearch() },
+                )
             }
         },
     ) { padding ->
@@ -495,6 +566,8 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
                         ExchangeGrid(
                             items = pageItems[page],
                             itemsById = itemsById,
+                            itemNames = itemNames,
+                            keyword = keyword,
                             columns = columns,
                             gridState = gridStates[page],
                             padding = padding,
@@ -573,28 +646,121 @@ private fun ExchangeJumpEffect(
  *
  * 页内顺序与游戏内一致：截止时间越早的排在越前（配置里是打乱的）。
  * [sortedBy] 是稳定排序，截止时间相同的条目保持配置原有顺序，锚点仍落在自己那一批之前。
+ *
+ * 搜索时按关键词过滤：锚点条目自己被滤掉时，它那一批剩下的条目仍归在同一个标题下，
+ * 标题只在某批的第一条保留项前插一次。
  */
-private fun buildExchangePages(entries: List<ExchangeEntry>): List<List<ExchangeGridItem>> =
+private fun buildExchangePages(
+    entries: List<ExchangeEntry>,
+    keyword: String,
+    itemsById: Map<String, ItemEntry>,
+    itemNames: Map<String, String>,
+): List<List<ExchangeGridItem>> =
     ExchangeTypeTitles.indices.map { index ->
         val type = index + 1
         buildList {
+            var activeTab: Int? = null
+            var addedTab: Int? = null
             entries
                 .filter { it.type == type }
                 .sortedBy { it.endEpochSecond }
                 .forEach { entry ->
                     entry.tab
                         ?.takeIf { ExchangeTabTitles.containsKey(it) }
-                        ?.let { add(ExchangeGridItem.Section(it)) }
+                        ?.let { activeTab = it }
+                    if (!matchesKeyword(entry, keyword, itemsById, itemNames)) return@forEach
+                    // 只在某批第一条匹配项前插一次标题：搜索把锚点条目滤掉时标题也不会丢。
+                    val tab = activeTab
+                    if (tab != null && tab != addedTab) {
+                        add(ExchangeGridItem.Section(tab))
+                        addedTab = tab
+                    }
                     add(ExchangeGridItem.Entry(entry))
                 }
         }
     }
+
+/**
+ * 关键词匹配：need 与 award 里任一道具的名称或 id 命中就算；空关键词不过滤。
+ *
+ * 名称先查道具表，查不到再用配置包的名称补丁；货币两者都没有时退回币种名。
+ */
+private fun matchesKeyword(
+    entry: ExchangeEntry,
+    keyword: String,
+    itemsById: Map<String, ItemEntry>,
+    itemNames: Map<String, String>,
+): Boolean {
+    if (keyword.isEmpty()) return true
+    fun matches(item: RechargeItem, cost: ExchangeCost?): Boolean {
+        if (item.itemId.contains(keyword, ignoreCase = true)) return true
+        val name = itemsById[item.itemId.lowercase()]?.name
+            ?: itemNames[item.itemId.lowercase()]
+        if (name != null && name.contains(keyword, ignoreCase = true)) return true
+        val fallback = (cost as? ExchangeCost.Point)?.let { PointTypeNames[it.type] }
+        return fallback != null && fallback.contains(keyword, ignoreCase = true)
+    }
+    return entry.costs.any { matches(it.toRechargeItem(), it) } || matches(entry.award, null)
+}
+
+/**
+ * TabRow 下方的搜索框：输入框 + 展开时从右侧滑出的取消动作，与防御卡合集、查黑系统同款。
+ *
+ * `expanded` 只决定取消按钮出不出现，不喂给 [InputField]：它拿到 true 会主动 requestFocus，
+ * 页面从上层返回时会自己把键盘弹出来。
+ */
+@Composable
+private fun ExchangeSearchField(
+    query: String,
+    expanded: Boolean,
+    onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    onExpandedChange: (Boolean) -> Unit,
+    onCancel: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .padding(
+                    horizontal = SearchBarDefaults.InsideMargin.width,
+                    vertical = SearchFieldVerticalPadding,
+                ),
+        ) {
+            InputField(
+                query = query,
+                onQueryChange = onQueryChange,
+                // InputField 的 onSearch 带当前文本参数，本页不需要，收起键盘即可。
+                onSearch = { onSearch() },
+                expanded = false,
+                // 点击输入框获得焦点时由 InputField 回调 true，取消按钮随之滑出。
+                onExpandedChange = onExpandedChange,
+                label = "搜索当前版块的道具名称",
+            )
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandHorizontally() + slideInHorizontally(initialOffsetX = { it }),
+            exit = shrinkHorizontally() + slideOutHorizontally(targetOffsetX = { it }),
+        ) {
+            AppSearchCancelAction(
+                onCancel = onCancel,
+                modifier = Modifier.padding(end = 16.dp),
+            )
+        }
+    }
+}
 
 /** 一页的网格：首项是绑定说明卡，分节标题占整行，兑换条目按列数均分。 */
 @Composable
 private fun ExchangeGrid(
     items: List<ExchangeGridItem>,
     itemsById: Map<String, ItemEntry>,
+    itemNames: Map<String, String>,
+    keyword: String,
     columns: Int,
     gridState: LazyGridState,
     padding: PaddingValues,
@@ -611,7 +777,8 @@ private fun ExchangeGrid(
             contentPadding = PaddingValues(
                 start = sideGutter + GridSpacing,
                 end = sideGutter + GridSpacing,
-                top = padding.calculateTopPadding() + GridSpacing,
+                // 顶栏到首张卡只留一小段：下拉刷新指示器展开时自带高度，再垫一层 12dp 会显得空。
+                top = padding.calculateTopPadding() + 4.dp,
                 bottom = padding.calculateBottomPadding() + 24.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(GridSpacing),
@@ -627,7 +794,7 @@ private fun ExchangeGrid(
             }
             if (items.isEmpty()) {
                 item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                    EmptyExchangeState()
+                    EmptyExchangeState(keyword = keyword)
                 }
             }
             items.forEach { gridItem ->
@@ -646,6 +813,7 @@ private fun ExchangeGrid(
                         ExchangeEntryCard(
                             entry = gridItem.entry,
                             itemsById = itemsById,
+                            itemNames = itemNames,
                             onItemClick = onItemClick,
                         )
                     }
@@ -655,9 +823,9 @@ private fun ExchangeGrid(
     }
 }
 
-/** 当前版块没有可展示条目时的占位。 */
+/** 当前版块没有可展示条目时的占位：搜索时说明是关键词没有命中。 */
 @Composable
-private fun EmptyExchangeState() {
+private fun EmptyExchangeState(keyword: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -665,7 +833,7 @@ private fun EmptyExchangeState() {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = EmptyTabTips,
+            text = if (keyword.isEmpty()) EmptyTabTips else "没有包含「$keyword」的兑换项",
             style = MiuixTheme.textStyles.body2,
             color = MiuixTheme.colorScheme.onBackgroundVariant,
             textAlign = TextAlign.Center,
@@ -683,6 +851,7 @@ private fun EmptyExchangeState() {
 private fun ExchangeEntryCard(
     entry: ExchangeEntry,
     itemsById: Map<String, ItemEntry>,
+    itemNames: Map<String, String>,
     onItemClick: (RechargeItem) -> Unit,
 ) {
     AppCard(
@@ -722,7 +891,7 @@ private fun ExchangeEntryCard(
                     val item = cost.toRechargeItem()
                     ExchangeItemTile(
                         item = item,
-                        displayName = exchangeItemName(item, cost, itemsById),
+                        displayName = exchangeItemName(item, cost, itemsById, itemNames),
                         modifier = Modifier.weight(1f),
                         onClick = { onItemClick(item) },
                     )
@@ -731,7 +900,7 @@ private fun ExchangeEntryCard(
             ExchangeSign("=")
             ExchangeItemTile(
                 item = entry.award,
-                displayName = exchangeItemName(entry.award, null, itemsById),
+                displayName = exchangeItemName(entry.award, null, itemsById, itemNames),
                 modifier = Modifier.weight(1f),
                 onClick = { onItemClick(entry.award) },
             )
@@ -753,7 +922,7 @@ private fun ExchangeSign(sign: String) {
 }
 
 /**
- * 兑换流程里的一张道具卡：图在上、数量在下，正方形随可用宽度缩放。
+ * 兑换流程里的一张道具卡：图在上、数量在下，卡片按 [TileAspectRatio] 随可用宽度缩放。
  *
  * 配色跟语义走：绑定道具用勘误卡那套淡粉底 + 亮红字，不绑定的用 [importantCardColors]
  * （与 TipsCard 同源），一眼能分出两类。
@@ -770,18 +939,16 @@ private fun ExchangeItemTile(
     val tooltipState = rememberTooltipState(isPersistent = false)
     val scope = rememberCoroutineScope()
     val colors = if (item.bound) errataCardColors() else importantCardColors()
-    TooltipBox(
+    AppTooltipBox(
         text = displayName,
         state = tooltipState,
-        // enabled = false：Tooltip 只负责显示，长按手势交给下面的卡片自己派发。
-        enabled = false,
         // weight 交给外层 Box：里面的卡片要按分配到的宽度定尺寸。
         modifier = modifier,
     ) {
         AppCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(1f),
+                .aspectRatio(TileAspectRatio),
             cornerRadius = TileCornerRadius,
             insideMargin = TileInsideMargin,
             colors = colors,
@@ -825,7 +992,7 @@ private fun ExchangeItemTile(
 @Composable
 private fun EmptyItemTile(modifier: Modifier = Modifier) {
     AppCard(
-        modifier = modifier.aspectRatio(1f),
+        modifier = modifier.aspectRatio(TileAspectRatio),
         cornerRadius = TileCornerRadius,
         insideMargin = TileInsideMargin,
         colors = CardDefaults.defaultColors(),
@@ -845,15 +1012,18 @@ private fun ExchangeCost.toRechargeItem(): RechargeItem = when (this) {
 }
 
 /**
- * 长按提示里的文案：道具名 + 等级 / 有效期的括号；查不到名称时货币退回币种名，
- * 道具退回道具 id。
+ * 长按提示里的文案：道具名 + 等级 / 有效期的括号；
+ * 名称先查数据包道具表，查不到再用配置包补丁，都没有时货币退回币种名、道具退回道具 id。
  */
 private fun exchangeItemName(
     item: RechargeItem,
     cost: ExchangeCost?,
     itemsById: Map<String, ItemEntry>,
+    itemNames: Map<String, String>,
 ): String {
     val fallback = (cost as? ExchangeCost.Point)?.let { PointTypeNames[it.type] } ?: item.itemId
-    val name = itemsById[item.itemId.lowercase()]?.name ?: fallback
+    val name = itemsById[item.itemId.lowercase()]?.name
+        ?: itemNames[item.itemId.lowercase()]
+        ?: fallback
     return name + item.nameSuffix.orEmpty()
 }

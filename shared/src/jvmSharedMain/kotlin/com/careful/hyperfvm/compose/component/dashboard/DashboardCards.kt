@@ -57,7 +57,7 @@ private val TitleStatusGap = 12.dp
 private val EntryCardGap = 8.dp
 
 /**
- * 入口卡共用的尺寸与图标位置，照搬添加假期特惠之前那对半宽卡。
+ * 入口卡共用的尺寸与图标位置，照搬添加内容直达之前那对半宽卡。
  *
  * 右下角图标差不多和卡片一样高，从右下角越出边界、被卡片自己裁掉外面那截（KernelSU 的
  * 状态卡就是这么画的）。白底卡上它是水印，盖在文字上也不硌眼。
@@ -93,9 +93,9 @@ private const val MonthEndText = "月末了，请注意清空积分和金券"
 private const val SimulatedDataWarningText =
     "数据刷新失败，已通过上一次获取到的数据进行本地模拟。数据可能不准确，请尽快刷新。"
 
-/** 假期特惠卡的标题与摘要：三个版块都收在它的目录页里。 */
-private const val HolidayDealsTitle = "假期特惠"
-private const val HolidayDealsSummary = "周氪、单笔、兑换"
+/** 内容直达卡的标题与摘要：假期特惠、荣誉殿堂、衣橱都收在它的目录页里。 */
+private const val ContentDirectTitle = "内容直达"
+private const val ContentDirectSummary = "获取一手游戏数据"
 
 /** 道具查询卡：从数据中心的「特色功能」搬过来，点一下在仪表盘里弹查询弹层。 */
 private const val ItemQueryTitle = "道具查询"
@@ -103,13 +103,13 @@ private const val ItemQuerySummary = "查询游戏内的道具"
 
 /**
  * 仪表盘顶部四张入口卡，2×2 排布：左上温馨礼包、右上更新公告，
- * 左下道具查询、右下假期特惠。
+ * 左下道具查询、右下内容直达。
  *
  * 四张卡共用同一套排版（[DashboardEntryCard]）：左上标题、左下摘要、右下角一张压出边界的
  * 图标。它们作为整体参与拖动排序与卡片管理，所以这里只负责把四张卡排好。
  *
  * @param noticeModifier 只作用于更新公告卡：它是常驻的跳转入口，「一镜到底」的起点挂在它身上。
- * @param holidayModifier 只作用于假期特惠卡，同样用来挂转场起点。
+ * @param contentDirectModifier 只作用于内容直达卡，同样用来挂转场起点。
  * @param giftModifier 只作用于温馨礼包卡：保护锁关闭（或设备没有验证手段）时
  *   由调用方挂上「一镜到底」起点；开着保护锁时没挂源，入栈自动回退默认转场。
  */
@@ -121,10 +121,10 @@ internal fun DashboardEntryCards(
     onItemQueryClick: () -> Unit,
     noticeStatus: String,
     onNoticeClick: () -> Unit,
-    onHolidayDealsClick: () -> Unit,
+    onContentDirectClick: () -> Unit,
     modifier: Modifier = Modifier,
     noticeModifier: Modifier = Modifier,
-    holidayModifier: Modifier = Modifier,
+    contentDirectModifier: Modifier = Modifier,
     giftModifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -151,9 +151,9 @@ internal fun DashboardEntryCards(
                 modifier = Modifier.weight(1f),
             )
             Spacer(modifier = Modifier.width(EntryCardGap))
-            DashboardHolidayDealsCard(
-                onClick = onHolidayDealsClick,
-                modifier = holidayModifier.weight(1f),
+            DashboardContentDirectCard(
+                onClick = onContentDirectClick,
+                modifier = contentDirectModifier.weight(1f),
             )
         }
     }
@@ -294,7 +294,7 @@ internal fun DashboardGiftCard(
 /**
  * 道具查询卡：点一下在仪表盘里弹道具查询弹层。
  *
- * 图标与更新公告、假期特惠同款（[MiuixIcons.Notes]）且同样是右下角水印：三张白底卡共用一套
+ * 图标与更新公告、内容直达同款（[MiuixIcons.Notes]）且同样是右下角水印：三张白底卡共用一套
  * 视觉，只有标题与摘要不同。
  */
 @Composable
@@ -328,19 +328,19 @@ internal fun DashboardNoticeCard(
 }
 
 /**
- * 假期特惠卡：点一下进周氪 / 单笔 / 兑换的目录页。
+ * 内容直达卡：点一下进假期特惠 / 荣誉殿堂 / 衣橱的目录页。
  *
  * 图标与更新公告卡同款（[MiuixIcons.Notes]）且同样是右下角的水印：两张卡都是「去看一样
  * 东西」的入口，认出其中一张就知道另一张怎么点。
  */
 @Composable
-internal fun DashboardHolidayDealsCard(
+internal fun DashboardContentDirectCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     DashboardPlainEntryCard(
-        title = HolidayDealsTitle,
-        summary = HolidayDealsSummary,
+        title = ContentDirectTitle,
+        summary = ContentDirectSummary,
         onClick = onClick,
         icon = MiuixIcons.Notes,
         modifier = modifier,

@@ -34,6 +34,9 @@ import kotlin.random.Random
  *
  * 三个版块同源：一次下载同时带回全部内容，任意一页刷新成功，其它页拿到的
  * 也是同一份新数据；[state] 把结果共享给所有正在显示的页面，不必各拉各的。
+ *
+ * 配置包里还带着最新的 `card_desc.xml`：[fetch] 顺手抽出活动引用道具的名称，
+ * 补数据包那份道具表的滞后（见 [RechargeConfig.itemNames]）。
  */
 object RechargeActivityRepository {
 
@@ -42,6 +45,9 @@ object RechargeActivityRepository {
 
     /** 配置包里的目标条目（zip 内为平铺结构）。 */
     private const val ZipEntryName = "rechargeActivity.xml"
+
+    /** 配置包里的道具表：补丁层的数据源，只抽活动引用到的那些名称。 */
+    private const val CardDescEntryName = "card_desc.xml"
 
     /** 累计充值（周氪）那套活动的标签名。 */
     private const val WeeklyTag = "HolidayRechargeActivity"
@@ -62,6 +68,9 @@ object RechargeActivityRepository {
     /** 磁盘缓存文件名，放在 `env.cacheDir` 下。 */
     private const val CacheName = "recharge_activity.xml"
 
+    /** 名称补丁的落盘文件名，与活动表同时写入、同时读回。 */
+    private const val NamesCacheName = "recharge_item_names.txt"
+
     /** 磁盘缓存的保鲜期：配置一周换一次，3 小时内重复打开不必再下 1.6 MB。 */
     private const val CacheMaxAgeMs = 3 * 60 * 60 * 1000L
 
@@ -71,6 +80,27 @@ object RechargeActivityRepository {
     private const val FailureMessage = "获取假期特惠配置失败，请检查网络后重试"
 
     private const val SecondsPerDay = 86_400L
+
+    /**
+     * 补丁层从 `card_desc.xml` 抽名称用的正则。
+     *
+     * 用正则逐条扫而不是 DOM：那张表 5 MB、一万五千多条，整棵 DOM 在手机上太占内存，
+     * 与道具查询解析数据包时的口径一致。
+     */
+    private val CardDescItemRegex = Regex("<item\\s[^>]*/>")
+    private val IdAttrRegex = Regex("\\bid=\"([^\"]*)\"")
+    private val NameAttrRegex = Regex("\\bname=\"([^\"]*)\"")
+
+    /** 正则扫出的属性值不会自动解实体（如 `3星卡包&lt;美味岛&gt;`）。 */
+    private val EntityRegex = Regex("&(#x?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);")
+
+    private val NamedEntities = mapOf(
+        "lt" to "<",
+        "gt" to ">",
+        "amp" to "&",
+        "quot" to "\"",
+        "apos" to "'",
+    )
 
     /**
      * 上一次取到的结果，三个版块共用一份。
@@ -118,7 +148,7 @@ object RechargeActivityRepository {
 
     /**
      * 下拉刷新：无条件重新拉取，一次带回周氪、单笔特惠与兑换清单；
-     * 失败时保留已有数据（内存或磁盘），不把界面清空。
+     * 失败时保留已有数据（内存或磁盘）并把结果标成 stale，不把界面清空。
      */
     suspend fun refresh(env: AppEnv): RechargeActivityState = withContext(Dispatchers.IO) {
         val online = fetch(env)
@@ -126,17 +156,26 @@ object RechargeActivityRepository {
             _state.value = online
             return@withContext online
         }
-        _state.value ?: readDisk(env)?.also { _state.value = it } ?: RechargeActivityState.Failed(FailureMessage)
+        // 没拉到新配置：内存里那份不改（其它页不必跟着抖），只在返回值上标记本次刷新失败。
+        val fallback = _state.value ?: readDisk(env)?.also { _state.value = it }
+        fallback?.copy(stale = true) ?: RechargeActivityState.Failed(FailureMessage)
     }
 
     /** 下载 → 解密 → 解包 → 解析 → 写缓存；任何一步失败返回 null。 */
     private fun fetch(env: AppEnv): RechargeActivityState.Ready? {
         val packageBytes = download() ?: return null
         val plain = RechargeActivityCipher.decrypt(packageBytes) ?: return null
-        val xml = unzip(plain) ?: return null
-        val config = pick(parse(xml) ?: return null) ?: return null
-        writeDisk(env, xml)
-        return RechargeActivityState.Ready(config = config, stale = false)
+        val packageData = unzip(plain) ?: return null
+        val config = pick(parse(packageData.activityXml) ?: return null) ?: return null
+        val itemNames = parseItemNames(packageData.cardDescXml, collectItemIds(config))
+        writeDisk(env, packageData.activityXml, itemNames)
+        return RechargeActivityState.Ready(
+            config = config.copy(
+                itemNames = itemNames,
+                fetchedAtEpochSecond = System.currentTimeMillis() / 1000L,
+            ),
+            stale = false,
+        )
     }
 
     private fun download(): ByteArray? = try {
@@ -162,19 +201,27 @@ object RechargeActivityRepository {
         null
     }
 
-    /** 从解密后的 zip 里取出 [ZipEntryName]（兼容被放进子目录的情况）。 */
-    private fun unzip(packageBytes: ByteArray): String? = runCatching {
+    /**
+     * 配置包里要取的两个条目：活动表必取，道具表（补丁层）能取到就一起带回。
+     */
+    private class ConfigPackage(val activityXml: String, val cardDescXml: String?)
+
+    /** 从解密后的 zip 里取出 [ZipEntryName] 与 [CardDescEntryName]（兼容被放进子目录的情况）。 */
+    private fun unzip(packageBytes: ByteArray): ConfigPackage? = runCatching {
+        var activity: String? = null
+        var cardDesc: String? = null
         ZipInputStream(ByteArrayInputStream(packageBytes)).use { zip ->
             var entry = zip.nextEntry
             while (entry != null) {
-                if (entry.name.substringAfterLast('/') == ZipEntryName) {
-                    return@use zip.readBytes().toString(Charsets.UTF_8)
+                when (entry.name.substringAfterLast('/')) {
+                    ZipEntryName -> activity = zip.readBytes().toString(Charsets.UTF_8)
+                    CardDescEntryName -> cardDesc = zip.readBytes().toString(Charsets.UTF_8)
                 }
                 zip.closeEntry()
                 entry = zip.nextEntry
             }
-            null
         }
+        activity?.let { ConfigPackage(it, cardDesc) }
     }.getOrNull()
 
     /**
@@ -344,28 +391,111 @@ object RechargeActivityRepository {
         return started.maxByOrNull { it.startEpochSecond } ?: periods.minByOrNull { it.startEpochSecond }
     }
 
+    /** 活动里引用到的全部道具 id：周氪与单笔的奖品、兑换的需求与奖励。 */
+    private fun collectItemIds(config: RechargeConfig): Set<String> = buildSet {
+        fun addActivity(activity: RechargeActivity?) {
+            activity?.tiers?.forEach { tier -> tier.items.forEach { add(it.itemId) } }
+        }
+        addActivity(config.weekly)
+        addActivity(config.single)
+        config.exchanges.forEach { entry ->
+            entry.costs.forEach { add(it.itemId) }
+            add(entry.award.itemId)
+        }
+    }
+
+    /**
+     * 从配置包的 `card_desc.xml` 里抽出活动引用道具的名称。
+     *
+     * 名单在一万五千多条里只占一小撮，所以扫一遍全表、只留命中的那几条；
+     * 命中后就地取 name，不建结构、不在内存里留整表。
+     */
+    private fun parseItemNames(xml: String?, ids: Set<String>): Map<String, String> {
+        if (xml.isNullOrEmpty() || ids.isEmpty()) return emptyMap()
+        val result = HashMap<String, String>(ids.size * 2)
+        for (tag in CardDescItemRegex.findAll(xml)) {
+            val text = tag.value
+            val id = IdAttrRegex.find(text)?.groupValues?.get(1)?.let(::itemIdOf) ?: continue
+            if (id !in ids) continue
+            val name = NameAttrRegex.find(text)?.groupValues?.get(1)
+                ?.let(::decodeXmlEntities)?.trim()?.takeIf { it.isNotEmpty() }
+                ?: continue
+            result[id] = name
+        }
+        return result
+    }
+
+    /** 正则在属性值里拿到的实体原样保留，这里把 `&lt;` / `&#10;` 这类还原。 */
+    private fun decodeXmlEntities(text: String): String {
+        if ('&' !in text) return text
+        return EntityRegex.replace(text) { match ->
+            val body = match.groupValues[1]
+            when {
+                body.startsWith("#x") -> body.drop(2).toIntOrNull(16)?.toChar()?.toString() ?: match.value
+                body.startsWith("#") -> body.drop(1).toIntOrNull()?.toChar()?.toString() ?: match.value
+                else -> NamedEntities[body] ?: match.value
+            }
+        }
+    }
+
     private fun cacheFile(env: AppEnv): File = File(env.cacheDir, CacheName)
+
+    private fun namesFile(env: AppEnv): File = File(env.cacheDir, NamesCacheName)
 
     /**
      * 读磁盘缓存；文件缺失、内容解析不出任何一期都当作没有缓存。
      *
      * 超过 [CacheMaxAgeMs] 仍然可用，只是标记为 stale。
+     * 名称补丁与活动表一起读回；旧版本留下的缓存没有补丁文件，此时补丁为空，不影响展示。
      */
     private fun readDisk(env: AppEnv): RechargeActivityState.Ready? {
         val file = cacheFile(env)
         val body = runCatching { file.readText() }.getOrNull()?.takeIf { it.isNotBlank() } ?: return null
         val config = pick(parse(body) ?: return null) ?: return null
         val fresh = System.currentTimeMillis() - file.lastModified() <= CacheMaxAgeMs
-        return RechargeActivityState.Ready(config, stale = !fresh)
+        // 补丁只留本次活动引用到的 id：活动换期后旧名字不会一直躺在内存里。
+        val ids = collectItemIds(config)
+        val itemNames = readItemNames(env).filterKeys { it in ids }
+        // 缓存文件的修改时间就是上次成功拉取并写盘的时刻。
+        return RechargeActivityState.Ready(
+            config = config.copy(
+                itemNames = itemNames,
+                fetchedAtEpochSecond = file.lastModified() / 1000L,
+            ),
+            stale = !fresh,
+        )
     }
 
-    /** 写磁盘缓存：先写临时文件再改名，写一半被杀掉不会留下半个 XML。 */
-    private fun writeDisk(env: AppEnv, xml: String) {
-        val target = cacheFile(env)
+    /** 写磁盘缓存：活动表与名称补丁一起写，两者来自同一次下载，读回时天然配套。 */
+    private fun writeDisk(env: AppEnv, xml: String, itemNames: Map<String, String>) {
+        writeFileAtomically(cacheFile(env), xml)
+        if (itemNames.isEmpty()) {
+            // 配置包没带道具表：删掉旧补丁，免得上次的名字跟新活动配置串在一起。
+            namesFile(env).delete()
+        } else {
+            val body = itemNames.entries.joinToString("\n") { (id, name) ->
+                "$id\t${name.replace('\t', ' ')}"
+            }
+            writeFileAtomically(namesFile(env), body)
+        }
+    }
+
+    /** 读名称补丁：一行一条 `id\t名称`，格式不对的行直接丢掉。 */
+    private fun readItemNames(env: AppEnv): Map<String, String> {
+        val body = runCatching { namesFile(env).readText() }.getOrNull()
+            ?.takeIf { it.isNotBlank() } ?: return emptyMap()
+        return body.lineSequence().mapNotNull { line ->
+            val tab = line.indexOf('\t')
+            if (tab <= 0) null else line.substring(0, tab) to line.substring(tab + 1)
+        }.toMap()
+    }
+
+    /** 原子写文件：先写临时文件再改名，写一半被杀掉不会留下半个文件。 */
+    private fun writeFileAtomically(target: File, body: String) {
         val temp = File(target.parentFile, "${target.name}.tmp")
         val written = runCatching {
             target.parentFile?.mkdirs()
-            temp.writeText(xml)
+            temp.writeText(body)
             // Windows 上改名不能覆盖已有文件，先删旧的再改名。
             temp.renameTo(target) || run {
                 target.delete()

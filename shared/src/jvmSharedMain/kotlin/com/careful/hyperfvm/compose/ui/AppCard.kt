@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardColors
@@ -26,6 +28,10 @@ const val AppCardSummaryAlpha = 0.6f
  * 所以这里直接落到 miuix 原生 [Card]，不再按主题风格分支。
  *
  * 参数与 miuix 的可点击版 [Card] 一一对应，调用方换名字即可。
+ *
+ * 长按统一在这里补一次 [HapticFeedbackType.LongPress] 振动：miuix 的 [Card] 只派发
+ * 回调，不会自己触发触觉反馈。全站的长按（查看名称、进入多选、打开售后服务……）
+ * 都走这一个入口，各调用方不必再各自调用。
  */
 @Composable
 fun AppCard(
@@ -40,6 +46,14 @@ fun AppCard(
     onLongPress: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // 只包一层，长按是否可用仍由调用方决定（传 null 就照旧不挂长按手势）。
+    val haptic = LocalHapticFeedback.current
+    val longPressWithHaptic: (() -> Unit)? = onLongPress?.let { callback ->
+        {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            callback()
+        }
+    }
     Card(
         modifier = modifier,
         cornerRadius = cornerRadius,
@@ -49,7 +63,7 @@ fun AppCard(
         showIndication = showIndication,
         holdDownState = holdDownState,
         onClick = onClick,
-        onLongPress = onLongPress,
+        onLongPress = longPressWithHaptic,
         content = content,
     )
 }

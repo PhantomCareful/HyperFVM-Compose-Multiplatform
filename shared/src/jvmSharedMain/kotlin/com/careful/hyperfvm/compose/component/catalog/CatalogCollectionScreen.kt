@@ -50,9 +50,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -63,7 +61,6 @@ import com.careful.hyperfvm.compose.data.catalog.CatalogKind
 import com.careful.hyperfvm.compose.data.catalog.CatalogLoadState
 import com.careful.hyperfvm.compose.data.catalog.CatalogRepository
 import com.careful.hyperfvm.compose.data.catalog.CatalogSex
-import com.careful.hyperfvm.compose.data.catalog.CatalogUpdateResult
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
@@ -76,6 +73,7 @@ import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.AppTooltipBox
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.DropdownEntry
@@ -85,23 +83,17 @@ import top.yukonga.miuix.kmp.basic.Icon
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
 import com.careful.hyperfvm.compose.ui.AppSearchCancelAction
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
-import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.rememberTooltipState
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Filter
-import top.yukonga.miuix.kmp.icon.extended.Update
 import top.yukonga.miuix.kmp.icon.glass.Filter as GlassFilter
-import top.yukonga.miuix.kmp.icon.glass.Update as GlassUpdate
-import com.careful.hyperfvm.compose.ui.AppDialog
-import com.careful.hyperfvm.compose.ui.AppDialogButton
-import com.careful.hyperfvm.compose.ui.AppDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -117,22 +109,8 @@ private const val PreviewAspect = 142f / 184f
 /** 预览卡圆角，比页面里的信息卡小一号：卡片本身只有半屏宽。 */
 private val PreviewCardCornerRadius = 16.dp
 
-/** 更新弹窗所处的阶段。 */
-private enum class UpdatePhase { Confirm, Updating, Done, Failed }
-
-/**
- * 更新弹窗的一次状态快照。
- *
- * @param maleAdded 更新完成后男款新增条数（[UpdatePhase.Done] 时有效）
- * @param femaleAdded 更新完成后女款新增条数（[UpdatePhase.Done] 时有效）
- * @param message 失败原因（[UpdatePhase.Failed] 时有效）
- */
-private data class UpdateDialogState(
-    val phase: UpdatePhase,
-    val maleAdded: Int = 0,
-    val femaleAdded: Int = 0,
-    val message: String = "",
-)
+/** 卡内图片的留白：四列后每张卡只有七十来 dp 宽，比双列时收一圈才不会把图挤小。 */
+private val PreviewImageInset = 6.dp
 
 /** 顶栏筛选菜单里的一项。只有男女两档加「全部」，直接写死。 */
 private data class SexFilterOption(
@@ -153,10 +131,11 @@ private val SexFilterOptions = listOf(
  * [kind] 决定数据来源与文案（套装/翅膀）；条目与预览图都来自云端，第一次进入时
  * 自动下载并落盘，期间显示进度提示，断网时给错误与重试入口，不会闪退。
  *
- * 顶栏的更新按钮会重新拉取条目文件，完成后弹窗报告男女款各新增多少。
+ * 本页是「内容直达」下的三级页：不提供下拉 / 顶栏刷新，也不另设更新入口，
+ * 数据由进页时的自动加载维护。
  *
- * 列数：手机固定双列；PAD 横屏八列、竖屏四列。预览图是统一的小图（142×184），
- * 列数按横竖屏拉开，才能让一屏里看到足够多的条目。
+ * 列数：手机竖屏四列、横屏六列；PAD 横屏八列、竖屏四列。预览图是统一的小图
+ * （142×184），列数按横竖屏拉开，才能让一屏里看到足够多的条目。
  *
  * 用普通 [LazyVerticalGrid] 而不是瀑布流：所有卡片同宽同高，瀑布流没有收益，
  * 反而会让个别卡片的一行高度差沿列累积，越往下滑两列错得越开。固定网格按行排版，
@@ -202,9 +181,6 @@ fun CatalogCollectionScreen(
     var detailItem by remember { mutableStateOf<CatalogItem?>(null) }
     var showDetail by remember { mutableStateOf(false) }
 
-    // 更新弹窗：null 即关闭；Updating 阶段不允许通过点遮罩关闭。
-    var updateDialog by remember { mutableStateOf<UpdateDialogState?>(null) }
-
     // 第一次进入本页时开始加载：本地资源齐全就直接就绪，否则自动开始首次下载。
     LaunchedEffect(kind) { CatalogRepository.ensureLoaded(env, kind) }
 
@@ -212,23 +188,6 @@ fun CatalogCollectionScreen(
         searchExpanded = false
         query = ""
         focusManager.clearFocus()
-    }
-
-    fun startUpdate() {
-        updateDialog = UpdateDialogState(UpdatePhase.Updating)
-        scope.launch {
-            updateDialog = when (val result = CatalogRepository.update(env, kind)) {
-                is CatalogUpdateResult.Done -> UpdateDialogState(
-                    phase = UpdatePhase.Done,
-                    maleAdded = result.maleAdded,
-                    femaleAdded = result.femaleAdded,
-                )
-                is CatalogUpdateResult.Failed -> UpdateDialogState(
-                    phase = UpdatePhase.Failed,
-                    message = result.message,
-                )
-            }
-        }
     }
 
     val navigationEventState = rememberNavigationEventState(NavigationEventInfo.None)
@@ -250,15 +209,17 @@ fun CatalogCollectionScreen(
 
     val windowSize = LocalWindowInfo.current.containerSize
     val isTablet = isTabletLayout()
+    val landscape = windowSize.width > windowSize.height
+    // 手机竖屏四列、横屏六列；PAD 保持原样：横屏八列、竖屏四列。
     val columns = when {
-        !isTablet -> 2
-        windowSize.width > windowSize.height -> 8
+        !isTablet -> if (landscape) 6 else 4
+        landscape -> 8
         else -> 4
     }
 
     val imeBottomPadding = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
 
-    // 滚过两行才浮出回到顶部按钮；列数越多一行越长，阈值跟着列数走（双列约一屏半）。
+    // 滚过两行才浮出回到顶部按钮；列数越多一行越长，阈值跟着列数走。
     val showFab by remember(columns) {
         derivedStateOf { gridState.firstVisibleItemIndex >= columns * 2 }
     }
@@ -295,18 +256,6 @@ fun CatalogCollectionScreen(
         contentScroll = topBarSync,
         // 本页没有下拉刷新，滚动连接照旧由脚手架统一挂。
         actions = {
-            AppTopBarIconButton(
-                onClick = { updateDialog = UpdateDialogState(UpdatePhase.Confirm) },
-                // 首次加载进行中不让点，避免和自动加载抢同一把锁；加载失败时允许，
-                // 更新也能当「重试」用。
-                enabled = loadState !is CatalogLoadState.Loading,
-            ) {
-                AppTopBarIcon(
-                    base = MiuixIcons.Update,
-                    glass = MiuixIcons.Glass.GlassUpdate,
-                    contentDescription = "更新${kind.noun}资源",
-                )
-            }
             if (loadState is CatalogLoadState.Ready) {
                 AppIconDropdownMenu(entries = filterMenu) {
                     AppTopBarIcon(
@@ -377,12 +326,6 @@ fun CatalogCollectionScreen(
                 show = showDetail,
                 onDismissRequest = { showDetail = false },
                 noun = kind.noun,
-            )
-            CatalogUpdateDialog(
-                state = updateDialog,
-                kind = kind,
-                onConfirm = { startUpdate() },
-                onDismiss = { updateDialog = null },
             )
         },
     ) { padding ->
@@ -524,136 +467,11 @@ private fun CatalogLoadErrorView(
 }
 
 /**
- * 更新弹窗：确认 → 更新中（进度） → 完成（新增数量） / 失败（原因）。
+ * 一张预览卡：整卡只有预览图，长按浮出名字，单击打开详情。
  *
- * [state] 为 null 即关闭；各阶段的标题按需求固定为「确认更新 / 正在更新 /
- * 更新完成」。更新中不允许点遮罩关闭——更新在下发协程里跑，关掉弹窗会让过程
- * 无反馈。
- */
-@Composable
-private fun CatalogUpdateDialog(
-    state: UpdateDialogState?,
-    kind: CatalogKind,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    // 退出动画期间调用方已把 state 置空，但弹窗容器还会滑出约 260ms：
-    // 记住最后一次的状态继续渲染，内容才会随容器一起退出。
-    var lastState by remember { mutableStateOf<UpdateDialogState?>(null) }
-    if (state != null) lastState = state
-    val content = state ?: lastState
-
-    AppDialog(
-        show = state != null,
-        title = when (content?.phase) {
-            UpdatePhase.Confirm -> "确认更新"
-            UpdatePhase.Updating -> "正在更新"
-            UpdatePhase.Done -> "更新完成"
-            UpdatePhase.Failed -> "更新失败"
-            null -> ""
-        },
-        onDismissRequest = {
-            // 更新中不允许关闭；其余阶段点遮罩等同「稍后再说」。
-            if (content?.phase != UpdatePhase.Updating) onDismiss()
-        },
-    ) {
-        if (content == null) return@AppDialog
-        Column(modifier = Modifier.fillMaxWidth()) {
-            when (content.phase) {
-                UpdatePhase.Confirm -> {
-                    Text(
-                        text = "将开始更新${kind.noun}资源",
-                        modifier = Modifier.fillMaxWidth(),
-                        color = MiuixTheme.colorScheme.onBackground,
-                        fontSize = MiuixTheme.textStyles.body1.fontSize,
-                        textAlign = TextAlign.Center,
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 20.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        AppDialogButton(
-                            text = "取消",
-                            onClick = onDismiss,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Spacer(Modifier.width(20.dp))
-                        AppDialogButton(
-                            text = "确定",
-                            onClick = onConfirm,
-                            modifier = Modifier.weight(1f),
-                            role = AppDialogButtonRole.Primary,
-                        )
-                    }
-                }
-
-                UpdatePhase.Updating -> {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        InfiniteProgressIndicator(color = MiuixTheme.colorScheme.primary)
-                    }
-                    Text(
-                        text = "正在更新${kind.noun}资源，请稍候",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 16.dp),
-                        color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                        fontSize = MiuixTheme.textStyles.body1.fontSize,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-
-                UpdatePhase.Done -> {
-                    Text(
-                        text = "${kind.maleLabel}新增${content.maleAdded}${kind.unit}，" +
-                            "${kind.femaleLabel}新增${content.femaleAdded}${kind.unit}",
-                        modifier = Modifier.fillMaxWidth(),
-                        color = MiuixTheme.colorScheme.onBackground,
-                        fontSize = MiuixTheme.textStyles.body1.fontSize,
-                        textAlign = TextAlign.Center,
-                    )
-                    AppDialogButton(
-                        text = "我知道了",
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 20.dp),
-                        role = AppDialogButtonRole.Primary,
-                    )
-                }
-
-                UpdatePhase.Failed -> {
-                    Text(
-                        text = content.message,
-                        modifier = Modifier.fillMaxWidth(),
-                        color = MiuixTheme.colorScheme.onBackground,
-                        fontSize = MiuixTheme.textStyles.body1.fontSize,
-                        textAlign = TextAlign.Center,
-                    )
-                    AppDialogButton(
-                        text = "我知道了",
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 20.dp),
-                        role = AppDialogButtonRole.Primary,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * 一张预览卡：上面是预览图，下面是名字与「性别 · 体力」一行摘要。
- *
- * 预览图按 [PreviewAspect] 固定占位，名字固定占两行（见下方 [Text] 的 minLines）：
- * 名字一行的卡片会比两行的矮一行，行内卡片高度不一就会在网格里参差。固定两行后
- * 所有卡片等高，整页都是规整的网格。
+ * 四列 / 六列排布下卡内再放名字与「性别 · 体力」会把预览图挤得很小，这些文字
+ * 改到详情弹层里看；名字用长按提示展示（[AppTooltipBox]），手势与周氪数据的奖品卡一致。
+ * 图片按 [PreviewAspect] 固定占位，所有卡片等高，整页是规整的网格。
  * 图片来自本地缓存（首次进入时已下载），罕见缺图时先显示空白占位，下次更新会补。
  */
 @Composable
@@ -669,22 +487,28 @@ private fun CatalogCard(item: CatalogItem, onClick: () -> Unit) {
         if (bitmap == null) bitmap = CatalogImages.load(imageFile)
     }
 
-    AppCard(
-        modifier = Modifier.fillMaxWidth(),
-        cornerRadius = PreviewCardCornerRadius,
-        // 图片要贴到卡片边缘，内边距由内容自己加。
-        insideMargin = PaddingValues(0.dp),
-        colors = CardDefaults.defaultColors(),
-        pressFeedbackType = PressFeedbackType.Sink,
-        showIndication = true,
-        onClick = onClick,
+    val tooltipState = rememberTooltipState(isPersistent = false)
+    val scope = rememberCoroutineScope()
+    AppTooltipBox(
+        text = item.name,
+        state = tooltipState,
     ) {
-        Column {
+        AppCard(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = PreviewCardCornerRadius,
+            // 图片要贴到卡片边缘，内边距由内容自己加。
+            insideMargin = PaddingValues(0.dp),
+            colors = CardDefaults.defaultColors(),
+            pressFeedbackType = PressFeedbackType.Sink,
+            showIndication = true,
+            onClick = onClick,
+            onLongPress = { scope.launch { tooltipState.show() } },
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(PreviewAspect)
-                    .padding(8.dp),
+                    .padding(PreviewImageInset),
                 contentAlignment = Alignment.Center,
             ) {
                 val image = bitmap
@@ -696,27 +520,6 @@ private fun CatalogCard(item: CatalogItem, onClick: () -> Unit) {
                         contentScale = ContentScale.Fit,
                     )
                 }
-            }
-            Column(modifier = Modifier.padding(start = 10.dp, end = 10.dp, bottom = 8.dp)) {
-                Text(
-                    text = item.name,
-                    color = MiuixTheme.colorScheme.onBackground,
-                    fontSize = MiuixTheme.textStyles.body1.fontSize,
-                    fontWeight = FontWeight.Medium,
-                    // 名字固定占两行高：单行长名字条目在窄屏 / 大字号下会换行，
-                    // 与单行卡片差一行高度，行内卡片就会参差不齐。
-                    minLines = 2,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = "${item.sex.label} · 体力+${item.hp}",
-                    modifier = Modifier.padding(top = 2.dp),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    fontSize = MiuixTheme.textStyles.body2.fontSize,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
         }
     }

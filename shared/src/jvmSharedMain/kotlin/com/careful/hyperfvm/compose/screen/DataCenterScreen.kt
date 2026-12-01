@@ -176,9 +176,6 @@ private val FeatureEntries = listOf(
     FeatureEntry("dataImages", "数据图合集", "目标是打造成最全面的数据图合集", Route.DataImages),
     FeatureEntry("cookery", "食神谱合集", "查询食神谱的详细信息", Route.CookeryIndex),
     FeatureEntry("odds", "概率公示合集", "展示官方已公示的宝箱与抽奖概率信息", Route.OddsDisclosure),
-    FeatureEntry("clothing", "套装合集", "查看全部套装的预览图、体力与续费价格", Route.ClothingCollection),
-    FeatureEntry("wing", "翅膀合集", "查看全部翅膀的预览图、体力与续费价格", Route.WingCollection),
-    FeatureEntry("honorHall", "荣誉殿堂", "查看部分平台的榜单数据", Route.HonorHall),
 )
 
 /**
@@ -186,9 +183,10 @@ private val FeatureEntries = listOf(
  * `fragment_data_center.xml` 的 `title_data_center_special_features` 与
  * `title_data_center_data_station` 分组，顺序也保持一致。
  *
- * 特色功能目前有数据图合集、食神谱合集、概率公示合集、套装合集、翅膀合集与荣誉殿堂六个入口，
+ * 特色功能目前有数据图合集、食神谱合集、概率公示合集三个入口，
  * 点击直接压栈；入口可长按拖动调整顺序，顺序存在本地。
- * 道具查询已搬到仪表盘顶部那组入口卡里，这里不再列它。
+ * 道具查询已搬到仪表盘顶部那组入口卡里；荣誉殿堂、套装合集、翅膀合集也一并搬进了
+ * 仪表盘的「内容直达」，这里不再列它们。
  * 美食数据站都是外链，点击先弹 [VisitUrlDialog]，确认后才调起浏览器。
  *
  * 顶栏右侧是查黑系统的入口（Java 版在 Fragment 右上角的悬浮按钮），

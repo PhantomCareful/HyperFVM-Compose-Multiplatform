@@ -1,6 +1,8 @@
 package com.careful.hyperfvm.compose.component.catalog
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,14 +15,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.TipsCard
+import com.careful.hyperfvm.compose.data.catalog.CatalogImages
 import com.careful.hyperfvm.compose.data.catalog.CatalogItem
 import com.careful.hyperfvm.compose.data.catalog.CatalogRenewal
+import com.careful.hyperfvm.compose.data.catalog.CatalogRepository
+import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.sheetCardColor
@@ -43,8 +57,11 @@ private val SheetGridGap = 10.dp
 /** 弹层内容卡统一圆角，与项目其它弹层一致。 */
 private val SheetCardCornerRadius = 20.dp
 
+/** 顶部预览图与下方「基础信息」之间的留白。 */
+private val PreviewBottomPadding = 4.dp
+
 /**
- * 合集条目的详情弹层：标题固定为条目名，内容分「基础信息」与「续费信息」两节。
+ * 合集条目的详情弹层：标题固定为条目名，内容从上到下是预览图、基础信息、续费信息。
  *
  * 基础信息是性别、体力两张日期卡加一整行描述；续费信息按 7天 / 30天 / 永久
  * 依次排进双列卡片，落单的「永久」与日期卡一样保持半宽。个别条目在
@@ -79,6 +96,7 @@ private fun CatalogDetailContent(item: CatalogItem, noun: String) {
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp + navigationBarBottom),
     ) {
+        item(key = "preview") { CatalogPreviewImage(item) }
         item(key = "base-title") { SheetSectionTitle("基础信息") }
         item(key = "base") { BaseInfoGrid(item) }
         item(key = "description") { DescriptionCard(item.description) }
@@ -94,6 +112,42 @@ private fun CatalogDetailContent(item: CatalogItem, noun: String) {
         } else {
             item(key = "renewal") { RenewalGrid(item.renewals) }
         }
+    }
+}
+
+/**
+ * 弹层顶部的预览图：水平居中，按图片自身的像素尺寸排版（像素数当 dp 用），
+ * 超过弹层可用宽度时等比缩小——各条目拿到的都是完整、不变形的一张原图，
+ * 不会被固定比例的容器裁得一样大。
+ *
+ * 与列表卡共用同一份解码缓存：列表里刚看过的图，打开弹层即同步命中，不会闪白再出图。
+ */
+@Composable
+private fun CatalogPreviewImage(item: CatalogItem) {
+    val env = LocalAppEnv.current
+    val imageFile = remember(item.id) { CatalogRepository.imageFile(env, item.id) }
+    var bitmap by remember(imageFile) {
+        mutableStateOf<ImageBitmap?>(CatalogImages.peek(imageFile))
+    }
+    LaunchedEffect(imageFile) {
+        if (bitmap == null) bitmap = CatalogImages.load(imageFile)
+    }
+    val image = bitmap ?: return
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = PreviewBottomPadding),
+        contentAlignment = Alignment.Center,
+    ) {
+        val width = image.width.dp
+        // 图比弹层还宽时整体等比收窄，高度跟着缩，右侧不会溢出。
+        val scale = if (width > maxWidth) maxWidth / width else 1f
+        Image(
+            bitmap = image,
+            contentDescription = item.name,
+            modifier = Modifier.size(width * scale, image.height.dp * scale),
+            contentScale = ContentScale.Fit,
+        )
     }
 }
 

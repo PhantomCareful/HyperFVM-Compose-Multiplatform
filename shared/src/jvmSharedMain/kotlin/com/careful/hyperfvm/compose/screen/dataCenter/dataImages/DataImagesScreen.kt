@@ -473,7 +473,8 @@ private fun DataImagesPage(
                 contentPadding = PaddingValues(
                     start = GridSpacing,
                     end = GridSpacing,
-                    top = padding.calculateTopPadding() + GridSpacing,
+                    // 顶栏到首张卡只留一小段：下拉刷新指示器展开时自带高度，再垫一层 12dp 会显得空。
+                    top = padding.calculateTopPadding() + 4.dp,
                     bottom = padding.calculateBottomPadding() + 32.dp,
                 ),
                 verticalItemSpacing = GridSpacing,
@@ -570,12 +571,11 @@ private fun DataImagesPage(
                                     },
                                     onLongClick = {
                                         // 保存 / 分享面板直接用查看器那份条目：标题、文件名与查看器完全一致。
+                                        // 长按振动由 AppCard 统一给出，这里不再重复调用。
                                         val index = viewerIndexByName[name]
                                         if (index == null) {
                                             toaster.show("请先下载图片资源")
                                         } else {
-                                            // 长按手势靠触觉确认已识别，与公告正文里的配图一致。
-                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                             actionsItem = viewerItems[index]
                                         }
                                     },

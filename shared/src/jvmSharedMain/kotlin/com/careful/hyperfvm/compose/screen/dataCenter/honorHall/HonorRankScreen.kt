@@ -53,13 +53,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Filter
 import top.yukonga.miuix.kmp.icon.glass.Filter as GlassFilter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 每次最多展示的条数；滑到接近底部再追加一页。 */
 private const val PageSize = 100
@@ -70,7 +67,7 @@ private const val LoadMoreThreshold = 3
 /** 追加前等回弹动画飞完：追加太快会让列表在回弹过程中「跳」一下。 */
 private const val LoadMoreDelayMillis = 350L
 
-/** 已有数据时后台刷新失败的轻提示；刷新成功不打扰。 */
+/** 已有数据时本次加载失败的轻提示；加载成功不打扰。 */
 private const val RefreshFailedTips = "刷新失败，当前为上次加载的数据"
 
 /** 一次都没加载成功时的兜底文案（正常异常里自带更具体的信息）。 */
@@ -90,7 +87,8 @@ private const val DefaultErrorTips = "榜单加载失败，请检查网络后重
  * 用 Important 强调色。
  *
  * 数据按「每天 08:00 换榜」的周期缓存在内存与磁盘：当天内再次进入不再抓取，
- * 只有下拉刷新 / 顶栏刷新才强制重新拉取。
+ * 缓存过期时进页会自动联网更新。页面不提供手动刷新：刷新统一下沉到「内容直达」
+ * 目录页，这里只在失败页提供一次跳过缓存的重试。
  */
 @Composable
 fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
@@ -99,7 +97,6 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
     val focusManager = LocalFocusManager.current
     val scrollBehavior = MiuixScrollBehavior()
     val listState = rememberLazyListState()
-    val pullToRefreshState = rememberPullToRefreshState()
 
     // 上次的平台 / 区服选择按榜单分别跨启动保存；没存过时 platformId 为 null，即大总榜。
     val preferences = remember(env) { HonorRankPreferences(env) }
@@ -134,19 +131,10 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
     var loading by remember(kind) { mutableStateOf(board == null) }
     var progress by remember(kind) { mutableStateOf<HonorRankRepository.Progress?>(null) }
     var error by remember(kind) { mutableStateOf<String?>(null) }
-    var refreshing by remember(kind) { mutableStateOf(false) }
     var reloadToken by remember(kind) { mutableIntStateOf(0) }
     var forceRefresh by remember(kind) { mutableStateOf(false) }
 
-    // 同一份回调喂两处：Android 端管触摸下拉，桌面端管顶栏上的刷新按钮。
-    val requestRefresh: () -> Unit = {
-        if (!refreshing) {
-            refreshing = true
-            forceRefresh = true
-            reloadToken += 1
-        }
-    }
-    // 失败页的「重新加载」不是下拉刷新，但同样要跳过缓存重新抓。
+    // 失败页的「重新加载」不是刷新，但同样要跳过缓存重新抓。
     val retry: () -> Unit = {
         if (!loading) {
             loading = true
@@ -174,7 +162,6 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
             }
         } finally {
             loading = false
-            refreshing = false
             forceRefresh = false
             progress = null
         }
@@ -318,10 +305,6 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
         scrollBehavior = scrollBehavior,
-        // 顶栏的滚动连接交给 PullToRefresh 统一编排（与查黑名单页一致）。
-        attachScrollBehavior = false,
-        onRefresh = requestRefresh,
-        refreshing = refreshing,
         actions = {
             AppTopBarIconButton(onClick = { showFilter = true }) {
                 AppTopBarIcon(
@@ -344,97 +327,80 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
         },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize()) {
-            PullToRefresh(
-                isRefreshing = refreshing,
-                onRefresh = requestRefresh,
-                modifier = Modifier.fillMaxSize(),
-                pullToRefreshState = pullToRefreshState,
-                topAppBarScrollBehavior = scrollBehavior,
-                // 指示器避开折叠顶栏：内容顶部内边距正好就是顶栏（含搜索框）高度。
-                contentPadding = PaddingValues(top = padding.calculateTopPadding()),
-                color = MiuixTheme.colorScheme.onBackgroundVariant,
-                refreshTexts = listOf(
-                    "下拉刷新榜单",
-                    "松开立即刷新",
-                    "正在刷新",
-                    "刷新完成",
-                ),
-            ) {
-                when {
-                    currentBoard != null -> LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            top = padding.calculateTopPadding() + 8.dp,
-                            bottom = maxOf(padding.calculateBottomPadding(), imeBottomPadding) + 12.dp,
-                        ),
-                    ) {
-                        item(key = "status") {
-                            SmallTitle(text = headerText)
+            when {
+                currentBoard != null -> LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        top = padding.calculateTopPadding() + 8.dp,
+                        bottom = maxOf(padding.calculateBottomPadding(), imeBottomPadding) + 12.dp,
+                    ),
+                ) {
+                    item(key = "status") {
+                        SmallTitle(text = headerText)
+                    }
+                    if (currentBoard.failedServers > 0) {
+                        item(key = "failedServers") {
+                            // 部分区服没拿到数据用勘误卡提醒：淡红底 + 亮红字，与全站警示语义一致。
+                            ErrataCard(
+                                // 合服组只抓代表区服，失败时按 1 个目标计数。
+                                text = "有 ${currentBoard.failedServers} 个区服或合服组本次没有返回数据" +
+                                    "（可能是新区服榜单尚未生成），已跳过。",
+                                outerPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 10.dp),
+                            )
                         }
-                        if (currentBoard.failedServers > 0) {
-                            item(key = "failedServers") {
-                                // 部分区服没拿到数据用勘误卡提醒：淡红底 + 亮红字，与全站警示语义一致。
-                                ErrataCard(
-                                    // 合服组只抓代表区服，失败时按 1 个目标计数。
-                                    text = "有 ${currentBoard.failedServers} 个区服或合服组本次没有返回数据" +
-                                        "（可能是新区服榜单尚未生成），已跳过。",
-                                    outerPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 10.dp),
-                                )
-                            }
+                    }
+                    when {
+                        platform != null && serverMode && serverInput.isEmpty() -> item(key = "needServer") {
+                            HonorRankHint("已开启区服筛选，请在右上角筛选中输入区服号码")
                         }
-                        when {
-                            platform != null && serverMode && serverInput.isEmpty() -> item(key = "needServer") {
-                                HonorRankHint("已开启区服筛选，请在右上角筛选中输入区服号码")
-                            }
 
-                            platform != null && serverMode && targetServer == null -> item(key = "badServer") {
-                                HonorRankHint(
-                                    if (serverOverRange) "区服号码超出范围，请输入有效的区服号码"
-                                    else "请输入有效的区服号码",
+                        platform != null && serverMode && targetServer == null -> item(key = "badServer") {
+                            HonorRankHint(
+                                if (serverOverRange) "区服号码超出范围，请输入有效的区服号码"
+                                else "请输入有效的区服号码",
+                            )
+                        }
+
+                        filteredEntries.isEmpty() -> item(key = "empty") {
+                            HonorRankHint(
+                                if (keyword.isEmpty()) "暂无榜单数据" else "没有找到匹配的${kind.searchLabel}",
+                            )
+                        }
+
+                        else -> {
+                            val shown = filteredEntries.take(visibleCount)
+                            itemsIndexed(
+                                items = shown,
+                                key = { _, entry -> "${entry.platform.id}-${entry.server}-${entry.serverRank}" },
+                            ) { _, entry ->
+                                HonorRankCard(
+                                    entry = entry,
+                                    kind = kind,
+                                    // 大总榜 / 平台总榜看视图名次，区服视图看该服的原始排名。
+                                    rank = if (effectiveServer != null) entry.serverRank else entry.rank,
+                                    emphasized = entry === emphasizedEntry,
+                                    modifier = Modifier
+                                        .padding(horizontal = 12.dp)
+                                        .padding(bottom = 10.dp),
                                 )
                             }
-
-                            filteredEntries.isEmpty() -> item(key = "empty") {
-                                HonorRankHint(
-                                    if (keyword.isEmpty()) "暂无榜单数据" else "没有找到匹配的${kind.searchLabel}",
-                                )
-                            }
-
-                            else -> {
-                                val shown = filteredEntries.take(visibleCount)
-                                itemsIndexed(
-                                    items = shown,
-                                    key = { _, entry -> "${entry.platform.id}-${entry.server}-${entry.serverRank}" },
-                                ) { _, entry ->
-                                    HonorRankCard(
-                                        entry = entry,
-                                        kind = kind,
-                                        // 大总榜 / 平台总榜看视图名次，区服视图看该服的原始排名。
-                                        rank = if (effectiveServer != null) entry.serverRank else entry.rank,
-                                        emphasized = entry === emphasizedEntry,
-                                        modifier = Modifier
-                                            .padding(horizontal = 12.dp)
-                                            .padding(bottom = 10.dp),
-                                    )
-                                }
-                                if (visibleCount < filteredEntries.size) {
-                                    item(key = "loadMore") { HonorRankLoadMoreRow(loading = loadingMore) }
-                                } else if (filteredEntries.size > PageSize) {
-                                    item(key = "allLoaded") { HonorRankAllLoadedRow(filteredEntries.size) }
-                                }
+                            if (visibleCount < filteredEntries.size) {
+                                item(key = "loadMore") { HonorRankLoadMoreRow(loading = loadingMore) }
+                            } else if (filteredEntries.size > PageSize) {
+                                item(key = "allLoaded") { HonorRankAllLoadedRow(filteredEntries.size) }
                             }
                         }
                     }
-
-                    loading -> HonorRankLoading(padding = padding, progress = progress)
-
-                    else -> HonorRankFailed(
-                        padding = padding,
-                        message = error.orEmpty().ifEmpty { DefaultErrorTips },
-                        onRetry = retry,
-                    )
                 }
+
+                loading -> HonorRankLoading(padding = padding, progress = progress)
+
+                else -> HonorRankFailed(
+                    padding = padding,
+                    message = error.orEmpty().ifEmpty { DefaultErrorTips },
+                    onRetry = retry,
+                )
             }
 
             // 弹层必须放在 Scaffold 的 content 里：miuix 的弹窗宿主由 Scaffold 提供。
