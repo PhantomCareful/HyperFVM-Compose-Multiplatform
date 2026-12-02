@@ -65,11 +65,11 @@ private val SheetCardCornerRadius = 20.dp
 /** 顶部预览图与下方「基础信息」之间的留白。 */
 private val PreviewBottomPadding = 4.dp
 
-/** 徽章详情卡右上角的徽章图尺寸，与道具详情卡的道具图一致。 */
-private val BadgeIconSize = 64.dp
+/** 无性别道具详情卡右上角的道具图尺寸，与道具详情卡的道具图一致。 */
+private val SummaryIconSize = 64.dp
 
-/** 徽章详情里加成行之间的间距。 */
-private val BadgeEffectRowGap = 6.dp
+/** 无性别道具详情里加成行之间的间距。 */
+private val EffectRowGap = 6.dp
 
 /**
  * 合集条目的详情弹层，分两套内容：
@@ -77,12 +77,14 @@ private val BadgeEffectRowGap = 6.dp
  * - 套装 / 翅膀：标题固定为条目名，从上到下是预览图、基础信息（性别、体力）、续费信息。
  *   续费信息按 7天 / 30天 / 永久 依次排进双列卡片，落单的「永久」与日期卡一样保持半宽。
  *   个别条目在 market_item.xml 里查不到（如 5级公会制服(男)），此时给一条提示卡。
- * - 成就徽章：周氪数据那种单卡样式——名字与类型 / 等级气泡、右上角徽章图，
- *   加成逐行排在下方（属性名进气泡，加号与数值写在气泡右侧）。徽章发到玩家手里
+ * - 徽章 / 项链戒指（无性别、以图标为主的道具）：周氪数据那种单卡样式——名字与类型 /
+ *   等级气泡、右上角道具图，加成逐行排在下方（属性名进气泡，加号与数值写在气泡右侧）；
+ *   有纯文本描述的条目（如纪念指环）在下方补一张描述卡。这类道具发到玩家手里
  *   都是永久有效，不分节也没有续费信息。
  *
  * [show] 与 [item] 分开传：收起动画期间 [item] 仍需有值，
  * 内容先被清空的话弹层会在半空变空白再滑走。
+ * 无性别条目的弹层标题由 [detailTitle] 给出（「徽章详情」「项链戒指详情」）。
  */
 @Composable
 fun CatalogDetailSheet(
@@ -90,16 +92,16 @@ fun CatalogDetailSheet(
     show: Boolean,
     onDismissRequest: () -> Unit,
     noun: String,
+    detailTitle: String,
 ) {
     if (item == null) return
     if (item.sex == null) {
-        // 徽章：单卡样式，名字在卡里展示，标题用「徽章详情」。
         AppBottomSheet(
             show = show,
-            title = "徽章详情",
+            title = detailTitle,
             onDismissRequest = onDismissRequest,
         ) {
-            BadgeDetailContent(item = item)
+            IconItemDetailContent(item = item)
         }
         return
     }
@@ -112,9 +114,9 @@ fun CatalogDetailSheet(
     }
 }
 
-/** 徽章详情：周氪数据那种单卡，内容超出面板时整段滚动。 */
+/** 无性别道具详情：周氪数据那种单卡，有文本描述时再补一张描述卡；内容超出面板时整段滚动。 */
 @Composable
-private fun BadgeDetailContent(item: CatalogItem) {
+private fun IconItemDetailContent(item: CatalogItem) {
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Column(
         modifier = Modifier
@@ -122,18 +124,22 @@ private fun BadgeDetailContent(item: CatalogItem) {
             .verticalScroll(rememberScrollState())
             .padding(bottom = 16.dp + navigationBarBottom),
     ) {
-        BadgeSummaryCard(item = item)
+        IconItemSummaryCard(item = item)
+        item.description?.let { description ->
+            Spacer(modifier = Modifier.height(SheetCardBottomPadding))
+            DescriptionCard(description)
+        }
     }
 }
 
 /**
- * 徽章详情卡：姓名 / 类型与等级气泡 + 右上角徽章图，下方逐行列出加成。
+ * 无性别道具详情卡：姓名 / 类型与等级气泡 + 右上角道具图，下方逐行列出加成。
  *
  * 名字与气泡排在左侧，加成的每一行是「属性气泡 + 加号数值」，属性名一眼能扫到；
- * 徽章图只有 44×44，在这里放到 [BadgeIconSize] 展示。
+ * 徽章图只有 44×44、项链戒指图是 70×70，统一放到 [SummaryIconSize] 展示。
  */
 @Composable
-private fun BadgeSummaryCard(item: CatalogItem) {
+private fun IconItemSummaryCard(item: CatalogItem) {
     AppCard(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = SheetCardCornerRadius,
@@ -164,11 +170,11 @@ private fun BadgeSummaryCard(item: CatalogItem) {
                 }
             }
             Spacer(modifier = Modifier.width(12.dp))
-            BadgeIcon(item = item)
+            SummaryIcon(item = item)
         }
         if (item.effects.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(BadgeEffectRowGap + 4.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(BadgeEffectRowGap)) {
+            Spacer(modifier = Modifier.height(EffectRowGap + 4.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(EffectRowGap)) {
                 item.effects.forEach { effect ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TagLabel(text = effect.label)
@@ -181,8 +187,8 @@ private fun BadgeSummaryCard(item: CatalogItem) {
                     }
                 }
             }
-        } else {
-            // 源数据里没有加成的两个徽章（融合专家、午马爱好者）。
+        } else if (item.description == null) {
+            // 源数据里既没有加成也没有描述的条目（融合专家、午马爱好者）。
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "暂无描述",
@@ -193,9 +199,9 @@ private fun BadgeSummaryCard(item: CatalogItem) {
     }
 }
 
-/** 徽章图：与列表卡共用解码缓存；罕见缺图时仍占住图标位，右侧不会塌回去。 */
+/** 道具图：与列表卡共用解码缓存；罕见缺图时仍占住图标位，右侧不会塌回去。 */
 @Composable
-private fun BadgeIcon(item: CatalogItem) {
+private fun SummaryIcon(item: CatalogItem) {
     val env = LocalAppEnv.current
     val imageFile = remember(item.id) { CatalogRepository.imageFile(env, item.id) }
     var bitmap by remember(imageFile) {
@@ -209,11 +215,11 @@ private fun BadgeIcon(item: CatalogItem) {
         Image(
             bitmap = image,
             contentDescription = item.name,
-            modifier = Modifier.size(BadgeIconSize),
+            modifier = Modifier.size(SummaryIconSize),
             contentScale = ContentScale.Fit,
         )
     } else {
-        Spacer(modifier = Modifier.size(BadgeIconSize))
+        Spacer(modifier = Modifier.size(SummaryIconSize))
     }
 }
 
@@ -287,7 +293,7 @@ private fun SheetSectionTitle(text: String) {
     SmallTitle(text = text, insideMargin = SheetSectionTitleMargin)
 }
 
-/** 基础信息一行两张卡：性别、体力，行内按内容高度对齐。徽章不走这里，没有基础信息节。 */
+/** 基础信息一行两张卡：性别、体力，行内按内容高度对齐。徽章与项链戒指不走这里，没有基础信息节。 */
 @Composable
 private fun BaseInfoGrid(item: CatalogItem) {
     Row(

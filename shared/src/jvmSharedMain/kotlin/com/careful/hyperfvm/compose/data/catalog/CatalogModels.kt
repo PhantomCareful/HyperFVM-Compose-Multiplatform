@@ -36,9 +36,11 @@ data class CatalogEffect(
  * [description] 是 card_desc 的 desc，个别条目在源数据里没有描述，为 null；
  * [renewals] 按 7天 / 30天 / 永久 排列，market_item.xml 查不到的条目为空列表。
  *
- * 成就徽章的 [sex] 为 null、[hp] 为 0，另有 [category] / [level] 展示 type 里的
- * 徽章类型与等级（如「角色成就徽章」「1级」）；加成拆进 [effects] 逐行展示，
+ * 成就徽章与项链戒指的 [sex] 为 null、[hp] 为 0，另有 [category] / [level] 展示 type 里的
+ * 类型与等级（如「角色成就徽章」「1级」）；加成拆进 [effects] 逐行展示，
  * 不发售续费（玩家拿到的都是永久有效，源数据里的续费档只是占位），[renewals] 恒为空。
+ * 纪念指环的描述是「十四周年，事事如意」这类纯文本，留在 [description]；
+ * 其余饰品的描述是加成编码，[description] 为 null。
  * 服装 / 翅膀的 [category] / [level] / [effects] 为空。
  */
 data class CatalogItem(
@@ -54,13 +56,14 @@ data class CatalogItem(
 )
 
 /**
- * 合集种类：三套合集共用同一套「下载 → 解析 → 缓存 → 展示」管线，
+ * 合集种类：四套合集共用同一套「下载 → 解析 → 缓存 → 展示」管线，
  * 区别只在筛选规则、图片前缀与界面文案。
  *
  * [idPrefix] 是 card_desc 里的道具 id 前缀（不含 `0x`），徽章不按前缀筛（留空）——
  * 成就徽章与爱情徽章共用 0x14c 段，按 type 字段区分筛选范围。
  * [noun] / [unit] 用于标题与计数文案；[maleLabel] / [femaleLabel] 用于更新完成弹窗的
- * 「男装新增X套」，徽章没有性别，两者留空。
+ * 「男装新增X套」，徽章与项链戒指没有性别，两者留空。
+ * [detailTitle] 是无性别条目详情弹层的标题；套装 / 翅膀直接用条目名当标题，不需要它。
  */
 enum class CatalogKind(
     val noun: String,
@@ -68,8 +71,13 @@ enum class CatalogKind(
     val maleLabel: String,
     val femaleLabel: String,
     val idPrefix: String,
+    val detailTitle: String? = null,
 ) {
     Clothing("套装", "套", "男装", "女装", "14d"),
     Wing("翅膀", "件", "男款", "女款", "14b"),
-    Badge("成就徽章", "枚", "", "", ""),
+    Badge("成就徽章", "枚", "", "", "", detailTitle = "徽章详情"),
+    NecklaceRing("项链戒指", "件", "", "", "140", detailTitle = "项链戒指详情");
+
+    /** 条目是否分男女两档：决定顶栏要不要出现性别筛选。 */
+    val splitsBySex: Boolean get() = maleLabel.isNotEmpty()
 }

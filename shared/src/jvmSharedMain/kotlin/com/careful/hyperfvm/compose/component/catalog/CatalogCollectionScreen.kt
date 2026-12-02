@@ -119,6 +119,9 @@ private val PreviewNaturalCardWidth = 154.dp
 /** 宽屏下徽章方卡同理：44px 小图标 + 两侧各 6dp 留白。 */
 private val BadgeNaturalCardWidth = 56.dp
 
+/** 项链戒指同理：70px 小图标（0x24 档实测）+ 两侧各 6dp 留白。 */
+private val NecklaceRingNaturalCardWidth = 82.dp
+
 /** 手机竖屏的固定列数：竖屏放不下原始尺寸的卡，维持现状。 */
 private const val PortraitColumns = 4
 
@@ -141,18 +144,18 @@ private val SexFilterOptions = listOf(
 )
 
 /**
- * 合集页（套装、翅膀、徽章三个合集共用）：顶栏右上角筛选男女，顶栏下方是搜索框，
+ * 合集页（套装、翅膀、徽章、项链戒指四个合集共用）：顶栏右上角筛选男女，顶栏下方是搜索框，
  * 下面是全部条目的固定列数网格，右下角是回到顶部的悬浮按钮。
  *
- * [kind] 决定数据来源与文案（套装/翅膀/徽章）；徽章没有性别，不显示筛选按钮，
- * 卡片也改成只放小图标的方卡。条目与预览图都来自云端，第一次进入时
+ * [kind] 决定数据来源与文案（套装/翅膀/徽章/项链戒指）；徽章与项链戒指没有性别，
+ * 不显示筛选按钮，卡片也改成只放小图标的方卡。条目与预览图都来自云端，第一次进入时
  * 自动下载并落盘，期间显示进度提示，断网时给错误与重试入口，不会闪退。
  *
  * 本页是「内容直达」下的三级页：不提供下拉 / 顶栏刷新，也不另设更新入口，
  * 数据由进页时的自动加载维护。
  *
  * 列数：手机竖屏保持四列；手机横屏、平板与桌面窗口按预览图的原始尺寸现算每行
- * 列数（套装 / 翅膀的图是 142×184，徽章是 44×44）：卡片宽度固定，列数随屏宽增加，
+ * 列数（套装 / 翅膀的图是 142×184，徽章是 44×44，项链戒指是 70×70）：卡片宽度固定，列数随屏宽增加，
  * 除不尽的宽度平分到两侧，图片始终按原始大小展示，不会被强行放大失真。
  *
  * 用普通 [LazyVerticalGrid] 而不是瀑布流：所有卡片同宽同高，瀑布流没有收益，
@@ -271,8 +274,8 @@ fun CatalogCollectionScreen(
         contentScroll = topBarSync,
         // 本页没有下拉刷新，滚动连接照旧由脚手架统一挂。
         actions = {
-            // 徽章没有性别，筛选按钮不给徽章合集显示。
-            if (kind != CatalogKind.Badge && loadState is CatalogLoadState.Ready) {
+            // 徽章与项链戒指没有性别，筛选按钮不显示。
+            if (kind.splitsBySex && loadState is CatalogLoadState.Ready) {
                 AppIconDropdownMenu(entries = filterMenu) {
                     AppTopBarIcon(
                         base = MiuixIcons.Filter,
@@ -343,6 +346,7 @@ fun CatalogCollectionScreen(
                 show = showDetail,
                 onDismissRequest = { showDetail = false },
                 noun = kind.noun,
+                detailTitle = kind.detailTitle ?: "${kind.noun}详情",
             )
         },
     ) { padding ->
@@ -368,10 +372,10 @@ fun CatalogCollectionScreen(
                 val layout = if (wide) {
                     naturalGridLayout(
                         availableWidth = maxWidth,
-                        cardWidth = if (kind == CatalogKind.Badge) {
-                            BadgeNaturalCardWidth
-                        } else {
-                            PreviewNaturalCardWidth
+                        cardWidth = when (kind) {
+                            CatalogKind.Badge -> BadgeNaturalCardWidth
+                            CatalogKind.NecklaceRing -> NecklaceRingNaturalCardWidth
+                            else -> PreviewNaturalCardWidth
                         },
                         spacing = GridSpacing,
                         minGutter = GridSpacing,
@@ -426,7 +430,8 @@ fun CatalogCollectionScreen(
                         ) { item ->
                             CatalogCard(
                                 item = item,
-                                aspectRatio = if (kind == CatalogKind.Badge) BadgePreviewAspect else PreviewAspect,
+                                // 徽章与项链戒指都是小方图，卡片按 1:1 排；套装 / 翅膀用预览图比例。
+                                aspectRatio = if (kind.splitsBySex) PreviewAspect else BadgePreviewAspect,
                                 onClick = {
                                     // 先收起键盘：弹层与转场都不该带着输入法一起动。
                                     focusManager.clearFocus()
@@ -536,7 +541,7 @@ private fun CatalogLoadErrorView(
  *
  * 卡片排布下卡内再放名字与「性别 · 体力」会把预览图挤得很小，这些文字
  * 改到详情弹层里看；名字用长按提示展示（[AppTooltipBox]），手势与周氪数据的奖品卡一致。
- * 图片按 [aspectRatio] 固定占位（套装 / 翅膀 142×184，徽章 1:1），同页卡片等高，整页是规整的网格。
+ * 图片按 [aspectRatio] 固定占位（套装 / 翅膀 142×184，徽章与项链戒指 1:1），同页卡片等高，整页是规整的网格。
  * 图片来自本地缓存（首次进入时已下载），罕见缺图时先显示空白占位，下次更新会补。
  */
 @Composable

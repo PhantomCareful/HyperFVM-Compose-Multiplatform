@@ -85,6 +85,7 @@ import com.careful.hyperfvm.compose.screen.tools.CardOddsCalculatorScreen
 import com.careful.hyperfvm.compose.screen.tools.ResourceCalculatorScreen
 import com.careful.hyperfvm.compose.screen.tools.TodayLuckyScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImagesScreen
+import com.careful.hyperfvm.compose.screen.dataCenter.accessories.NecklaceRingCollectionScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.badges.BadgeCollectionScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.clothing.ClothingCollectionScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.wings.WingCollectionScreen
@@ -555,6 +556,9 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     }
                     entry<Route.BadgeCollection>(swipeDismiss = swipeBackDirection) {
                         BadgeCollectionScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.NecklaceRingCollection>(swipeDismiss = swipeBackDirection) {
+                        NecklaceRingCollectionScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.CookeryIndex>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         CookeryIndexScreen(onBack = { navigator.pop() })

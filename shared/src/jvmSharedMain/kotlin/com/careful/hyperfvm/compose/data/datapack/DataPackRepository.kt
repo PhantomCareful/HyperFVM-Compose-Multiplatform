@@ -194,9 +194,7 @@ object DataPackRepository {
             installIndex(env)
             // 道具表解析量大，后台提前做好，用户第一次查询就是秒出。
             ItemQueryRepository.warmUp(env)
-            val prepared = CatalogRepository.isPrepared(env, CatalogKind.Clothing) &&
-                CatalogRepository.isPrepared(env, CatalogKind.Wing) &&
-                CatalogRepository.isPrepared(env, CatalogKind.Badge)
+            val prepared = CatalogKind.entries.all { CatalogRepository.isPrepared(env, it) }
             if (!prepared) {
                 _state.value = DataPackState.Preparing
                 prepare(env)
@@ -240,7 +238,7 @@ object DataPackRepository {
     }
 
     /**
-     * 下载并安装数据包，随后用包内的两个 XML 构建套装 / 翅膀 / 徽章数据并下载预览图。
+     * 下载并安装数据包，随后用包内的两个 XML 构建全部合集的数据并下载预览图。
      *
      * 任何网络 / 校验 / 解压失败都收敛成 [DataPackState.Error]，不向界面抛异常；
      * 套装数据准备失败不回滚数据包状态——数据包本身已可用，合集页有自己的错误与重试。

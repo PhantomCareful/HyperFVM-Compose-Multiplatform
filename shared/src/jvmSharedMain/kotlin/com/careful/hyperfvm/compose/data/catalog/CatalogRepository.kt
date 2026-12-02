@@ -50,14 +50,14 @@ sealed interface CatalogUpdateResult {
 }
 
 /**
- * 套装 / 翅膀 / 成就徽章合集的本地数据仓储。
+ * 套装 / 翅膀 / 成就徽章 / 项链戒指合集的本地数据仓储。
  *
  * 条目数据来自数据包内的两个官方配置文件（card_desc 与 market_item，由
  * [DataPackRepository] 随数据包一起下发），预览图按道具 id 从道具 CDN 下载；
  * 条目与图片都缓存到 `filesDir/catalog`，之后进页面直接读本地。
  * 数据包更新后由 [DataPackRepository] 删掉条目缓存，下一次进页面自动重建。
  *
- * 状态按 [CatalogKind] 分开存：三套合集共用同一份条目文件，但图片与就位判断各自独立，
+ * 状态按 [CatalogKind] 分开存：四套合集共用同一份条目文件，但图片与就位判断各自独立，
  * 第一次进哪个页面就先下哪个页面的资源。
  *
  * 断网、超时、HTTP 错误、解析异常全部收敛成 [CatalogLoadState.Error] 或
@@ -95,6 +95,20 @@ object CatalogRepository {
 
     /** 已知坏条目：图片 404 / 重复变体，目录里剔除。 */
     private val KnownBrokenIds = setOf("0x14d03f10", "0x14d03f20")
+
+    /**
+     * 项链戒指合集的类目展示顺序：饰品 → 戒指 → 周年纪念指环 → 特殊纪念品。
+     * 源数据里戒指的 id 段不按等级递增（3 级在 1 级前面），只按 id 排会乱序。
+     */
+    private val NecklaceRingCategoryRanks = listOf(
+        "饰品",
+        "戒指",
+        "纪念指环",
+        "老玩家纪念",
+        "美食节纪念",
+        "15周年活动",
+        "16周年活动",
+    )
 
     /** 条目缓存的 JSON 结构版本：字段有增减时加一，读到版本不符的旧缓存会重新解析重建。 */
     private const val CatalogCacheVersion = 1
@@ -226,15 +240,16 @@ object CatalogRepository {
     }
 
     /**
-     * 数据包安装 / 启动补齐阶段调用：三套合集一起准备，界面停在 Preparing 等它完成。
+     * 数据包安装 / 启动补齐阶段调用：全部合集一起准备，界面停在 Preparing 等它完成。
      *
      * 各集共用同一个图片下载调度器（并发上限仍是 [ImageConcurrency]），不会重复抢 IO。
+     * 直接遍历 [CatalogKind]：以后新增合集不用再记得往这里补一行。
      */
     suspend fun ensureAll(env: AppEnv) {
         coroutineScope {
-            launch { ensureLoaded(env, CatalogKind.Clothing) }
-            launch { ensureLoaded(env, CatalogKind.Wing) }
-            launch { ensureLoaded(env, CatalogKind.Badge) }
+            CatalogKind.entries.forEach { kind ->
+                launch { ensureLoaded(env, kind) }
+            }
         }
     }
 
@@ -359,16 +374,17 @@ object CatalogRepository {
      *
      * 套装 / 翅膀的筛选口径与老版本的离线目录一致：男女款、排除功能道具、
      * 按 id 前缀区分合集；服装只要体力大于 20 的套装，翅膀全部收录。
-     * 成就徽章按 type 字段筛，见 [buildBadgeItems]。
+     * 成就徽章按 type 字段筛，见 [buildBadgeItems]；项链戒指按 0x140 段筛，
+     * 见 [buildNecklaceRingItems]。
      */
     private fun buildCatalog(
         kind: CatalogKind,
         cardItems: Map<String, Map<String, String>>,
         marketItems: Map<String, List<Map<String, String>>>,
-    ): List<CatalogItem> = if (kind == CatalogKind.Badge) {
-        buildBadgeItems(cardItems).sortedBy { it.id }
-    } else {
-        buildOutfitItems(kind, cardItems, marketItems)
+    ): List<CatalogItem> = when (kind) {
+        CatalogKind.Badge -> buildBadgeItems(cardItems).sortedBy { it.id }
+        CatalogKind.NecklaceRing -> buildNecklaceRingItems(kind, cardItems)
+        else -> buildOutfitItems(kind, cardItems, marketItems)
     }
 
     /** 套装 / 翅膀：按 id 前缀区分，男女款都要，服装只要体力大于 20 的套装。 */
@@ -439,9 +455,59 @@ object CatalogRepository {
     }
 
     /**
+     * 项链戒指：0x140 段里 type 非空的道具——饰品、戒指、纪念指环与周年纪念品，
+     * 共 35 件。段里另有 4 件 type 为空的旧款情侣对戒 / 钻戒（男女各一），已停用，
+     * 不进合集。
+     *
+     * 这批图只有 0x24 高清档是齐的（0x14 档缺 1~4 级饰品与守护者之心），
+     * 与徽章一样把 id 直接写成 x24…，下载管线不用走低清回退。
+     *
+     * desc 有两种：多数是「属性_编号_数值」竖线编码，按徽章同一套规则解析成加成；
+     * 纪念指环则是「十四周年，事事如意」这类纯文本，原样放进 [CatalogItem.description]。
+     * 与徽章一样都是永久有效，不采集续费档。
+     *
+     * 展示顺序按类目 → 等级 → id：[NecklaceRingCategoryRanks] 里没收录的类目排在末尾。
+     */
+    private fun buildNecklaceRingItems(
+        kind: CatalogKind,
+        cardItems: Map<String, Map<String, String>>,
+    ): List<CatalogItem> {
+        val prefix = "0x${kind.idPrefix}"
+        val items = mutableListOf<CatalogItem>()
+        for ((rawId, attrs) in cardItems) {
+            val id = rawId.lowercase()
+            if (!id.startsWith(prefix) || id in KnownBrokenIds) continue
+            val type = attrs["type"].orEmpty()
+            if (type.isBlank()) continue
+            val rawDesc = attrs["desc"]?.trim().orEmpty()
+            val effects = parseBadgeEffects(rawDesc)
+            items += CatalogItem(
+                id = "x24" + id.removePrefix("0x14"),
+                name = attrs["name"].orEmpty(),
+                sex = null,
+                hp = 0,
+                description = rawDesc.takeIf { effects.isEmpty() && it.isNotEmpty() },
+                renewals = emptyList(),
+                category = type.substringBefore('|').trim().takeIf { it.isNotEmpty() },
+                level = type.substringAfter('|', "").trim().takeIf { it.isNotEmpty() },
+                effects = effects,
+            )
+        }
+        val categoryRank = NecklaceRingCategoryRanks.withIndex().associate { it.value to it.index }
+        return items.sortedWith(
+            compareBy<CatalogItem>(
+                { categoryRank[it.category] ?: NecklaceRingCategoryRanks.size },
+                { it.level?.takeWhile { ch -> ch.isDigit() }?.toIntOrNull() ?: Int.MAX_VALUE },
+                { it.id },
+            ),
+        )
+    }
+
+    /**
      * 徽章的 desc 是「属性_编号_数值」的竖线编码，如「体力_2_20|通关经验值_3_15」：
      * 中段是属性编号、没有展示意义，末段才是数值。体力为绝对值（+20），
      * 其余属性为百分比加成（+15%）。解析成逐行展示的加成列表，源数据为空的条目返回空表。
+     * 项链戒指的 desc 共用同一套编码，解析规则与徽章一致。
      */
     private fun parseBadgeEffects(desc: String?): List<CatalogEffect> =
         desc.orEmpty().split('|').mapNotNull { entry ->
@@ -553,6 +619,7 @@ object CatalogRepository {
         CatalogKind.Clothing -> "clothing"
         CatalogKind.Wing -> "wing"
         CatalogKind.Badge -> "badge"
+        CatalogKind.NecklaceRing -> "necklaceRing"
     }
 
     /** 条目列表落盘为 JSON：首次解析成功后写一次，之后进页面直接读。 */

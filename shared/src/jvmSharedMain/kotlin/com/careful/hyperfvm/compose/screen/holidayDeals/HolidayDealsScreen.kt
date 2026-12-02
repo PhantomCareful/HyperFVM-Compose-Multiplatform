@@ -90,7 +90,7 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  *
  * -「假期特惠」：周氪数据 / 单笔特惠 / 兑换清单，数据来自同一份 `rechargeActivity.xml`；
  * -「荣誉殿堂」：五个游戏内榜单，由本页预取（按换榜时间判定，今天 08:00 后首次进入才全量刷新）；
- * -「游戏小百科」：套装合集 / 翅膀合集 / 成就徽章合集（后续还会往里补充新条目），
+ * -「游戏小百科」：套装合集 / 翅膀合集 / 成就徽章合集 / 项链戒指合集（后续还会往里补充新条目），
  *   条目与预览图在数据包安装时已经准备好，进页无需联网。
  *
  * 三组入口各收在一张大卡里：头部是带摘要的 [BasicComponent]（假期特惠与荣誉殿堂
@@ -108,7 +108,7 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  * 三个充值子页面不再各自刷新，只从 [RechargeActivityRepository.state] 读同一份数据；
  * 五个榜单页只读 [HonorRankRepository] 预取好的结果，进入时直接有数据。
  *
- * 内容直达目录里的所有子页（三个充值页、五个榜单、三个合集）都不挂「一镜到底」的源：
+ * 内容直达目录里的所有子页（三个充值页、五个榜单、四个合集）都不挂「一镜到底」的源：
  * 它们会继承设置里的「转场样式」。
  */
 @Composable
@@ -235,6 +235,9 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
         },
         BubbleEntry(title = "成就徽章合集") {
             navigator.push(Route.BadgeCollection)
+        },
+        BubbleEntry(title = "项链戒指合集") {
+            navigator.push(Route.NecklaceRingCollection)
         },
     )
 

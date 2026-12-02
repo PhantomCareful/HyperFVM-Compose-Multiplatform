@@ -152,6 +152,12 @@ sealed interface Route : NavKey {
      */
     data object BadgeCollection : Route
 
+    /**
+     * 项链戒指合集页：与成就徽章合集同款的无性别方卡布局，收录 0x140 段的饰品、
+     * 戒指与纪念指环；点卡片在弹层里看类型、等级与逐行加成。
+     */
+    data object NecklaceRingCollection : Route
+
     /** 食神谱合集目录页：按上等佳肴 / 秘制佳肴 / 极品佳肴分组列出全部食神谱。 */
     data object CookeryIndex : Route
 
@@ -299,6 +305,7 @@ sealed interface Route : NavKey {
             ClothingCollection -> "clothingCollection"
             WingCollection -> "wingCollection"
             BadgeCollection -> "badgeCollection"
+            NecklaceRingCollection -> "necklaceRingCollection"
             CookeryIndex -> "cookeryIndex"
             is IcuFraud -> "icuFraud/$qq"
             FraudList -> "fraudList"
@@ -414,6 +421,7 @@ sealed interface Route : NavKey {
                 "clothingCollection" -> ClothingCollection
                 "wingCollection" -> WingCollection
                 "badgeCollection" -> BadgeCollection
+                "necklaceRingCollection" -> NecklaceRingCollection
                 "cookeryIndex" -> CookeryIndex
                 "fraudList" -> FraudList
                 "holidayDeals" -> HolidayDeals
