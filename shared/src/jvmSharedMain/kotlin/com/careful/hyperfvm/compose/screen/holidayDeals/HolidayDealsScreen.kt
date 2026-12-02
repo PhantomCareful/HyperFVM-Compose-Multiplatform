@@ -101,7 +101,7 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  * 假期特惠每次进入仍核对一次版本——配置只在每周四维护时更新，仓库先发一次
  * HEAD 探测 `Last-Modified`，没换包就原地结束，不必重新下载 1.6 MB、更不必解密。
  * 摘要因此显示的是配置包在服务器上的更新时间（「更新于 …」），比本地取到时间更能说明新旧。
- * 荣誉殿堂不探测：上次成功刷新落在今天 08:00 之后就一个请求都不发，手动刷新才全量重抓。
+ * 荣誉殿堂不探测：上次成功刷新落在本期（最近一个 08:00）之后就一个请求都不发，手动刷新才全量重抓。
  *
  * 核对期间假期特惠的入口不可点击：此时手里的数据可能正要被替换，进去看到的是上一期内容；
  * 荣誉殿堂的气泡刷新期间照常可点，三级页读的是已装回内存的上次数据。
@@ -124,8 +124,9 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
     var refreshing by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
 
-    // 荣誉殿堂：本期（今天 08:00 后）还没成功刷过才转刷新圈；刷过就直接用缓存，首帧不闪。
-    var honorRefreshing by remember { mutableStateOf(!HonorRankRepository.isFreshToday(env)) }
+    // 荣誉殿堂：本期（最近一个 08:00 后，08:00 之前算前一天那一期）还没成功刷过才转刷新圈；
+    // 刷过就直接用缓存，首帧不闪。
+    var honorRefreshing by remember { mutableStateOf(!HonorRankRepository.isFreshThisPeriod(env)) }
     var honorFailed by remember { mutableStateOf(false) }
     var honorUpdatedAt by remember { mutableStateOf(HonorRankRepository.lastUpdatedAt(env)) }
     // 首装需要五个榜全量抓取，摘要显示「第几个榜」让用户知道没卡死。
@@ -161,7 +162,7 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
 
     suspend fun refreshHonorNow(force: Boolean) {
         // 本期已成功刷过且不是手动刷新：数据是最新的，一个请求都不发，状态也不动。
-        if (!force && HonorRankRepository.isFreshToday(env)) return
+        if (!force && HonorRankRepository.isFreshThisPeriod(env)) return
         honorRefreshing = true
         try {
             // 五个榜都只刷新本页的摘要：具体哪个榜抓失败了记下来，有旧数据的继续用。
@@ -174,7 +175,7 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
         }
     }
 
-    // 进页各核对一次：配置看服务器换没换包；榜单看今天 08:00 后有没有成功刷过。
+    // 进页各核对一次：配置看服务器换没换包；榜单看本期（最近一个 08:00）后有没有成功刷过。
     LaunchedEffect(Unit) {
         refreshNow()
     }

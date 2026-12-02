@@ -8,8 +8,8 @@ import java.time.LocalDateTime
  *
  * 08:00 之前仍算前一天那一期——那时服务器还没换榜，缓存继续有效。
  *
- * 刷新时机由 [HonorRankRepository] 按这个时间点判定：上次成功刷新落在今天 08:00 之后
- * 就沿用缓存，过了 08:00 才重新抓整份。
+ * 刷新时机由 [HonorRankRepository] 按这个时间点判定：上次成功刷新落在最近一个 08:00
+ * （本期起点）之后就沿用缓存，过了 08:00 才重新抓整份。
  */
 const val HonorRankRefreshHour = 8
 

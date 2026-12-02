@@ -18,7 +18,7 @@ import org.w3c.dom.NodeList
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
-import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -35,8 +35,10 @@ import java.util.concurrent.atomic.AtomicInteger
  * - 合并结果连同文件一起落盘（[HonorRankCache]），刷新与否按换榜时间判定。
  *
  * 刷新时机是时间驱动的：榜单每天 08:00 换榜（[HonorRankRefreshHour]），上次成功刷新
- * 落在今天 08:00 之后就认为本期数据已在手，进页零请求；过了 08:00 或手动点刷新才
- * 全量重抓。不再发 HEAD 探测文件版本——12 次串行请求换不来比日历更准的判断，
+ * 落在最近一个 08:00 之后就认为本期数据已在手，进页零请求；过了 08:00 或手动点刷新才
+ * 全量重抓。08:00 之前仍算前一天那一期——用「最近一个 08:00」而不是「今天 08:00」，
+ * 否则零点到八点之间「本期」永远是个未来时间点，每次进页都会重抓。
+ * 不再发 HEAD 探测文件版本——12 次串行请求换不来比日历更准的判断，
  * 一次抖动还会把整轮判成「已变化」，触发几十秒的误判重抓。
  *
  * 任何一个抓取目标失败（网络抖动或该服没有这一榜）都只是跳过并计数，
@@ -148,7 +150,7 @@ object HonorRankRepository {
     }
 
     /**
-     * 一次性刷新五个榜单：本期（今天 08:00 后）还没成功刷过，或有榜没有缓存时才联网，
+     * 一次性刷新五个榜单：本期（最近一个 08:00 后）还没成功刷过，或有榜没有缓存时才联网，
      * 否则直接返回，一个请求都不发。
      *
      * 进入「内容直达」二级页时调用：等用户点进单个榜单时数据已经在手里，
@@ -169,8 +171,8 @@ object HonorRankRepository {
         // 不会因为还没轮到这个榜而卡在加载圈上。
         kinds.forEach { cachedOnDisk(env, it) }
         // 时间驱动：本期刷过就不再联网，只补上还缺缓存的榜（抓失败的下次进页或进三级页会补）。
-        val refreshedToday = isFreshToday(env)
-        val targets = if (force) kinds else kinds.filter { !refreshedToday || cachedOnDisk(env, it) == null }
+        val refreshedThisPeriod = isFreshThisPeriod(env)
+        val targets = if (force) kinds else kinds.filter { !refreshedThisPeriod || cachedOnDisk(env, it) == null }
         if (targets.isEmpty()) {
             return@withContext RefreshResult(
                 updatedAtEpochSecond = lastUpdatedAt(env),
@@ -185,7 +187,7 @@ object HonorRankRepository {
                 kindLocks.getValue(kind).withLock {
                     val current = cachedOnDisk(env, kind)
                     // 等锁期间可能已被单榜加载抓过（进页刷新与三级页重试会撞车）。
-                    if (!force && current != null && refreshedToday) return@withLock
+                    if (!force && current != null && refreshedThisPeriod) return@withLock
                     fetchBoard(env, kind, currentHonorRankPeriod()) { progress ->
                         reportBatch(
                             onProgress,
@@ -209,14 +211,18 @@ object HonorRankRepository {
     }
 
     /**
-     * 上次成功刷新是否已落在今天 08:00 之后：是则本期数据已经在手，进页不必联网。
+     * 上次成功刷新是否已落在本期之内：本期从最近一个 08:00 开始（08:00 之前仍算前一天
+     * 那一期），是则本期数据已经在手，进页不必联网。
      * 只读 meta 小文件，主线程可直接调（二级页用它决定首帧状态）。
      */
-    fun isFreshToday(env: AppEnv): Boolean = lastUpdatedAt(env) >= todayRefreshEpoch()
+    fun isFreshThisPeriod(env: AppEnv): Boolean = lastUpdatedAt(env) >= currentPeriodEpoch()
 
-    /** 今天 08:00 的 epoch 秒（本地时区）：榜单换榜的时间点。 */
-    private fun todayRefreshEpoch(): Long =
-        LocalDate.now().atTime(HonorRankRefreshHour, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
+    /** 本期换榜时间点（epoch 秒，本地时区）：今天的 08:00；08:00 之前仍算前一天那一期，取昨天 08:00。 */
+    private fun currentPeriodEpoch(): Long {
+        val now = LocalDateTime.now()
+        val date = if (now.hour < HonorRankRefreshHour) now.toLocalDate().minusDays(1) else now.toLocalDate()
+        return date.atTime(HonorRankRefreshHour, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
+    }
 
     /** 真正联网的那一段：探测上限 → 按合服表折叠抓取 → 合并排序 → 落盘。 */
     private suspend fun fetchBoard(
