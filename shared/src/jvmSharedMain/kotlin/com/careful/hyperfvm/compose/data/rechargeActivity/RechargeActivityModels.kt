@@ -133,7 +133,7 @@ val ExchangeTypeTitles = listOf("节日兑换", "限时兑换", "长期兑换", 
 
 /** `exchangeTab` 的值 → 子版块名（取自配置注释，实际只出现 1~11）。 */
 val ExchangeTabTitles: Map<Int, String> = mapOf(
-    1 to "豪华累充(每日)",
+    1 to "每日累充",
     2 to "美食悬赏",
     3 to "欢乐假期",
     4 to "三岛福利",
