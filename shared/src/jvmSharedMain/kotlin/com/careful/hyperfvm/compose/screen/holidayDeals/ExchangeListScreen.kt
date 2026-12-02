@@ -830,7 +830,10 @@ private fun ExchangeGrid(
                             span = { GridItemSpan(maxLineSpan) },
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    // 搜索命中的版块出现 / 消失时与条目块同步过渡。
+                                    .animateItem(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 LineSectionTitle(
@@ -853,7 +856,10 @@ private fun ExchangeGrid(
                             span = { GridItemSpan(maxLineSpan) },
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    // 卡片在 FlowRow 里不能逐个 animateItem，整块一起做增删与换位过渡。
+                                    .animateItem(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 // FlowRow 不固定宽度、由父列居中：条目宽度 dp→px 取整后
@@ -899,6 +905,8 @@ private fun ExchangeGrid(
                                 itemsById = itemsById,
                                 itemNames = itemNames,
                                 onItemClick = onItemClick,
+                                // 搜索过滤时条目的增删与换位带过渡。
+                                modifier = Modifier.animateItem(),
                             )
                         }
                     }
@@ -932,8 +940,8 @@ private fun EmptyExchangeState(keyword: String) {
  * 截止时间与次数都用 [SmallTitle]：它本来就是分节小标题的字号，信息层级比卡片正文高，
  * 又与页面其它小标题同一套字号，读起来不突兀。
  *
- * [modifier] 用于宽屏居中块里按原始宽度定宽（`width(EntryCardNaturalWidth)`）；
- * 竖屏网格单元里不传，卡片铺满单元宽度。
+ * [modifier] 竖屏网格单元里传 animateItem（筛选条目的增删与换位过渡），
+ * 宽屏折叠块里按原始宽度定宽（`width(EntryCardNaturalWidth)`）。
  */
 @Composable
 private fun ExchangeEntryCard(

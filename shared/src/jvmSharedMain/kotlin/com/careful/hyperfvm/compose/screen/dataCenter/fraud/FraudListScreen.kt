@@ -234,6 +234,8 @@ fun FraudListScreen(onBack: () -> Unit) {
                                 focusManager.clearFocus()
                                 navigator.push(Route.IcuFraud(entry.qq))
                             },
+                            // 搜索过滤时名单的增删与换位带过渡。
+                            modifier = Modifier.animateItem(),
                         )
                     }
                 }
@@ -244,9 +246,13 @@ fun FraudListScreen(onBack: () -> Unit) {
 
 /** 一条名单：QQ 号做标题，行骗次数与最后行骗时间做摘要。 */
 @Composable
-private fun FraudListCard(entry: FraudAccountBrief, onClick: () -> Unit) {
+private fun FraudListCard(
+    entry: FraudAccountBrief,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     AboutContentCard(
-        modifier = Modifier.navExpansionSource(Route.IcuFraud(entry.qq)),
+        modifier = modifier.navExpansionSource(Route.IcuFraud(entry.qq)),
     ) {
         ArrowPreference(
             title = entry.qq,

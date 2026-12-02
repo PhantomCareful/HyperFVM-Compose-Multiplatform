@@ -57,6 +57,7 @@ import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
 import com.careful.hyperfvm.compose.ui.AppSearchCancelAction
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
+import com.careful.hyperfvm.compose.ui.FilterCrossfade
 import com.careful.hyperfvm.compose.ui.flingTapFallback
 import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
 import com.careful.hyperfvm.compose.ui.topItemPosition
@@ -128,7 +129,9 @@ private fun DefenseCard.detailRoute(): Route.CardDetail? {
  */
 @Composable
 internal fun CardCatalogScreen(outerPadding: PaddingValues) {
-    val catalogListState = rememberLazyListState()
+    // 目录列表随筛选换实例（FilterCrossfade 里旧列淡出、新列淡入）：
+    // 索引条、顶栏同步与点击判定都要跟着「当前筛选那一列」的滚动状态走。
+    var activeCatalogListState by remember { mutableStateOf(LazyListState()) }
     val resultListState = rememberLazyListState()
     val scrollBehavior = MiuixScrollBehavior()
     val scope = rememberCoroutineScope()
@@ -197,23 +200,22 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
     // 这里提供「按下即折叠」的同步入口，并按列表真实位置兜底校正。
     val topBarSync = rememberTopBarScrollSync(
         scrollBehavior = scrollBehavior,
-        topItem = { catalogListState.topItemPosition() },
+        topItem = { activeCatalogListState.topItemPosition() },
         expandedBarHeight = { indexTop.value },
     )
 
-    // 换筛选后列表内容整份换掉，停在旧位置上没有意义：回到顶部，并把大标题展开。
-    // 程序化滚动不派发 nested scroll，顶栏要自己同步到位；搜索态下顶栏本来就要收起，
-    // 这时不能再展开，否则结果区会被顶栏抬走半截。
+    // 换筛选后新结果从顶部开始（FilterCrossfade 里换了列表实例）：取消可能还在跑的
+    // 索引跳转，并把顶栏同步展开。搜索态下顶栏本来就要收起，这时不能再展开，
+    // 否则结果区会被顶栏抬走半截。
     //
-    // 首次组合必须跳过：切到别的一级页再回来时，列表位置由 rememberLazyListState 恢复，
-    // 而 LaunchedEffect 也会重新跑一遍，不跳过就会把刚恢复的位置冲回顶部。
+    // 首次组合必须跳过：切到别的一级页再回来时，列表位置由 rememberSaveable 恢复，
+    // 而 LaunchedEffect 也会重新跑一遍，不跳过就会把刚恢复的位置配着的顶栏冲成展开态。
     val lastSelectedKinds = remember { mutableStateOf(selectedKinds) }
     LaunchedEffect(selectedKinds) {
         if (lastSelectedKinds.value == selectedKinds) return@LaunchedEffect
         lastSelectedKinds.value = selectedKinds
         jumpJob?.cancel()
         if (!searchExpanded) topBarSync.syncExpanded()
-        catalogListState.scrollToItem(0)
     }
 
     // 筛选菜单每次按当前选中态重建：子类型可多选，「全部卡片」就是清空筛选；
@@ -297,7 +299,7 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
                             topBarSync.syncCollapsed()
                             jumpJob?.cancel()
                             jumpJob = scope.launch {
-                                catalogListState.animateScrollToItem(sectionItemIndices[index])
+                                activeCatalogListState.animateScrollToItem(sectionItemIndices[index])
                             }
                         },
                         modifier = Modifier
@@ -319,59 +321,78 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
                 enter = fadeIn(),
                 exit = fadeOut(),
             ) {
-                LazyColumn(
-                    state = catalogListState,
+                // 换筛选后整份结果刷新：旧列淡出、新列淡入（与公告合集同一套过渡）。
+                FilterCrossfade(
+                    targetState = selectedKinds,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 12.dp,
-                        // 右侧给索引条让位：条宽 16dp，卡片不能钻到它底下。
-                        end = 28.dp,
-                        // 顶栏（含搜索框）的高度由脚手架给出；列表自身铺满整屏，
-                        // 滚动时内容会从搜索框和顶栏底下穿过（顶栏模糊依赖这一点）。
-                        // 额外 8dp 让第一张卡与搜索框拉开一点距离。
-                        top = padding.calculateTopPadding() + 8.dp,
-                        bottom = padding.calculateBottomPadding() + 12.dp,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    item(key = "catalog-errata") {
-                        ErrataCard(
-                            text = CatalogErrataText,
-                            // 列表已自带左右内边距，卡片自身不再留边。
-                            outerPadding = PaddingValues(0.dp),
-                            onClick = { toaster.show(CardDetailComingSoonHint) },
-                        )
+                    label = "catalogFilter",
+                ) { kinds ->
+                    // 过渡期间旧列还在淡出：分节按它自己那份筛选算。
+                    val shownSections = remember(kinds) { CardCatalog.sectionsOf(kinds) }
+                    // 每份筛选一份自己的滚动状态：过渡期间两份共存，不能共享；
+                    // 新结果从顶部开始。
+                    val columnState = rememberSaveable(kinds, saver = LazyListState.Saver) {
+                        LazyListState()
                     }
-                    item(key = "catalog-overview") {
-                        CatalogOverview()
-                    }
-                    sections.forEach { section ->
-                        items(
-                            items = section.cards,
-                            key = { "card-${it.primaryName}" },
-                        ) { card ->
-                            // 一镜到底的起点必须绑定这次入栈实际使用的 key：同一张卡
-                            // 已经在返回栈里时会换实例号，不能直接用 instance = 0 的 route。
-                            val detail = card.detailRoute()
-                            val target = if (detail != null) rememberNavExpansionTarget(detail) else null
-                            val open = { if (target != null) navigator.push(target) else openCard(card) }
-                            DefenseCardRow(
-                                card = card,
-                                // 滑完立刻点会被列表滚动吃掉 down（见 flingTapFallback）。
-                                modifier = Modifier
-                                    .flingTapFallback(
-                                        isScrolling = { catalogListState.isScrollInProgress },
-                                        onClick = open,
-                                    )
-                                    .then(
-                                        if (target != null) {
-                                            Modifier.navExpansionSource(target)
-                                        } else {
-                                            Modifier
-                                        },
-                                    ),
-                                onClick = open,
+                    // 索引条、顶栏同步与 fling 判定只认当前筛选这一列。
+                    SideEffect { if (kinds == selectedKinds) activeCatalogListState = columnState }
+                    LazyColumn(
+                        state = columnState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = 12.dp,
+                            // 右侧给索引条让位：条宽 16dp，卡片不能钻到它底下。
+                            end = 28.dp,
+                            // 顶栏（含搜索框）的高度由脚手架给出；列表自身铺满整屏，
+                            // 滚动时内容会从搜索框和顶栏底下穿过（顶栏模糊依赖这一点）。
+                            // 额外 8dp 让第一张卡与搜索框拉开一点距离。
+                            top = padding.calculateTopPadding() + 8.dp,
+                            bottom = padding.calculateBottomPadding() + 12.dp,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        item(key = "catalog-errata") {
+                            ErrataCard(
+                                text = CatalogErrataText,
+                                // 列表已自带左右内边距，卡片自身不再留边。
+                                outerPadding = PaddingValues(0.dp),
+                                onClick = { toaster.show(CardDetailComingSoonHint) },
                             )
+                        }
+                        item(key = "catalog-overview") {
+                            CatalogOverview()
+                        }
+                        shownSections.forEach { section ->
+                            items(
+                                items = section.cards,
+                                key = { "card-${it.primaryName}" },
+                            ) { card ->
+                                // 一镜到底的起点必须绑定这次入栈实际使用的 key：同一张卡
+                                // 已经在返回栈里时会换实例号，不能直接用 instance = 0 的 route。
+                                val detail = card.detailRoute()
+                                val target = if (detail != null) rememberNavExpansionTarget(detail) else null
+                                val open = { if (target != null) navigator.push(target) else openCard(card) }
+                                DefenseCardRow(
+                                    card = card,
+                                    modifier = Modifier
+                                        // 整份替换的过渡由外层 FilterCrossfade 负责；
+                                        // 项级动画覆盖位置恢复等零散变化。
+                                        .animateItem()
+                                        // 滑完立刻点会被列表滚动吃掉 down（见 flingTapFallback）。
+                                        .flingTapFallback(
+                                            isScrolling = { activeCatalogListState.isScrollInProgress },
+                                            onClick = open,
+                                        )
+                                        .then(
+                                            if (target != null) {
+                                                Modifier.navExpansionSource(target)
+                                            } else {
+                                                Modifier
+                                            },
+                                        ),
+                                    onClick = open,
+                                )
+                            }
                         }
                     }
                 }

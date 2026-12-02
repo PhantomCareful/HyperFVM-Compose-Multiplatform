@@ -16,17 +16,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +52,7 @@ import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
+import com.careful.hyperfvm.compose.ui.FilterCrossfade
 import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
 import com.careful.hyperfvm.compose.ui.topItemPosition
 import kotlinx.coroutines.CancellationException
@@ -145,12 +148,14 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
     val navigator = LocalNavigator.current
     val scrollBehavior = MiuixScrollBehavior()
     val pullToRefreshState = rememberPullToRefreshState()
-    val listState = rememberLazyListState()
-    // 筛选、排序会把列表瞬时拉回顶部，但程序化滚动不派发 nested scroll，
-    // 顶栏会停在折叠态；这里提供回顶同步入口，并按列表真实位置兜底校正。
+    // 筛选 / 排序切换在 FilterCrossfade 里换一份新的列表实例（旧列淡出、新列淡入），
+    // 顶栏同步与揭示新一期都要跟着「当前那份结果」的滚动状态走。
+    var activeListState by remember { mutableStateOf(LazyListState()) }
+    // 换结果是程序化替换，不派发 nested scroll，顶栏要自己同步到位；
+    // 并按列表真实位置兜底校正。
     val topBarSync = rememberTopBarScrollSync(
         scrollBehavior = scrollBehavior,
-        topItem = { listState.topItemPosition() },
+        topItem = { activeListState.topItemPosition() },
     )
 
     var reloadToken by remember { mutableIntStateOf(0) }
@@ -177,6 +182,32 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
 
     LaunchedEffect(reloadToken, BiliAccount.isLoggedIn) {
         val userRefresh = reloadToken > 0
+        // 刷新前已经上屏的列表：用来判断这次是否出现了新的一期。
+        val previous = (state as? ArchiveUiState.Ready)?.archive
+
+        // 用户此刻是否停在列表最顶部：新一期只在这个时候被「推」进视口，
+        // 已经滚去翻历史的人不该被打断。
+        fun atTop(): Boolean =
+            activeListState.firstVisibleItemIndex == 0 &&
+                activeListState.firstVisibleItemScrollOffset == 0
+
+        // 刷新拿回了新一期（合集按旧→新排，新一期落在末尾，倒序时它就是列表首项）。
+        // 登录后顶部没有提示卡垫着，新一期默认会被 LazyList 按旧首项的 key 锚定到视口
+        // 上方——看起来像「原地刷新」，用户要上滑才能发现。这里让它从最顶部出现、
+        // 现有卡片顺势下移：先等这一帧的重组应用完，再请求下一次布局从 index 0 定位
+        // （绕开 key 锚定），位移与淡入交给 items 上的 animateItem。
+        suspend fun revealNewest(shown: AnnouncementArchive?, fresh: AnnouncementArchive) {
+            if (!BiliAccount.isLoggedIn || BiliAccount.sessionExpired) return
+            if (!newestFirst || !atTop()) return
+            val previousNewest = shown?.entries?.lastOrNull()?.cvId ?: return
+            if (fresh.entries.lastOrNull()?.cvId == previousNewest) return
+            withFrameNanos { }
+            activeListState.requestScrollToItem(0)
+            // 位置是瞬时的，但顶栏的折叠量不会自己跟上；回到顶部就同步展开，
+            // 免得锚定那一帧把顶栏带进折叠态后停在半路。
+            topBarSync.syncExpanded()
+        }
+
         try {
             if (!userRefresh) {
                 // 进入页面：内存 / 磁盘里的列表先上屏（离线也能看历史），
@@ -186,9 +217,14 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
                 if (state !is ArchiveUiState.Ready) state = ArchiveUiState.Loading
                 val fresh = AnnouncementRepository.loadArchive(env, refresh = true)
                 // 列表没变就不动 state，避免无谓地重建整列、打断滚动位置与年份筛选。
-                if (cached != fresh) state = ArchiveUiState.Ready(fresh)
+                if (cached != fresh) {
+                    state = ArchiveUiState.Ready(fresh)
+                    revealNewest(cached ?: previous, fresh)
+                }
             } else {
-                state = ArchiveUiState.Ready(AnnouncementRepository.loadArchive(env, refresh = true))
+                val fresh = AnnouncementRepository.loadArchive(env, refresh = true)
+                state = ArchiveUiState.Ready(fresh)
+                revealNewest(previous, fresh)
             }
         } catch (e: CancellationException) {
             throw e
@@ -222,10 +258,17 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
             .let { if (newestFirst) it.asReversed() else it }
     }
 
-    // 换了排序或筛选后回到顶部，否则会停在上一份列表的滚动位置上。
-    LaunchedEffect(newestFirst, selectedYears) {
+    // 筛选 / 排序的完整参数：任何一项变化都整份刷新结果区——旧结果整体淡出、
+    // 新结果整体淡入（与其它筛选页同一套过渡）。新结果从顶部开始，顶栏同步展开。
+    //
+    // 首次组合必须跳过：从详情页返回时列表位置由 rememberSaveable 恢复，
+    // 不跳过就会把刚恢复的位置配着的顶栏冲成展开态（常驻校正会再折回去，白闪一帧）。
+    val filterKey = newestFirst to selectedYears
+    val lastFilterKey = remember { mutableStateOf(filterKey) }
+    LaunchedEffect(filterKey) {
+        if (lastFilterKey.value == filterKey) return@LaunchedEffect
+        lastFilterKey.value = filterKey
         topBarSync.syncExpanded()
-        listState.scrollToItem(0)
     }
 
     // 菜单分两组：上面排序互斥，下面年份可多选（「全部年份」就是清空筛选）。
@@ -342,30 +385,56 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                     // 宽屏（平板）把列表收窄居中；手机上两侧不会缩。
                     val sideGutter = if (maxWidth > ArchiveMaxWidth) (maxWidth - ArchiveMaxWidth) / 2 else 0.dp
-                    LazyColumn(
-                        state = listState,
+                    // 筛选与排序变化时换一份结果：旧结果整体淡出、新结果整体淡入。
+                    // 两份内容在过渡期间共存、各自按自己的参数渲染，不会出现旧列
+                    // 先闪成新数据的错位。
+                    FilterCrossfade(
+                        targetState = filterKey,
                         modifier = Modifier.fillMaxSize(),
-                        // 列表仍铺满屏幕，两侧空白处的手势也能滚，只是卡片收进中间那一栏。
-                        contentPadding = PaddingValues(
-                            start = sideGutter,
-                            end = sideGutter,
-                            // 顶栏到首张卡只留一小段：下拉刷新指示器展开时自带高度，再垫一层 12dp 会显得空。
-                            top = padding.calculateTopPadding() + 4.dp,
-                            bottom = padding.calculateBottomPadding() + 24.dp,
-                        ),
-                    ) {
-                        // 提示卡不参与筛选：不管看全部还是只看某几年，都先读一遍这段提醒。
-                        // 已登录且会话正常时不提示；会话过期时换成勘误卡，提醒重新登录。
-                        if (BiliAccount.sessionExpired) {
-                            item(key = "loginExpired") { ErrataCard(text = BiliSessionExpiredTip) }
-                        } else if (!BiliAccount.isLoggedIn) {
-                            item(key = "tips") { TipsCard(tips = ArchiveTips) }
+                        label = "archiveFilter",
+                    ) { key ->
+                        val (first, yearsFilter) = key
+                        // 过渡期间旧列还在屏上淡出：条目按它自己那份筛选渲染。
+                        val shownEntries = remember(key, archive) {
+                            archive?.entries.orEmpty()
+                                .filter { yearsFilter.isEmpty() || yearOf(it) in yearsFilter }
+                                .let { if (first) it.asReversed() else it }
                         }
-                        items(items = entries, key = { it.cvId }) { entry ->
-                            ArchiveEntryCard(
-                                entry = entry,
-                                onClick = { navigator.push(Route.AnnouncementArticle(entry.cvId)) },
-                            )
+                        // 每份结果一份自己的滚动状态：过渡期间两份共存，不能共享；
+                        // 新结果从顶部开始，筛选后本就该从头看。
+                        val columnState = rememberSaveable(key, saver = LazyListState.Saver) {
+                            LazyListState()
+                        }
+                        // 顶栏同步与揭示新一期只认当前这份结果；淡出中的旧列写回的状态要丢掉。
+                        SideEffect { if (key == filterKey) activeListState = columnState }
+                        LazyColumn(
+                            state = columnState,
+                            modifier = Modifier.fillMaxSize(),
+                            // 列表仍铺满屏幕，两侧空白处的手势也能滚，只是卡片收进中间那一栏。
+                            contentPadding = PaddingValues(
+                                start = sideGutter,
+                                end = sideGutter,
+                                // 顶栏到首张卡只留一小段：下拉刷新指示器展开时自带高度，再垫一层 12dp 会显得空。
+                                top = padding.calculateTopPadding() + 4.dp,
+                                bottom = padding.calculateBottomPadding() + 24.dp,
+                            ),
+                        ) {
+                            // 提示卡不参与筛选：不管看全部还是只看某几年，都先读一遍这段提醒。
+                            // 已登录且会话正常时不提示；会话过期时换成勘误卡，提醒重新登录。
+                            if (BiliAccount.sessionExpired) {
+                                item(key = "loginExpired") { ErrataCard(text = BiliSessionExpiredTip) }
+                            } else if (!BiliAccount.isLoggedIn) {
+                                item(key = "tips") { TipsCard(tips = ArchiveTips) }
+                            }
+                            items(items = shownEntries, key = { it.cvId }) { entry ->
+                                ArchiveEntryCard(
+                                    entry = entry,
+                                    // 刷新出新一期时，新卡从顶部进入、其余卡片顺势下移；
+                                    // 筛选 / 排序切换的整份替换由外层 FilterCrossfade 负责。
+                                    modifier = Modifier.animateItem(),
+                                    onClick = { navigator.push(Route.AnnouncementArticle(entry.cvId)) },
+                                )
+                            }
                         }
                     }
                 }
@@ -428,9 +497,10 @@ private fun ArchiveFailed(
 private fun ArchiveEntryCard(
     entry: AnnouncementEntry,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     AppCard(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             // 与 AboutContentCard 同款外距和圆角，只是换成整卡可点。

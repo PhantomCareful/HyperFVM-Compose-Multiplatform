@@ -29,9 +29,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -76,6 +76,7 @@ import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.FilterCrossfade
 import com.careful.hyperfvm.compose.ui.AppTooltipBox
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
@@ -170,13 +171,15 @@ fun CatalogCollectionScreen(
     val loadState by CatalogRepository.state(kind).collectAsState()
     val focusManager = LocalFocusManager.current
     val scrollBehavior = MiuixScrollBehavior()
-    val gridState = rememberLazyGridState()
+    // 网格随性别筛选换实例（FilterCrossfade 里旧列淡出、新列淡入）：
+    // 回顶按钮与顶栏同步都要跟着「当前筛选那一份」的滚动状态走。
+    var activeGridState by remember { mutableStateOf(LazyGridState()) }
     val scope = rememberCoroutineScope()
     // 回顶按钮是程序化滚动，不派发 nested scroll，顶栏不会自己展开；
     // 这里提供与回顶动画并行的展开入口，并按网格真实位置兜底校正。
     val topBarSync = rememberTopBarScrollSync(
         scrollBehavior = scrollBehavior,
-        topItem = { gridState.topItemPosition() },
+        topItem = { activeGridState.topItemPosition() },
     )
 
     var query by rememberSaveable { mutableStateOf("") }
@@ -233,7 +236,7 @@ fun CatalogCollectionScreen(
     // （宽屏列数要等网格量完宽度才知道，先按竖屏列数占位，量好后同步）。
     var gridColumns by remember { mutableIntStateOf(PortraitColumns) }
     val showFab by remember(gridColumns) {
-        derivedStateOf { gridState.firstVisibleItemIndex >= gridColumns * 2 }
+        derivedStateOf { activeGridState.firstVisibleItemIndex >= gridColumns * 2 }
     }
 
     // 筛选菜单每次按当前选中态重建：勾选标记跟着 sexFilterIndex 走。
@@ -306,15 +309,16 @@ fun CatalogCollectionScreen(
                     // 逐帧按列表真实位置同步，顶栏展开与列表回顶同一进度。若各播各的弹簧，
                     // 顶栏会在列表还停在下方时就展开、模糊带提前收掉，露出一段未模糊的列表。
                     scope.launch {
+                        val state = activeGridState
                         val follower = launch {
-                            snapshotFlow { gridState.topItemPosition() }
+                            snapshotFlow { state.topItemPosition() }
                                 .takeWhile { it.index > 0 || it.offsetPx > 0 }
                                 .collect { topBarSync.syncToTopItem() }
                         }
-                        gridState.animateScrollToItem(0)
+                        state.animateScrollToItem(0)
                         follower.cancel()
                         // 只有真正到顶才收尾展开；动画被手势打断时保持跟随到的中间态。
-                        val top = gridState.topItemPosition()
+                        val top = state.topItemPosition()
                         if (top.index == 0 && top.offsetPx == 0) topBarSync.syncExpanded()
                     }
                 }
@@ -378,48 +382,74 @@ fun CatalogCollectionScreen(
                 val columns = layout?.columns ?: PortraitColumns
                 // 回顶按钮的「两行」阈值跟着网格的实际列数走。
                 SideEffect { gridColumns = columns }
-                LazyVerticalGrid(
-                    state = gridState,
-                    columns = GridCells.Fixed(columns),
-                    // 铺满内容区：内容不满一屏时，空白处的手势也要能进列表，顶栏折叠才会响应。
+                // 换性别筛选后整份结果刷新：旧列淡出、新列淡入（与公告合集同一套过渡）。
+                FilterCrossfade(
+                    targetState = sexFilterIndex,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = layout?.sideGutter ?: GridSpacing,
-                        end = layout?.sideGutter ?: GridSpacing,
-                        top = padding.calculateTopPadding() + GridSpacing,
-                        bottom = maxOf(padding.calculateBottomPadding(), imeBottomPadding) + 32.dp,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(GridSpacing),
-                    horizontalArrangement = Arrangement.spacedBy(GridSpacing),
-                ) {
-                    items(
-                        items = filtered,
-                        // key 用数据里的稳定字符串 id：Android 上 Lazy 列表的 key 必须能
-                        // 存进 Bundle，用对象或资源当 key 会直接崩溃。
-                        key = { item -> item.id },
-                    ) { item ->
-                        CatalogCard(
-                            item = item,
-                            aspectRatio = if (kind == CatalogKind.Badge) BadgePreviewAspect else PreviewAspect,
-                            onClick = {
-                                // 先收起键盘：弹层与转场都不该带着输入法一起动。
-                                focusManager.clearFocus()
-                                detailItem = item
-                                showDetail = true
-                            },
-                        )
+                    label = "catalogCollectionFilter",
+                ) { sexIndex ->
+                    // 过渡期间旧列还在淡出：条目按它自己那份性别筛选算；搜索词不触发
+                    // 过渡，新列旧列共用最新值。
+                    val shown = remember(sexIndex, items, keyword) {
+                        val sex = SexFilterOptions[sexIndex].sex
+                        items.filter { item ->
+                            (sex == null || item.sex == sex) &&
+                                (keyword.isEmpty() || item.name.contains(keyword, ignoreCase = true))
+                        }
                     }
-                    if (filtered.isEmpty()) {
-                        item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                            Text(
-                                text = if (keyword.isEmpty()) "没有符合筛选条件的${kind.noun}" else "没有找到匹配的${kind.noun}",
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 48.dp),
-                                color = MiuixTheme.colorScheme.onBackgroundVariant,
-                                fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                textAlign = TextAlign.Center,
+                    // 每份筛选一份自己的滚动状态：过渡期间两份共存，不能共享；
+                    // 新结果从顶部开始。
+                    val columnState = rememberSaveable(sexIndex, saver = LazyGridState.Saver) {
+                        LazyGridState()
+                    }
+                    // 回顶按钮与顶栏同步只认当前筛选这一份。
+                    SideEffect { if (sexIndex == sexFilterIndex) activeGridState = columnState }
+                    LazyVerticalGrid(
+                        state = columnState,
+                        columns = GridCells.Fixed(columns),
+                        // 铺满内容区：内容不满一屏时，空白处的手势也要能进列表，顶栏折叠才会响应。
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = layout?.sideGutter ?: GridSpacing,
+                            end = layout?.sideGutter ?: GridSpacing,
+                            top = padding.calculateTopPadding() + GridSpacing,
+                            bottom = maxOf(padding.calculateBottomPadding(), imeBottomPadding) + 32.dp,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(GridSpacing),
+                        horizontalArrangement = Arrangement.spacedBy(GridSpacing),
+                    ) {
+                        items(
+                            items = shown,
+                            // key 用数据里的稳定字符串 id：Android 上 Lazy 列表的 key 必须能
+                            // 存进 Bundle，用对象或资源当 key 会直接崩溃。
+                            key = { item -> item.id },
+                        ) { item ->
+                            CatalogCard(
+                                item = item,
+                                aspectRatio = if (kind == CatalogKind.Badge) BadgePreviewAspect else PreviewAspect,
+                                onClick = {
+                                    // 先收起键盘：弹层与转场都不该带着输入法一起动。
+                                    focusManager.clearFocus()
+                                    detailItem = item
+                                    showDetail = true
+                                },
+                                // 搜索时卡片的增删与换位带过渡；换性别的整份刷新由外层
+                                // FilterCrossfade 负责。
+                                modifier = Modifier.animateItem(),
                             )
+                        }
+                        if (shown.isEmpty()) {
+                            item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                                Text(
+                                    text = if (keyword.isEmpty()) "没有符合筛选条件的${kind.noun}" else "没有找到匹配的${kind.noun}",
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 48.dp),
+                                    color = MiuixTheme.colorScheme.onBackgroundVariant,
+                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
                         }
                     }
                 }
@@ -510,7 +540,12 @@ private fun CatalogLoadErrorView(
  * 图片来自本地缓存（首次进入时已下载），罕见缺图时先显示空白占位，下次更新会补。
  */
 @Composable
-private fun CatalogCard(item: CatalogItem, aspectRatio: Float, onClick: () -> Unit) {
+private fun CatalogCard(
+    item: CatalogItem,
+    aspectRatio: Float,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val env = LocalAppEnv.current
     val imageFile = remember(item.id) { CatalogRepository.imageFile(env, item.id) }
     // 先同步取缓存：滚回屏幕的卡片不会闪一下占位再出图。
@@ -529,7 +564,7 @@ private fun CatalogCard(item: CatalogItem, aspectRatio: Float, onClick: () -> Un
         state = tooltipState,
     ) {
         AppCard(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth(),
             cornerRadius = PreviewCardCornerRadius,
             // 图片要贴到卡片边缘，内边距由内容自己加。
             insideMargin = PaddingValues(0.dp),

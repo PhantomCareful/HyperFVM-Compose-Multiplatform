@@ -9,10 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +39,8 @@ import com.careful.hyperfvm.compose.component.honorHall.HonorRankLoading
 import com.careful.hyperfvm.compose.component.honorHall.HonorRankSearchBar
 import com.careful.hyperfvm.compose.component.honorHall.honorRankMaxServer
 import com.careful.hyperfvm.compose.data.honorHall.HonorPlatform
+import com.careful.hyperfvm.compose.data.honorHall.HonorRankBoard
+import com.careful.hyperfvm.compose.data.honorHall.HonorRankEntry
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankFilterSelection
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankKind
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankPreferences
@@ -49,6 +52,7 @@ import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
+import com.careful.hyperfvm.compose.ui.FilterCrossfade
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -95,7 +99,9 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
     val toaster = LocalToaster.current
     val focusManager = LocalFocusManager.current
     val scrollBehavior = MiuixScrollBehavior()
-    val listState = rememberLazyListState()
+    // 列表随平台 / 开关筛选换实例（FilterCrossfade 里旧列淡出、新列淡入）：
+    // 分页监听与回顶都要跟着「当前筛选那一列」的滚动状态走。
+    var activeListState by remember { mutableStateOf(LazyListState()) }
 
     // 上次的平台 / 区服选择按榜单分别跨启动保存；没存过时 platformId 为 null，即大总榜。
     val preferences = remember(env) { HonorRankPreferences(env) }
@@ -196,72 +202,27 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
     val maxServer4399 = remember(board, env) {
         board?.maxServer4399 ?: HonorRankRepository.knownMaxServer4399(env)
     }
-    val maxServer = platform?.let { honorRankMaxServer(it, maxServer4399) }
-    val serverNumber = serverInput.toIntOrNull()
-    // 只输数字：非空但解析不出来（超长数字）按越界处理；上限未知（4399 尚未探测）时不校验上限。
-    val serverOverRange = serverMode && serverInput.isNotEmpty() &&
-        (serverNumber ?: Int.MAX_VALUE) > (maxServer ?: Int.MAX_VALUE)
-    // 大总榜不看区服选择：只有选了平台，开关与号码才有意义。
-    val targetServer = if (
-        platform != null && serverMode && serverNumber != null && serverNumber > 0 && !serverOverRange
-    ) {
-        serverNumber
-    } else {
-        null
-    }
-    // 合服：输入的区服号可能只是同组的一个成员，统一折算到代表区服再过滤。
-    val effectiveServer = if (platform != null && targetServer != null) {
-        board?.representativeServer(platform, targetServer) ?: targetServer
-    } else {
-        null
-    }
 
-    // 当前视图：大总榜 = 三个平台合并后的全量（已按数值降序）；
-    // 平台总榜 = 该平台重新编号；区服视图按该服的原始排名排（合服组共用一份）。
-    val viewEntries = remember(board, platform, effectiveServer) {
-        val all = board?.entries.orEmpty()
-        when {
-            effectiveServer != null -> all
-                .filter { it.platform == platform && it.server == effectiveServer }
-                .sortedBy { it.serverRank }
-
-            platform != null -> all.filter { it.platform == platform }
-                .mapIndexed { index, entry ->
-                    // 合并名次只在三个平台混排时才有意义；平台总榜按本平台从 1 重排，
-                    // 强调色的第一名才能和「No. 1」对得上。
-                    if (entry.rank == index + 1) entry else entry.copy(rank = index + 1)
-                }
-
-            else -> all
-        }
+    // 当前筛选下的完整视图：平台 / 区服 / 搜索都算完，列表头部文案一并算好。
+    val currentView = remember(board, platformId, serverMode, serverInput, keyword, maxServer4399) {
+        board?.let { rankViewOf(it, kind, platform, serverMode, serverInput, keyword, maxServer4399) }
     }
-    val filteredEntries = remember(viewEntries, keyword) {
-        if (keyword.isEmpty()) {
-            viewEntries
-        } else {
-            viewEntries.filter { it.name.contains(keyword, ignoreCase = true) }
-        }
-    }
-    // 强调只认视图里的第一条：搜索过滤不影响「谁是第一」的判定。
-    val emphasizedEntry = viewEntries.firstOrNull()
     // 分页监听常驻，闭包会捕获组合时的列表；用 rememberUpdatedState 保证每次都读最新的一份。
-    val latestFilteredEntries by rememberUpdatedState(filteredEntries)
+    val latestFilteredEntries by rememberUpdatedState(currentView?.entries.orEmpty())
 
     var visibleCount by remember { mutableIntStateOf(PageSize) }
     var loadingMore by remember { mutableStateOf(false) }
     // 换平台 / 区服或数据整份换掉时重新分页；搜索变化只重置页码，不动数据。
-    LaunchedEffect(viewEntries) {
+    LaunchedEffect(board, platformId, serverMode, serverInput) {
         visibleCount = PageSize
         loadingMore = false
     }
-    LaunchedEffect(platform, targetServer, keyword) {
-        listState.scrollToItem(0)
-    }
 
     // 接近底部时追加下一页：只在有数据时监听，追加期间不重复触发。
-    LaunchedEffect(listState) {
+    LaunchedEffect(activeListState) {
+        val state = activeListState
         snapshotFlow {
-            val info = listState.layoutInfo
+            val info = state.layoutInfo
             val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: -1
             lastVisible >= 0 && lastVisible >= info.totalItemsCount - LoadMoreThreshold
         }
@@ -278,26 +239,6 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
     }
 
     val currentBoard = board
-    val headerText = if (keyword.isNotEmpty()) {
-        "「$keyword」· 共 ${filteredEntries.size} 条"
-    } else {
-        buildString {
-            if (platform == null) {
-                append("全部平台 · 大总榜")
-            } else {
-                append(platform.title)
-                if (effectiveServer != null && targetServer != null) {
-                    // 合服时显示整组范围：输入的号码只是组里的一个成员。
-                    append(" · ")
-                    append(board?.serverRangeLabel(platform, targetServer) ?: "$targetServer")
-                    append("服")
-                } else {
-                    append(" · 总榜")
-                }
-            }
-            append(" · 共 ${filteredEntries.size} 条")
-        }
-    }
 
     ScreenScaffold(
         title = kind.title,
@@ -327,67 +268,106 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize()) {
             when {
-                currentBoard != null -> LazyColumn(
-                    state = listState,
+                currentBoard != null -> FilterCrossfade(
+                    targetState = platformId to serverMode,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        top = padding.calculateTopPadding() + 8.dp,
-                        bottom = maxOf(padding.calculateBottomPadding(), imeBottomPadding) + 12.dp,
-                    ),
-                ) {
-                    item(key = "status") {
-                        SmallTitle(text = headerText)
+                    label = "honorRankFilter",
+                ) { key ->
+                    val (keyPlatformId, keyServerMode) = key
+                    // 过渡期间旧列还在淡出：条目按它自己那份平台 / 开关算；区服号码与
+                    // 搜索词不触发过渡，两份共用最新值。
+                    val view = remember(key, currentBoard, serverInput, keyword) {
+                        rankViewOf(
+                            board = currentBoard,
+                            kind = kind,
+                            platform = keyPlatformId?.let { HonorPlatform.fromId(it) },
+                            serverMode = keyServerMode,
+                            serverInput = serverInput,
+                            keyword = keyword,
+                            maxServer4399 = maxServer4399,
+                        )
                     }
-                    if (currentBoard.failedServers > 0) {
-                        item(key = "failedServers") {
-                            // 部分区服没拿到数据用勘误卡提醒：淡红底 + 亮红字，与全站警示语义一致。
-                            ErrataCard(
-                                // 合服组只抓代表区服，失败时按 1 个目标计数。
-                                text = "有 ${currentBoard.failedServers} 个区服或合服组本次没有返回数据" +
-                                    "（可能是新区服榜单尚未生成），已跳过。",
-                                outerPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 10.dp),
-                            )
+                    // 每份筛选一份自己的滚动状态：过渡期间两份共存，不能共享；
+                    // 新结果从顶部开始。
+                    val columnState = rememberSaveable(key, saver = LazyListState.Saver) {
+                        LazyListState()
+                    }
+                    // 分页监听与回顶只认当前筛选这一份。
+                    SideEffect {
+                        if (keyPlatformId == platformId && keyServerMode == serverMode) {
+                            activeListState = columnState
                         }
                     }
-                    when {
-                        platform != null && serverMode && serverInput.isEmpty() -> item(key = "needServer") {
-                            HonorRankHint("已开启区服筛选，请在右上角筛选中输入区服号码")
+                    // 同一份列表里换区服号码 / 搜索词后回到顶部；换平台或开关时
+                    // 新列本来就从头开始，不在这里插一脚（否则会把淡出中的旧列拉回顶部）。
+                    LaunchedEffect(serverInput, keyword) {
+                        columnState.scrollToItem(0)
+                    }
+                    LazyColumn(
+                        state = columnState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            top = padding.calculateTopPadding() + 8.dp,
+                            bottom = maxOf(padding.calculateBottomPadding(), imeBottomPadding) + 12.dp,
+                        ),
+                    ) {
+                        item(key = "status") {
+                            SmallTitle(text = view.headerText)
                         }
-
-                        platform != null && serverMode && targetServer == null -> item(key = "badServer") {
-                            HonorRankHint(
-                                if (serverOverRange) "区服号码超出范围，请输入有效的区服号码"
-                                else "请输入有效的区服号码",
-                            )
-                        }
-
-                        filteredEntries.isEmpty() -> item(key = "empty") {
-                            HonorRankHint(
-                                if (keyword.isEmpty()) "暂无榜单数据" else "没有找到匹配的${kind.searchLabel}",
-                            )
-                        }
-
-                        else -> {
-                            val shown = filteredEntries.take(visibleCount)
-                            itemsIndexed(
-                                items = shown,
-                                key = { _, entry -> "${entry.platform.id}-${entry.server}-${entry.serverRank}" },
-                            ) { _, entry ->
-                                HonorRankCard(
-                                    entry = entry,
-                                    kind = kind,
-                                    // 大总榜 / 平台总榜看视图名次，区服视图看该服的原始排名。
-                                    rank = if (effectiveServer != null) entry.serverRank else entry.rank,
-                                    emphasized = entry === emphasizedEntry,
-                                    modifier = Modifier
-                                        .padding(horizontal = 12.dp)
-                                        .padding(bottom = 10.dp),
+                        if (currentBoard.failedServers > 0) {
+                            item(key = "failedServers") {
+                                // 部分区服没拿到数据用勘误卡提醒：淡红底 + 亮红字，与全站警示语义一致。
+                                ErrataCard(
+                                    // 合服组只抓代表区服，失败时按 1 个目标计数。
+                                    text = "有 ${currentBoard.failedServers} 个区服或合服组本次没有返回数据" +
+                                        "（可能是新区服榜单尚未生成），已跳过。",
+                                    outerPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 10.dp),
                                 )
                             }
-                            if (visibleCount < filteredEntries.size) {
-                                item(key = "loadMore") { HonorRankLoadMoreRow(loading = loadingMore) }
-                            } else if (filteredEntries.size > PageSize) {
-                                item(key = "allLoaded") { HonorRankAllLoadedRow(filteredEntries.size) }
+                        }
+                        when {
+                            view.platform != null && view.serverMode && serverInput.isEmpty() -> item(key = "needServer") {
+                                HonorRankHint("已开启区服筛选，请在右上角筛选中输入区服号码")
+                            }
+
+                            view.platform != null && view.serverMode && view.targetServer == null -> item(key = "badServer") {
+                                HonorRankHint(
+                                    if (view.serverOverRange) "区服号码超出范围，请输入有效的区服号码"
+                                    else "请输入有效的区服号码",
+                                )
+                            }
+
+                            view.entries.isEmpty() -> item(key = "empty") {
+                                HonorRankHint(
+                                    if (keyword.isEmpty()) "暂无榜单数据" else "没有找到匹配的${kind.searchLabel}",
+                                )
+                            }
+
+                            else -> {
+                                val shown = view.entries.take(visibleCount)
+                                itemsIndexed(
+                                    items = shown,
+                                    key = { _, entry -> "${entry.platform.id}-${entry.server}-${entry.serverRank}" },
+                                ) { _, entry ->
+                                    HonorRankCard(
+                                        entry = entry,
+                                        kind = kind,
+                                        // 大总榜 / 平台总榜看视图名次，区服视图看该服的原始排名。
+                                        rank = if (view.effectiveServer != null) entry.serverRank else entry.rank,
+                                        emphasized = entry === view.titleEntry,
+                                        // 搜索时条目平滑增删与换位；换平台 / 开关的整份刷新
+                                        // 由外层 FilterCrossfade 负责。
+                                        modifier = Modifier
+                                            .animateItem()
+                                            .padding(horizontal = 12.dp)
+                                            .padding(bottom = 10.dp),
+                                    )
+                                }
+                                if (visibleCount < view.entries.size) {
+                                    item(key = "loadMore") { HonorRankLoadMoreRow(loading = loadingMore) }
+                                } else if (view.entries.size > PageSize) {
+                                    item(key = "allLoaded") { HonorRankAllLoadedRow(view.entries.size) }
+                                }
                             }
                         }
                     }
@@ -420,4 +400,115 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
             )
         }
     }
+}
+
+/**
+ * 一份榜单视图：筛选与搜索都算完之后的条目，外加列表头部要用的信息。
+ *
+ * 筛选切换的过渡期间新旧两份结果同时存在，各自按自己那份参数渲染——
+ * 所以这些计算必须收在纯函数里，而不是读调用处的可变状态。
+ */
+private data class RankView(
+    /** 当前视图对应的平台；null 是大总榜。 */
+    val platform: HonorPlatform?,
+    /** 是否开着区服筛选（关着时平台内看总榜）。 */
+    val serverMode: Boolean,
+    /** 输入换算后的区服号码；落不到有效区服时为 null。 */
+    val targetServer: Int?,
+    /** 合服折算后的代表区服；区服视图按它过滤。 */
+    val effectiveServer: Int?,
+    /** 输入的号码超出该平台区服上限。 */
+    val serverOverRange: Boolean,
+    /** 搜索过滤后的条目。 */
+    val entries: List<HonorRankEntry>,
+    /** 强调色的第一名：未搜索过滤的第一条（搜索不影响「谁是第一」的判定）。 */
+    val titleEntry: HonorRankEntry?,
+    /** 列表头部小标题：「全部平台 · 大总榜 · 共 N 条」这类文案。 */
+    val headerText: String,
+)
+
+/**
+ * 按一套筛选参数算出榜单视图：
+ * 大总榜 = 三个平台合并后的全量（已按数值降序）；平台总榜 = 该平台重新编号；
+ * 区服视图按该服的原始排名排（合服组共用一份）；keyword 非空只留名字匹配的条目。
+ */
+private fun rankViewOf(
+    board: HonorRankBoard,
+    kind: HonorRankKind,
+    platform: HonorPlatform?,
+    serverMode: Boolean,
+    serverInput: String,
+    keyword: String,
+    maxServer4399: Int?,
+): RankView {
+    val maxServer = platform?.let { honorRankMaxServer(it, maxServer4399) }
+    val serverNumber = serverInput.toIntOrNull()
+    // 只输数字：非空但解析不出来（超长数字）按越界处理；上限未知（4399 尚未探测）时不校验上限。
+    val serverOverRange = serverMode && serverInput.isNotEmpty() &&
+        (serverNumber ?: Int.MAX_VALUE) > (maxServer ?: Int.MAX_VALUE)
+    // 大总榜不看区服选择：只有选了平台，开关与号码才有意义。
+    val targetServer = if (
+        platform != null && serverMode && serverNumber != null && serverNumber > 0 && !serverOverRange
+    ) {
+        serverNumber
+    } else {
+        null
+    }
+    // 合服：输入的区服号码可能只是同组的一个成员，统一折算到代表区服再过滤。
+    val effectiveServer = if (platform != null && targetServer != null) {
+        board.representativeServer(platform, targetServer) ?: targetServer
+    } else {
+        null
+    }
+
+    val all = board.entries
+    val viewEntries = when {
+        effectiveServer != null -> all
+            .filter { it.platform == platform && it.server == effectiveServer }
+            .sortedBy { it.serverRank }
+
+        platform != null -> all.filter { it.platform == platform }
+            .mapIndexed { index, entry ->
+                // 合并名次只在三个平台混排时才有意义；平台总榜按本平台从 1 重排，
+                // 强调色的第一名才能和「No. 1」对得上。
+                if (entry.rank == index + 1) entry else entry.copy(rank = index + 1)
+            }
+
+        else -> all
+    }
+    val filtered = if (keyword.isEmpty()) {
+        viewEntries
+    } else {
+        viewEntries.filter { it.name.contains(keyword, ignoreCase = true) }
+    }
+    val headerText = if (keyword.isNotEmpty()) {
+        "「$keyword」· 共 ${filtered.size} 条"
+    } else {
+        buildString {
+            if (platform == null) {
+                append("全部平台 · 大总榜")
+            } else {
+                append(platform.title)
+                if (effectiveServer != null && targetServer != null) {
+                    // 合服时显示整组范围：输入的号码只是组里的一个成员。
+                    append(" · ")
+                    append(board.serverRangeLabel(platform, targetServer) ?: "$targetServer")
+                    append("服")
+                } else {
+                    append(" · 总榜")
+                }
+            }
+            append(" · 共 ${filtered.size} 条")
+        }
+    }
+    return RankView(
+        platform = platform,
+        serverMode = serverMode,
+        targetServer = targetServer,
+        effectiveServer = effectiveServer,
+        serverOverRange = serverOverRange,
+        entries = filtered,
+        titleEntry = viewEntries.firstOrNull(),
+        headerText = headerText,
+    )
 }
