@@ -856,15 +856,10 @@ private fun ExchangeGrid(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
+                                // FlowRow 不固定宽度、由父列居中：条目宽度 dp→px 取整后
+                                // 会比「自然宽度」多出零点几像素，按自然宽度卡死会把最后
+                                // 一条挤到下一行。不设宽时换行判断基于整行可用宽度。
                                 FlowRow(
-                                    modifier = Modifier.width(
-                                        naturalRowWidth(
-                                            count = block.entries.size,
-                                            cardWidth = EntryCardNaturalWidth,
-                                            spacing = GridSpacing,
-                                            availableWidth = usableWidth,
-                                        ),
-                                    ),
                                     horizontalArrangement = Arrangement.spacedBy(
                                         space = GridSpacing,
                                         alignment = Alignment.CenterHorizontally,
