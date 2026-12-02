@@ -408,10 +408,16 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
         LocalLayoutDirection.current == LayoutDirection.Rtl -> NavSwipeDirection.RightToLeft
         else -> NavSwipeDirection.LeftToRight
     }
-    // 二级页统一走「一镜到底」：起点由各入口卡片自己用 Modifier.navExpansionSource 绑定。
-    // 这次入栈没有源时（弹层里的跳转、外部入口直达、返回栈恢复）miuix 会自动退回
-    // 默认转场，不会留下空动画。栈底的 Route.Main 不用（返回动画由被弹掉的页面驱动）；
-    // 温馨礼包在保护锁关闭时也会挂源，开着锁时先弹验证、入栈没有源，同样回退默认转场。
+    // 二级页的转场分两类，分类依据是**这次 push 的入口有没有挂 Modifier.navExpansionSource**：
+    // - 有源的页面注册「一镜到底」（传 expansionTransition）：起点由入口卡片绑定。数据中心的
+    //   概率公示合集（功能卡 → 目录 → 宝箱 / 抽奖详情）整条链都挂着源，三页都必须传。
+    //   注意这次入栈没有源时（弹层里的跳转、外部入口直达、返回栈恢复）miuix 的 Expansion
+    //   预设会硬编码退回 NavTransitions.MiuixDefault，不跟随全局转场样式——这是 0.9.5-rc01
+    //   的内部行为，外部无法接管，所以这类页面只在有源时才是「一镜到底」。
+    // - 没有源的路由（目录里的假期特惠三页与五个榜单，以及只从弹层 / 关于页进入的页面）
+    //   不传 transition，直接继承 NavDisplay 的全局转场，设置里的「转场样式」才对它们生效。
+    //   判断一个路由属于哪类，看它所有 push 入口的 modifier，不要凭印象批量增删。
+    // 栈底的 Route.Main 不用（返回动画由被弹掉的页面驱动）。
     // Android 12 及更早的系统上 miuix 的展开渲染实测异常，这些设备传 null，让 entry
     // 继承 NavDisplay 的全局转场（见 supportsExpansionTransition）。
     val expansionTransition: NavTransition? =
@@ -454,7 +460,7 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     entry<Route.ThemeSettings>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         ThemeSettingsScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.Announcement>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                    entry<Route.Announcement>(swipeDismiss = swipeBackDirection) {
                         AnnouncementScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.AnnouncementArchive>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
@@ -468,7 +474,7 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     }
                     // 任意一条 B 站图文动态（巅峰对决的赛季规则 / 赛季奖励），
                     // 与公告页共用同一套解析与阅读界面。
-                    entry<Route.BilibiliOpus>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
+                    entry<Route.BilibiliOpus>(swipeDismiss = swipeBackDirection) { route ->
                         AnnouncementScreen(
                             opusId = route.opusId,
                             title = route.title,
@@ -482,13 +488,13 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     entry<Route.Permission>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         PermissionScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.CoContributorTeam>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                    entry<Route.CoContributorTeam>(swipeDismiss = swipeBackDirection) {
                         CoContributorTeamScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.ThanksGame>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                    entry<Route.ThanksGame>(swipeDismiss = swipeBackDirection) {
                         ThanksGameScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.ThanksApp>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                    entry<Route.ThanksApp>(swipeDismiss = swipeBackDirection) {
                         ThanksAppScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.TodayLucky>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
@@ -520,10 +526,10 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     entry<Route.DataImages>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         DataImagesScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.LuckyEggRewards>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                    entry<Route.LuckyEggRewards>(swipeDismiss = swipeBackDirection) {
                         LuckyEggRewardListScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.LuckyEggAwards>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                    entry<Route.LuckyEggAwards>(swipeDismiss = swipeBackDirection) {
                         LuckyEggAwardScreen(onBack = { navigator.pop() })
                     }
                     // 下载 / 准备期间的侧滑由 swipeBackDirection 统一关掉（见上面的取值）。
@@ -555,7 +561,7 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                         FraudListScreen(onBack = { navigator.pop() })
                     }
                     // 单个榜单页：路由只存榜单 id，恢复时按 id 找回同一个榜单。
-                    entry<Route.HonorRank>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
+                    entry<Route.HonorRank>(swipeDismiss = swipeBackDirection) { route ->
                         HonorRankScreen(
                             kind = HonorRankKind.fromId(route.kindId) ?: HonorRankKind.Experience,
                             onBack = { navigator.pop() },
@@ -564,13 +570,13 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     entry<Route.HolidayDeals>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         HolidayDealsScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.WeeklyRecharge>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                    entry<Route.WeeklyRecharge>(swipeDismiss = swipeBackDirection) {
                         WeeklyRechargeScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.SingleRecharge>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                    entry<Route.SingleRecharge>(swipeDismiss = swipeBackDirection) {
                         SingleRechargeScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.ExchangeList>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                    entry<Route.ExchangeList>(swipeDismiss = swipeBackDirection) {
                         ExchangeListScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.IcuFraud>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
