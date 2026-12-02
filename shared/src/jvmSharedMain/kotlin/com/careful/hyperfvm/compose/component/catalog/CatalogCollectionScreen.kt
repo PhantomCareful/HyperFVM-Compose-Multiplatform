@@ -3,8 +3,6 @@ package com.careful.hyperfvm.compose.component.catalog
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
@@ -98,6 +96,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Filter
 import top.yukonga.miuix.kmp.icon.glass.Filter as GlassFilter
+import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -163,7 +162,8 @@ private val SexFilterOptions = listOf(
  * 行与行之间永远对齐。
  *
  * 点任意一张卡拉起 [CatalogDetailSheet]；滚过一屏半后浮出回到顶部的 FAB，
- * 点击后列表按弹簧动画滚回顶部，而不是瞬移。
+ * 点击后列表按弹簧动画滚回顶部，而不是瞬移。FAB 显隐只做缩放、不叠淡入淡出，
+ * 阴影不会被透明度合成层裁成矩形（与 InstallerX 同款写法）。
  */
 @Composable
 fun CatalogCollectionScreen(
@@ -301,10 +301,14 @@ fun CatalogCollectionScreen(
             null
         },
         floatingActionButton = {
+            // 显隐只做缩放、不叠淡入淡出（参照 InstallerX 的写法）：透明度小于 1 会
+            // 给按钮建一个尺寸等于矩形 bounds 的离屏合成层，把落在 bounds 外的阴影
+            // 沿矩形裁掉、海拔也不吃透明度，按钮完全出现后才「跳」回圆形；缩放是
+            // 纯几何变换，不建离屏层，阴影随按钮一起收放，形状始终跟着圆角走。
             AnimatedVisibility(
                 visible = showFab && !searchExpanded && loadState is CatalogLoadState.Ready,
-                enter = fadeIn() + scaleIn(),
-                exit = fadeOut() + scaleOut(),
+                enter = scaleIn(animationSpec = folmeSpring(damping = 1f, response = 0.35f)),
+                exit = scaleOut(animationSpec = folmeSpring(damping = 0.95f, response = 0.2f)),
             ) {
                 val onFabClick: () -> Unit = {
                     // animateScrollToItem 是弹簧动画，回顶过程有过渡而不是瞬移。
