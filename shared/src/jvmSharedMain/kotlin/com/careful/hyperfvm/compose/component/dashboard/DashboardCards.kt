@@ -93,7 +93,7 @@ private const val MonthEndText = "月末了，请注意清空积分和金券"
 private const val SimulatedDataWarningText =
     "数据刷新失败，已通过上一次获取到的数据进行本地模拟。数据可能不准确，请尽快刷新。"
 
-/** 内容直达卡的标题与摘要：假期特惠、荣誉殿堂、衣橱都收在它的目录页里。 */
+/** 内容直达卡的标题与摘要：假期特惠、荣誉殿堂、游戏小百科都收在它的目录页里。 */
 private const val ContentDirectTitle = "内容直达"
 private const val ContentDirectSummary = "获取一手游戏数据"
 
@@ -328,7 +328,7 @@ internal fun DashboardNoticeCard(
 }
 
 /**
- * 内容直达卡：点一下进假期特惠 / 荣誉殿堂 / 衣橱的目录页。
+ * 内容直达卡：点一下进假期特惠 / 荣誉殿堂 / 游戏小百科的目录页。
  *
  * 图标与更新公告卡同款（[MiuixIcons.Notes]）且同样是右下角的水印：两张卡都是「去看一样
  * 东西」的入口，认出其中一张就知道另一张怎么点。

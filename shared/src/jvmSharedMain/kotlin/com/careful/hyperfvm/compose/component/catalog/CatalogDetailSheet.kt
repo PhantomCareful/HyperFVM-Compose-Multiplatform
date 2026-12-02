@@ -16,7 +16,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.data.catalog.CatalogImages
@@ -37,6 +41,7 @@ import com.careful.hyperfvm.compose.data.catalog.CatalogRepository
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.TagLabel
 import com.careful.hyperfvm.compose.ui.sheetCardColor
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -60,12 +65,21 @@ private val SheetCardCornerRadius = 20.dp
 /** 顶部预览图与下方「基础信息」之间的留白。 */
 private val PreviewBottomPadding = 4.dp
 
+/** 徽章详情卡右上角的徽章图尺寸，与道具详情卡的道具图一致。 */
+private val BadgeIconSize = 64.dp
+
+/** 徽章详情里加成行之间的间距。 */
+private val BadgeEffectRowGap = 6.dp
+
 /**
- * 合集条目的详情弹层：标题固定为条目名，内容从上到下是预览图、基础信息、续费信息。
+ * 合集条目的详情弹层，分两套内容：
  *
- * 基础信息是性别、体力两张日期卡加一整行描述；续费信息按 7天 / 30天 / 永久
- * 依次排进双列卡片，落单的「永久」与日期卡一样保持半宽。个别条目在
- * market_item.xml 里查不到（如 5级公会制服(男)），此时给一条提示卡。
+ * - 套装 / 翅膀：标题固定为条目名，从上到下是预览图、基础信息（性别、体力）、续费信息。
+ *   续费信息按 7天 / 30天 / 永久 依次排进双列卡片，落单的「永久」与日期卡一样保持半宽。
+ *   个别条目在 market_item.xml 里查不到（如 5级公会制服(男)），此时给一条提示卡。
+ * - 成就徽章：周氪数据那种单卡样式——名字与类型 / 等级气泡、右上角徽章图，
+ *   加成逐行排在下方（属性名进气泡，加号与数值写在气泡右侧）。徽章发到玩家手里
+ *   都是永久有效，不分节也没有续费信息。
  *
  * [show] 与 [item] 分开传：收起动画期间 [item] 仍需有值，
  * 内容先被清空的话弹层会在半空变空白再滑走。
@@ -78,12 +92,128 @@ fun CatalogDetailSheet(
     noun: String,
 ) {
     if (item == null) return
+    if (item.sex == null) {
+        // 徽章：单卡样式，名字在卡里展示，标题用「徽章详情」。
+        AppBottomSheet(
+            show = show,
+            title = "徽章详情",
+            onDismissRequest = onDismissRequest,
+        ) {
+            BadgeDetailContent(item = item)
+        }
+        return
+    }
     AppBottomSheet(
         show = show,
         title = item.name,
         onDismissRequest = onDismissRequest,
     ) {
         CatalogDetailContent(item = item, noun = noun)
+    }
+}
+
+/** 徽章详情：周氪数据那种单卡，内容超出面板时整段滚动。 */
+@Composable
+private fun BadgeDetailContent(item: CatalogItem) {
+    val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 16.dp + navigationBarBottom),
+    ) {
+        BadgeSummaryCard(item = item)
+    }
+}
+
+/**
+ * 徽章详情卡：姓名 / 类型与等级气泡 + 右上角徽章图，下方逐行列出加成。
+ *
+ * 名字与气泡排在左侧，加成的每一行是「属性气泡 + 加号数值」，属性名一眼能扫到；
+ * 徽章图只有 44×44，在这里放到 [BadgeIconSize] 展示。
+ */
+@Composable
+private fun BadgeSummaryCard(item: CatalogItem) {
+    AppCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = SheetCardCornerRadius,
+        insideMargin = BasicComponentDefaults.InsideMargin,
+        colors = CardDefaults.defaultColors(color = sheetCardColor()),
+        // 只有按压反馈，没有点击动作；不加大幅下沉的 Sink，避免整卡拖动观感差。
+        showIndication = true,
+        onClick = {},
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = item.name,
+                    style = MiuixTheme.textStyles.headline1,
+                    fontWeight = FontWeight.Medium,
+                    color = MiuixTheme.colorScheme.onSurfaceContainer,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val category = item.category
+                val level = item.level
+                if (category != null || level != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        category?.let { TagLabel(text = it) }
+                        level?.let { TagLabel(text = it) }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            BadgeIcon(item = item)
+        }
+        if (item.effects.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(BadgeEffectRowGap + 4.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(BadgeEffectRowGap)) {
+                item.effects.forEach { effect ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TagLabel(text = effect.label)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = effect.value,
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        )
+                    }
+                }
+            }
+        } else {
+            // 源数据里没有加成的两个徽章（融合专家、午马爱好者）。
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "暂无描述",
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+            )
+        }
+    }
+}
+
+/** 徽章图：与列表卡共用解码缓存；罕见缺图时仍占住图标位，右侧不会塌回去。 */
+@Composable
+private fun BadgeIcon(item: CatalogItem) {
+    val env = LocalAppEnv.current
+    val imageFile = remember(item.id) { CatalogRepository.imageFile(env, item.id) }
+    var bitmap by remember(imageFile) {
+        mutableStateOf<ImageBitmap?>(CatalogImages.peek(imageFile))
+    }
+    LaunchedEffect(imageFile) {
+        if (bitmap == null) bitmap = CatalogImages.load(imageFile)
+    }
+    val image = bitmap
+    if (image != null) {
+        Image(
+            bitmap = image,
+            contentDescription = item.name,
+            modifier = Modifier.size(BadgeIconSize),
+            contentScale = ContentScale.Fit,
+        )
+    } else {
+        Spacer(modifier = Modifier.size(BadgeIconSize))
     }
 }
 
@@ -157,7 +287,7 @@ private fun SheetSectionTitle(text: String) {
     SmallTitle(text = text, insideMargin = SheetSectionTitleMargin)
 }
 
-/** 基础信息一行两张卡：性别、体力，行内按内容高度对齐。 */
+/** 基础信息一行两张卡：性别、体力，行内按内容高度对齐。徽章不走这里，没有基础信息节。 */
 @Composable
 private fun BaseInfoGrid(item: CatalogItem) {
     Row(
@@ -169,7 +299,7 @@ private fun BaseInfoGrid(item: CatalogItem) {
     ) {
         DetailFieldCard(
             label = "性别",
-            value = item.sex.label,
+            value = item.sex?.label.orEmpty(),
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight(),

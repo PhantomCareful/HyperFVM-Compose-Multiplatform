@@ -162,7 +162,7 @@ object DataPackRepository {
      * 进程启动时调用一次：本地已安装就直接就绪（图片索引立即可用），
      * 否则进入 [DataPackState.Missing]，由首启界面引导下载。
      *
-     * 数据包在、但服装 / 翅膀还没备齐（老版本装的包、上次准备被中断）时，
+     * 数据包在、但合集还没备齐（老版本装的包、上次准备被中断）时，
      * 先在 [DataPackState.Preparing] 里补齐再就绪，进合集页就不用再临时下载。
      *
      * 就绪前后台预热道具查询表（数据包没换时只是读回上次的磁盘缓存）。
@@ -195,7 +195,8 @@ object DataPackRepository {
             // 道具表解析量大，后台提前做好，用户第一次查询就是秒出。
             ItemQueryRepository.warmUp(env)
             val prepared = CatalogRepository.isPrepared(env, CatalogKind.Clothing) &&
-                CatalogRepository.isPrepared(env, CatalogKind.Wing)
+                CatalogRepository.isPrepared(env, CatalogKind.Wing) &&
+                CatalogRepository.isPrepared(env, CatalogKind.Badge)
             if (!prepared) {
                 _state.value = DataPackState.Preparing
                 prepare(env)
@@ -205,7 +206,7 @@ object DataPackRepository {
         }
     }
 
-    /** 准备两个合集的条目与预览图；被取消时靠 finally 复位，下次启动重新补。 */
+    /** 准备全部合集的条目与预览图；被取消时靠 finally 复位，下次启动重新补。 */
     private suspend fun prepare(env: AppEnv) {
         preparing = true
         try {
@@ -239,7 +240,7 @@ object DataPackRepository {
     }
 
     /**
-     * 下载并安装数据包，随后用包内的两个 XML 构建套装 / 翅膀数据并下载预览图。
+     * 下载并安装数据包，随后用包内的两个 XML 构建套装 / 翅膀 / 徽章数据并下载预览图。
      *
      * 任何网络 / 校验 / 解压失败都收敛成 [DataPackState.Error]，不向界面抛异常；
      * 套装数据准备失败不回滚数据包状态——数据包本身已可用，合集页有自己的错误与重试。

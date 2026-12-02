@@ -50,14 +50,14 @@ sealed interface CatalogUpdateResult {
 }
 
 /**
- * 服装 / 翅膀合集的本地数据仓储。
+ * 套装 / 翅膀 / 成就徽章合集的本地数据仓储。
  *
  * 条目数据来自数据包内的两个官方配置文件（card_desc 与 market_item，由
  * [DataPackRepository] 随数据包一起下发），预览图按道具 id 从道具 CDN 下载；
  * 条目与图片都缓存到 `filesDir/catalog`，之后进页面直接读本地。
  * 数据包更新后由 [DataPackRepository] 删掉条目缓存，下一次进页面自动重建。
  *
- * 状态按 [CatalogKind] 分开存：两个合集共用同一份条目文件，但图片与就位判断各自独立，
+ * 状态按 [CatalogKind] 分开存：三套合集共用同一份条目文件，但图片与就位判断各自独立，
  * 第一次进哪个页面就先下哪个页面的资源。
  *
  * 断网、超时、HTTP 错误、解析异常全部收敛成 [CatalogLoadState.Error] 或
@@ -95,6 +95,9 @@ object CatalogRepository {
 
     /** 已知坏条目：图片 404 / 重复变体，目录里剔除。 */
     private val KnownBrokenIds = setOf("0x14d03f10", "0x14d03f20")
+
+    /** 条目缓存的 JSON 结构版本：字段有增减时加一，读到版本不符的旧缓存会重新解析重建。 */
+    private const val CatalogCacheVersion = 1
 
     private val HpRegex = Regex("""\+\s*(\d+)""")
     private val ItemTagRegex = Regex("""<item\b[^>]*>""")
@@ -223,29 +226,31 @@ object CatalogRepository {
     }
 
     /**
-     * 数据包安装 / 启动补齐阶段调用：两个合集一起准备，界面停在 Preparing 等它完成。
+     * 数据包安装 / 启动补齐阶段调用：三套合集一起准备，界面停在 Preparing 等它完成。
      *
-     * 两类共用同一个图片下载调度器（并发上限仍是 [ImageConcurrency]），不会重复抢 IO。
+     * 各集共用同一个图片下载调度器（并发上限仍是 [ImageConcurrency]），不会重复抢 IO。
      */
     suspend fun ensureAll(env: AppEnv) {
         coroutineScope {
             launch { ensureLoaded(env, CatalogKind.Clothing) }
             launch { ensureLoaded(env, CatalogKind.Wing) }
+            launch { ensureLoaded(env, CatalogKind.Badge) }
         }
     }
 
     /**
-     * 两个合集是否都已备齐（条目缓存 + 全部预览图）。
+     * 合集是否已备齐（条目缓存 + 全部预览图）。
      *
      * 数据包刚装上、或上次准备被中断时返回 false，[DataPackRepository] 据此把状态
      * 停回 Preparing 补齐，避免进合集页才现下载。
-     * 标记里记的是准备时的数据包版本：包更新后旧标记自动失效。
+     * 标记里记的是准备时的数据包版本与缓存结构版本：包更新、或条目字段变动导致
+     * 旧缓存作废后，标记跟着失效，下次启动一并重新准备。
      */
     fun isPrepared(env: AppEnv, kind: CatalogKind): Boolean {
         val ready = readyFile(env, kind)
         if (!cacheFile(env, kind).isFile || !ready.isFile) return false
-        val version = runCatching { ready.readText().trim() }.getOrNull()
-        return version == DataPackRepository.installedVersion(env).toString()
+        val stamp = runCatching { ready.readText().trim() }.getOrNull()
+        return stamp == preparedStamp(env)
     }
 
     /** 新数据包安装后调用：条目与就绪标记一起作废，等下一次准备重建（图片按 id 复用）。 */
@@ -259,12 +264,16 @@ object CatalogRepository {
     private fun readyFile(env: AppEnv, kind: CatalogKind): File =
         File(env.filesDir, "catalog/${cacheName(kind)}.ready")
 
+    /** 就绪标记的内容：数据包版本 + 缓存结构版本。 */
+    private fun preparedStamp(env: AppEnv): String =
+        "${DataPackRepository.installedVersion(env)}:$CatalogCacheVersion"
+
     /** 写就绪标记；写失败只影响下次启动的快速判断，不影响本次展示。 */
     private fun markPrepared(env: AppEnv, kind: CatalogKind) {
         runCatching {
             val file = readyFile(env, kind)
             file.parentFile?.mkdirs()
-            file.writeText(DataPackRepository.installedVersion(env).toString())
+            file.writeText(preparedStamp(env))
         }
     }
 
@@ -348,10 +357,22 @@ object CatalogRepository {
     /**
      * 把两张道具表合成条目列表。
      *
-     * 筛选口径与老版本的离线目录一致：男女款、排除功能道具、按 id 前缀区分合集；
-     * 服装只要体力大于 20 的套装，翅膀全部收录。
+     * 套装 / 翅膀的筛选口径与老版本的离线目录一致：男女款、排除功能道具、
+     * 按 id 前缀区分合集；服装只要体力大于 20 的套装，翅膀全部收录。
+     * 成就徽章按 type 字段筛，见 [buildBadgeItems]。
      */
     private fun buildCatalog(
+        kind: CatalogKind,
+        cardItems: Map<String, Map<String, String>>,
+        marketItems: Map<String, List<Map<String, String>>>,
+    ): List<CatalogItem> = if (kind == CatalogKind.Badge) {
+        buildBadgeItems(cardItems).sortedBy { it.id }
+    } else {
+        buildOutfitItems(kind, cardItems, marketItems)
+    }
+
+    /** 套装 / 翅膀：按 id 前缀区分，男女款都要，服装只要体力大于 20 的套装。 */
+    private fun buildOutfitItems(
         kind: CatalogKind,
         cardItems: Map<String, Map<String, String>>,
         marketItems: Map<String, List<Map<String, String>>>,
@@ -381,6 +402,57 @@ object CatalogRepository {
         items.sortBy { it.id }
         return applyVariantSuffix(items)
     }
+
+    /**
+     * 成就徽章：type 字段含「徽章」且不是爱情徽章。
+     *
+     * 不能用 id 前缀筛：成就徽章与爱情徽章都在 0x14c 段。爱情徽章是玩家自定义名字的
+     * 结婚纪念道具（148 个），名称杂乱且高度重复，不进目录。
+     *
+     * 徽章图只在 0x24 高清档上架（44×44 小图标），id 直接写成 x24…，
+     * 下载管线不用再走 x14 → x24 的候选回退。
+     *
+     * 徽章发到玩家手里都是永久有效，market_item 里的续费档只是占位，不采集。
+     */
+    private fun buildBadgeItems(
+        cardItems: Map<String, Map<String, String>>,
+    ): List<CatalogItem> {
+        val items = mutableListOf<CatalogItem>()
+        for ((rawId, attrs) in cardItems) {
+            val id = rawId.lowercase()
+            if (id in KnownBrokenIds) continue
+            val type = attrs["type"].orEmpty()
+            if (!type.contains("徽章") || type.contains("爱情徽章")) continue
+            items += CatalogItem(
+                id = "x24" + id.removePrefix("0x14"),
+                name = attrs["name"].orEmpty(),
+                sex = null,
+                hp = 0,
+                description = null,
+                renewals = emptyList(),
+                category = type.substringBefore('|').trim().takeIf { it.isNotEmpty() },
+                level = type.substringAfter('|', "").trim().takeIf { it.isNotEmpty() },
+                effects = parseBadgeEffects(attrs["desc"]),
+            )
+        }
+        return items
+    }
+
+    /**
+     * 徽章的 desc 是「属性_编号_数值」的竖线编码，如「体力_2_20|通关经验值_3_15」：
+     * 中段是属性编号、没有展示意义，末段才是数值。体力为绝对值（+20），
+     * 其余属性为百分比加成（+15%）。解析成逐行展示的加成列表，源数据为空的条目返回空表。
+     */
+    private fun parseBadgeEffects(desc: String?): List<CatalogEffect> =
+        desc.orEmpty().split('|').mapNotNull { entry ->
+            val segments = entry.split('_')
+            if (segments.size < 3) return@mapNotNull null
+            val label = segments[0].trim()
+            val value = segments[2].trim()
+            if (label.isEmpty() || value.isEmpty()) return@mapNotNull null
+            val percent = if (label == "体力" || label == "體力") "" else "%"
+            CatalogEffect(label = label, value = "+$value$percent")
+        }
 
     /** 三档续费按「7天 / 30天 / 永久」排序；源数据里查不到的档位跳过。 */
     private fun buildRenewals(elements: List<Map<String, String>>?): List<CatalogRenewal> {
@@ -477,8 +549,11 @@ object CatalogRepository {
 
     // ==================== 本地缓存 ====================
 
-    private fun cacheName(kind: CatalogKind): String =
-        if (kind == CatalogKind.Clothing) "clothing" else "wing"
+    private fun cacheName(kind: CatalogKind): String = when (kind) {
+        CatalogKind.Clothing -> "clothing"
+        CatalogKind.Wing -> "wing"
+        CatalogKind.Badge -> "badge"
+    }
 
     /** 条目列表落盘为 JSON：首次解析成功后写一次，之后进页面直接读。 */
     private fun cacheFile(env: AppEnv, kind: CatalogKind): File =
@@ -487,9 +562,12 @@ object CatalogRepository {
     private fun readCachedItems(env: AppEnv, kind: CatalogKind): List<CatalogItem>? {
         val file = cacheFile(env, kind)
         if (!file.exists()) return null
-        return runCatching {
-            val array = JSONObject(file.readText()).getJSONArray("items")
-            buildList(array.length()) {
+        return runCatching<List<CatalogItem>?> {
+            val root = JSONObject(file.readText())
+            // 旧版本写的缓存字段可能不够（如徽章的 effects），当作没有，重新解析重建。
+            if (root.optInt("version") != CatalogCacheVersion) return@runCatching null
+            val array = root.getJSONArray("items")
+            buildList<CatalogItem>(array.length()) {
                 for (index in 0 until array.length()) {
                     val json = array.getJSONObject(index)
                     val renewals = json.optJSONArray("renewals")?.let { renewalsJson ->
@@ -505,14 +583,34 @@ object CatalogRepository {
                             }
                         }
                     } ?: emptyList()
+                    val effects = json.optJSONArray("effects")?.let { effectsJson ->
+                        buildList(effectsJson.length()) {
+                            for (effectIndex in 0 until effectsJson.length()) {
+                                val effect = effectsJson.getJSONObject(effectIndex)
+                                add(
+                                    CatalogEffect(
+                                        label = effect.getString("label"),
+                                        value = effect.getString("value"),
+                                    ),
+                                )
+                            }
+                        }
+                    } ?: emptyList()
                     add(
                         CatalogItem(
                             id = json.getString("id"),
                             name = json.getString("name"),
-                            sex = if (json.optString("sex") == "Female") CatalogSex.Female else CatalogSex.Male,
+                            sex = when (json.optString("sex")) {
+                                "Female" -> CatalogSex.Female
+                                "Male" -> CatalogSex.Male
+                                else -> null
+                            },
                             hp = json.optInt("hp"),
                             description = json.optString("description").takeIf { it.isNotEmpty() },
                             renewals = renewals,
+                            category = json.optString("category").takeIf { it.isNotEmpty() },
+                            level = json.optString("level").takeIf { it.isNotEmpty() },
+                            effects = effects,
                         ),
                     )
                 }
@@ -529,9 +627,19 @@ object CatalogRepository {
                 JSONObject()
                     .put("id", item.id)
                     .put("name", item.name)
-                    .put("sex", item.sex.name)
+                    .put("sex", item.sex?.name ?: "")
                     .put("hp", item.hp)
                     .put("description", item.description ?: "")
+                    .put("category", item.category ?: "")
+                    .put("level", item.level ?: "")
+                    .put(
+                        "effects",
+                        JSONArray().apply {
+                            item.effects.forEach { effect ->
+                                put(JSONObject().put("label", effect.label).put("value", effect.value))
+                            }
+                        },
+                    )
                     .put(
                         "renewals",
                         JSONArray().apply {
@@ -546,7 +654,10 @@ object CatalogRepository {
                     ),
             )
         }
-        val text = JSONObject().put("items", array).toString()
+        val text = JSONObject()
+            .put("version", CatalogCacheVersion)
+            .put("items", array)
+            .toString()
         val temp = File(file.parentFile, "${file.name}.tmp")
         temp.writeText(text)
         if (!temp.renameTo(file)) {

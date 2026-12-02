@@ -1,11 +1,14 @@
 package com.careful.hyperfvm.compose.screen.holidayDeals
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,8 +17,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.importantCardColors
+import com.careful.hyperfvm.compose.data.holidayDeals.HolidayDealsPreferences
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankKind
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankRepository
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityRepository
@@ -23,28 +29,52 @@ import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeRefreshResult
 import com.careful.hyperfvm.compose.data.rechargeActivity.rechargeTimeText
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
-import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.about.AboutContentCard
 import com.careful.hyperfvm.compose.ui.AppCard
 import kotlinx.coroutines.launch
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
-/** 衣橱两张卡片的摘要，与原来数据中心里的写法一致。 */
-private const val ClothingSummary = "查看全部套装的预览图、体力与续费价格"
-private const val WingSummary = "查看全部翅膀的预览图、体力与续费价格"
+/** 「游戏小百科」大卡的摘要：收录资料的类别往后还会继续扩充。 */
+private const val EncyclopediaSummary = "此版块的数据通过数据包进行更新，无需您手动刷新"
+
+// —— 排序用的稳定 id：改名会让用户存过的顺序失效 ——
+
+private const val CardDeals = "holidayDeals"
+private const val CardHonor = "honorHall"
+private const val CardEncyclopedia = "encyclopedia"
+
+/** 大卡的默认顺序；存过顺序的以存过的为准，新增的接在末尾。 */
+private val DefaultCardOrder = listOf(CardDeals, CardHonor, CardEncyclopedia)
+
+/** 大卡里的一个入口气泡。 */
+private data class BubbleEntry(
+    val title: String,
+    val enabled: Boolean = true,
+    val onClick: () -> Unit,
+)
+
+/** 存过的顺序在前、代码里新增的 id 接末尾，已删掉的 id 过滤掉。 */
+private fun mergeOrder(saved: List<String>, defaults: List<String>): List<String> {
+    val kept = saved.filter { it in defaults }.distinct()
+    return kept + defaults.filterNot { it in kept }
+}
+
+/** 把 [from] 处的 id 挪到 [to] 处，供拖拽交换后重排。 */
+private fun List<String>.move(from: Int, to: Int): List<String> =
+    toMutableList().apply { add(to, removeAt(from)) }
 
 /** 刷新中的摘要文案；首帧没有缓存时也显示它。 */
 private const val FetchingSummary = "正在获取数据，请稍候"
@@ -60,11 +90,14 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  *
  * -「假期特惠」：周氪数据 / 单笔特惠 / 兑换清单，数据来自同一份 `rechargeActivity.xml`；
  * -「荣誉殿堂」：五个游戏内榜单，由本页预取（按换榜时间判定，今天 08:00 后首次进入才全量刷新）；
- * -「衣橱」：套装合集 / 翅膀合集，条目与预览图在数据包安装时已经准备好。
+ * -「游戏小百科」：套装合集 / 翅膀合集 / 成就徽章合集（后续还会往里补充新条目），
+ *   条目与预览图在数据包安装时已经准备好，进页无需联网。
  *
- * 假期特惠与荣誉殿堂各收在一张大卡里：头部是带摘要与刷新按钮的 [BasicComponent]，
- * 视觉重心；下面的入口排成一排按文字宽度自适应的气泡（[BubbleTag]，FlowRow 自动换行），
- * 形态比整行的设置项更轻，视线不会和标题抢。
+ * 三组入口各收在一张大卡里：头部是带摘要的 [BasicComponent]（假期特惠与荣誉殿堂
+ * 还带刷新按钮），视觉重心；下面的入口排成一排按文字宽度自适应的气泡
+ * （[BubbleTag]，FlowRow 自动换行），形态比整行的设置项更轻，视线不会和标题抢。
+ * 三张大卡支持长按拖动排序（reorderable 库），顺序按 id 存在本地，
+ * 新增卡片按默认顺序接在末尾。
  * 假期特惠每次进入仍核对一次版本——配置只在每周四维护时更新，仓库先发一次
  * HEAD 探测 `Last-Modified`，没换包就原地结束，不必重新下载 1.6 MB、更不必解密。
  * 摘要因此显示的是配置包在服务器上的更新时间（「更新于 …」），比本地取到时间更能说明新旧。
@@ -75,8 +108,8 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  * 三个充值子页面不再各自刷新，只从 [RechargeActivityRepository.state] 读同一份数据；
  * 五个榜单页只读 [HonorRankRepository] 预取好的结果，进入时直接有数据。
  *
- * 三个充值页与五个榜单页都不再挂「一镜到底」的源：它们会继承设置里的「转场样式」；
- * 衣橱两张卡仍是一镜到底的起点。
+ * 内容直达目录里的所有子页（三个充值页、五个榜单、三个合集）都不挂「一镜到底」的源：
+ * 它们会继承设置里的「转场样式」。
  */
 @Composable
 fun HolidayDealsScreen(onBack: () -> Unit) {
@@ -172,6 +205,51 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
         if (!honorRefreshing) scope.launch { refreshHonorNow(force = true) }
     }
 
+    // 排序偏好：三张大卡只存 id，代码新增的卡片按默认顺序接在末尾。
+    val preferences = remember(env) { HolidayDealsPreferences(env) }
+    var cardOrder by remember { mutableStateOf(mergeOrder(preferences.readCardOrder(), DefaultCardOrder)) }
+
+    // 每组气泡的条目与点击行为；假期特惠的 enabled 跟着配置核对状态走。
+    val rechargeBubbles = listOf(
+        BubbleEntry(title = "周氪数据", enabled = !refreshing) {
+            navigator.push(Route.WeeklyRecharge)
+        },
+        BubbleEntry(title = "单笔特惠", enabled = !refreshing) {
+            navigator.push(Route.SingleRecharge)
+        },
+        BubbleEntry(title = "兑换清单", enabled = !refreshing) {
+            navigator.push(Route.ExchangeList)
+        },
+    )
+    val honorBubbles = HonorRankKind.entries.map { kind ->
+        BubbleEntry(title = kind.title) {
+            navigator.push(Route.HonorRank(kind.id))
+        }
+    }
+    val encyclopediaBubbles = listOf(
+        BubbleEntry(title = "套装合集") {
+            navigator.push(Route.ClothingCollection)
+        },
+        BubbleEntry(title = "翅膀合集") {
+            navigator.push(Route.WingCollection)
+        },
+        BubbleEntry(title = "成就徽章合集") {
+            navigator.push(Route.BadgeCollection)
+        },
+    )
+
+    // 大卡拖拽：与数据中心同一套 reorderable，把命中的 key 换到新位置。
+    val listState = rememberLazyListState()
+    val haptic = LocalHapticFeedback.current
+    val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
+        val fromIndex = (from.key as? String)?.let(cardOrder::indexOf) ?: -1
+        val toIndex = (to.key as? String)?.let(cardOrder::indexOf) ?: -1
+        if (fromIndex >= 0 && toIndex >= 0 && fromIndex != toIndex) {
+            cardOrder = cardOrder.move(fromIndex, toIndex)
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
+
     ScreenScaffold(
         title = "内容直达",
         // 二级页没有外层 Pager 的底栏，底部安全区由内层 Scaffold 自己吃。
@@ -182,134 +260,126 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
         LazyColumn(
             // 铺满内容区：内容不满一屏时，空白处的手势也要能进列表，顶栏折叠才会响应。
             modifier = Modifier.fillMaxSize(),
+            state = listState,
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 12.dp,
                 bottom = padding.calculateBottomPadding() + 24.dp,
             ),
         ) {
-            item(key = "holidayDeals") {
-                AboutContentCard {
-                    BasicComponent(
-                        title = "假期特惠",
-                        summary = summary,
-                        endActions = {
-                            IconButton(
-                                onClick = requestRefresh,
-                                enabled = !refreshing,
-                            ) {
-                                if (refreshing) {
-                                    InfiniteProgressIndicator(
-                                        color = MiuixTheme.colorScheme.onBackgroundVariant,
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = MiuixIcons.Refresh,
-                                        contentDescription = "刷新",
-                                        tint = MiuixTheme.colorScheme.onBackgroundVariant,
-                                    )
-                                }
-                            }
-                        },
+            // 三张大卡按用户的排序展示：整卡长按可拖动换位，松手后顺序落盘。
+            items(items = cardOrder, key = { it }) { cardId ->
+                ReorderableItem(state = reorderableState, key = cardId) { _ ->
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val cardModifier = Modifier.longPressDraggableHandle(
+                        onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
+                        onDragStopped = { preferences.saveCardOrder(cardOrder) },
+                        interactionSource = interactionSource,
                     )
-                    FlowRow(
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        // 配置核对期间不放行：此时手里的数据可能正要被替换成上一期。
-                        BubbleTag(title = "周氪数据", enabled = !refreshing) {
-                            navigator.push(Route.WeeklyRecharge)
-                        }
-                        BubbleTag(title = "单笔特惠", enabled = !refreshing) {
-                            navigator.push(Route.SingleRecharge)
-                        }
-                        BubbleTag(title = "兑换清单", enabled = !refreshing) {
-                            navigator.push(Route.ExchangeList)
-                        }
+                    when (cardId) {
+                        CardDeals -> DealsCard(
+                            modifier = cardModifier,
+                            summary = summary,
+                            refreshing = refreshing,
+                            onRefresh = requestRefresh,
+                            bubbles = rechargeBubbles,
+                        )
+
+                        CardHonor -> HonorCard(
+                            modifier = cardModifier,
+                            summary = honorSummary,
+                            refreshing = honorRefreshing,
+                            onRefresh = requestHonorRefresh,
+                            bubbles = honorBubbles,
+                        )
+
+                        CardEncyclopedia -> EncyclopediaCard(
+                            modifier = cardModifier,
+                            bubbles = encyclopediaBubbles,
+                        )
                     }
                 }
-            }
-
-            item(key = "honorHall") {
-                AboutContentCard {
-                    BasicComponent(
-                        title = "荣誉殿堂",
-                        summary = honorSummary,
-                        endActions = {
-                            IconButton(
-                                onClick = requestHonorRefresh,
-                                enabled = !honorRefreshing,
-                            ) {
-                                if (honorRefreshing) {
-                                    InfiniteProgressIndicator(
-                                        color = MiuixTheme.colorScheme.onBackgroundVariant,
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = MiuixIcons.Refresh,
-                                        contentDescription = "刷新",
-                                        tint = MiuixTheme.colorScheme.onBackgroundVariant,
-                                    )
-                                }
-                            }
-                        },
-                    )
-                    FlowRow(
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        // 刷新期间照常可点：三级页读的是已装回内存的上次数据。
-                        HonorRankKind.entries.forEach { kind ->
-                            BubbleTag(title = kind.title) {
-                                navigator.push(Route.HonorRank(kind.id))
-                            }
-                        }
-                    }
-                }
-            }
-
-            item(key = "wardrobeTitle") {
-                SmallTitle("衣橱")
-            }
-            item(key = "clothing") {
-                DirectEntryCard(
-                    route = Route.ClothingCollection,
-                    title = "套装合集",
-                    summary = ClothingSummary,
-                    onClick = { navigator.push(Route.ClothingCollection) },
-                )
-            }
-            item(key = "wing") {
-                DirectEntryCard(
-                    route = Route.WingCollection,
-                    title = "翅膀合集",
-                    summary = WingSummary,
-                    onClick = { navigator.push(Route.WingCollection) },
-                )
             }
         }
     }
 }
 
-/**
- * 目录里的一张入口卡：标题 + 一行摘要，右侧箭头。
- *
- * 整张卡同时是「一镜到底」转场的起点；[summary] 为空时不占行，卡面只剩标题。
- */
+/** 「假期特惠」大卡：标题 + 摘要 + 刷新按钮，下面是三个入口气泡。 */
 @Composable
-private fun DirectEntryCard(
-    route: Route,
-    title: String,
+private fun DealsCard(
+    modifier: Modifier,
     summary: String,
-    onClick: () -> Unit,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    bubbles: List<BubbleEntry>,
 ) {
-    AboutContentCard(modifier = Modifier.navExpansionSource(route)) {
-        ArrowPreference(
-            title = title,
-            summary = summary.ifEmpty { null },
-            onClick = onClick,
+    AboutContentCard(modifier = modifier) {
+        BasicComponent(
+            title = "假期特惠",
+            summary = summary,
+            endActions = { RefreshAction(refreshing = refreshing, onClick = onRefresh) },
         )
+        BubbleFlowRow(bubbles = bubbles)
+    }
+}
+
+/** 「荣誉殿堂」大卡：气泡刷新期间照常可点，三级页读的是已装回内存的上次数据。 */
+@Composable
+private fun HonorCard(
+    modifier: Modifier,
+    summary: String,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    bubbles: List<BubbleEntry>,
+) {
+    AboutContentCard(modifier = modifier) {
+        BasicComponent(
+            title = "荣誉殿堂",
+            summary = summary,
+            endActions = { RefreshAction(refreshing = refreshing, onClick = onRefresh) },
+        )
+        BubbleFlowRow(bubbles = bubbles)
+    }
+}
+
+/** 「游戏小百科」大卡：数据随数据包就绪，没有刷新按钮。 */
+@Composable
+private fun EncyclopediaCard(
+    modifier: Modifier,
+    bubbles: List<BubbleEntry>,
+) {
+    AboutContentCard(modifier = modifier) {
+        BasicComponent(title = "游戏小百科", summary = EncyclopediaSummary)
+        BubbleFlowRow(bubbles = bubbles)
+    }
+}
+
+/** 大卡右上角的刷新按钮：刷新中转圈，平时是刷新图标。 */
+@Composable
+private fun RefreshAction(refreshing: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = !refreshing) {
+        if (refreshing) {
+            InfiniteProgressIndicator(color = MiuixTheme.colorScheme.onBackgroundVariant)
+        } else {
+            Icon(
+                imageVector = MiuixIcons.Refresh,
+                contentDescription = "刷新",
+                tint = MiuixTheme.colorScheme.onBackgroundVariant,
+            )
+        }
+    }
+}
+
+/** 大卡里的入口气泡行：按文字宽度排列，一行放不下自动换行。 */
+@Composable
+private fun BubbleFlowRow(bubbles: List<BubbleEntry>) {
+    FlowRow(
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        bubbles.forEach { bubble ->
+            BubbleTag(title = bubble.title, enabled = bubble.enabled, onClick = bubble.onClick)
+        }
     }
 }
 
@@ -317,7 +387,7 @@ private fun DirectEntryCard(
  * 目录卡里的入口气泡：按文字宽度包住标题，[FlowRow] 里一行放多个、放不下自动换行。
  *
  * 用 [importantCardColors]（与 [TipsCard] 同款 Important 配色）加 12dp 圆角，
- * 比整行的 [ArrowPreference] 轻一档，把大卡的视觉重心留给顶部的标题与摘要。
+ * 比整行的入口轻一档，把大卡的视觉重心留给顶部的标题与摘要。
  * 没有右侧箭头，可点性靠 Sink 按压反馈传达；[enabled] 为 false 时连反馈也不给。
  */
 @Composable

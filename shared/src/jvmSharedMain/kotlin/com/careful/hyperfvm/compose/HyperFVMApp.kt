@@ -85,6 +85,7 @@ import com.careful.hyperfvm.compose.screen.tools.CardOddsCalculatorScreen
 import com.careful.hyperfvm.compose.screen.tools.ResourceCalculatorScreen
 import com.careful.hyperfvm.compose.screen.tools.TodayLuckyScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImagesScreen
+import com.careful.hyperfvm.compose.screen.dataCenter.badges.BadgeCollectionScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.clothing.ClothingCollectionScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.wings.WingCollectionScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.cookery.CookeryDetailScreen
@@ -414,8 +415,10 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
     //   注意这次入栈没有源时（弹层里的跳转、外部入口直达、返回栈恢复）miuix 的 Expansion
     //   预设会硬编码退回 NavTransitions.MiuixDefault，不跟随全局转场样式——这是 0.9.5-rc01
     //   的内部行为，外部无法接管，所以这类页面只在有源时才是「一镜到底」。
-    // - 没有源的路由（目录里的假期特惠三页与五个榜单，以及只从弹层 / 关于页进入的页面）
-    //   不传 transition，直接继承 NavDisplay 的全局转场，设置里的「转场样式」才对它们生效。
+    // - 没有源的路由（内容直达目录里的全部子页——假期特惠三页、五个榜单、套装 / 翅膀合集，
+    //   以及只从弹层 / 关于页进入的页面）不传 transition，直接继承 NavDisplay 的全局转场，
+    //   设置里的「转场样式」才对它们生效。目录里的小气泡入口刻意不挂源：入口太轻，
+    //   展开动画反而突兀。
     //   判断一个路由属于哪类，看它所有 push 入口的 modifier，不要凭印象批量增删。
     // 栈底的 Route.Main 不用（返回动画由被弹掉的页面驱动）。
     // Android 12 及更早的系统上 miuix 的展开渲染实测异常，这些设备传 null，让 entry
@@ -544,11 +547,14 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
-                    entry<Route.ClothingCollection>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                    entry<Route.ClothingCollection>(swipeDismiss = swipeBackDirection) {
                         ClothingCollectionScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.WingCollection>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                    entry<Route.WingCollection>(swipeDismiss = swipeBackDirection) {
                         WingCollectionScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.BadgeCollection>(swipeDismiss = swipeBackDirection) {
+                        BadgeCollectionScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.CookeryIndex>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         CookeryIndexScreen(onBack = { navigator.pop() })

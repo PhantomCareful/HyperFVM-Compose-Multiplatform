@@ -146,6 +146,12 @@ sealed interface Route : NavKey {
      */
     data object WingCollection : Route
 
+    /**
+     * 成就徽章合集页：卡片是只放小图标的方卡，徽章没有性别，顶栏不提供筛选；
+     * 点卡片在弹层里看类型、等级与逐行加成（徽章都是永久有效，没有续费信息）。
+     */
+    data object BadgeCollection : Route
+
     /** 食神谱合集目录页：按上等佳肴 / 秘制佳肴 / 极品佳肴分组列出全部食神谱。 */
     data object CookeryIndex : Route
 
@@ -175,7 +181,7 @@ sealed interface Route : NavKey {
     data class HonorRank(val kindId: String) : Route
 
     /**
-     * 内容直达的目录页（仪表盘入口原叫「假期特惠」）：假期特惠、荣誉殿堂、衣橱三组入口。
+     * 内容直达的目录页（仪表盘入口原叫「假期特惠」）：假期特惠、荣誉殿堂、游戏小百科三组入口。
      *
      * 不带参数：三组入口的卡片直接由榜单枚举与固定列表生成。
      * 每次进入都会核对假期特惠配置与五个榜单的文件版本（HEAD 比对，没变不下载正文），
@@ -292,6 +298,7 @@ sealed interface Route : NavKey {
             DataPackUpdate -> "dataPackUpdate"
             ClothingCollection -> "clothingCollection"
             WingCollection -> "wingCollection"
+            BadgeCollection -> "badgeCollection"
             CookeryIndex -> "cookeryIndex"
             is IcuFraud -> "icuFraud/$qq"
             FraudList -> "fraudList"
@@ -406,6 +413,7 @@ sealed interface Route : NavKey {
                 "dataPackUpdate" -> DataPackUpdate
                 "clothingCollection" -> ClothingCollection
                 "wingCollection" -> WingCollection
+                "badgeCollection" -> BadgeCollection
                 "cookeryIndex" -> CookeryIndex
                 "fraudList" -> FraudList
                 "holidayDeals" -> HolidayDeals

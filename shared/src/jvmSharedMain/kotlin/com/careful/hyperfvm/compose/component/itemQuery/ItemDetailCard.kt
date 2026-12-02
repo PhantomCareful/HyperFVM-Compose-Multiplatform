@@ -39,9 +39,16 @@ private val BagRowGap = 6.dp
  *
  * 道具查询的检索结果与充值活动奖励的详情弹层共用这一张卡，同一个道具在两处
  * 看到的名称、图片与说明保持一致。
+ *
+ * 徽章（成就徽章 / 爱情徽章）不展示原始编码描述，换成与成就徽章合集详情同款的样式：
+ * 类型 / 等级两个气泡 + 逐行加成（属性名进气泡，加号与数值写在右侧）。
  */
 @Composable
 fun ItemDetailCard(entry: ItemEntry) {
+    if (entry.type.contains("徽章")) {
+        BadgeItemDetailCard(entry = entry)
+        return
+    }
     AppCard(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 20.dp,
@@ -104,6 +111,112 @@ fun ItemDetailCard(entry: ItemEntry) {
         }
     }
 }
+
+/**
+ * 徽章详情卡：与成就徽章合集的详情弹层同款——名字与类型 / 等级气泡、右上角徽章图，
+ * 加成逐行排列。徽章图只在 0x24 档上架，取图直接优先高清版。
+ */
+@Composable
+private fun BadgeItemDetailCard(entry: ItemEntry) {
+    AppCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 20.dp,
+        insideMargin = BasicComponentDefaults.InsideMargin,
+        colors = CardDefaults.defaultColors(color = sheetCardColor()),
+        // 与普通道具卡一致：只保留按下高亮，不做整卡下沉。
+        showIndication = true,
+        onClick = {},
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = entry.name,
+                    style = MiuixTheme.textStyles.headline1,
+                    fontWeight = FontWeight.Medium,
+                    color = MiuixTheme.colorScheme.onSurfaceContainer,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                // type 形如「角色成就徽章|1级」：竖线前是类型、后面是等级。
+                val category = entry.type.substringBefore('|').trim().takeIf { it.isNotEmpty() }
+                val level = entry.type.substringAfter('|', "").trim().takeIf { it.isNotEmpty() }
+                if (category != null || level != null) {
+                    Spacer(modifier = Modifier.size(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        category?.let { TagLabel(text = it) }
+                        level?.let { TagLabel(text = it) }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            ItemIcon(
+                id = entry.id,
+                // 徽章图只在 0x24 高清档上架，优先直接取高清版。
+                preferHighRes = true,
+                modifier = Modifier.size(ItemIconSize),
+            )
+        }
+        val effects = badgeEffects(entry.description)
+        when {
+            effects.isNotEmpty() -> {
+                Spacer(modifier = Modifier.size(6.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    effects.forEach { effect ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TagLabel(text = effect.label)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = effect.value,
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            )
+                        }
+                    }
+                }
+            }
+
+            entry.description != null -> {
+                // 编码格式意外的条目退回原文，信息不丢。
+                Spacer(modifier = Modifier.size(6.dp))
+                Text(
+                    text = entry.description,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                )
+            }
+
+            else -> {
+                Spacer(modifier = Modifier.size(6.dp))
+                Text(
+                    text = "暂无描述",
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 徽章的一条加成：属性名进气泡，[value] 是带正号与百分号的数值（如「+20」「+15%」）。
+ */
+private data class BadgeEffect(val label: String, val value: String)
+
+/**
+ * 解析徽章的 desc：源数据是「属性_编号_数值」的竖线编码，进到 [ItemEntry] 时
+ * `|` 已被换成换行（两种分隔都兼容）。中段是属性编号、没有展示意义，末段才是数值；
+ * 体力为绝对值（+20），其余属性为百分比加成（+15%）。解析不出的行跳过。
+ */
+private fun badgeEffects(description: String?): List<BadgeEffect> =
+    description.orEmpty().split('\n', '|').mapNotNull { line ->
+        val segments = line.split('_')
+        if (segments.size < 3) return@mapNotNull null
+        val label = segments[0].trim()
+        val value = segments[2].trim()
+        if (label.isEmpty() || value.isEmpty()) return@mapNotNull null
+        val percent = if (label == "体力" || label == "體力") "" else "%"
+        BadgeEffect(label = label, value = "+$value$percent")
+    }
 
 /**
  * 礼包（随机 / 概率 / 固定内容）的内容：首行说明（末尾的绑定说明并进括号里）+ 候选道具列表。
