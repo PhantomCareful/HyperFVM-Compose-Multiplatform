@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -54,6 +56,8 @@ import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppTooltipBox
+import com.careful.hyperfvm.compose.ui.isWideGridLayout
+import com.careful.hyperfvm.compose.ui.naturalRowWidth
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -65,11 +69,17 @@ import top.yukonga.miuix.kmp.basic.rememberTooltipState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
-/** 每行固定四张卡：档位里多出来的道具自然换到下一行。 */
-private const val Columns = 4
+/** 手机竖屏每行固定四张卡：档位里多出来的道具自然换到下一行。 */
+private const val PortraitColumns = 4
 
-/** 内容栏最大宽度：与更新公告一致，宽屏两侧直接留空，卡片不会跟着拉大。 */
-private val ContentMaxWidth = 600.dp
+/**
+ * 宽屏下奖品卡按原始尺寸展示时的宽度。
+ *
+ * 道具图原图是 44×44：左右各 10dp 内边距下，图宽要到 64dp 才不放大；卡高 = 宽 /
+ * [RewardCardAspectRatio]，扣掉上下留白 16dp 与数量行（body2，约 16dp）后仍需 44dp，
+ * 所以卡宽取 65dp——图按原始大小刚好放下，数量行也留着。
+ */
+internal val RewardCardNaturalWidth = 65.dp
 
 /** 网格的列间距，同时也是内容栏与左右边缘的距离。 */
 private val GridSpacing = 12.dp
@@ -114,17 +124,19 @@ internal const val DefaultErrorTips = "获取假期特惠配置失败，请检�
 /**
  * 「假期特惠」里两套充值活动共用的页面。
  *
- * 周氪数据与单笔特惠只有标题、档位写法与「取哪一套活动」不同，说明卡、四列奖品网格、
+ * 周氪数据与单笔特惠只有标题、档位写法与「取哪一套活动」不同，说明卡、奖品网格、
  * 道具详情弹层与失败态完全一致，所以收在这一个页面里。
  *
  * 数据从游戏的配置包在线获取（见 [RechargeActivityRepository]），失败时回退本地缓存。
  * 刷新不在这三页：内容直达二级页每次进入都会核对一次版本，三页共用那份配置，
  * 从这里进入时内存里已有数据就直接渲染；进程被回收过才读到磁盘 / 联网兜底。
  *
- * 每个档位一个横线分节标题，标题下是固定的四列道具卡：长按显示名称（带等级与有效期的括号），
+ * 每个档位一个横线分节标题，标题下是道具卡：长按显示名称（带等级与有效期的括号），
  * 单击弹出道具详情。
  *
- * 宽屏不增加列数，而是把内容栏收窄到 [ContentMaxWidth] 居中，卡片尺寸与手机上一致。
+ * 列数：手机竖屏固定四列；手机横屏、平板与桌面窗口按道具图的原始尺寸（44×44）
+ * 排卡——每档道具作为一个居中的换行块，档位标题的横线也收在块内、不横跨整行，
+ * 整块居中后两侧留白对称，而不是贴着左边排、右边空出一大片。
  *
  * @param title 顶栏标题。
  * @param select 从三个版块里取本页要展示的那一套活动；返回 null 表示配置里没有这套活动。
@@ -292,7 +304,17 @@ internal fun RechargeActivityPage(
     }
 }
 
-/** 档位网格：说明卡与档位标题各占一整行，道具备注卡每行四张。 */
+/**
+ * 档位网格：说明卡占一整行，每档一个分节标题加一组道具卡。
+ *
+ * 道具卡的排法分两种：手机竖屏固定四列，卡片由网格均分宽度（保持原体验）；
+ * 手机横屏与宽屏改为每档一个居中的换行块（[FlowRow]），卡片按原始尺寸
+ * [RewardCardNaturalWidth] 定宽——档位里的道具本来就不多，整块居中后
+ * 两侧留白对称；道具超过一行时自动换行，每行仍然居中。
+ *
+ * 宽屏下档位标题也收进同一块宽（[naturalRowWidth]）：两侧横线延伸到道具卡
+ * 就停，不横跨整行。
+ */
 @Composable
 private fun RechargeGrid(
     activity: RechargeActivity,
@@ -303,15 +325,17 @@ private fun RechargeGrid(
     onItemClick: (RechargeItem) -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        // 宽屏只收窄内容栏，不增加列数：卡片尺寸与手机上保持一致。
-        val sideGutter = if (maxWidth > ContentMaxWidth) (maxWidth - ContentMaxWidth) / 2 else 0.dp
+        // 宽屏不再拉满整行：每档道具不多，按原始尺寸排成居中一块。
+        val wide = isWideGridLayout()
+        // 居中块的可用宽度：标题与道具共用一个上限，超出一行时卡片自动换行。
+        val usableWidth = (maxWidth - GridSpacing * 2).coerceAtLeast(RewardCardNaturalWidth)
         LazyVerticalGrid(
-            columns = GridCells.Fixed(Columns),
+            columns = GridCells.Fixed(if (wide) 1 else PortraitColumns),
             // 铺满内容区：内容不满一屏时，空白处的手势也要能进列表，顶栏折叠才会响应。
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = sideGutter + GridSpacing,
-                end = sideGutter + GridSpacing,
+                start = GridSpacing,
+                end = GridSpacing,
                 // 顶栏到首张卡只留一小段：说明卡自带一圈内边距，再垫一层会显得空。
                 top = padding.calculateTopPadding() + 4.dp,
                 bottom = padding.calculateBottomPadding() + 24.dp,
@@ -336,21 +360,67 @@ private fun RechargeGrid(
                 )
             }
             activity.tiers.forEach { tier ->
-                item(key = "tier/${tier.posId}", span = { GridItemSpan(maxLineSpan) }) {
-                    LineSectionTitle(
-                        text = tierTitle(tier),
-                        verticalPadding = TierTitleVerticalPadding,
+                if (wide) {
+                    // 标题与道具共用同一块宽：横线延伸到道具卡就停，整块在页内居中。
+                    val blockWidth = naturalRowWidth(
+                        count = tier.items.size,
+                        cardWidth = RewardCardNaturalWidth,
+                        spacing = GridSpacing,
+                        availableWidth = usableWidth,
                     )
-                }
-                itemsIndexed(
-                    items = tier.items,
-                    key = { index, item -> "item/${tier.posId}/$index/${item.itemId}" },
-                ) { _, item ->
-                    RechargeRewardCard(
-                        item = item,
-                        displayName = itemDisplayName(item, itemsById, itemNames),
-                        onClick = { onItemClick(item) },
-                    )
+                    item(key = "tier/${tier.posId}", span = { GridItemSpan(maxLineSpan) }) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            LineSectionTitle(
+                                text = tierTitle(tier),
+                                modifier = Modifier.width(blockWidth),
+                                verticalPadding = TierTitleVerticalPadding,
+                            )
+                        }
+                    }
+                    item(key = "items/${tier.posId}", span = { GridItemSpan(maxLineSpan) }) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            FlowRow(
+                                modifier = Modifier.width(blockWidth),
+                                horizontalArrangement = Arrangement.spacedBy(
+                                    space = GridSpacing,
+                                    alignment = Alignment.CenterHorizontally,
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(GridSpacing),
+                            ) {
+                                tier.items.forEach { item ->
+                                    RechargeRewardCard(
+                                        item = item,
+                                        displayName = itemDisplayName(item, itemsById, itemNames),
+                                        onClick = { onItemClick(item) },
+                                        modifier = Modifier.width(RewardCardNaturalWidth),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    item(key = "tier/${tier.posId}", span = { GridItemSpan(maxLineSpan) }) {
+                        LineSectionTitle(
+                            text = tierTitle(tier),
+                            verticalPadding = TierTitleVerticalPadding,
+                        )
+                    }
+                    itemsIndexed(
+                        items = tier.items,
+                        key = { index, item -> "item/${tier.posId}/$index/${item.itemId}" },
+                    ) { _, item ->
+                        RechargeRewardCard(
+                            item = item,
+                            displayName = itemDisplayName(item, itemsById, itemNames),
+                            onClick = { onItemClick(item) },
+                        )
+                    }
                 }
             }
         }
@@ -380,12 +450,16 @@ private fun itemDisplayName(
  *
  * 长按与单击并存：提示卡只负责显示（[AppTooltipBox]），长按由卡片手动触发提示，
  * 单击则打开详情弹层——两者都在同一张卡上，互不抢手势。
+ *
+ * [modifier] 用于宽屏居中块里按原始尺寸定宽（`width(RewardCardNaturalWidth)`）；
+ * 竖屏网格单元里不传，卡片铺满单元宽度。
  */
 @Composable
 private fun RechargeRewardCard(
     item: RechargeItem,
     displayName: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val tooltipState = rememberTooltipState(isPersistent = false)
     val scope = rememberCoroutineScope()
@@ -395,7 +469,7 @@ private fun RechargeRewardCard(
         state = tooltipState,
     ) {
         AppCard(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
                 .aspectRatio(RewardCardAspectRatio),
             cornerRadius = RewardCardCornerRadius,

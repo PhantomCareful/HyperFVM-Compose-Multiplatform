@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -46,7 +47,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.LineSectionTitle
@@ -80,7 +80,8 @@ import com.careful.hyperfvm.compose.ui.AppTooltipBox
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.desktopHorizontalScroll
-import com.careful.hyperfvm.compose.ui.isTabletLayout
+import com.careful.hyperfvm.compose.ui.isWideGridLayout
+import com.careful.hyperfvm.compose.ui.naturalRowWidth
 import com.careful.hyperfvm.compose.ui.rememberLazyGridStates
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -135,12 +136,6 @@ private val TabSideInset = 12.dp
 /** 网格的列间距，同时也是内容栏与左右边缘的距离。 */
 private val GridSpacing = 12.dp
 
-/**
- * 内容栏最大宽度。兑换条目一行里最多要排「三张需求卡 + 等号 + 一张奖励卡」，
- * 比周氪页的四列奖品宽不少，版心相应放宽。
- */
-private val ContentMaxWidth = 840.dp
-
 /** 兑换条目卡：比大卡片小一档，密排时不显得笨重。 */
 private val EntryCardCornerRadius = 16.dp
 
@@ -151,7 +146,7 @@ private val EntryCardInsideMargin = PaddingValues(12.dp)
  * 条目里单件道具卡的圆角、内边距与高宽比，直接沿用周氪、单笔奖品卡的一套
  * （RewardCardCornerRadius / RewardCardInsideMargin / RewardCardAspectRatio）。
  *
- * 一行里还要排「+」「=」，卡片比奖品卡窄，但四边留白必须同一套比例：
+ * 窄屏下卡片比奖品卡窄，但四边留白必须同一套比例：
  * 左右若收得比顶部紧，接近正方形的高清图在窄卡里几乎贴边，上边距就会显得比另外三边都大。
  */
 
@@ -167,17 +162,21 @@ private const val RequiredSlots = 3
 /** 空槽位的占位图（数据包内置）。 */
 private const val EmptySlotImage = "card_data_x"
 
+/**
+ * 宽屏下条目卡按原始尺寸展示时的宽度：四张 [RewardCardNaturalWidth] 道具卡
+ * （三个需求槽 + 一个奖励）+ 三个符号列 + 左右各 12dp 内边距（[EntryCardInsideMargin]）。
+ */
+private val EntryCardNaturalWidth =
+    RewardCardNaturalWidth * (RequiredSlots + 1) + SignWidth * RequiredSlots + 24.dp
+
 /** 每页网格最前面固定的跨行项数（「红色卡片表示道具绑定」说明卡）。目录跳转要跳过它。 */
 private const val ExchangeHeaderCount = 1
 
 /** 分节标题上下的呼吸位，与周氪页的档位标题一致。 */
 private val SectionTitleVerticalPadding = 10.dp
 
-/** 手机竖屏每行一个兑换条目。 */
+/** 手机竖屏每行一个兑换条目（保持原样，宽屏的列数由网格现算）。 */
 private const val PortraitColumns = 1
-
-/** 其余场景（手机横屏、平板、桌面）每行两个兑换条目。 */
-private const val WideColumns = 2
 
 /** 手势说明。 */
 private const val PageSubtitle = "长按查看道具名称，点击查看详情"
@@ -214,7 +213,60 @@ private sealed interface ExchangeGridItem {
     }
 }
 
-/** 目录跳转的落点：第几页的第几个网格项。 */
+/**
+ * 宽屏下网格里的一个分块：分节标题，或一组按原始尺寸居中排的兑换条目。
+ *
+ * 宽屏不再把标题与条目都铺成满行单独排列，而是「标题 + 它那一档的条目」
+ * 各折叠成一个居中块，标题横线才能收在条目块的宽度内。
+ */
+private sealed interface ExchangeWideBlock {
+
+    val key: String
+
+    /** 分节标题；[groupSize] 是它下方那一组的条目数，标题宽度按它算。 */
+    data class Section(val tab: Int, val groupSize: Int = 0) : ExchangeWideBlock {
+        override val key: String get() = "section/$tab"
+    }
+
+    /** 一组兑换条目：块内按原始尺寸居中等距排，超宽才换行。 */
+    data class Entries(val entries: List<ExchangeEntry>) : ExchangeWideBlock {
+        override val key: String get() = "entries/${entries.firstOrNull()?.id ?: 0}"
+    }
+}
+
+/**
+ * 把「锚点 + 条目」的扁平列表折叠成分块：每个锚点一个标题块，紧随的条目收成
+ * 一组（第一个锚点之前的条目单独成组）。[ExchangeWideBlock.Section.groupSize]
+ * 记下它那一组的条目数，标题与条目块同宽对齐。
+ */
+private fun foldExchangeBlocks(items: List<ExchangeGridItem>): List<ExchangeWideBlock> {
+    val blocks = mutableListOf<ExchangeWideBlock>()
+    items.forEach { item ->
+        when (item) {
+            is ExchangeGridItem.Entry -> {
+                val last = blocks.lastOrNull()
+                if (last is ExchangeWideBlock.Entries) {
+                    blocks[blocks.lastIndex] = last.copy(entries = last.entries + item.entry)
+                } else {
+                    blocks += ExchangeWideBlock.Entries(listOf(item.entry))
+                }
+            }
+
+            is ExchangeGridItem.Section -> blocks += ExchangeWideBlock.Section(item.tab)
+        }
+    }
+    // 回填每组条目数：标题两侧的横线只延伸到它那一组条目卡，不横跨整行。
+    return blocks.mapIndexed { index, block ->
+        if (block is ExchangeWideBlock.Section) {
+            val next = blocks.getOrNull(index + 1)
+            block.copy(groupSize = (next as? ExchangeWideBlock.Entries)?.entries?.size ?: 0)
+        } else {
+            block
+        }
+    }
+}
+
+/** 目录跳转的落点：第几页的第几个网格项（宽屏为折叠后的分块下标）。 */
 private data class ExchangeJump(val page: Int, val index: Int)
 
 /**
@@ -235,7 +287,8 @@ private data class ExchangeJump(val page: Int, val index: Int)
  * TabRow 下方的搜索框按当前版块过滤：需求与奖励里任一道具的名称或 id 命中关键词就算，
  * 搜索词跨 Tab 保留。
  *
- * 列数：手机竖屏每行 1 条，其余场景每行 2 条。
+ * 列数：手机竖屏每行 1 条；手机横屏、平板与桌面窗口按条目卡的原始宽度
+ * 居中排——每档条目合成一块、不占满整行，标题横线也只延伸到条目块为止。
  *
  * 数据与周氪、单笔共用 [RechargeActivityRepository]。刷新不在这三页：内容直达二级页
  * 每次进入都会核对一次版本，三页共用那份配置，从这里进入时内存里已有数据就直接渲染；
@@ -264,10 +317,8 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
         focusManager.clearFocus()
     }
 
-    // 手机竖屏一行一条，其余场景一行两条。平板判定看最短边，横屏看窗口宽高比。
-    val windowSize = LocalWindowInfo.current.containerSize
-    val landscape = windowSize.width > windowSize.height
-    val columns = if (isTabletLayout() || landscape) WideColumns else PortraitColumns
+    // 手机竖屏保持一行一条；横屏与宽屏的列数由网格按条目卡的原始宽度现算。
+    val wide = isWideGridLayout()
 
     // 内存里已有这份配置就先渲染；进程被回收过才重新联网 / 读缓存。
     var exchanges by remember { mutableStateOf(RechargeActivityRepository.cached()?.config?.exchanges) }
@@ -375,10 +426,19 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
                                 DropdownItem(
                                     text = ExchangeTabTitles[section.tab].orEmpty(),
                                     onClick = {
-                                        val index = pageItems[page].indexOfFirst {
-                                            it is ExchangeGridItem.Section && it.tab == section.tab
+                                        // 宽屏下标题与条目折叠进分块，落点按分块下标算；
+                                        // 竖屏一条一个网格项，与扁平下标一致。
+                                        val pageItemsOfPage = pageItems[page]
+                                        val gridIndex = if (wide) {
+                                            foldExchangeBlocks(pageItemsOfPage).indexOfFirst {
+                                                it is ExchangeWideBlock.Section && it.tab == section.tab
+                                            }
+                                        } else {
+                                            pageItemsOfPage.indexOfFirst {
+                                                it is ExchangeGridItem.Section && it.tab == section.tab
+                                            }
                                         }
-                                        if (index >= 0) jumpTarget = ExchangeJump(page, index)
+                                        if (gridIndex >= 0) jumpTarget = ExchangeJump(page, gridIndex)
                                     },
                                 )
                             },
@@ -528,7 +588,7 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
                         itemsById = itemsById,
                         itemNames = itemNames,
                         keyword = keyword,
-                        columns = columns,
+                        wide = wide,
                         gridState = gridStates[page],
                         padding = padding,
                         onItemClick = { item ->
@@ -713,29 +773,35 @@ private fun ExchangeSearchField(
     }
 }
 
-/** 一页的网格：首项是绑定说明卡，分节标题占整行，兑换条目按列数均分。 */
+/**
+ * 一页的网格：首项是绑定说明卡，之后是分节标题与兑换条目。
+ *
+ * 手机竖屏每条一个网格单元、标题占整行（保持原体验）；手机横屏与宽屏把
+ * 「标题 + 它那一档的条目」折叠成分块（[foldExchangeBlocks]）——条目按原始
+ * 宽度 [EntryCardNaturalWidth] 居中排，标题横线收成与条目块同宽，不横跨整行。
+ */
 @Composable
 private fun ExchangeGrid(
     items: List<ExchangeGridItem>,
     itemsById: Map<String, ItemEntry>,
     itemNames: Map<String, String>,
     keyword: String,
-    columns: Int,
+    wide: Boolean,
     gridState: LazyGridState,
     padding: PaddingValues,
     onItemClick: (RechargeItem) -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        // 宽屏只收窄内容栏，不增加列数：卡片尺寸不会跟着拉得离谱。
-        val sideGutter = if (maxWidth > ContentMaxWidth) (maxWidth - ContentMaxWidth) / 2 else 0.dp
+        // 居中块的可用宽度：标题与条目共用一个上限，超出一行时条目自动换行。
+        val usableWidth = (maxWidth - GridSpacing * 2).coerceAtLeast(EntryCardNaturalWidth)
         LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
+            columns = GridCells.Fixed(if (wide) 1 else PortraitColumns),
             state = gridState,
             // 铺满内容区：内容不满一屏时，空白处的手势也要能进列表，下拉才会响应。
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = sideGutter + GridSpacing,
-                end = sideGutter + GridSpacing,
+                start = GridSpacing,
+                end = GridSpacing,
                 // 顶栏到首张卡只留一小段：下拉刷新指示器展开时自带高度，再垫一层 12dp 会显得空。
                 top = padding.calculateTopPadding() + 4.dp,
                 bottom = padding.calculateBottomPadding() + 24.dp,
@@ -756,25 +822,90 @@ private fun ExchangeGrid(
                     EmptyExchangeState(keyword = keyword)
                 }
             }
-            items.forEach { gridItem ->
-                when (gridItem) {
-                    is ExchangeGridItem.Section -> item(
-                        key = gridItem.key,
-                        span = { GridItemSpan(maxLineSpan) },
-                    ) {
-                        LineSectionTitle(
-                            text = ExchangeTabTitles[gridItem.tab].orEmpty(),
-                            verticalPadding = SectionTitleVerticalPadding,
-                        )
-                    }
+            if (wide) {
+                foldExchangeBlocks(items).forEach { block ->
+                    when (block) {
+                        is ExchangeWideBlock.Section -> item(
+                            key = block.key,
+                            span = { GridItemSpan(maxLineSpan) },
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                LineSectionTitle(
+                                    text = ExchangeTabTitles[block.tab].orEmpty(),
+                                    modifier = Modifier.width(
+                                        naturalRowWidth(
+                                            count = block.groupSize,
+                                            cardWidth = EntryCardNaturalWidth,
+                                            spacing = GridSpacing,
+                                            availableWidth = usableWidth,
+                                        ),
+                                    ),
+                                    verticalPadding = SectionTitleVerticalPadding,
+                                )
+                            }
+                        }
 
-                    is ExchangeGridItem.Entry -> item(key = gridItem.key) {
-                        ExchangeEntryCard(
-                            entry = gridItem.entry,
-                            itemsById = itemsById,
-                            itemNames = itemNames,
-                            onItemClick = onItemClick,
-                        )
+                        is ExchangeWideBlock.Entries -> item(
+                            key = block.key,
+                            span = { GridItemSpan(maxLineSpan) },
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                FlowRow(
+                                    modifier = Modifier.width(
+                                        naturalRowWidth(
+                                            count = block.entries.size,
+                                            cardWidth = EntryCardNaturalWidth,
+                                            spacing = GridSpacing,
+                                            availableWidth = usableWidth,
+                                        ),
+                                    ),
+                                    horizontalArrangement = Arrangement.spacedBy(
+                                        space = GridSpacing,
+                                        alignment = Alignment.CenterHorizontally,
+                                    ),
+                                    verticalArrangement = Arrangement.spacedBy(GridSpacing),
+                                ) {
+                                    block.entries.forEach { entry ->
+                                        ExchangeEntryCard(
+                                            entry = entry,
+                                            itemsById = itemsById,
+                                            itemNames = itemNames,
+                                            onItemClick = onItemClick,
+                                            modifier = Modifier.width(EntryCardNaturalWidth),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                items.forEach { gridItem ->
+                    when (gridItem) {
+                        is ExchangeGridItem.Section -> item(
+                            key = gridItem.key,
+                            span = { GridItemSpan(maxLineSpan) },
+                        ) {
+                            LineSectionTitle(
+                                text = ExchangeTabTitles[gridItem.tab].orEmpty(),
+                                verticalPadding = SectionTitleVerticalPadding,
+                            )
+                        }
+
+                        is ExchangeGridItem.Entry -> item(key = gridItem.key) {
+                            ExchangeEntryCard(
+                                entry = gridItem.entry,
+                                itemsById = itemsById,
+                                itemNames = itemNames,
+                                onItemClick = onItemClick,
+                            )
+                        }
                     }
                 }
             }
@@ -805,6 +936,9 @@ private fun EmptyExchangeState(keyword: String) {
  *
  * 截止时间与次数都用 [SmallTitle]：它本来就是分节小标题的字号，信息层级比卡片正文高，
  * 又与页面其它小标题同一套字号，读起来不突兀。
+ *
+ * [modifier] 用于宽屏居中块里按原始宽度定宽（`width(EntryCardNaturalWidth)`）；
+ * 竖屏网格单元里不传，卡片铺满单元宽度。
  */
 @Composable
 private fun ExchangeEntryCard(
@@ -812,9 +946,10 @@ private fun ExchangeEntryCard(
     itemsById: Map<String, ItemEntry>,
     itemNames: Map<String, String>,
     onItemClick: (RechargeItem) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     AppCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         cornerRadius = EntryCardCornerRadius,
         insideMargin = EntryCardInsideMargin,
     ) {

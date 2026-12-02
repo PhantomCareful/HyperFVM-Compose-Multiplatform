@@ -13,6 +13,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -33,9 +34,11 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,7 +52,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
@@ -66,7 +68,8 @@ import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
-import com.careful.hyperfvm.compose.ui.isTabletLayout
+import com.careful.hyperfvm.compose.ui.isWideGridLayout
+import com.careful.hyperfvm.compose.ui.naturalGridLayout
 import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
 import com.careful.hyperfvm.compose.ui.topItemPosition
 import kotlinx.coroutines.flow.takeWhile
@@ -109,6 +112,15 @@ private const val PreviewAspect = 142f / 184f
 /** 徽章图是小方图标（0x24 档实测 44×44），卡片改成正方形，图标在卡内居中放大。 */
 private const val BadgePreviewAspect = 1f
 
+/** 宽屏下预览卡按原始尺寸展示时的宽度：142px 预览图 + 两侧各 6dp 留白，图不会被放大。 */
+private val PreviewNaturalCardWidth = 154.dp
+
+/** 宽屏下徽章方卡同理：44px 小图标 + 两侧各 6dp 留白。 */
+private val BadgeNaturalCardWidth = 56.dp
+
+/** 手机竖屏的固定列数：竖屏放不下原始尺寸的卡，维持现状。 */
+private const val PortraitColumns = 4
+
 /** 预览卡圆角，比页面里的信息卡小一号：卡片本身只有半屏宽。 */
 private val PreviewCardCornerRadius = 16.dp
 
@@ -138,8 +150,9 @@ private val SexFilterOptions = listOf(
  * 本页是「内容直达」下的三级页：不提供下拉 / 顶栏刷新，也不另设更新入口，
  * 数据由进页时的自动加载维护。
  *
- * 列数：手机竖屏四列、横屏六列；PAD 横屏八列、竖屏四列。预览图是统一的小图
- * （142×184），列数按横竖屏拉开，才能让一屏里看到足够多的条目。
+ * 列数：手机竖屏保持四列；手机横屏、平板与桌面窗口按预览图的原始尺寸现算每行
+ * 列数（套装 / 翅膀的图是 142×184，徽章是 44×44）：卡片宽度固定，列数随屏宽增加，
+ * 除不尽的宽度平分到两侧，图片始终按原始大小展示，不会被强行放大失真。
  *
  * 用普通 [LazyVerticalGrid] 而不是瀑布流：所有卡片同宽同高，瀑布流没有收益，
  * 反而会让个别卡片的一行高度差沿列累积，越往下滑两列错得越开。固定网格按行排版，
@@ -211,21 +224,16 @@ fun CatalogCollectionScreen(
         }
     }
 
-    val windowSize = LocalWindowInfo.current.containerSize
-    val isTablet = isTabletLayout()
-    val landscape = windowSize.width > windowSize.height
-    // 手机竖屏四列、横屏六列；PAD 保持原样：横屏八列、竖屏四列。
-    val columns = when {
-        !isTablet -> if (landscape) 6 else 4
-        landscape -> 8
-        else -> 4
-    }
+    // 手机竖屏保持固定列数；横屏与宽屏的列数由网格按可用宽度现算。
+    val wide = isWideGridLayout()
 
     val imeBottomPadding = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
 
-    // 滚过两行才浮出回到顶部按钮；列数越多一行越长，阈值跟着列数走。
-    val showFab by remember(columns) {
-        derivedStateOf { gridState.firstVisibleItemIndex >= columns * 2 }
+    // 滚过两行才浮出回到顶部按钮；列数越多一行越长，阈值跟着网格的实际列数走
+    // （宽屏列数要等网格量完宽度才知道，先按竖屏列数占位，量好后同步）。
+    var gridColumns by remember { mutableIntStateOf(PortraitColumns) }
+    val showFab by remember(gridColumns) {
+        derivedStateOf { gridState.firstVisibleItemIndex >= gridColumns * 2 }
     }
 
     // 筛选菜单每次按当前选中态重建：勾选标记跟着 sexFilterIndex 走。
@@ -350,48 +358,69 @@ fun CatalogCollectionScreen(
                     .padding(padding),
             )
 
-            is CatalogLoadState.Ready -> LazyVerticalGrid(
-                state = gridState,
-                columns = GridCells.Fixed(columns),
-                // 铺满内容区：内容不满一屏时，空白处的手势也要能进列表，顶栏折叠才会响应。
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = GridSpacing,
-                    end = GridSpacing,
-                    top = padding.calculateTopPadding() + GridSpacing,
-                    bottom = maxOf(padding.calculateBottomPadding(), imeBottomPadding) + 32.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(GridSpacing),
-                horizontalArrangement = Arrangement.spacedBy(GridSpacing),
-            ) {
-                items(
-                    items = filtered,
-                    // key 用数据里的稳定字符串 id：Android 上 Lazy 列表的 key 必须能
-                    // 存进 Bundle，用对象或资源当 key 会直接崩溃。
-                    key = { item -> item.id },
-                ) { item ->
-                    CatalogCard(
-                        item = item,
-                        aspectRatio = if (kind == CatalogKind.Badge) BadgePreviewAspect else PreviewAspect,
-                        onClick = {
-                            // 先收起键盘：弹层与转场都不该带着输入法一起动。
-                            focusManager.clearFocus()
-                            detailItem = item
-                            showDetail = true
+            is CatalogLoadState.Ready -> BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                // 宽屏按预览图的原始尺寸现算每行放几张，卡片宽度固定、余量平分到两侧；
+                // 手机竖屏保持四列。
+                val layout = if (wide) {
+                    naturalGridLayout(
+                        availableWidth = maxWidth,
+                        cardWidth = if (kind == CatalogKind.Badge) {
+                            BadgeNaturalCardWidth
+                        } else {
+                            PreviewNaturalCardWidth
                         },
+                        spacing = GridSpacing,
+                        minGutter = GridSpacing,
                     )
+                } else {
+                    null
                 }
-                if (filtered.isEmpty()) {
-                    item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                        Text(
-                            text = if (keyword.isEmpty()) "没有符合筛选条件的${kind.noun}" else "没有找到匹配的${kind.noun}",
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 48.dp),
-                            color = MiuixTheme.colorScheme.onBackgroundVariant,
-                            fontSize = MiuixTheme.textStyles.body2.fontSize,
-                            textAlign = TextAlign.Center,
+                val columns = layout?.columns ?: PortraitColumns
+                // 回顶按钮的「两行」阈值跟着网格的实际列数走。
+                SideEffect { gridColumns = columns }
+                LazyVerticalGrid(
+                    state = gridState,
+                    columns = GridCells.Fixed(columns),
+                    // 铺满内容区：内容不满一屏时，空白处的手势也要能进列表，顶栏折叠才会响应。
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = layout?.sideGutter ?: GridSpacing,
+                        end = layout?.sideGutter ?: GridSpacing,
+                        top = padding.calculateTopPadding() + GridSpacing,
+                        bottom = maxOf(padding.calculateBottomPadding(), imeBottomPadding) + 32.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(GridSpacing),
+                    horizontalArrangement = Arrangement.spacedBy(GridSpacing),
+                ) {
+                    items(
+                        items = filtered,
+                        // key 用数据里的稳定字符串 id：Android 上 Lazy 列表的 key 必须能
+                        // 存进 Bundle，用对象或资源当 key 会直接崩溃。
+                        key = { item -> item.id },
+                    ) { item ->
+                        CatalogCard(
+                            item = item,
+                            aspectRatio = if (kind == CatalogKind.Badge) BadgePreviewAspect else PreviewAspect,
+                            onClick = {
+                                // 先收起键盘：弹层与转场都不该带着输入法一起动。
+                                focusManager.clearFocus()
+                                detailItem = item
+                                showDetail = true
+                            },
                         )
+                    }
+                    if (filtered.isEmpty()) {
+                        item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                            Text(
+                                text = if (keyword.isEmpty()) "没有符合筛选条件的${kind.noun}" else "没有找到匹配的${kind.noun}",
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 48.dp),
+                                color = MiuixTheme.colorScheme.onBackgroundVariant,
+                                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                     }
                 }
             }
@@ -475,7 +504,7 @@ private fun CatalogLoadErrorView(
 /**
  * 一张预览卡：整卡只有预览图，长按浮出名字，单击打开详情。
  *
- * 四列 / 六列排布下卡内再放名字与「性别 · 体力」会把预览图挤得很小，这些文字
+ * 卡片排布下卡内再放名字与「性别 · 体力」会把预览图挤得很小，这些文字
  * 改到详情弹层里看；名字用长按提示展示（[AppTooltipBox]），手势与周氪数据的奖品卡一致。
  * 图片按 [aspectRatio] 固定占位（套装 / 翅膀 142×184，徽章 1:1），同页卡片等高，整页是规整的网格。
  * 图片来自本地缓存（首次进入时已下载），罕见缺图时先显示空白占位，下次更新会补。
