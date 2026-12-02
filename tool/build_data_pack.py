@@ -18,9 +18,14 @@
 概率公示的图标（宝箱封面 / 奖品图标）已改为运行时按道具 id 从官方图床下载，
 不再放进这里；数据包只保留图鉴 / 食神谱等页面离线展示要用的图。
 
+打包前会先跑一遍 fetch_config_xml：从官方 config.data 解出最新的 card_desc.xml、
+active_egg.xml、market_item.xml 覆盖 tool/ 下的同名文件，保证数据包里的道具表与
+活动配置跟线上一致；网络不可用时直接报错退出，不拿旧文件凑数。
+
 用法：
-    python tool/build_data_pack.py                 # 版本号自动取号
+    python tool/build_data_pack.py                 # 先刷新 XML，再自动取号打包
     python tool/build_data_pack.py --version 2026112101
+    python tool/build_data_pack.py --skip-refresh  # 跳过刷新，直接用本地 XML
 
 产物写到 tool/_datapack_out/：
     hyperfvm_data.zip               上传到 Gitee 仓库 DataPack/ 目录
@@ -37,6 +42,8 @@ import json
 import pathlib
 import sys
 import zipfile
+
+import fetch_config_xml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 IMAGES = ROOT / "tool/data_pack_src/images"
@@ -111,7 +118,19 @@ def main():
         help="数据包版本号（同时作为 Release 标签）；缺省在上次产物版本上自动取号",
     )
     parser.add_argument("--url", default=None, help="zip 下载地址；缺省按 Release 标签拼")
+    parser.add_argument(
+        "--skip-refresh",
+        action="store_true",
+        help="跳过刷新官方 XML，直接用 tool/ 下已保存的 card_desc.xml 等文件",
+    )
     args = parser.parse_args()
+
+    # 每次打包都先取最新配置：道具表 / 扭蛋活动 / 续费表必须跟线上同一版。
+    if not args.skip_refresh:
+        try:
+            fetch_config_xml.refresh()
+        except Exception as exc:  # noqa: BLE001 - 网络或解密失败都按打包失败处理
+            raise SystemExit(f"刷新官方 XML 失败：{exc}")
 
     if args.version is None:
         args.version = next_version(read_last_packed())

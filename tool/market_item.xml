@@ -9770,6 +9770,17 @@
 			<attr i_attr_name="体力" i_attr_type="2" i_attr_value="42"/>
 		</element>	
 	</item>
+	<item i_description="顶级收藏实力的证明" i_id="0x14d17710" i_name="美食收藏家" i_type="1">
+		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="1500" i_count="1" i_desc="1500点券7天" i_discount_price="0" i_expiry_date="604800" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="1500">
+			<attr i_attr_name="体力" i_attr_type="2" i_attr_value="42"/>
+		</element>
+		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="3000" i_count="1" i_desc="3000点券30天" i_discount_price="0" i_expiry_date="2592000" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="3000">
+			<attr i_attr_name="体力" i_attr_type="2" i_attr_value="42"/>
+		</element>
+		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="8500" i_count="1" i_desc="8500点券永久" i_discount_price="0" i_expiry_date="-1" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="8500">
+			<attr i_attr_name="体力" i_attr_type="2" i_attr_value="42"/>
+		</element>
+	</item>
 	<item i_description="海风轻轻拂过发梢" i_id="0x14d17010" i_name="假日微风" i_type="1">
 		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="1500" i_count="1" i_desc="1500点券7天" i_discount_price="0" i_expiry_date="604800" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="1500">
 			<attr i_attr_name="体力" i_attr_type="2" i_attr_value="38"/>
@@ -14094,6 +14105,17 @@
 		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="8500" i_count="1" i_desc="8500点券永久" i_discount_price="0" i_expiry_date="-1" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="8500">
 			<attr i_attr_name="体力" i_attr_type="2" i_attr_value="42"/>
 		</element>	
+	</item>
+	<item i_description="顶级收藏实力的证明" i_id="0x14d17720" i_name="美食收藏家" i_type="1">
+		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="1500" i_count="1" i_desc="1500点券7天" i_discount_price="0" i_expiry_date="604800" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="1500">
+			<attr i_attr_name="体力" i_attr_type="2" i_attr_value="42"/>
+		</element>
+		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="3000" i_count="1" i_desc="3000点券30天" i_discount_price="0" i_expiry_date="2592000" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="3000">
+			<attr i_attr_name="体力" i_attr_type="2" i_attr_value="42"/>
+		</element>
+		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="8500" i_count="1" i_desc="8500点券永久" i_discount_price="0" i_expiry_date="-1" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="8500">
+			<attr i_attr_name="体力" i_attr_type="2" i_attr_value="42"/>
+		</element>
 	</item>
 	<item i_description="海风轻轻拂过发梢" i_id="0x14d17020" i_name="假日甜心" i_type="1">
 		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="1500" i_count="1" i_desc="1500点券7天" i_discount_price="0" i_expiry_date="604800" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="1500">

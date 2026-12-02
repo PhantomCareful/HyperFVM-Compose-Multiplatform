@@ -12,9 +12,10 @@ plugins {
 
 // 数据包打包：调用 tool/build_data_pack.py，产出 tool/_datapack_out 下的
 // hyperfvm_data.zip 与 hyperfvm_data_version.json；版本号由脚本自动取号。
+// 脚本会先联网刷新官方 config.data 里的 card_desc.xml 等配置，再开始打包。
 tasks.register<Exec>("packDataPack") {
     group = "datapack"
-    description = "生成 hyperfvm_data.zip 与 hyperfvm_data_version.json（tool/_datapack_out）"
+    description = "刷新官方 XML 后生成 hyperfvm_data.zip 与 hyperfvm_data_version.json（tool/_datapack_out）"
     workingDir = rootDir
     // Gradle 按 UTF-8 解码子进程输出，脚本也用 -X utf8，Run 控制台里的中文才不乱码
     commandLine("python", "-X", "utf8", "tool/build_data_pack.py")

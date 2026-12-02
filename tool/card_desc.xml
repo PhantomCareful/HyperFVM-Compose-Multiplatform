@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 编辑使用 XMLSpy v2006 U (http://www.altova.com) 由 any (any) -->
+<!-- 编辑使用 XMLSpy v2006 U (http://www.altova.com) 由 any (any11) -->
 <card_desc>
 	<item comefrom="" desc="很普通的包子" detail="" effect_area="1行" effect_condition="全天,," energy="100" hp="" id="0x11130014" index="1" name="小笼包" sex="" strengthen_desc="[攻击力]" type="攻击型"/>
 	<item comefrom="" desc="射速较高的包子" detail="" effect_area="1行" effect_condition="全天,," energy="200" hp="" id="0x11130020" index="17" name="双层小笼包" sex="" strengthen_desc="[攻击力]" type="攻击型"/>
@@ -6677,10 +6677,10 @@
 	<item comefrom="" desc="太阳神三转凭证套餐X1&lt;br&gt;太阳神四转凭证套餐X1&lt;br&gt;太阳神结晶X1&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af49f0" index="0" name="太阳神辅助套餐" sex="" strengthen_desc="" type="功能道具"/>
 	<item comefrom="" desc="芥末牛-初级技能书X1&lt;br&gt;芥末牛-高级技能书X1&lt;br&gt;芥末牛-终极技能书X1&lt;br&gt;芥末牛-究极技能书X1&lt;br&gt;技能书绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af4a00" index="0" name="芥末牛技能书箱" sex="" strengthen_desc="" type="功能道具"/>
 	<item comefrom="" desc="海神三转凭证套餐X1&lt;br&gt;海神四转凭证套餐X1&lt;br&gt;海神结晶X1&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af4a10" index="0" name="海神辅助套餐" sex="" strengthen_desc="" type="功能道具"/>
-	<item comefrom="" desc="3级四叶草X2&lt;br&gt;礼券(50D)X1&lt;br&gt;极品香料X5&lt;br&gt;随机六星卡牌包X1&lt;br&gt;鼠鼠船锚X1&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af4a20" index="0" name="美味酬劳" sex="" strengthen_desc="" type="功能道具"/>
-	<item comefrom="" desc="4级四叶草X1&lt;br&gt;礼券(80D)X1&lt;br&gt;极品香料X10&lt;br&gt;随机六星卡牌包X1&lt;br&gt;鼠鼠船锚X2&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af4a40" index="0" name="火山酬劳" sex="" strengthen_desc="" type="功能道具"/>
-	<item comefrom="" desc="4级四叶草X2&lt;br&gt;礼券(100D)X1&lt;br&gt;极品香料X15&lt;br&gt;随机六星卡牌包X2&lt;br&gt;鼠鼠船锚X3&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af4a50" index="0" name="浮空酬劳" sex="" strengthen_desc="" type="功能道具"/>
-	<item comefrom="" desc="5级四叶草X1&lt;br&gt;礼券(200D)X1&lt;br&gt;极品香料X20&lt;br&gt;随机七星卡牌包X2&lt;br&gt;星际舵轮X5&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af4a60" index="0" name="星际酬劳" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="3级四叶草X2&lt;br&gt;礼券(50D)X1&lt;br&gt;极品香料X5&lt;br&gt;随机六星卡牌包X1&lt;br&gt;果味糖球X1&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af4a20" index="0" name="美味酬劳" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="4级四叶草X1&lt;br&gt;礼券(80D)X1&lt;br&gt;极品香料X10&lt;br&gt;随机六星卡牌包X1&lt;br&gt;果味糖球X2&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af4a40" index="0" name="火山酬劳" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="4级四叶草X2&lt;br&gt;礼券(100D)X1&lt;br&gt;极品香料X15&lt;br&gt;随机六星卡牌包X2&lt;br&gt;果味糖球X3&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af4a50" index="0" name="浮空酬劳" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="5级四叶草X1&lt;br&gt;礼券(200D)X1&lt;br&gt;极品香料X20&lt;br&gt;随机七星卡牌包X2&lt;br&gt;星际传送门X5&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af4a60" index="0" name="星际酬劳" sex="" strengthen_desc="" type="功能道具"/>
 	<item comefrom="" desc="精灵龙一转套餐X1&lt;br&gt;精灵龙二转套餐X1&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af4a70" index="0" name="精灵龙进化礼包" sex="" strengthen_desc="" type="功能道具"/>
 	<item comefrom="" desc="巨蟹座一转凭证套餐X1&lt;br&gt;巨蟹座二转凭证套餐X1&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af4a80" index="0" name="巨蟹座进化礼包" sex="" strengthen_desc="" type="功能道具"/>
 	<item comefrom="" desc="铛铛虎一转套餐X1&lt;br&gt;铛铛虎二转套餐X1&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af4a90" index="0" name="铛铛虎进化礼包" sex="" strengthen_desc="" type="功能道具"/>
@@ -7506,6 +7506,22 @@
 	<item comefrom="" desc="酒酿圆子(二转凭证A)X1&lt;br&gt;酒酿圆子(二转凭证B)X1&lt;br&gt;酒酿圆子(二转凭证C)X1&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af8640" index="0" name="酒酿圆子二转套餐" sex="" strengthen_desc="" type="功能道具"/>
 	<item comefrom="" desc="地心火栗(一转凭证A)X1&lt;br&gt;地心火栗(一转凭证B)X1&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af8650" index="0" name="地心火栗一转套餐" sex="" strengthen_desc="" type="功能道具"/>
 	<item comefrom="" desc="地心火栗(二转凭证A)X1&lt;br&gt;地心火栗(二转凭证B)X1&lt;br&gt;地心火栗(二转凭证C)X1&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af8660" index="0" name="地心火栗二转套餐" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="12星卡片随机大宝箱X2&lt;br&gt;11星卡片随机大宝箱X1&lt;br&gt;SSR四叶草X5&lt;br&gt;马年转转券X12&lt;br&gt;饪之食灵宝箱X10&lt;br&gt;醉翁幻梦宝箱（绑定）X20&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af8690" index="0" name="岁末安康礼包" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="女王多拿滋（12星，30天，绑定）X1&lt;br&gt;天使香料X30&lt;br&gt;SSR四叶草X3&lt;br&gt;高级强化水晶X188&lt;br&gt;包子币X3&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af86a0" index="0" name="冬日暖阳礼包" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="坚果爆炒机（11星，30天，绑定）X1&lt;br&gt;精灵香料X30&lt;br&gt;SSS四叶草X1&lt;br&gt;膳之食灵宝箱X3&lt;br&gt;强化水晶X88&lt;br&gt;威望币(币值100)X5&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af86b0" index="0" name="大雪礼盒" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="仙人掌刺身（11星，30天，绑定）X1&lt;br&gt;皇室香料X10&lt;br&gt;超能四叶草X2&lt;br&gt;膳之食灵宝箱X2&lt;br&gt;500万经验X1&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af86c0" index="0" name="冬日充值礼包" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="11星卡片随机大宝箱X1&lt;br&gt;精灵香料X25&lt;br&gt;SS四叶草X1&lt;br&gt;魅力币(币值52)X2&lt;br&gt;阳光彩虹小白马X1&lt;br&gt;500万经验X3&lt;br&gt;醉翁幻梦宝箱（绑定）X3&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af86d0" index="0" name="新年到礼包" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="11星卡片随机大宝箱X2&lt;br&gt;精灵香料X50&lt;br&gt;SS四叶草X2&lt;br&gt;包子币X2&lt;br&gt;阳光彩虹小白马X1&lt;br&gt;兔年卡片随机宝箱X1&lt;br&gt;马年转转券X6&lt;br&gt;豆丁喵的百宝囊X1&lt;br&gt;醉翁幻梦宝箱（绑定）X10&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af86e0" index="0" name="豪华新年到礼包" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="皇室香料X5&lt;br&gt;3级四叶草X2&lt;br&gt;礼券(200D)X2&lt;br&gt;强化结晶X8&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af86f0" index="0" name="美食积分礼包" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="随机六星卡牌包X1&lt;br&gt;4级四叶草X1&lt;br&gt;极品香料X10&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af8700" index="0" name="美食签到礼包(1天)" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="随机六星卡牌包X1&lt;br&gt;4级四叶草X2&lt;br&gt;极品香料X15&lt;br&gt;威望币(币值50)X1&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af8710" index="0" name="美食签到礼包(3天)" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="随机七星卡牌包X1&lt;br&gt;5级四叶草X2&lt;br&gt;皇室香料X15&lt;br&gt;强化结晶X15&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af8720" index="0" name="美食签到礼包(7天)" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="重生神-初级技能书X1&lt;br&gt;兔卡结晶随机箱X1&lt;br&gt;饪之食灵X500&lt;br&gt;包子币宝箱X10&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af74d0" index="0" name="图鉴等级礼包(61)" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="重生神(三转凭证A)X1&lt;br&gt;高级图鉴盲盒宝箱X10&lt;br&gt;SSS四叶草X1&lt;br&gt;中级原石X69&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af74e0" index="0" name="图鉴等级礼包(62)" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="重生神(三转凭证B)X1&lt;br&gt;高级扩建包X1&lt;br&gt;SSR四叶草X1&lt;br&gt;礼券(500D)X8&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af74f0" index="0" name="图鉴等级礼包(63)" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="美食收藏家(男，永久，绑定)X1&lt;br&gt;高级扩建包X1&lt;br&gt;御之食灵X800&lt;br&gt;高级原石X99&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af7500" index="0" name="图鉴等级礼包(64)" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="美食收藏家(女，永久，绑定)X1&lt;br&gt;高级扩建包X1&lt;br&gt;御之食灵X800&lt;br&gt;高级原石X99&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af8540" index="0" name="图鉴等级礼包(64)" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="重生神(三转凭证C)X1&lt;br&gt;12星番外卡牌随机宝箱X1&lt;br&gt;高级图鉴盲盒宝箱X12&lt;br&gt;高级强化水晶X300&lt;br&gt;道具绑定" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x13af7510" index="0" name="图鉴等级礼包(65)" sex="" strengthen_desc="" type="功能道具"/>
 	
 	<item comefrom="" desc="准备好做一名专业大厨了吗？" detail="" effect_area="" effect_condition="" energy="" hp="体力+5" id="0x14200110" index="0" name="厨师帽" sex="男" strengthen_desc="" type="男帽"/>
 	<item comefrom="" desc="在寒冷的冬日给你带来温温的暖意" detail="" effect_area="" effect_condition="" energy="" hp="体力+5" id="0x14200210" index="0" name="毛线帽" sex="男" strengthen_desc="" type=""/>
@@ -7912,6 +7928,7 @@
 	<item comefrom="" desc="锦绣山河，共庆盛世" detail="" effect_area="" effect_condition="" energy="" hp="体力+40" id="0x14d17410" index="0" name="山河锦绣" sex="男" strengthen_desc="" type=""/>
 	<item comefrom="" desc="唤醒真龙，拯救龙渊" detail="" effect_area="" effect_condition="" energy="" hp="体力+40" id="0x14d17510" index="0" name="龙渊厄主" sex="男" strengthen_desc="" type=""/>
 	<item comefrom="" desc="除魔镇厄，沧海有澜" detail="" effect_area="" effect_condition="" energy="" hp="体力+42" id="0x14d17610" index="0" name="镇海安澜" sex="男" strengthen_desc="" type=""/>
+	<item comefrom="" desc="顶级收藏实力的证明" detail="" effect_area="" effect_condition="" energy="" hp="体力+42" id="0x14d17710" index="0" name="美食收藏家" sex="男" strengthen_desc="" type=""/>
 	
 	
 	<item comefrom="" desc="准备好做一名专业大厨了吗？" detail="" effect_area="" effect_condition="" energy="" hp="体力+5" id="0x14200120" index="0" name="厨师帽" sex="女" strengthen_desc="" type="帽子"/>
@@ -8340,6 +8357,7 @@
 	<item comefrom="" desc="锦绣山河，共庆盛世" detail="" effect_area="" effect_condition="" energy="" hp="体力+40" id="0x14d17420" index="0" name="山河锦绣" sex="女" strengthen_desc="" type=""/>
 	<item comefrom="" desc="唤醒真龙，拯救龙渊" detail="" effect_area="" effect_condition="" energy="" hp="体力+40" id="0x14d17520" index="0" name="龙渊米苏" sex="女" strengthen_desc="" type=""/>
 	<item comefrom="" desc="除魔镇厄，沧海有澜" detail="" effect_area="" effect_condition="" energy="" hp="体力+42" id="0x14d17620" index="0" name="镇海安澜" sex="女" strengthen_desc="" type=""/>
+	<item comefrom="" desc="顶级收藏实力的证明" detail="" effect_area="" effect_condition="" energy="" hp="体力+42" id="0x14d17720" index="0" name="美食收藏家" sex="女" strengthen_desc="" type=""/>
 
 
 
@@ -12192,6 +12210,10 @@
 	<item comefrom="" desc="可以在欢乐扭蛋活动界面开启时使用，消耗1张扭蛋券扭蛋1次。请在12月6日之前使用，过期作废&lt;br&gt;来源：[美食活动]" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x12619670" index="0" name="16周年扭蛋券" sex="" strengthen_desc="" type="功能道具"/>
 	<item comefrom="" desc="收集一定数量可在节日兑换中，换取新神器宝石的进化凭证&lt;br&gt;来源： [16周年顶奢回馈包]" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x12619680" index="0" name="新神器宝石进化券" sex="" strengthen_desc="" type="功能道具"/>
 	<item comefrom="" desc="收集一定数量，可在节日兑换中领取“16周年美味宝箱”等超值道具。(11月12日-12月3日23：59)&lt;br&gt;来源：[公会任务-茁壮成长的大树]" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x12619690" index="0" name="美味庆典礼盒" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="初冬来临时额外获取的豪华礼物，可在节日兑换中换取高星卡片等稀有道具。（11月27日-12月10日）&lt;br&gt;来源： [每日必充]" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x12619700" index="0" name="草莓糯米糍" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="连续签到获取活动道具。收集一定数量可在，假期特惠-兑换特惠中的节日兑换中换取“新年到礼包”。&lt;br&gt;来源：[每日签到]" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x12619710" index="0" name="香喷喷火鸡" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="收集一定数量，可在假期特惠-兑换特惠的节日兑换中换取高星卡片等超值奖励。&lt;br&gt;来源：[星际悬赏任务]" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x12619720" index="0" name="星际传送门" sex="" strengthen_desc="" type="功能道具"/>
+	<item comefrom="" desc="收集一定数量，可在假期特惠-兑换特惠的节日兑换中换取高星卡片等超值奖励。&lt;br&gt;来源：[美食悬赏任务]" detail="" effect_area="" effect_condition="" energy="" hp="" id="0x12619730" index="0" name="果味糖球" sex="" strengthen_desc="" type="功能道具"/>
 
 
 
