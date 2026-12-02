@@ -2,17 +2,23 @@ package com.careful.hyperfvm.compose.screen.luckyEgg
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,21 +33,26 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.image.ItemIcon
+import com.careful.hyperfvm.compose.component.itemQuery.ItemDetailCard
+import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
+import com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository
 import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggRepository
 import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggSection
 import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggShowItem
 import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggState
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
+import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
 import com.careful.hyperfvm.compose.ui.AppTooltipBox
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
-import com.careful.hyperfvm.compose.ui.isTabletLayout
+import com.careful.hyperfvm.compose.ui.isWideGridLayout
+import com.careful.hyperfvm.compose.ui.naturalGridLayout
 import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
 import com.careful.hyperfvm.compose.ui.topItemPosition
 import kotlinx.coroutines.launch
@@ -76,11 +87,11 @@ private val SectionTitleMargin = PaddingValues(horizontal = 16.dp, vertical = 8.
 /** 手机竖屏每行 4 个。 */
 private const val PortraitColumns = 4
 
-/** 手机横屏与 PAD 竖屏每行 8 个。 */
-private const val WideColumns = 8
-
-/** PAD 横屏每行 10 个。 */
-private const val TabletLandscapeColumns = 10
+/**
+ * 卡片的原始宽度：道具图 44px（数据包与网络图一致）加两侧各 10dp 留白。
+ * 宽屏网格按这个宽度排卡，图片始终 1:1 展示，不会被拉宽失真。
+ */
+private val RewardCardNaturalWidth = 64.dp
 
 /**
  * 活动配置里 `<type id="1">` 是武器宝石：这一区的道具图取 0x24 高清版。
@@ -93,10 +104,11 @@ private const val WeaponGemTypeId = 1
  *
  * 数据强依赖数据包：包内没有 `active_egg.xml` 时整页落到空态，提示先更新数据包。
  *
- * 每张卡是一张道具图，长按以 PlainTooltip 显示道具名称；卡片宽度按列数均分，
- * 高度与宽度相等（`aspectRatio(1f)`），所以任何一屏里所有卡都严格同尺寸。
+ * 每张卡是一张道具图，长按以 PlainTooltip 显示道具名称，单击弹出道具详情；
+ * 卡片高度与宽度相等（`aspectRatio(1f)`），所以任何一屏里所有卡都严格同尺寸。
  *
- * 列数：手机竖屏 4；手机横屏与 PAD 竖屏 8；PAD 横屏 10。
+ * 列数：手机竖屏固定 4；手机横屏与平板（含桌面窗口）按图片原始尺寸实时算
+ * 「刚好放得下」的列数，余宽平分到两侧留白，图片不会被强行放大。
  * 右上角的目录按钮按版块标题跳转，手法与数据图合集页一致
  * （程序化滚动前先同步顶栏，落点再减掉顶栏高度）。
  * 武器宝石（配置 type 1）的道具图取 0x24 高清版，其余版块按默认取图顺序。
@@ -114,14 +126,20 @@ fun LuckyEggRewardListScreen(onBack: () -> Unit) {
     // 只有 Ready 才有可展示的奖品；Missing（包内没有文件或解析失败）走空态提示更新数据包。
     val activity = (state as? LuckyEggState.Ready)?.activity
 
-    val windowSize = LocalWindowInfo.current.containerSize
-    val isTablet = isTabletLayout()
-    val landscape = windowSize.width > windowSize.height
-    val columns = when {
-        isTablet && landscape -> TabletLandscapeColumns
-        isTablet || landscape -> WideColumns
-        else -> PortraitColumns
+    val wide = isWideGridLayout()
+
+    // 道具表一次索引好：点击卡片弹详情要用整条记录。
+    // 数据包缺失时降级为空表，提示里退回道具 id，不阻断整个页面。
+    var itemsById by remember { mutableStateOf<Map<String, ItemEntry>>(emptyMap()) }
+    LaunchedEffect(Unit) {
+        itemsById = runCatching {
+            ItemQueryRepository.indexById(ItemQueryRepository.ensureLoaded(env))
+        }.getOrDefault(emptyMap())
     }
+
+    // 详情弹层：收起动画期间内容还得在，所以关闭分成「请求关闭」与「收尾清空」两步。
+    var detailItem by remember { mutableStateOf<LuckyEggShowItem?>(null) }
+    var showDetail by remember { mutableStateOf(false) }
 
     // ==================== 目录菜单 ====================
 
@@ -164,7 +182,7 @@ fun LuckyEggRewardListScreen(onBack: () -> Unit) {
 
     ScreenScaffold(
         title = "奖励清单",
-        subtitle = "长按卡片查看道具名称",
+        subtitle = "长按查看道具名称，点击查看详情",
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
         scrollBehavior = scrollBehavior,
@@ -179,68 +197,126 @@ fun LuckyEggRewardListScreen(onBack: () -> Unit) {
             }
         },
     ) { padding ->
-        // 目录跳转的落点要减去顶栏高度：直接滚到 y=0 会被顶栏盖住。
-        LaunchedEffect(jumpTarget) {
-            val target = jumpTarget
-            if (target < 0) return@LaunchedEffect
-            val topInset = with(density) { padding.calculateTopPadding().roundToPx() }
-            gridState.animateScrollToItem(target, -topInset)
-            jumpTarget = -1
-        }
+        Box(modifier = Modifier.fillMaxSize()) {
+            // 目录跳转的落点要减去顶栏高度：直接滚到 y=0 会被顶栏盖住。
+            LaunchedEffect(jumpTarget) {
+                val target = jumpTarget
+                if (target < 0) return@LaunchedEffect
+                val topInset = with(density) { padding.calculateTopPadding().roundToPx() }
+                gridState.animateScrollToItem(target, -topInset)
+                jumpTarget = -1
+            }
 
-        val current = activity
-        when {
-            current == null && !loadFinished -> LoadingState(padding)
-            current == null -> EmptyState(padding, MissingConfigHint)
-            current.sections.isEmpty() -> EmptyState(padding, EmptySectionsHint)
-            else -> RewardGrid(
-                sections = current.sections,
-                columns = columns,
-                gridState = gridState,
-                padding = padding,
-            )
+            val current = activity
+            when {
+                current == null && !loadFinished -> LoadingState(padding)
+                current == null -> EmptyState(padding, MissingConfigHint)
+                current.sections.isEmpty() -> EmptyState(padding, EmptySectionsHint)
+                else -> RewardGrid(
+                    sections = current.sections,
+                    wide = wide,
+                    gridState = gridState,
+                    padding = padding,
+                    onItemClick = { item ->
+                        detailItem = item
+                        showDetail = true
+                    },
+                )
+            }
+
+            // 弹层必须放在 Scaffold 的 content 里：miuix 的弹窗宿主由 Scaffold 提供。
+            AppBottomSheet(
+                show = showDetail,
+                title = "道具详情",
+                onDismissRequest = { showDetail = false },
+                onDismissFinished = { detailItem = null },
+            ) {
+                val item = detailItem
+                // 弹层面板底部不另给内容留白，这里自己补：卡片贴着屏幕底边会被裁掉一截。
+                // 礼包类道具的详情卡很高，超出面板时要在弹层里能滚，否则上面的内容就被切掉了。
+                val navigationBarBottom =
+                    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(bottom = 16.dp + navigationBarBottom),
+                ) {
+                    val entry = item?.let { itemsById[it.imageId.lowercase()] }
+                    if (entry != null) {
+                        ItemDetailCard(entry = entry)
+                    } else {
+                        // 配置里有、道具表里没有：多半是数据包比活动配置旧。
+                        TipsCard(
+                            tips = "道具表里没有找到这件道具（${item?.imageId.orEmpty()}），" +
+                                "可能是数据包还没有更新。",
+                            outerPadding = PaddingValues(0.dp),
+                        )
+                    }
+                }
+            }
         }
     }
 }
 
-/** 奖品网格：每个版块前放一个占满整行的分节标题。 */
+/**
+ * 奖品网格：每个版块前放一个占满整行的分节标题。
+ *
+ * [wide] 为 true（手机横屏、平板与桌面窗口）时按 [RewardCardNaturalWidth]
+ * 实时算列数，余宽居中留白；手机竖屏保持固定 [PortraitColumns] 列。
+ * 单击卡片通过 [onItemClick] 弹道具详情。
+ */
 @Composable
 private fun RewardGrid(
     sections: List<LuckyEggSection>,
-    columns: Int,
+    wide: Boolean,
     gridState: LazyGridState,
     padding: PaddingValues,
+    onItemClick: (LuckyEggShowItem) -> Unit,
 ) {
-    LazyVerticalGrid(
-        state = gridState,
-        columns = GridCells.Fixed(columns),
-        // 铺满内容区：内容不满一屏时，空白处的手势也要能进列表，顶栏折叠才会响应。
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = GridSpacing,
-            end = GridSpacing,
-            top = padding.calculateTopPadding() + GridSpacing,
-            bottom = padding.calculateBottomPadding() + 32.dp,
-        ),
-        // 竖向间距由卡片自己的下边距提供，不用 Arrangement：否则标题与下方卡片之间会
-        // 叠成「SmallTitle 的 8dp + 行间距 12dp」，不符合 miuix 的分节标题规范。
-        horizontalArrangement = Arrangement.spacedBy(GridSpacing),
-    ) {
-        sections.forEach { section ->
-            item(
-                key = "section/${section.typeId}",
-                span = { GridItemSpan(maxLineSpan) },
-            ) {
-                SmallTitle(text = section.title, insideMargin = SectionTitleMargin)
-            }
-            section.items.forEachIndexed { index, reward ->
-                item(key = "reward/${section.typeId}/$index") {
-                    RewardCard(
-                        reward = reward,
-                        // 武器宝石区取 0x24 高清版，大网格里图标不发虚。
-                        preferHighRes = section.typeId == WeaponGemTypeId,
-                        modifier = Modifier.padding(bottom = GridSpacing),
-                    )
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val layout = if (wide) {
+            naturalGridLayout(
+                availableWidth = maxWidth,
+                cardWidth = RewardCardNaturalWidth,
+                spacing = GridSpacing,
+                minGutter = GridSpacing,
+            )
+        } else {
+            null
+        }
+        LazyVerticalGrid(
+            state = gridState,
+            columns = GridCells.Fixed(layout?.columns ?: PortraitColumns),
+            // 铺满内容区：内容不满一屏时，空白处的手势也要能进列表，顶栏折叠才会响应。
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = layout?.sideGutter ?: GridSpacing,
+                end = layout?.sideGutter ?: GridSpacing,
+                top = padding.calculateTopPadding() + GridSpacing,
+                bottom = padding.calculateBottomPadding() + 32.dp,
+            ),
+            // 竖向间距由卡片自己的下边距提供，不用 Arrangement：否则标题与下方卡片之间会
+            // 叠成「SmallTitle 的 8dp + 行间距 12dp」，不符合 miuix 的分节标题规范。
+            horizontalArrangement = Arrangement.spacedBy(GridSpacing),
+        ) {
+            sections.forEach { section ->
+                item(
+                    key = "section/${section.typeId}",
+                    span = { GridItemSpan(maxLineSpan) },
+                ) {
+                    SmallTitle(text = section.title, insideMargin = SectionTitleMargin)
+                }
+                section.items.forEachIndexed { index, reward ->
+                    item(key = "reward/${section.typeId}/$index") {
+                        RewardCard(
+                            reward = reward,
+                            // 武器宝石区取 0x24 高清版，大网格里图标不发虚。
+                            preferHighRes = section.typeId == WeaponGemTypeId,
+                            onClick = { onItemClick(reward) },
+                            modifier = Modifier.padding(bottom = GridSpacing),
+                        )
+                    }
                 }
             }
         }
@@ -250,8 +326,9 @@ private fun RewardGrid(
 /**
  * 一张奖品卡：Card 里包一张道具图，长按显示名称。
  *
- * 卡片宽度由网格均分，`aspectRatio(1f)` 让高度跟着宽度走——同一行、跨行、
- * 换列数之后所有卡片仍然一样大。点击没有动作，但 SINK 按压反馈与水波纹都保留。
+ * 卡片宽度由网格给出（宽屏等于 [RewardCardNaturalWidth]），`aspectRatio(1f)`
+ * 让高度跟着宽度走——同一行、跨行、换列数之后所有卡片仍然一样大。
+ * 长按看名称、单击看详情，手势与周氪、兑换清单两页一致。
  *
  * 长按与周氪同款：提示卡只负责显示（[AppTooltipBox]），手势交给卡片自己派发，
  * 振动反馈由 [AppCard] 统一给出。
@@ -260,6 +337,7 @@ private fun RewardGrid(
 private fun RewardCard(
     reward: LuckyEggShowItem,
     preferHighRes: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tooltipState = rememberTooltipState(isPersistent = false)
@@ -276,7 +354,7 @@ private fun RewardCard(
             insideMargin = PaddingValues(RewardCardInsideMargin),
             pressFeedbackType = PressFeedbackType.Sink,
             showIndication = true,
-            onClick = {},
+            onClick = onClick,
             onLongPress = { scope.launch { tooltipState.show() } },
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
