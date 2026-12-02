@@ -59,10 +59,8 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.basic.rememberTooltipState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -120,8 +118,8 @@ internal const val DefaultErrorTips = "获取假期特惠配置失败，请检�
  * 道具详情弹层与失败态完全一致，所以收在这一个页面里。
  *
  * 数据从游戏的配置包在线获取（见 [RechargeActivityRepository]），失败时回退本地缓存。
- * 下拉（桌面端为顶栏刷新按钮）在这一页直接刷新：一次下载同时带回周氪、单笔与兑换清单，
- * 三页共用同一份配置，刷新哪一页其它页跟着换新。
+ * 刷新不在这三页：内容直达二级页每次进入都会核对一次版本，三页共用那份配置，
+ * 从这里进入时内存里已有数据就直接渲染；进程被回收过才读到磁盘 / 联网兜底。
  *
  * 每个档位一个横线分节标题，标题下是固定的四列道具卡：长按显示名称（带等级与有效期的括号），
  * 单击弹出道具详情。
@@ -145,7 +143,6 @@ internal fun RechargeActivityPage(
     val env = LocalAppEnv.current
     val toaster = LocalToaster.current
     val scrollBehavior = MiuixScrollBehavior()
-    val pullToRefreshState = rememberPullToRefreshState()
 
     // 内存里已有这份配置就先渲染；进程被回收过才重新联网 / 读缓存。
     var activity by remember { mutableStateOf(RechargeActivityRepository.cached()?.config?.let(select)) }
@@ -157,9 +154,9 @@ internal fun RechargeActivityPage(
     }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(activity == null) }
-    var refreshing by remember { mutableStateOf(false) }
     var reloadToken by remember { mutableIntStateOf(0) }
-    var forceRefresh by remember { mutableStateOf(false) }
+    // 失败页的「重新加载」要绕过磁盘缓存重新探测；首次进入则走 load 的缓存优先路径。
+    var retryRequested by remember { mutableStateOf(false) }
 
     // 三个版块来自同一次下载：任一页刷新成功后，这里也跟着换成同一份新数据，
     // 不会出现「周氪刚刷新、单笔还是上一次」的情况。
@@ -180,21 +177,12 @@ internal fun RechargeActivityPage(
         }.getOrDefault(emptyMap())
     }
 
-    // 同一份回调喂两处：Android 端管触摸下拉，桌面端管顶栏上的刷新按钮。
-    val requestRefresh: () -> Unit = {
-        if (!refreshing) {
-            refreshing = true
-            forceRefresh = true
-            reloadToken += 1
-        }
-    }
-
-    // 失败页的「重新加载」不是下拉刷新，但同样要跳过缓存重新抓。
+    // 失败页的「重新加载」：跳过磁盘缓存的保鲜期，重新核对一次服务器版本。
     val retry: () -> Unit = {
         if (!loading) {
             loading = true
             error = null
-            forceRefresh = true
+            retryRequested = true
             reloadToken += 1
         }
     }
@@ -202,8 +190,10 @@ internal fun RechargeActivityPage(
     LaunchedEffect(reloadToken) {
         val hasData = activity != null
         if (!hasData) loading = true
-        val result = if (forceRefresh) {
-            RechargeActivityRepository.refresh(env)
+        // 刷新只在内容直达二级页做：这里首次进入时内存里通常已有数据，load 会直接返回；
+        // 只有进程被回收、内存为空时才走磁盘缓存 / 联网兜底。
+        val result = if (retryRequested) {
+            RechargeActivityRepository.reload(env)
         } else {
             RechargeActivityRepository.load(env)
         }
@@ -214,8 +204,6 @@ internal fun RechargeActivityPage(
                     picked != null -> {
                         activity = picked
                         error = null
-                        // stale = true：这次没拉到新配置（手里还是上次那份），下拉刷新得告知失败。
-                        if (forceRefresh && result.stale) toaster.show(RefreshFailedTips)
                     }
 
                     hasData -> toaster.show(RefreshFailedTips)
@@ -232,8 +220,7 @@ internal fun RechargeActivityPage(
             }
         }
         loading = false
-        refreshing = false
-        forceRefresh = false
+        retryRequested = false
     }
 
     // 详情弹层：收起动画期间内容还得在，所以关闭分成「请求关闭」与「收尾清空」两步。
@@ -246,49 +233,28 @@ internal fun RechargeActivityPage(
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
         scrollBehavior = scrollBehavior,
-        // 顶栏的滚动连接交给 PullToRefresh 统一编排。
-        attachScrollBehavior = false,
-        onRefresh = requestRefresh,
-        refreshing = refreshing,
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize()) {
-            PullToRefresh(
-                isRefreshing = refreshing,
-                onRefresh = requestRefresh,
-                modifier = Modifier.fillMaxSize(),
-                pullToRefreshState = pullToRefreshState,
-                topAppBarScrollBehavior = scrollBehavior,
-                // 指示器避开折叠顶栏：内容顶部内边距正好就是顶栏高度。
-                contentPadding = PaddingValues(top = padding.calculateTopPadding()),
-                color = MiuixTheme.colorScheme.onBackgroundVariant,
-                refreshTexts = listOf(
-                    "下拉刷新数据",
-                    "松开立即刷新",
-                    "正在刷新",
-                    "刷新完成",
-                ),
-            ) {
-                val current = activity
-                when {
-                    current != null -> RechargeGrid(
-                        activity = current,
-                        itemsById = itemsById,
-                        itemNames = itemNames,
-                        padding = padding,
-                        tierTitle = tierTitle,
-                        onItemClick = { item ->
-                            detailItem = item
-                            showDetail = true
-                        },
-                    )
+            val current = activity
+            when {
+                current != null -> RechargeGrid(
+                    activity = current,
+                    itemsById = itemsById,
+                    itemNames = itemNames,
+                    padding = padding,
+                    tierTitle = tierTitle,
+                    onItemClick = { item ->
+                        detailItem = item
+                        showDetail = true
+                    },
+                )
 
-                    loading -> RechargeLoadingState(padding)
-                    else -> RechargeFailedState(
-                        padding = padding,
-                        message = error.orEmpty().ifEmpty { DefaultErrorTips },
-                        onRetry = retry,
-                    )
-                }
+                loading -> RechargeLoadingState(padding)
+                else -> RechargeFailedState(
+                    padding = padding,
+                    message = error.orEmpty().ifEmpty { DefaultErrorTips },
+                    onRetry = retry,
+                )
             }
 
             // 弹层必须放在 Scaffold 的 content 里：miuix 的弹窗宿主由 Scaffold 提供。
@@ -341,12 +307,12 @@ private fun RechargeGrid(
         val sideGutter = if (maxWidth > ContentMaxWidth) (maxWidth - ContentMaxWidth) / 2 else 0.dp
         LazyVerticalGrid(
             columns = GridCells.Fixed(Columns),
-            // 铺满内容区：内容不满一屏时，空白处的手势也要能进列表，顶栏折叠与下拉才会响应。
+            // 铺满内容区：内容不满一屏时，空白处的手势也要能进列表，顶栏折叠才会响应。
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = sideGutter + GridSpacing,
                 end = sideGutter + GridSpacing,
-                // 顶栏到首张卡只留一小段：下拉刷新指示器展开时自带高度，再垫一层 12dp 会显得空。
+                // 顶栏到首张卡只留一小段：说明卡自带一圈内边距，再垫一层会显得空。
                 top = padding.calculateTopPadding() + 4.dp,
                 bottom = padding.calculateBottomPadding() + 24.dp,
             ),
@@ -512,7 +478,7 @@ internal fun RechargeFailedState(
             colors = ButtonDefaults.textButtonColorsPrimary(),
         )
         Text(
-            text = "也可以下拉刷新或点右上角的刷新按钮重试",
+            text = "也可以返回上一级，稍后重新进入",
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 4.dp),

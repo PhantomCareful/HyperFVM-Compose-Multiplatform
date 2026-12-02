@@ -5,6 +5,11 @@ import java.time.LocalDateTime
 /**
  * 排行榜每天 08:00 更新：当天 08:00 到次日 08:00 之间是同一份数据，
  * 中途退出再重进不必重新抓取。
+ *
+ * 08:00 之前仍算前一天那一期——那时服务器还没换榜，缓存继续有效。
+ *
+ * 刷新时机由 [HonorRankRepository] 按这个时间点判定：上次成功刷新落在今天 08:00 之后
+ * 就沿用缓存，过了 08:00 才重新抓整份。
  */
 const val HonorRankRefreshHour = 8
 
@@ -182,7 +187,7 @@ data class MergedServerGroup(
 /** 一个榜单在某个更新周期内的完整数据：三个平台的全部区服合并后的总榜。 */
 data class HonorRankBoard(
     val kind: HonorRankKind,
-    /** 数据所属的更新周期，格式见 [currentHonorRankPeriod]。 */
+    /** 数据所属的更新周期，格式见 [currentHonorRankPeriod]；仅作记录，不参与刷新判定。 */
     val periodKey: String,
     /** 4399 平台探测到的最大区服号。 */
     val maxServer4399: Int,
@@ -192,6 +197,11 @@ data class HonorRankBoard(
     val entries: List<HonorRankEntry>,
     /** 合服分组：同一平台下共用一份榜单的区服；没有合服时为空。 */
     val mergedServerGroups: List<MergedServerGroup> = emptyList(),
+    /**
+     * 旧版本按文件响应头记录的版本串；刷新改由换榜时间判定后不再写入，恒为 null。
+     * 字段与缓存格式保留，避免老缓存整份作废。
+     */
+    val version: String? = null,
 )
 
 /** 「平台·区服」的展示文案，如 `4399·835服`；合服时显示整组范围，如 `4399·2-6服`。 */

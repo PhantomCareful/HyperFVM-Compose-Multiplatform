@@ -74,21 +74,20 @@ private const val RefreshFailedTips = "刷新失败，当前为上次加载的�
 private const val DefaultErrorTips = "榜单加载失败，请检查网络后重试。"
 
 /**
- * 单个榜单页：先加载三个平台全部区服的数据并合并成总榜，再按平台 / 区服筛选展示。
+ * 单个榜单页：数据由「内容直达」二级页进入时统一预取（先 HEAD 比对代表区服文件的版本，
+ * 没变就沿用缓存，变了才重新抓三个平台的全部区服）。这里进入时直接读预取结果：
+ * 内存里有就立即渲染，没有（首次或预取还没轮到这个榜）才等本榜抓完。
+ * 平台 / 区服筛选与搜索都是即时生效的本地计算，不重新联网。
  *
  * 默认不选平台，展示大总榜（三个平台的全部区服一起排）；右上角的筛选按钮打开
  * [HonorRankFilterSheet]，选中平台后出现区服开关：关闭看该平台总榜，开启并输入
  * 区服号码则看该服的原始排名；再点一次已选平台取消选择，回到大总榜。
- * 筛选与搜索都是即时生效的本地计算，不重新联网。
  *
  * 平台 / 区服选择按榜单分别存在本地，五个榜单各记一套；抓取时仍然是全部平台区服。
  *
  * 列表每次最多 100 条，滑到接近底部自动追加；第一名（当前视图的第一）
- * 用 Important 强调色。
- *
- * 数据按「每天 08:00 换榜」的周期缓存在内存与磁盘：当天内再次进入不再抓取，
- * 缓存过期时进页会自动联网更新。页面不提供手动刷新：刷新统一下沉到「内容直达」
- * 目录页，这里只在失败页提供一次跳过缓存的重试。
+ * 用 Important 强调色。页面不提供手动刷新：刷新与版本核对都在二级页，
+ * 这里只在失败页提供一次跳过缓存的重新抓取。
  */
 @Composable
 fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
@@ -126,7 +125,7 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
         )
     }
 
-    // 内存里同周期的数据先用上，避免闪一下加载圈；其余情况走联网 / 磁盘缓存。
+    // 数据由二级页预取：内存里有就立即渲染；没有（首次或还没轮到这个榜）才等本榜抓完。
     var board by remember(kind) { mutableStateOf(HonorRankRepository.cachedBoard(kind)) }
     var loading by remember(kind) { mutableStateOf(board == null) }
     var progress by remember(kind) { mutableStateOf<HonorRankRepository.Progress?>(null) }
@@ -134,7 +133,7 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
     var reloadToken by remember(kind) { mutableIntStateOf(0) }
     var forceRefresh by remember(kind) { mutableStateOf(false) }
 
-    // 失败页的「重新加载」不是刷新，但同样要跳过缓存重新抓。
+    // 失败页的「重新加载」不是刷新，但同样要跳过缓存与版本比对，重新抓一份。
     val retry: () -> Unit = {
         if (!loading) {
             loading = true
@@ -193,7 +192,7 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
 
     val imeBottomPadding = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
 
-    // 4399 的区服上限按周期记录在 meta 里：数据还没加载完时也能在筛选弹层显示范围。
+    // 4399 的区服上限记在 meta 里：数据还没加载完时也能在筛选弹层显示范围。
     val maxServer4399 = remember(board, env) {
         board?.maxServer4399 ?: HonorRankRepository.knownMaxServer4399(env)
     }

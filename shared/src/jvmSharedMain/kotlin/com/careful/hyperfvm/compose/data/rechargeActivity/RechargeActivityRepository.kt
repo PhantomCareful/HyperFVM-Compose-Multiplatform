@@ -12,6 +12,9 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URI
+import java.security.MessageDigest
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.zip.ZipInputStream
 import kotlin.random.Random
 
@@ -27,6 +30,10 @@ import kotlin.random.Random
  * 2. 磁盘缓存（`cache/recharge_activity.xml`，[CacheMaxAgeMs] 内视为新鲜，不再联网）；
  * 3. 在线拉取：下载 → 解密 → 解 zip → 解析 → 写磁盘缓存，任何一步失败就回退磁盘缓存
  *    并把 [RechargeActivityState.Ready.stale] 置为 true。
+ *
+ * 主动刷新走 [refresh]：先发一次 HEAD 探测版本，`Last-Modified` 与基线相同就直接算
+ * 「没变」，连 1.6 MB 的正文都不下；换了才下载，并用 SHA-256 兜底确认真的换了包。
+ * 配置每周四维护时才更新，这条快路径覆盖了一周里的绝大多数刷新。
  *
  * 配置里同时存着历史上各期，[currentPeriod] 按当前时间挑出正在进行的那一期：
  * 两期之间的空档取最近开过的一期，全都还没开始则取最早的一期；兑换清单不按期，
@@ -70,6 +77,14 @@ object RechargeActivityRepository {
 
     /** 名称补丁的落盘文件名，与活动表同时写入、同时读回。 */
     private const val NamesCacheName = "recharge_item_names.txt"
+
+    /**
+     * 刷新基线：上次响应的 `Last-Modified` 与包的 SHA-256，与活动表同时写入、同时读回。
+     *
+     * 只在解析成功之后才推进——包变了但解析失败时基线必须停在旧的那一份，
+     * 否则下次会误判「已是最新」而永远停在旧数据上。
+     */
+    private const val MetaCacheName = "recharge_config.meta"
 
     /** 磁盘缓存的保鲜期：配置一周换一次，3 小时内重复打开不必再下 1.6 MB。 */
     private const val CacheMaxAgeMs = 3 * 60 * 60 * 1000L
@@ -147,38 +162,160 @@ object RechargeActivityRepository {
     }
 
     /**
-     * 下拉刷新：无条件重新拉取，一次带回周氪、单笔特惠与兑换清单；
-     * 失败时保留已有数据（内存或磁盘）并把结果标成 stale，不把界面清空。
+     * 主动刷新：先探版本，确认换包才下载正文。
+     *
+     * 1. HEAD 探测 `Last-Modified` / `Content-Length`：与基线一致 → 没变，正文都不必下；
+     * 2. 不一致 → 带 `If-Modified-Since` 下载：服务器答 304 也算没变（当前 CDN 不认，
+     *    留着不掉价，将来换了源站能直接用）；
+     * 3. 200 → 算包的 SHA-256，与基线相同 → 没变（只是重传导致时间戳变了）；
+     * 4. 不同 → 解密 → 解包 → 解析 → 写盘，同时推进基线。
+     *
+     * 没变时也把 [RechargeActivityState.Ready.stale] 清掉：本次确实确认过服务器上的
+     * 配置与手里一致。失败时内存里那份不改，只在返回值里带上旧数据。
      */
-    suspend fun refresh(env: AppEnv): RechargeActivityState = withContext(Dispatchers.IO) {
-        val online = fetch(env)
-        if (online != null) {
-            _state.value = online
-            return@withContext online
+    suspend fun refresh(env: AppEnv): RechargeRefreshResult = withContext(Dispatchers.IO) {
+        val current = _state.value ?: readDisk(env)?.also { _state.value = it }
+        val meta = readMeta(env)
+        // 手里没有可用数据时不探版本：哪怕包没变，也得把正文拿回来解析一次。
+        if (current != null && meta?.lastModified != null) {
+            val probe = probe()
+            if (probe != null && probe.matches(meta)) {
+                val fresh = current.copy(stale = false)
+                _state.value = fresh
+                return@withContext RechargeRefreshResult.Unchanged(fresh)
+            }
         }
-        // 没拉到新配置：内存里那份不改（其它页不必跟着抖），只在返回值上标记本次刷新失败。
-        val fallback = _state.value ?: readDisk(env)?.also { _state.value = it }
-        fallback?.copy(stale = true) ?: RechargeActivityState.Failed(FailureMessage)
+        when (val outcome = download(if (current != null) meta?.lastModified else null)) {
+            DownloadOutcome.NotModified -> {
+                val ready = current
+                    ?: return@withContext RechargeRefreshResult.Failed(null)
+                val fresh = ready.copy(stale = false)
+                _state.value = fresh
+                RechargeRefreshResult.Unchanged(fresh)
+            }
+
+            is DownloadOutcome.Fetched -> {
+                val digest = sha256(outcome.body)
+                if (current != null && meta != null && meta.sha256 == digest) {
+                    // 包一模一样：可能只是服务器重传导致 Last-Modified 变了，基线跟着更新，
+                    // 解析结果与界面数据都保持原样。
+                    val updatedAt = parseHttpDateSeconds(outcome.lastModified)
+                        ?: current.config.updatedAtEpochSecond
+                    val config = current.config.copy(updatedAtEpochSecond = updatedAt)
+                    writeMeta(
+                        env,
+                        ConfigMeta(outcome.lastModified, digest, updatedAt, outcome.body.size.toLong()),
+                    )
+                    val fresh = current.copy(config = config, stale = false)
+                    _state.value = fresh
+                    RechargeRefreshResult.Unchanged(fresh)
+                } else {
+                    val ready = complete(env, outcome.body, outcome.lastModified, digest)
+                    if (ready != null) {
+                        _state.value = ready
+                        RechargeRefreshResult.Updated(ready)
+                    } else {
+                        // 包变了但解析失败：内存与磁盘都保持旧数据，基线也不推进。
+                        RechargeRefreshResult.Failed(current)
+                    }
+                }
+            }
+
+            DownloadOutcome.Failed -> RechargeRefreshResult.Failed(current)
+        }
     }
 
-    /** 下载 → 解密 → 解包 → 解析 → 写缓存；任何一步失败返回 null。 */
+    /**
+     * 失败页「重新加载」用：与 [refresh] 同一套探测，但把结果折回 [RechargeActivityState]。
+     *
+     * 手里什么都没有又拉不到时返回 [RechargeActivityState.Failed]，页面照常显示失败态。
+     */
+    suspend fun reload(env: AppEnv): RechargeActivityState = when (val result = refresh(env)) {
+        is RechargeRefreshResult.Unchanged -> result.state
+        is RechargeRefreshResult.Updated -> result.state
+        is RechargeRefreshResult.Failed -> result.fallback ?: RechargeActivityState.Failed(FailureMessage)
+    }
+
+    /** 无条件下载 → 解密 → 解包 → 解析 → 写缓存；任何一步失败返回 null。 */
     private fun fetch(env: AppEnv): RechargeActivityState.Ready? {
-        val packageBytes = download() ?: return null
+        val outcome = download(null)
+        return when (outcome) {
+            is DownloadOutcome.Fetched -> complete(env, outcome.body, outcome.lastModified, sha256(outcome.body))
+            else -> null
+        }
+    }
+
+    /**
+     * 解密 → 解包 → 解析 → 写盘，一次做完；任何一步失败返回 null（不写盘、不推进基线）。
+     *
+     * 成功时把活动表、名称补丁与刷新基线一起落盘：三者来自同一次下载，读回时天然配套。
+     */
+    private fun complete(
+        env: AppEnv,
+        packageBytes: ByteArray,
+        lastModified: String?,
+        digest: String,
+    ): RechargeActivityState.Ready? {
         val plain = RechargeActivityCipher.decrypt(packageBytes) ?: return null
         val packageData = unzip(plain) ?: return null
         val config = pick(parse(packageData.activityXml) ?: return null) ?: return null
         val itemNames = parseItemNames(packageData.cardDescXml, collectItemIds(config))
-        writeDisk(env, packageData.activityXml, itemNames)
+        val fetchedAt = System.currentTimeMillis() / 1000L
+        val updatedAt = parseHttpDateSeconds(lastModified) ?: fetchedAt
+        writeDisk(
+            env,
+            packageData.activityXml,
+            itemNames,
+            ConfigMeta(lastModified, digest, updatedAt, packageBytes.size.toLong()),
+        )
         return RechargeActivityState.Ready(
             config = config.copy(
                 itemNames = itemNames,
-                fetchedAtEpochSecond = System.currentTimeMillis() / 1000L,
+                fetchedAtEpochSecond = fetchedAt,
+                updatedAtEpochSecond = updatedAt,
             ),
             stale = false,
         )
     }
 
-    private fun download(): ByteArray? = try {
+    /**
+     * 只看响应头的版本探测：当前 CDN 不认 `If-Modified-Since`（照样回 200 全量），
+     * 但 HEAD 会如实带回 `Last-Modified` 与 `Content-Length`，用它们判断换没换包。
+     *
+     * 失败（不支持 HEAD、断网、状态码不对）返回 null，调用方落回完整下载。
+     */
+    private fun probe(): Probe? = try {
+        val connection = URI.create("$ConfigUrl?${Random.nextInt(1, 1_000_000_000)}")
+            .toURL()
+            .openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = ConnectTimeoutMs
+            connection.readTimeout = ReadTimeoutMs
+            connection.requestMethod = "HEAD"
+            connection.setRequestProperty("Accept", "*/*")
+            // CDN 只放行普通浏览器的 UA。
+            connection.setRequestProperty("User-Agent", "Mozilla/5.0")
+            if (connection.responseCode in 200..299) {
+                Probe(
+                    lastModified = connection.getHeaderField("Last-Modified"),
+                    contentLength = connection.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L,
+                )
+            } else {
+                null
+            }
+        } finally {
+            connection.disconnect()
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    /**
+     * 下载配置包：[ifModifiedSince] 非空时带上条件头，服务器可答 304。
+     *
+     * URL 仍带随机数破 CDN 缓存——那份缓存把 `max-age` 设成了十年，不带随机数会一直命旧包。
+     */
+    private fun download(ifModifiedSince: String?): DownloadOutcome = try {
         val connection = URI.create("$ConfigUrl?${Random.nextInt(1, 1_000_000_000)}")
             .toURL()
             .openConnection() as HttpURLConnection
@@ -189,16 +326,20 @@ object RechargeActivityRepository {
             connection.setRequestProperty("Accept", "*/*")
             // CDN 只放行普通浏览器的 UA。
             connection.setRequestProperty("User-Agent", "Mozilla/5.0")
-            if (connection.responseCode !in 200..299) {
-                null
-            } else {
-                connection.inputStream.use { it.readBytes() }
+            ifModifiedSince?.let { connection.setRequestProperty("If-Modified-Since", it) }
+            when {
+                connection.responseCode == HttpURLConnection.HTTP_NOT_MODIFIED -> DownloadOutcome.NotModified
+                connection.responseCode in 200..299 -> DownloadOutcome.Fetched(
+                    body = connection.inputStream.use { it.readBytes() },
+                    lastModified = connection.getHeaderField("Last-Modified"),
+                )
+                else -> DownloadOutcome.Failed
             }
         } finally {
             connection.disconnect()
         }
     } catch (_: Exception) {
-        null
+        DownloadOutcome.Failed
     }
 
     /**
@@ -442,11 +583,14 @@ object RechargeActivityRepository {
 
     private fun namesFile(env: AppEnv): File = File(env.cacheDir, NamesCacheName)
 
+    private fun metaFile(env: AppEnv): File = File(env.cacheDir, MetaCacheName)
+
     /**
      * 读磁盘缓存；文件缺失、内容解析不出任何一期都当作没有缓存。
      *
-     * 超过 [CacheMaxAgeMs] 仍然可用，只是标记为 stale。
-     * 名称补丁与活动表一起读回；旧版本留下的缓存没有补丁文件，此时补丁为空，不影响展示。
+     * 超过 [CacheMaxAgeMs] 仍然可用，只是标记为 stale。名称补丁与刷新基线跟活动表一起
+     * 读回；旧版本留下的缓存没有这两个文件：补丁为空只是少几个名称，基线缺失则下次
+     * 刷新走一遍完整下载。
      */
     private fun readDisk(env: AppEnv): RechargeActivityState.Ready? {
         val file = cacheFile(env)
@@ -457,17 +601,29 @@ object RechargeActivityRepository {
         val ids = collectItemIds(config)
         val itemNames = readItemNames(env).filterKeys { it in ids }
         // 缓存文件的修改时间就是上次成功拉取并写盘的时刻。
+        val fetchedAt = file.lastModified() / 1000L
+        val meta = readMeta(env)
         return RechargeActivityState.Ready(
             config = config.copy(
                 itemNames = itemNames,
-                fetchedAtEpochSecond = file.lastModified() / 1000L,
+                fetchedAtEpochSecond = fetchedAt,
+                updatedAtEpochSecond = meta?.updatedAtEpochSecond?.takeIf { it > 0L } ?: fetchedAt,
             ),
             stale = !fresh,
         )
     }
 
-    /** 写磁盘缓存：活动表与名称补丁一起写，两者来自同一次下载，读回时天然配套。 */
-    private fun writeDisk(env: AppEnv, xml: String, itemNames: Map<String, String>) {
+    /**
+     * 写磁盘缓存：活动表、名称补丁与刷新基线一起写，三者来自同一次下载，读回时天然配套。
+     *
+     * 基线放在最后写：活动表没写成时，不能让下一次刷新误以为手里已经是这份新配置。
+     */
+    private fun writeDisk(
+        env: AppEnv,
+        xml: String,
+        itemNames: Map<String, String>,
+        meta: ConfigMeta,
+    ) {
         writeFileAtomically(cacheFile(env), xml)
         if (itemNames.isEmpty()) {
             // 配置包没带道具表：删掉旧补丁，免得上次的名字跟新活动配置串在一起。
@@ -478,6 +634,7 @@ object RechargeActivityRepository {
             }
             writeFileAtomically(namesFile(env), body)
         }
+        writeMeta(env, meta)
     }
 
     /** 读名称补丁：一行一条 `id\t名称`，格式不对的行直接丢掉。 */
@@ -503,6 +660,88 @@ object RechargeActivityRepository {
             }
         }.getOrDefault(false)
         if (!written) temp.delete()
+    }
+
+    /**
+     * 刷新基线：上次成功解析的那份包的版本与哈希。
+     *
+     * [lastModified] 原样保留服务器给的字符串，HEAD 探测与条件请求都拿它比对；
+     * [updatedAtEpochSecond] 是它换算出的秒级时间，供界面显示「更新于 …」；
+     * [contentLength] 再给它加一道保险：同一秒内重传、时间戳没变时长度也常会变。
+     */
+    private class ConfigMeta(
+        val lastModified: String?,
+        val sha256: String,
+        val updatedAtEpochSecond: Long,
+        val contentLength: Long = 0L,
+    ) {
+        fun toText(): String = buildString {
+            append("sha256=").append(sha256).append('\n')
+            lastModified?.let { append("lastModified=").append(it).append('\n') }
+            append("updatedAt=").append(updatedAtEpochSecond).append('\n')
+            if (contentLength > 0L) append("contentLength=").append(contentLength).append('\n')
+        }
+    }
+
+    /** HEAD 探测到的版本标记：与基线对得上就说明服务器上的包没换。 */
+    private class Probe(val lastModified: String?, val contentLength: Long) {
+
+        fun matches(meta: ConfigMeta): Boolean {
+            if (lastModified == null || lastModified != meta.lastModified) return false
+            // 老基线没存长度、或响应头没给长度时，只看时间戳。
+            if (meta.contentLength <= 0L || contentLength <= 0L) return true
+            return contentLength == meta.contentLength
+        }
+    }
+
+    private fun writeMeta(env: AppEnv, meta: ConfigMeta) {
+        writeFileAtomically(metaFile(env), meta.toText())
+    }
+
+    /** 读刷新基线：一行一条 `key=value`，缺少哈希就当没有基线。 */
+    private fun readMeta(env: AppEnv): ConfigMeta? {
+        val body = runCatching { metaFile(env).readText() }.getOrNull()
+            ?.takeIf { it.isNotBlank() } ?: return null
+        val values = body.lineSequence().mapNotNull { line ->
+            val separator = line.indexOf('=')
+            if (separator <= 0) null else line.substring(0, separator) to line.substring(separator + 1)
+        }.toMap()
+        val digest = values["sha256"]?.takeIf { it.isNotBlank() } ?: return null
+        return ConfigMeta(
+            lastModified = values["lastModified"]?.takeIf { it.isNotBlank() },
+            sha256 = digest,
+            updatedAtEpochSecond = values["updatedAt"]?.toLongOrNull() ?: 0L,
+            contentLength = values["contentLength"]?.toLongOrNull() ?: 0L,
+        )
+    }
+
+    /** 原始（未解密）包的 SHA-256：用来在下载后判断内容有没有真的变。 */
+    private fun sha256(bytes: ByteArray): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+        return buildString(digest.size * 2) {
+            digest.forEach { append((it.toInt() and 0xFF).toString(16).padStart(2, '0')) }
+        }
+    }
+
+    /** 响应头 `Last-Modified`（RFC 1123）→ 秒级时间戳；格式不认时返回 null。 */
+    private fun parseHttpDateSeconds(value: String?): Long? {
+        val text = value?.takeIf { it.isNotBlank() } ?: return null
+        return runCatching {
+            ZonedDateTime.parse(text, DateTimeFormatter.RFC_1123_DATE_TIME).toEpochSecond()
+        }.getOrNull()
+    }
+
+    /** 一次下载的结果：304、拿到正文、或彻底失败。 */
+    private sealed interface DownloadOutcome {
+
+        /** 条件请求命中：服务器上的配置与基线一致，正文为空。 */
+        data object NotModified : DownloadOutcome
+
+        /** 拿到了完整正文；[lastModified] 是响应头里的版本标记。 */
+        class Fetched(val body: ByteArray, val lastModified: String?) : DownloadOutcome
+
+        /** 网络失败或状态码不对。 */
+        data object Failed : DownloadOutcome
     }
 }
 

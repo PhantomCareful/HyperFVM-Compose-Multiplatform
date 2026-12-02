@@ -37,7 +37,12 @@ data class RechargeActivity(
  * 新道具往往先在活动里出现、之后才进数据包。同一个配置包里带着最新的道具表，
  * 仓库只从里面抽出活动引用到的那些 id 的名称，数据包查不到时用它兜底。
  *
- * [fetchedAtEpochSecond] 是这份配置取到的时间（秒级），目录页的兑换清单用它显示「刷新时间」。
+ * [fetchedAtEpochSecond] 是这份配置取到的时间（秒级）：在线拉到时是本次时间，
+ * 读磁盘缓存时是缓存文件的修改时间。
+ *
+ * [updatedAtEpochSecond] 是配置包在服务器上的更新时间，取自响应的 `Last-Modified`。
+ * 每周四维护后才会变，目录页拿它显示「更新于 …」——比本地取到时间更能说明数据新旧；
+ * 服务器没给这个头时退化为 [fetchedAtEpochSecond]。
  */
 @Immutable
 data class RechargeConfig(
@@ -46,6 +51,7 @@ data class RechargeConfig(
     val exchanges: List<ExchangeEntry> = emptyList(),
     val itemNames: Map<String, String> = emptyMap(),
     val fetchedAtEpochSecond: Long = 0L,
+    val updatedAtEpochSecond: Long = 0L,
 )
 
 /**
@@ -154,6 +160,25 @@ sealed interface RechargeActivityState {
     ) : RechargeActivityState
 
     data class Failed(val message: String) : RechargeActivityState
+}
+
+/**
+ * 一次主动刷新的结果。
+ *
+ * 与 [RechargeActivityState] 的区别在「没变」这一档：HEAD 探测到 `Last-Modified`
+ * 与上次相同、条件请求返回 304、或下载回来的包哈希与上次相同，都说明服务器上的配置
+ * 与手里这份一致，此时不必解密解析，也不该把界面提示成「刷新成功」或「刷新失败」。
+ */
+sealed interface RechargeRefreshResult {
+
+    /** 服务器上的配置与手里这份相同；[state] 就是可以继续展示的那份数据。 */
+    data class Unchanged(val state: RechargeActivityState.Ready) : RechargeRefreshResult
+
+    /** 拿到了新配置并解析成功。 */
+    data class Updated(val state: RechargeActivityState.Ready) : RechargeRefreshResult
+
+    /** 没拿到配置（网络或解析失败），[fallback] 是手里原有的数据，可能为 null。 */
+    data class Failed(val fallback: RechargeActivityState.Ready?) : RechargeRefreshResult
 }
 
 /** 日期时间统一按北京时间展示，与游戏内一致。 */

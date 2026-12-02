@@ -10,10 +10,11 @@ import java.io.File
 /**
  * 排行榜数据的磁盘缓存（`honor_rank_<kind>.bin`）。
  *
- * 榜单每天 08:00 才换一次，同一天里反复进出页面没必要把几十个区服 / 合服组重新拉一遍：
- * 整份合并结果按二进制落盘，下次直接读回。文件头带上更新周期与格式版本，
- * 换榜或解析规则变了就自动作废，回退到重新抓取。
+ * 刷新与否由 [HonorRankRepository] 按换榜时间判定：上次成功刷新落在今天 08:00 之后
+ * 就直接用这份缓存，过了 08:00 或手动刷新才重新抓。08:00 的周期只写进文件头作记录，
+ * 不参与缓存有效性判定。
  *
+ * 文件头带格式版本，解析规则变了就自动作废，回退到重新抓取。
  * 与道具表缓存一样走「临时文件 + 改名」：写一半被杀掉不会留下半个榜单。
  */
 internal object HonorRankCache {
@@ -22,7 +23,7 @@ internal object HonorRankCache {
     private const val Magic = 0x48524B31
 
     /** 序列化格式版本：字段增删或解析规则变化时 +1，旧缓存自动作废。 */
-    private const val FormatVersion = 3
+    private const val FormatVersion = 4
 
     /** 条目数上限：文件损坏时不能按一个巨大的数字去预分配（满量约 4~5 万条）。 */
     private const val MaxEntries = 2_000_000
@@ -43,18 +44,24 @@ internal object HonorRankCache {
     /** 4399 区服上限的探测结果，单独存一份小文件：筛选弹层在数据加载前也要显示范围。 */
     private fun metaFile(env: AppEnv): File = File(env.cacheDir, "honor_rank_meta.txt")
 
-    data class Meta(val periodKey: String, val maxServer4399: Int)
+    data class Meta(
+        val periodKey: String,
+        val maxServer4399: Int,
+        /** 最近一次有榜单抓取成功的时间（epoch 秒）；0 表示从未成功过。 */
+        val updatedAtEpochSecond: Long = 0L,
+    )
 
-    /** 读回 [periodKey] 这一期的榜单；没有缓存、周期不符或文件坏了都返回 null。 */
-    fun read(env: AppEnv, kind: HonorRankKind, periodKey: String): HonorRankBoard? {
+    /** 读回榜单缓存；没有缓存、文件坏了或格式版本不符都返回 null（周期不过期）。 */
+    fun read(env: AppEnv, kind: HonorRankKind): HonorRankBoard? {
         val target = file(env, kind)
         if (!target.isFile) return null
         return runCatching {
             DataInputStream(BufferedInputStream(target.inputStream(), BufferSize)).use { input ->
                 if (input.readInt() != Magic) return@use null
                 if (input.readInt() != FormatVersion) return@use null
-                if (input.readString() != periodKey) return@use null
+                val periodKey = input.readString()
                 if (input.readString() != kind.id) return@use null
+                val version = input.readString().ifEmpty { null }
                 val maxServer4399 = input.readInt()
                 val failedServers = input.readInt()
                 // 合服分组先读：条目只存代表区服的一份，组员列表据此回填到条目上。
@@ -103,6 +110,7 @@ internal object HonorRankCache {
                     failedServers = failedServers,
                     entries = entries,
                     mergedServerGroups = groups,
+                    version = version,
                 )
             }
         }.getOrNull()
@@ -119,6 +127,7 @@ internal object HonorRankCache {
                 output.writeInt(FormatVersion)
                 output.writeString(board.periodKey)
                 output.writeString(board.kind.id)
+                output.writeString(board.version.orEmpty())
                 output.writeInt(board.maxServer4399)
                 output.writeInt(board.failedServers)
                 // 合服分组单独存一份，条目不必逐条重复组员表；读取时再回填。
@@ -149,7 +158,7 @@ internal object HonorRankCache {
         if (!written) temp.delete()
     }
 
-    /** 读 4399 区服上限：没有记录或文件坏了返回 null。 */
+    /** 读 4399 区服上限与最近刷新时间：没有记录或文件坏了返回 null。 */
     fun readMeta(env: AppEnv): Meta? {
         val target = metaFile(env)
         if (!target.isFile) return null
@@ -157,14 +166,19 @@ internal object HonorRankCache {
             val lines = target.readLines()
             val periodKey = lines.getOrNull(0)?.takeIf { it.isNotBlank() } ?: return@runCatching null
             val maxServer = lines.getOrNull(1)?.toIntOrNull()?.takeIf { it > 0 } ?: return@runCatching null
-            Meta(periodKey = periodKey, maxServer4399 = maxServer)
+            Meta(
+                periodKey = periodKey,
+                maxServer4399 = maxServer,
+                // 第三行是老版本没有的：读不到就是 0（从未记录），不用整份作废。
+                updatedAtEpochSecond = lines.getOrNull(2)?.toLongOrNull()?.takeIf { it > 0L } ?: 0L,
+            )
         }.getOrNull()
     }
 
     fun writeMeta(env: AppEnv, meta: Meta) {
         runCatching {
             metaFile(env).parentFile?.mkdirs()
-            metaFile(env).writeText("${meta.periodKey}\n${meta.maxServer4399}\n")
+            metaFile(env).writeText("${meta.periodKey}\n${meta.maxServer4399}\n${meta.updatedAtEpochSecond}\n")
         }
     }
 

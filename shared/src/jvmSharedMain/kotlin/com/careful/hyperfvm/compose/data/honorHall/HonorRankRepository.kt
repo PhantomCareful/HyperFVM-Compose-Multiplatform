@@ -18,6 +18,8 @@ import org.w3c.dom.NodeList
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -26,11 +28,16 @@ import java.util.concurrent.atomic.AtomicInteger
  * 数据量最大的是 4399：区服号持续增长（2026 年末已经到 835 服），单榜约 45 KB，
  * 八百多个区服全量约 40 MB；按合服表折叠后只剩几十份。因此：
  * - 4399 的区服上限不等同于固定值：缓存里没有时用「翻倍找上界 + 二分」探测，
- *   与榜单一样按每天 08:00 的周期记录，同一周期内只探测一次；
+ *   探测结果记在 meta 里，下一次抓取直接拿它当起点；
  * - 拉取走 24 路并发，界面显示已完成的区服数；
  * - 合服的区服（如 4399 的 2~6 服）数据互通，按人工维护的合服表（[HonorMergedServers]）
  *   每组只抓代表区服，否则总榜里同一个人会重复上榜；
- * - 合并结果按周期落盘（[HonorRankCache]），同一天再次进入直接读缓存。
+ * - 合并结果连同文件一起落盘（[HonorRankCache]），刷新与否按换榜时间判定。
+ *
+ * 刷新时机是时间驱动的：榜单每天 08:00 换榜（[HonorRankRefreshHour]），上次成功刷新
+ * 落在今天 08:00 之后就认为本期数据已在手，进页零请求；过了 08:00 或手动点刷新才
+ * 全量重抓。不再发 HEAD 探测文件版本——12 次串行请求换不来比日历更准的判断，
+ * 一次抖动还会把整轮判成「已变化」，触发几十秒的误判重抓。
  *
  * 任何一个抓取目标失败（网络抖动或该服没有这一榜）都只是跳过并计数，
  * 只有全部目标都失败时才把整次加载判为失败。
@@ -70,32 +77,59 @@ object HonorRankRepository {
         val total: Int = 0,
     )
 
+    /** 五个榜单的刷新进度：正在处理第 [index] 个（0 起）[kind]，共 [total] 个。 */
+    data class BatchProgress(
+        val index: Int,
+        val total: Int,
+        val kind: HonorRankKind,
+        /** 该榜内部的抓取进度；探测阶段为 null。 */
+        val progress: Progress? = null,
+    )
+
+    /** 一次批量刷新的结果。 */
+    data class RefreshResult(
+        /** 最近一次有榜单抓取成功的时间（epoch 秒）；0 表示从未成功过。 */
+        val updatedAtEpochSecond: Long,
+        /** 这次真的重新抓取了的榜单。 */
+        val updatedKinds: List<HonorRankKind>,
+        /** 这次没有拿到数据的榜单（有旧数据的会继续沿用）。 */
+        val failedKinds: List<HonorRankKind>,
+    )
+
     private val memoryLock = Any()
 
     /**
-     * 最近一次加载完成的榜单。
+     * 本次进程里已经加载好的榜单。
      *
-     * 只留一份：单榜最多几万条（十几个 MB），五个榜单都常驻没有意义；
-     * 其余的靠磁盘缓存恢复，读一次一两百毫秒。
+     * 五个榜单都在二级页预取，常驻内存才能让进入榜单页时立刻有结果；
+     * 单榜约几 MB，五份合计十几 MB，比每次进页读盘（一两百毫秒）划算。
      */
-    private var memoryBoard: HonorRankBoard? = null
+    private val memoryBoards = HashMap<HonorRankKind, HonorRankBoard>()
 
-    /** 同一时刻只允许一个加载在跑：快速重进页面时第二次直接拿第一次的结果。 */
-    private val loadMutex = Mutex()
+    /** 每个榜单一把锁：同一榜同时只允许一个加载 / 抓取，不同榜互不阻塞。 */
+    private val kindLocks: Map<HonorRankKind, Mutex> =
+        HonorRankKind.entries.associateWith { Mutex() }
 
-    /** 内存里这一期的榜单；没有或已换期返回 null。界面初始状态用它，避免闪一下加载圈。 */
-    fun cachedBoard(kind: HonorRankKind): HonorRankBoard? = synchronized(memoryLock) {
-        memoryBoard?.takeIf { it.kind == kind && it.periodKey == currentHonorRankPeriod() }
+    /** 内存里已加载的榜单；没有返回 null。不再按 08:00 周期作废，是否过期由版本比对决定。 */
+    fun cachedBoard(kind: HonorRankKind): HonorRankBoard? = synchronized(memoryLock) { memoryBoards[kind] }
+
+    /** 4399 上一轮探测到的区服上限，给筛选弹层显示范围提示。 */
+    fun knownMaxServer4399(env: AppEnv): Int? = HonorRankCache.readMeta(env)?.maxServer4399
+
+    /** 最近一次有榜单抓取成功的时间（epoch 秒）；0 表示从未成功过。 */
+    fun lastUpdatedAt(env: AppEnv): Long = HonorRankCache.readMeta(env)?.updatedAtEpochSecond ?: 0L
+
+    /** 内存或磁盘上的榜单：二级页预取过就直接命中间存，跨进程后首次进入读盘。 */
+    private fun cachedOnDisk(env: AppEnv, kind: HonorRankKind): HonorRankBoard? {
+        synchronized(memoryLock) { memoryBoards[kind] }?.let { return it }
+        return HonorRankCache.read(env, kind)?.also { synchronized(memoryLock) { memoryBoards[kind] = it } }
     }
 
-    /** 4399 上一轮探测到的区服上限（同周期有效），给筛选弹层显示范围提示。 */
-    fun knownMaxServer4399(env: AppEnv): Int? =
-        HonorRankCache.readMeta(env)?.takeIf { it.periodKey == currentHonorRankPeriod() }?.maxServer4399
-
     /**
-     * 取一个榜单的完整数据：内存 → 磁盘 → 网络。
+     * 取一个榜单的完整数据，不再主动联网刷新（刷新由二级页的 [refreshAll] 统一完成）。
      *
-     * [force] 为 true 时跳过两级缓存（下拉刷新 / 顶栏刷新按钮），重新探测并抓取；
+     * 内存或磁盘里有就直接返回；没有才在 [kindLocks] 里等该榜的抓取（首装 / 二级页刷新中）。
+     * [force] 为 true 时跳过两级缓存与版本比对，重新探测并抓取（失败页的重试）。
      * 抓取失败抛 [IOException]，调用方保留已有的旧数据并提示。
      */
     suspend fun load(
@@ -103,34 +137,105 @@ object HonorRankRepository {
         kind: HonorRankKind,
         force: Boolean = false,
         onProgress: (Progress) -> Unit,
-    ): HonorRankBoard {
-        if (!force) cachedBoard(kind)?.let { return it }
-        return loadMutex.withLock {
-            if (!force) cachedBoard(kind)?.let { return@withLock it }
-            withContext(Dispatchers.IO) {
-                val period = currentHonorRankPeriod()
-                if (!force) {
-                    // 跨进程后的首次进入：磁盘里这一期有就直接读回，不再联网。
-                    HonorRankCache.read(env, kind, period)?.let { disk ->
-                        synchronized(memoryLock) { memoryBoard = disk }
-                        return@withContext disk
-                    }
-                }
-                fetchBoard(env, kind, period, onProgress)
+    ): HonorRankBoard = withContext(Dispatchers.IO) {
+        if (!force) cachedOnDisk(env, kind)?.let { return@withContext it }
+        kindLocks.getValue(kind).withLock {
+            if (!force) cachedOnDisk(env, kind)?.let { return@withLock it }
+            fetchBoard(env, kind, currentHonorRankPeriod()) { progress ->
+                reportProgress(onProgress, progress)
             }
         }
     }
+
+    /**
+     * 一次性刷新五个榜单：本期（今天 08:00 后）还没成功刷过，或有榜没有缓存时才联网，
+     * 否则直接返回，一个请求都不发。
+     *
+     * 进入「内容直达」二级页时调用：等用户点进单个榜单时数据已经在手里，
+     * 页面不用再等几十个区服。按榜顺序处理（单榜内部已有 24 路并发），
+     * 不同榜各持一把锁，用户点进已经抓完的榜可以立即拿到结果。
+     * [force] 为 true 时无视时间判定全量重抓（手动刷新按钮）。
+     * 单个榜失败不会中断其它榜：有旧数据的继续用旧数据，没抓到的记进 [RefreshResult.failedKinds]。
+     */
+    suspend fun refreshAll(
+        env: AppEnv,
+        force: Boolean = false,
+        onProgress: (BatchProgress) -> Unit,
+    ): RefreshResult = withContext(Dispatchers.IO) {
+        val kinds = HonorRankKind.entries
+        val updated = mutableListOf<HonorRankKind>()
+        val failed = mutableListOf<HonorRankKind>()
+        // 先把磁盘里的旧榜单全部装回内存：刷新期间点进任意榜单都能先看到上次的结果，
+        // 不会因为还没轮到这个榜而卡在加载圈上。
+        kinds.forEach { cachedOnDisk(env, it) }
+        // 时间驱动：本期刷过就不再联网，只补上还缺缓存的榜（抓失败的下次进页或进三级页会补）。
+        val refreshedToday = isFreshToday(env)
+        val targets = if (force) kinds else kinds.filter { !refreshedToday || cachedOnDisk(env, it) == null }
+        if (targets.isEmpty()) {
+            return@withContext RefreshResult(
+                updatedAtEpochSecond = lastUpdatedAt(env),
+                updatedKinds = emptyList(),
+                failedKinds = emptyList(),
+            )
+        }
+        targets.forEachIndexed { index, kind ->
+            reportBatch(onProgress, BatchProgress(index = index, total = targets.size, kind = kind))
+            try {
+                // 和单榜加载共用一把锁：用户点进正在刷新的榜时不会重复抓一份。
+                kindLocks.getValue(kind).withLock {
+                    val current = cachedOnDisk(env, kind)
+                    // 等锁期间可能已被单榜加载抓过（进页刷新与三级页重试会撞车）。
+                    if (!force && current != null && refreshedToday) return@withLock
+                    fetchBoard(env, kind, currentHonorRankPeriod()) { progress ->
+                        reportBatch(
+                            onProgress,
+                            BatchProgress(index = index, total = targets.size, kind = kind, progress = progress),
+                        )
+                    }
+                    updated += kind
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // 保留旧数据；下次进入二级页再试。
+                failed += kind
+            }
+        }
+        RefreshResult(
+            updatedAtEpochSecond = lastUpdatedAt(env),
+            updatedKinds = updated,
+            failedKinds = failed,
+        )
+    }
+
+    /**
+     * 上次成功刷新是否已落在今天 08:00 之后：是则本期数据已经在手，进页不必联网。
+     * 只读 meta 小文件，主线程可直接调（二级页用它决定首帧状态）。
+     */
+    fun isFreshToday(env: AppEnv): Boolean = lastUpdatedAt(env) >= todayRefreshEpoch()
+
+    /** 今天 08:00 的 epoch 秒（本地时区）：榜单换榜的时间点。 */
+    private fun todayRefreshEpoch(): Long =
+        LocalDate.now().atTime(HonorRankRefreshHour, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
 
     /** 真正联网的那一段：探测上限 → 按合服表折叠抓取 → 合并排序 → 落盘。 */
     private suspend fun fetchBoard(
         env: AppEnv,
         kind: HonorRankKind,
         period: String,
-        onProgress: (Progress) -> Unit,
+        onProgress: suspend (Progress) -> Unit,
     ): HonorRankBoard {
         reportProgress(onProgress, Progress(probing = true))
-        val maxServer4399 = probeMaxServer4399(env, kind, period)
-        HonorRankCache.writeMeta(env, HonorRankCache.Meta(periodKey = period, maxServer4399 = maxServer4399))
+        val maxServer4399 = probeMaxServer4399(env, kind)
+        // 上限探测结果先落盘（筛选弹层在数据加载前也要显示范围）；刷新时间沿用旧值，抓取成功才推进。
+        HonorRankCache.writeMeta(
+            env,
+            HonorRankCache.Meta(
+                periodKey = period,
+                maxServer4399 = maxServer4399,
+                updatedAtEpochSecond = lastUpdatedAt(env),
+            ),
+        )
 
         // 合服表：同组的区服数据互通，只抓代表区服，其余成员直接沿用这一份。
         val mergedGroups = HonorMergedServers.load(env)
@@ -189,7 +294,16 @@ object HonorRankRepository {
             mergedServerGroups = mergedGroups,
         )
         HonorRankCache.write(env, board)
-        synchronized(memoryLock) { memoryBoard = board }
+        // 数据落盘成功后才推进「更新于」：失败的那次不能让用户以为拿到的是新数据。
+        HonorRankCache.writeMeta(
+            env,
+            HonorRankCache.Meta(
+                periodKey = period,
+                maxServer4399 = maxServer4399,
+                updatedAtEpochSecond = System.currentTimeMillis() / 1000L,
+            ),
+        )
+        synchronized(memoryLock) { memoryBoards[kind] = board }
         return board
     }
 
@@ -227,16 +341,16 @@ object HonorRankRepository {
      * 探测 4399 的最大区服号。
      *
      * 区服号是连续编号，所以先翻倍找到一个「不存在」的上界，再在区间里二分。
-     * 同周期已有的探测结果会拿来当起点：新区服只会往上加，起点仍然有效。
+     * 上一轮探测到的上限拿来当起点：新区服只会往上加，起点仍然有效。
      */
-    private fun probeMaxServer4399(env: AppEnv, kind: HonorRankKind, period: String): Int {
+    private fun probeMaxServer4399(env: AppEnv, kind: HonorRankKind): Int {
         fun urlOf(server: Int) = "${HonorPlatform.Hl4399.baseUrl}$server/${kind.xmlFileName}"
         fun exists(server: Int) = serverExists(urlOf(server))
 
         if (!exists(1)) throw IOException("4399 区服 1 没有返回数据，请稍后重试")
         var low = 1
-        // 没有同周期记录时按 0 处理；0 不满足 > low，直接跳过这条捷径。
-        val cachedMax = HonorRankCache.readMeta(env)?.takeIf { it.periodKey == period }?.maxServer4399 ?: 0
+        // 没有探测记录时按 0 处理；0 不满足 > low，直接跳过这条捷径。
+        val cachedMax = HonorRankCache.readMeta(env)?.maxServer4399 ?: 0
         if (cachedMax > low) {
             if (exists(cachedMax)) {
                 low = cachedMax
@@ -394,7 +508,11 @@ object HonorRankRepository {
     private fun blockItems(document: Document, block: Element?): NodeList =
         if (block != null) block.getElementsByTagName("item") else document.getElementsByTagName("item")
 
-    private suspend fun reportProgress(onProgress: (Progress) -> Unit, progress: Progress) {
+    private suspend fun reportProgress(onProgress: suspend (Progress) -> Unit, progress: Progress) {
+        withContext(Dispatchers.Main) { onProgress(progress) }
+    }
+
+    private suspend fun reportBatch(onProgress: (BatchProgress) -> Unit, progress: BatchProgress) {
         withContext(Dispatchers.Main) { onProgress(progress) }
     }
 

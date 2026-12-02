@@ -89,13 +89,11 @@ import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.basic.rememberTooltipState
 import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.glass.GlassTabRowDefaults
@@ -239,9 +237,9 @@ private data class ExchangeJump(val page: Int, val index: Int)
  *
  * 列数：手机竖屏每行 1 条，其余场景每行 2 条。
  *
- * 数据与周氪、单笔共用 [RechargeActivityRepository]。下拉（桌面端为顶栏刷新按钮）在本页
- * 直接刷新：一次下载同时带回全部内容，另外两页通过 [RechargeActivityRepository.state]
- * 跟着换成同一份新数据。
+ * 数据与周氪、单笔共用 [RechargeActivityRepository]。刷新不在这三页：内容直达二级页
+ * 每次进入都会核对一次版本，三页共用那份配置，从这里进入时内存里已有数据就直接渲染；
+ * 进程被回收过才读到磁盘 / 联网兜底。
  */
 @Composable
 internal fun ExchangeListScreen(onBack: () -> Unit) {
@@ -249,7 +247,6 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
     val toaster = LocalToaster.current
     val settings = LocalAppSettings.current
     val scrollBehavior = MiuixScrollBehavior()
-    val pullToRefreshState = rememberPullToRefreshState()
     val pagerState = rememberPagerState(pageCount = { ExchangeTypeTitles.size })
     val gridStates = rememberLazyGridStates(ExchangeTypeTitles.size)
     val scope = rememberCoroutineScope()
@@ -282,9 +279,9 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
     }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(exchanges == null) }
-    var refreshing by remember { mutableStateOf(false) }
     var reloadToken by remember { mutableIntStateOf(0) }
-    var forceRefresh by remember { mutableStateOf(false) }
+    // 失败页的「重新加载」要绕过磁盘缓存重新探测；首次进入则走 load 的缓存优先路径。
+    var retryRequested by remember { mutableStateOf(false) }
     var jumpTarget by remember { mutableStateOf<ExchangeJump?>(null) }
 
     // 四个版块来自同一次下载：任一页刷新成功后，这里也跟着换成同一份新数据。
@@ -303,21 +300,12 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
         }.getOrDefault(emptyMap())
     }
 
-    // 同一份回调喂两处：Android 端管触摸下拉，桌面端管顶栏上的刷新按钮。
-    val requestRefresh: () -> Unit = {
-        if (!refreshing) {
-            refreshing = true
-            forceRefresh = true
-            reloadToken += 1
-        }
-    }
-
-    // 失败页的「重新加载」不是下拉刷新，但同样要跳过缓存重新抓。
+    // 失败页的「重新加载」：跳过磁盘缓存的保鲜期，重新核对一次服务器版本。
     val retry: () -> Unit = {
         if (!loading) {
             loading = true
             error = null
-            forceRefresh = true
+            retryRequested = true
             reloadToken += 1
         }
     }
@@ -325,8 +313,10 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
     LaunchedEffect(reloadToken) {
         val hasData = exchanges != null
         if (!hasData) loading = true
-        val result = if (forceRefresh) {
-            RechargeActivityRepository.refresh(env)
+        // 刷新只在内容直达二级页做：这里首次进入时内存里通常已有数据，load 会直接返回；
+        // 只有进程被回收、内存为空时才走磁盘缓存 / 联网兜底。
+        val result = if (retryRequested) {
+            RechargeActivityRepository.reload(env)
         } else {
             RechargeActivityRepository.load(env)
         }
@@ -335,8 +325,6 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
                 exchanges = result.config.exchanges
                 itemNames = result.config.itemNames
                 error = null
-                // stale = true：这次没拉到新配置（手里还是上次那份），下拉刷新得告知失败。
-                if (forceRefresh && result.stale) toaster.show(RefreshFailedTips)
             }
 
             is RechargeActivityState.Failed -> if (hasData) {
@@ -346,8 +334,7 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
             }
         }
         loading = false
-        refreshing = false
-        forceRefresh = false
+        retryRequested = false
     }
 
     // 详情弹层：收起动画期间内容还得在，所以关闭分成「请求关闭」与「收尾清空」两步。
@@ -376,10 +363,6 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
         scrollBehavior = scrollBehavior,
-        // 顶栏的滚动连接交给 PullToRefresh 统一编排。
-        attachScrollBehavior = false,
-        onRefresh = requestRefresh,
-        refreshing = refreshing,
         actions = {
             // 目录只列当前 Tab 里实际出现的子版块；一个都没有时按钮不出现。
             val page = pagerState.targetPage.coerceIn(ExchangeTypeTitles.indices)
@@ -526,58 +509,41 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
                 gridStates = gridStates,
                 padding = padding,
             )
-            PullToRefresh(
-                isRefreshing = refreshing,
-                onRefresh = requestRefresh,
-                modifier = Modifier.fillMaxSize(),
-                pullToRefreshState = pullToRefreshState,
-                topAppBarScrollBehavior = scrollBehavior,
-                // 指示器避开折叠顶栏：内容顶部内边距正好就是顶栏高度。
-                contentPadding = PaddingValues(top = padding.calculateTopPadding()),
-                color = MiuixTheme.colorScheme.onBackgroundVariant,
-                refreshTexts = listOf(
-                    "下拉刷新数据",
-                    "松开立即刷新",
-                    "正在刷新",
-                    "刷新完成",
-                ),
-            ) {
-                val current = exchanges
-                when {
-                    current != null -> HorizontalPager(
+            val current = exchanges
+            when {
+                current != null -> HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize(),
+                    // 与主界面一致：只有设置里打开「左右滑动切换页面」才允许手势翻页，
+                    // Tab 点击走的程序化动画不受影响。
+                    userScrollEnabled = settings.pageUserScroll,
+                    flingBehavior = PagerDefaults.flingBehavior(
                         state = pagerState,
-                        modifier = Modifier.fillMaxSize(),
-                        // 与主界面一致：只有设置里打开「左右滑动切换页面」才允许手势翻页，
-                        // Tab 点击走的程序化动画不受影响。
-                        userScrollEnabled = settings.pageUserScroll,
-                        flingBehavior = PagerDefaults.flingBehavior(
-                            state = pagerState,
-                            snapAnimationSpec = PagerNavigationSpringSpec,
-                        ),
-                        key = { it },
-                    ) { page ->
-                        ExchangeGrid(
-                            items = pageItems[page],
-                            itemsById = itemsById,
-                            itemNames = itemNames,
-                            keyword = keyword,
-                            columns = columns,
-                            gridState = gridStates[page],
-                            padding = padding,
-                            onItemClick = { item ->
-                                detailItem = item
-                                showDetail = true
-                            },
-                        )
-                    }
-
-                    loading -> RechargeLoadingState(padding)
-                    else -> RechargeFailedState(
+                        snapAnimationSpec = PagerNavigationSpringSpec,
+                    ),
+                    key = { it },
+                ) { page ->
+                    ExchangeGrid(
+                        items = pageItems[page],
+                        itemsById = itemsById,
+                        itemNames = itemNames,
+                        keyword = keyword,
+                        columns = columns,
+                        gridState = gridStates[page],
                         padding = padding,
-                        message = error.orEmpty().ifEmpty { DefaultErrorTips },
-                        onRetry = retry,
+                        onItemClick = { item ->
+                            detailItem = item
+                            showDetail = true
+                        },
                     )
                 }
+
+                loading -> RechargeLoadingState(padding)
+                else -> RechargeFailedState(
+                    padding = padding,
+                    message = error.orEmpty().ifEmpty { DefaultErrorTips },
+                    onRetry = retry,
+                )
             }
 
             // 弹层必须放在 Scaffold 的 content 里：miuix 的弹窗宿主由 Scaffold 提供。
