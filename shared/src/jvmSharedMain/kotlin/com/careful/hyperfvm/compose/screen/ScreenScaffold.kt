@@ -85,6 +85,14 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
  * [compactTitle] 为 true 时顶栏固定用小标题样式：内容不滚动的页面用，
  * 大标题永远不会折叠成小标题，直接用收起后的形态。
  *
+ * [forceFrostedTopBar] 为 true 时顶栏固定用「未开启高级材质」的轻透磨砂形态，
+ * 不受主题风格影响：内嵌网页这类需要网页内容自己当导航的页面用它，
+ * 避免玻璃顶栏的材质 / 浮起胶囊与网页内容抢视觉。
+ *
+ * [disableBlurBackdrop] 为 true 时不再给内容区挂模糊取样层，顶栏与弹层退化为
+ * 不透明实色。内嵌 WebView 的页面必须传：WebView 是原生视图，被录进离屏图层后
+ * 每帧重录会整页闪烁，弹窗（如带 backdrop-filter 的遮罩）也会渲染异常。
+ *
  * [persistentTopBarBlur] 为 true 时顶栏模糊带与按钮浮起常驻，不再跟内容滚动走。
  * 带 TabRow 的页面每个 Tab 各有一份独立的滚动位置，顶栏状态却只有一份：
  * 在一个 Tab 滑回顶部会把模糊清掉，切回另一个仍停在半截的 Tab 时模糊不会自己回来。
@@ -135,6 +143,8 @@ fun ScreenScaffold(
     outerPadding: PaddingValues,
     subtitle: String = "",
     compactTitle: Boolean = false,
+    forceFrostedTopBar: Boolean = false,
+    disableBlurBackdrop: Boolean = false,
     persistentTopBarBlur: Boolean = false,
     onBack: (() -> Unit)? = null,
     navigationIcon: (@Composable () -> Unit)? = null,
@@ -157,7 +167,9 @@ fun ScreenScaffold(
     val railContentInset = LocalRailContentInset.current
     // 顶栏的模糊取样层只包内容区；顶栏本身留在 topBar 槽里，与它是兄弟关系。
     // 两者一旦变成父子，记录中的图层就会引用自己，RenderThread 栈溢出。
-    val backdrop = rememberAppBlurBackdrop()
+    // 内嵌 WebView 的页面禁用这一层（见 [disableBlurBackdrop]）：原生视图被录进
+    // 离屏图层后每帧重录，屏幕上的网页会不停闪烁。
+    val backdrop = rememberAppBlurBackdrop().takeIf { !disableBlurBackdrop }
     // 弹层整窗层：包住整块 Scaffold（顶栏、内容、snackbar、FAB）。
     // 玻璃对话框会被抬到应用最外层 Scaffold 的 popupHost 里渲染，位于这一层之外，
     // 所以既能采到顶栏，又不会把弹层自己录进去（取样环会直接栈溢出）；
@@ -165,7 +177,7 @@ fun ScreenScaffold(
     // 主 tab 页由 MainPager 在外层统一提供一层含底栏的整窗层，这里不再重复录；
     // 轻透磨砂没有玻璃弹层，也不必多录一层。
     val outerOverlayBackdrop = LocalOverlayBackdrop.current
-    val ownOverlayBackdrop = if (outerOverlayBackdrop == null && settings.isGlassStyle) {
+    val ownOverlayBackdrop = if (!disableBlurBackdrop && outerOverlayBackdrop == null && settings.isGlassStyle) {
         rememberAppBlurBackdrop()
     } else {
         null
@@ -207,6 +219,7 @@ fun ScreenScaffold(
                             title = title,
                             subtitle = subtitle,
                             compactTitle = compactTitle,
+                            forceFrostedTopBar = forceFrostedTopBar,
                             persistentTopBarBlur = persistentTopBarBlur,
                             scrollBehavior = scrollBehavior,
                             contentScroll = contentScroll,
@@ -288,6 +301,7 @@ private fun BlurredTopAppBar(
     title: String,
     subtitle: String,
     compactTitle: Boolean,
+    forceFrostedTopBar: Boolean,
     persistentTopBarBlur: Boolean,
     scrollBehavior: ScrollBehavior,
     contentScroll: TopBarScrollSync?,
@@ -306,7 +320,8 @@ private fun BlurredTopAppBar(
     val isWide = isWideLayout()
     // 主题风格决定顶栏形态，不再允许混搭：柔光玻璃 = OS4 Glass 渐进模糊顶栏，
     // 轻透磨砂 = 高斯模糊顶栏（模糊关掉时退化为实色）。
-    val glass = settings.isGlassStyle
+    // [forceFrostedTopBar] 让个别页面（内嵌网页）不受主题风格影响，固定用轻透磨砂。
+    val glass = !forceFrostedTopBar && settings.isGlassStyle
     // 模糊生效的前提：设置里开着，且取样层可用（RuntimeShader 设备）。
     // 集中成这一个可空值，下面两个分支直接用，不再各自拼条件。
     val blurBackdrop = backdrop?.takeIf { settings.enableBlur }

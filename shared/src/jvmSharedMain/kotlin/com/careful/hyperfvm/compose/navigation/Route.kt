@@ -184,6 +184,14 @@ sealed interface Route : NavKey {
     data object FraudList : Route
 
     /**
+     * 美食数据站：整页内嵌 https://msdzls.cn/，从仪表盘右上角的站点图标进入。
+     *
+     * 不带参数：页内的全部浏览都在同一个 WebView 里完成，不另开浏览页；
+     * 横滑返回在注册处关掉，横向手势留给网页。
+     */
+    data object DataStation : Route
+
+    /**
      * 单个排行榜页：平台 / 区服筛选与搜索都在页面内完成。
      *
      * 只存榜单 id（[com.careful.hyperfvm.compose.data.honorHall.HonorRankKind.id]）：
@@ -317,6 +325,7 @@ sealed interface Route : NavKey {
             CookeryIndex -> "cookeryIndex"
             is IcuFraud -> "icuFraud/$qq"
             FraudList -> "fraudList"
+            DataStation -> "dataStation"
             is HonorRank -> "honorRank/$kindId"
             HolidayDeals -> "holidayDeals"
             WeeklyRecharge -> "weeklyRecharge"
@@ -443,6 +452,7 @@ sealed interface Route : NavKey {
                 "necklaceRingCollection" -> NecklaceRingCollection
                 "cookeryIndex" -> CookeryIndex
                 "fraudList" -> FraudList
+                "dataStation" -> DataStation
                 "holidayDeals" -> HolidayDeals
                 "weeklyRecharge" -> WeeklyRecharge
                 "singleRecharge" -> SingleRecharge

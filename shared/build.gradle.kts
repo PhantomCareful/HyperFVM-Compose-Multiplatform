@@ -94,6 +94,8 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtime.ktx)
             // 申请通知权限要用 rememberLauncherForActivityResult。
             implementation(libs.androidx.activity.compose)
+            // WebView 文档起点注入：视口修补脚本要赶在首次排版之前就位。
+            implementation(libs.androidx.webkit)
         }
 
         val desktopMain by getting {

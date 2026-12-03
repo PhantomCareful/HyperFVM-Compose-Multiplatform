@@ -2,12 +2,10 @@ package com.careful.hyperfvm.compose.navigation
 
 import androidx.compose.ui.graphics.vector.ImageVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.GridView
 import top.yukonga.miuix.kmp.icon.extended.Home
 import top.yukonga.miuix.kmp.icon.extended.Notes
 import top.yukonga.miuix.kmp.icon.extended.Settings
 import top.yukonga.miuix.kmp.icon.extended.Tune
-import top.yukonga.miuix.kmp.icon.glass.GridView as GlassGridView
 import top.yukonga.miuix.kmp.icon.glass.HomeOutline
 import top.yukonga.miuix.kmp.icon.glass.NotesOutline
 import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
@@ -24,9 +22,8 @@ enum class MainTab(
     val icon: ImageVector,
     val glassIcon: ImageVector,
 ) {
-    Dashboard("仪表盘", MiuixIcons.Home, MiuixIcons.Glass.HomeOutline),
+    Dashboard("主页", MiuixIcons.Home, MiuixIcons.Glass.HomeOutline),
     DefenseCard("防御卡", MiuixIcons.Notes, MiuixIcons.Glass.NotesOutline),
-    DataCenter("数据中心", MiuixIcons.GridView, MiuixIcons.Glass.GlassGridView),
     Tools("实用工具", MiuixIcons.Tune, MiuixIcons.Glass.GlassTune),
     Settings("设置", MiuixIcons.Settings, MiuixIcons.Glass.SettingsOutline),
 }

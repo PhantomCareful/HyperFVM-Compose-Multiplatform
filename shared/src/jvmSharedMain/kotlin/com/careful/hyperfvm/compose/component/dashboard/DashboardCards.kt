@@ -4,6 +4,9 @@ import com.careful.hyperfvm.compose.shared.*
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +47,8 @@ import top.yukonga.miuix.kmp.icon.extended.Notes
 import top.yukonga.miuix.kmp.icon.extended.Update
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
+import top.yukonga.miuix.kmp.utils.SinkFeedback
+import top.yukonga.miuix.kmp.utils.pressable
 
 /** 与项目里其它卡片保持一致的圆角。 */
 private val CardCornerRadius = 20.dp
@@ -165,7 +171,8 @@ internal fun DashboardEntryCards(
  * 状态是「12/21」这种进度时，卡片背景按比例铺一层底色；其余状态是纯色卡片。
  * 所有颜色都来自 [dashboardCardPalette]：这里只管排版，不判断场景。
  * 卡片带按压反馈与水波纹，点击行为由 [onClick] 决定（弹详情，或抢红包的提示）；
- * 长按拖动排序仍由外层手柄接管。
+ * 长按拖动排序仍由外层手柄接管。带进度底的卡由 [DashboardProgressStatusCard]
+ * 负责分层，保证按压反馈盖在进度底上面。
  *
  * @param title 卡面标题，由调用方传入（双爆与二转打折会覆盖默认标题）。
  * @param progressReveal 进度条的展开系数（0→1 的曲线）：每次刷新后从 0 长到 1，
@@ -181,65 +188,141 @@ internal fun DashboardStatusCard(
 ) {
     val progress = entry.progress
     val palette = dashboardCardPalette(style = entry.style, hasProgress = progress != null)
+    if (progress == null) {
+        // 没有进度底，点击与按压反馈继续交给 miuix Card 自己处理。
+        AppCard(
+            modifier = modifier.fillMaxWidth(),
+            cornerRadius = CardCornerRadius,
+            colors = palette.card,
+            pressFeedbackType = PressFeedbackType.Sink,
+            showIndication = true,
+            onClick = onClick,
+        ) {
+            DashboardStatusCardBody(title = title, entry = entry, palette = palette)
+        }
+    } else {
+        DashboardProgressStatusCard(
+            title = title,
+            entry = entry,
+            palette = palette,
+            progress = progress,
+            progressReveal = progressReveal,
+            modifier = modifier,
+            onClick = onClick,
+        )
+    }
+}
+
+/**
+ * 带背景进度底的状态卡。
+ *
+ * miuix 的 Card 把按压底色画在子内容之下：进度底如果也铺在子内容里，左半边的按压反馈
+ * 会被不透明的进度色盖住，只剩没铺到的右侧会变暗。这里把卡面让给内容自己画——
+ * 底层兄弟节点先铺卡面与进度底，点击层（[combinedClickable] + [LocalIndication]）后画，
+ * 按压反馈就落在进度底上面。
+ *
+ * 缩放反馈用 miuix 的 [pressable] + [SinkFeedback]，参数与普通卡相同；它必须挂在卡片
+ * 最外层（超椭圆裁角之内、内容之外，与 miuix Card 自己的结构一致），否则按下时内容
+ * 缩小而裁角留在原处，四个角会露出方角。
+ */
+@Composable
+private fun DashboardProgressStatusCard(
+    title: String,
+    entry: DashboardEntry,
+    palette: DashboardCardPalette,
+    progress: Float,
+    progressReveal: Animatable<Float, AnimationVector1D>,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val sinkFeedback = remember { SinkFeedback() }
     AppCard(
-        modifier = modifier.fillMaxWidth(),
+        // 缩放挂在卡片最外层：裁角与内容落在同一个缩放层里，按下时圆角跟着一起缩。
+        modifier = modifier
+            .fillMaxWidth()
+            .pressable(
+                interactionSource = interactionSource,
+                indication = sinkFeedback,
+                delay = null,
+            ),
         cornerRadius = CardCornerRadius,
-        colors = palette.card,
-        pressFeedbackType = PressFeedbackType.Sink,
-        showIndication = true,
-        onClick = onClick,
+        // 卡面透明：底色与进度底由下面的底层兄弟节点铺，Card 只保留超椭圆裁角。
+        colors = palette.card.copy(color = Color.Transparent),
+        pressFeedbackType = PressFeedbackType.None,
+        showIndication = false,
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            if (progress != null) {
-                // 卡片本身会把子内容裁成超椭圆，这里的矩形不用自己处理圆角。
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .drawBehind {
-                            val width = size.width * progress * progressReveal.value.coerceIn(0f, 1f)
-                            if (width > 0f) {
-                                drawRect(color = palette.progress, size = Size(width, size.height))
-                            }
-                        },
-                )
-            }
-            Row(
+            // 底层：卡面 + 进度底。卡片本身会把子内容裁成超椭圆，矩形不用自己处理圆角。
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .drawBehind {
+                        drawRect(color = palette.card.color)
+                        val width = size.width * progress * progressReveal.value.coerceIn(0f, 1f)
+                        if (width > 0f) {
+                            drawRect(color = palette.progress, size = Size(width, size.height))
+                        }
+                    },
+            )
+            // 点击层：画在进度底之后，水波纹与按压底色才能盖住整张卡。
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = CardHorizontalPadding, vertical = CardVerticalPadding),
-                verticalAlignment = Alignment.CenterVertically,
+                    .combinedClickable(
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                        onClick = onClick,
+                    ),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MiuixTheme.textStyles.headline1,
-                        fontWeight = FontWeight.Medium,
-                        color = palette.title,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (entry.detail.isNotEmpty()) {
-                        Text(
-                            text = entry.detail,
-                            style = MiuixTheme.textStyles.body2,
-                            color = palette.detail,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.width(TitleStatusGap))
-                // 不给状态层权重：它按自身宽度测量后贴在行尾，标题列吃剩下的全部宽度，
-                // 状态文案因此真正右对齐，而不是浮在中线右侧。
+                DashboardStatusCardBody(title = title, entry = entry, palette = palette)
+            }
+        }
+    }
+}
+
+/** 状态卡的正文排版：标题、副标题与右侧状态，进度卡与普通卡共用。 */
+@Composable
+private fun DashboardStatusCardBody(
+    title: String,
+    entry: DashboardEntry,
+    palette: DashboardCardPalette,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = CardHorizontalPadding, vertical = CardVerticalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MiuixTheme.textStyles.headline1,
+                fontWeight = FontWeight.Medium,
+                color = palette.title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (entry.detail.isNotEmpty()) {
                 Text(
-                    text = entry.status,
-                    style = MiuixTheme.textStyles.body1,
-                    fontWeight = FontWeight.Medium,
-                    color = palette.status,
-                    textAlign = TextAlign.End,
+                    text = entry.detail,
+                    style = MiuixTheme.textStyles.body2,
+                    color = palette.detail,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
+        Spacer(modifier = Modifier.width(TitleStatusGap))
+        // 不给状态层权重：它按自身宽度测量后贴在行尾，标题列吃剩下的全部宽度，
+        // 状态文案因此真正右对齐，而不是浮在中线右侧。
+        Text(
+            text = entry.status,
+            style = MiuixTheme.textStyles.body1,
+            fontWeight = FontWeight.Medium,
+            color = palette.status,
+            textAlign = TextAlign.End,
+        )
     }
 }
 

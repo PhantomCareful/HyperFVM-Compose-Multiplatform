@@ -74,7 +74,6 @@ import com.careful.hyperfvm.compose.screen.announcement.AnnouncementScreen
 import com.careful.hyperfvm.compose.screen.bilibili.BiliLoginScreen
 import com.careful.hyperfvm.compose.screen.cardDetail.CardDetailScreen
 import com.careful.hyperfvm.compose.screen.DashboardScreen
-import com.careful.hyperfvm.compose.screen.DataCenterScreen
 import com.careful.hyperfvm.compose.screen.DefenseCardScreen
 import com.careful.hyperfvm.compose.screen.settings.PermissionScreen
 import com.careful.hyperfvm.compose.screen.settings.ThemeSettingsScreen
@@ -84,6 +83,7 @@ import com.careful.hyperfvm.compose.screen.ToolsScreen
 import com.careful.hyperfvm.compose.screen.tools.CardOddsCalculatorScreen
 import com.careful.hyperfvm.compose.screen.tools.ResourceCalculatorScreen
 import com.careful.hyperfvm.compose.screen.tools.TodayLuckyScreen
+import com.careful.hyperfvm.compose.screen.web.DataStationScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImageCategoryScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.accessories.NecklaceRingCollectionScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.badges.BadgeCollectionScreen
@@ -588,6 +588,12 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     entry<Route.HolidayDeals>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         HolidayDealsScreen(onBack = { navigator.pop() })
                     }
+                    // 美食数据站：整页内嵌网页，页内浏览都在同一个 WebView 里完成。
+                    // 横滑返回关掉，横向手势留给 WebView；顶栏固定小标题 + 轻透磨砂、
+                    // 标题留空（见 DataStationScreen）。
+                    entry<Route.DataStation>(swipeDismiss = NavSwipeDirection.None, transition = expansionTransition) {
+                        DataStationScreen(onBack = { navigator.pop() })
+                    }
                     entry<Route.WeeklyRecharge>(swipeDismiss = swipeBackDirection) {
                         WeeklyRechargeScreen(onBack = { navigator.pop() })
                     }
@@ -841,7 +847,6 @@ private fun MainPager(
                                 when (MainTab.entries[page]) {
                                     MainTab.Dashboard -> DashboardScreen(contentPadding)
                                     MainTab.DefenseCard -> DefenseCardScreen(contentPadding)
-                                    MainTab.DataCenter -> DataCenterScreen(contentPadding)
                                     MainTab.Tools -> ToolsScreen(contentPadding)
                                     MainTab.Settings -> SettingsScreen(contentPadding)
                                 }

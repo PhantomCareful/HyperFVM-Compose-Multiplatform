@@ -30,6 +30,7 @@ import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeRefreshResult
 import com.careful.hyperfvm.compose.data.rechargeActivity.rechargeTimeText
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.about.AboutContentCard
@@ -37,6 +38,8 @@ import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImageEntryC
 import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImageEntryDialogs
 import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.rememberDataImageEntryState
 import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.AppTopBarIcon
+import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -47,7 +50,9 @@ import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Blocklist
 import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.glass.Blocklist as GlassBlocklist
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -118,6 +123,9 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  *
  * 内容直达目录里的所有子页（三个充值页、五个榜单、六个合集）都不挂「一镜到底」的源：
  * 它们会继承设置里的「转场样式」。
+ *
+ * 查黑系统入口从数据中心的「特色功能」搬到本页顶栏右侧：数据中心整页改成内嵌网页后，
+ * 这扇本地页面只在本页留一个入口。
  */
 @Composable
 fun HolidayDealsScreen(onBack: () -> Unit) {
@@ -285,6 +293,19 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
         scrollBehavior = scrollBehavior,
+        actions = {
+            AppTopBarIconButton(
+                onClick = { navigator.push(Route.FraudList) },
+                // 顶栏圆钮：起点取半个 44dp 钮的半径，与公告页的账号按钮同款。
+                modifier = Modifier.navExpansionSource(Route.FraudList, cornerRadius = 22.dp),
+            ) {
+                AppTopBarIcon(
+                    base = MiuixIcons.Blocklist,
+                    glass = MiuixIcons.Glass.GlassBlocklist,
+                    contentDescription = "查黑系统",
+                )
+            }
+        },
     ) { padding ->
         LazyColumn(
             // 铺满内容区：内容不满一屏时，空白处的手势也要能进列表，顶栏折叠才会响应。

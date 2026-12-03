@@ -85,6 +85,9 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import com.careful.hyperfvm.compose.ui.AppPullToRefresh
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
+import com.careful.hyperfvm.compose.ui.AppTopBarImage
+import com.careful.hyperfvm.compose.shared.Res
+import com.careful.hyperfvm.compose.shared.food_data_station
 import com.careful.hyperfvm.compose.ui.LocalMainTabPage
 import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
 import com.careful.hyperfvm.compose.ui.topItemPosition
@@ -94,28 +97,13 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.rememberTooltipState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Email
-import top.yukonga.miuix.kmp.icon.extended.Info
 import top.yukonga.miuix.kmp.icon.extended.Tune
 import top.yukonga.miuix.kmp.icon.glass.Email as GlassEmail
-import top.yukonga.miuix.kmp.icon.glass.Info as GlassInfo
 import top.yukonga.miuix.kmp.icon.glass.Tune as GlassTune
+import org.jetbrains.compose.resources.painterResource
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
-/**
- * 使用提示，对应 Java 版仪表盘顶部那张 tips 卡片。
- *
- * 文案按 Compose 版的实际交互重写：点击卡片看详情。
- * 其余能做的三件事是刷新、长按拖动排序、右上角管理显隐；
- * 刷新这一项分平台：桌面端没有下拉手势，走顶栏右侧的刷新按钮。
- */
-private val DashboardTips: String
-    get() = if (isDesktopPlatform) {
-        "点击每个卡片可以查看详细信息，长按卡片可以拖动排序，右边的两个按钮为刷新数据和卡片管理。"
-    } else {
-        "点击每个卡片可以查看详细信息，长按卡片可以拖动排序，下拉可以刷新数据，右边的按钮为卡片管理。"
-    }
 
 /** 卡片之间的竖向间距。 */
 private val CardGap = 8.dp
@@ -164,7 +152,7 @@ private object LaunchRefresh {
 
 /**
  * 仪表盘：一列可拖动排序的状态卡，下拉刷新（桌面端是顶栏右侧的刷新按钮），
- * 右上角两个按钮分别看提示和管显隐。
+ * 右上角是美食数据站入口与卡片管理。
  *
  * 卡片右侧是状态文案（暂无 / 即将开启 / 12/21 等）；点开卡片弹通用详情
  * （时间行、返场卡片名单、场次与底部按钮），抢红包在今日开启时改为弹提示。
@@ -180,7 +168,6 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     val toaster = LocalToaster.current
     val haptic = LocalHapticFeedback.current
     val navigator = LocalNavigator.current
-    val scope = rememberCoroutineScope()
     val scrollBehavior = MiuixScrollBehavior()
     val preferences = remember(env) { DashboardPreferences(env) }
     val orderState = remember(preferences) { CardOrderState { preferences.order } }
@@ -214,7 +201,6 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     var showCardSheet by remember { mutableStateOf(false) }
     // 道具查询弹层：入口是顶部四张卡里的「道具查询」，从数据中心搬过来后照样开在页面里。
     var showItemQuery by remember { mutableStateOf(false) }
-    val tipsState = rememberTooltipState(isPersistent = true)
 
     // 详情弹层的数据与显隐分开存：收起动画期间内容不能清空。
     var detailSheet by remember { mutableStateOf<DashboardSheet?>(null) }
@@ -347,7 +333,7 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     }
 
     ScreenScaffold(
-        title = "仪表盘",
+        title = "HyperFVM",
         outerPadding = outerPadding,
         scrollBehavior = scrollBehavior,
         contentScroll = topBarSync,
@@ -384,18 +370,16 @@ fun DashboardScreen(outerPadding: PaddingValues) {
         onRefresh = requestRefresh,
         refreshing = refreshing,
         actions = {
-            RichTooltipBox(
-                text = DashboardTips,
-                state = tipsState,
-                title = "使用提示",
-                actionText = "知道了",
-                onActionClick = {},
-            ) {
-                AppTopBarIconButton(onClick = { scope.launch { tipsState.show() } }) {
-                    AppTopBarIcon(
-                        base = MiuixIcons.Info,
-                        glass = MiuixIcons.Glass.GlassInfo,
-                        contentDescription = "使用提示",
+            // 美食数据站入口：图标取站点自己的 favicon（打包在 composeResources 里，
+            // 不随主题变色）。桌面端没有可用的 WebView，入口不显示。
+            if (!isDesktopPlatform) {
+                AppTopBarIconButton(
+                    onClick = { navigator.push(Route.DataStation) },
+                    modifier = Modifier.navExpansionSource(Route.DataStation, cornerRadius = 22.dp),
+                ) {
+                    AppTopBarImage(
+                        painter = painterResource(Res.drawable.food_data_station),
+                        contentDescription = "美食数据站",
                     )
                 }
             }
@@ -426,8 +410,9 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                 modifier = Modifier.fillMaxSize(),
                 state = lazyListState,
                 contentPadding = PaddingValues(
-                    // 顶栏到首张卡只留一小段：下拉刷新指示器展开时自带高度，不再按卡片间距（CardGap）留白。
-                    top = padding.calculateTopPadding() + 4.dp,
+                    // 顶栏到首张卡留 12dp，与设置页、工具页的首项间距一致（miuix 的 12dp 组间距）；
+                    // 下拉刷新指示器展开时自带高度，不需要再按卡片间距额外留白。
+                    top = padding.calculateTopPadding() + 12.dp,
                     bottom = padding.calculateBottomPadding() + 12.dp,
                 ),
             ) {

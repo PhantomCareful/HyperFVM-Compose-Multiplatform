@@ -30,6 +30,9 @@ zxing = "3.5.3"
 # Android 14+ 预见式返回的运行时开关：ApplicationInfo.setEnableOnBackInvokedCallback
 # 是隐藏 API，需要 HiddenApiBypass 豁免后才能反射调用。
 hiddenApiBypass = "6.1"
+# WebView 文档起点注入（WebViewCompat.addDocumentStartJavaScript）：视口修补脚本要赶在
+# 首次排版之前就位，等进度回调再注入会晚于首帧绘制。
+webkit = "1.18.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -83,6 +86,8 @@ jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 # 预见式返回开关（仅 app 模块用）：豁免隐藏 API 后反射写 ApplicationInfo。
 hidden-api-bypass = { group = "org.lsposed.hiddenapibypass", name = "hiddenapibypass", version.ref = "hiddenApiBypass" }
+# WebView 文档起点脚本（仅 Android 的 shared 模块用）。
+androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

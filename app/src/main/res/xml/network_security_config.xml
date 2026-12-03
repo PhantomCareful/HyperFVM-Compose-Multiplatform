@@ -4,10 +4,14 @@
   升级不了 https。Android 9 起默认禁止明文流量，不带这份配置时请求会直接抛 IOException，
   界面表现为「网络错误，无法连接服务器」。
 
-  只对这一个域名放开明文，其余流量仍是系统默认的「仅 https」。
+  美食数据站主页上的「FAA 米苏物流」卡片也是 http 链接（站点自己会 302 到 https，
+  但首个请求是明文）：不放行会在内嵌 WebView 里直接报 ERR_CLEARTEXT_NOT_PERMITTED。
+
+  只对这两个域名放开明文，其余流量仍是系统默认的「仅 https」。
 -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">meishi.wechat.123u.com</domain>
+        <domain includeSubdomains="false">faa.msdzls.cn</domain>
     </domain-config>
 </network-security-config>

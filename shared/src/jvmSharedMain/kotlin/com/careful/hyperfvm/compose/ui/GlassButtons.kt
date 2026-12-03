@@ -7,6 +7,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
@@ -61,6 +63,25 @@ fun AppTopBarIcon(
     Icon(
         imageVector = if (LocalAppSettings.current.isGlassStyle) glass else base,
         contentDescription = contentDescription,
+    )
+}
+
+/**
+ * 顶栏里的彩色图像：第三方站点图标这类不能取色的图标用它。
+ *
+ * 尺寸与 [AppTopBarIcon] 同一套规则（柔光玻璃 28dp、轻透磨砂 24dp），
+ * 但 [tint] 保持 Unspecified，保留图标本身的颜色。
+ */
+@Composable
+fun AppTopBarImage(
+    painter: Painter,
+    contentDescription: String?,
+) {
+    Icon(
+        painter = painter,
+        contentDescription = contentDescription,
+        modifier = Modifier.size(if (LocalAppSettings.current.isGlassStyle) 28.dp else 24.dp),
+        tint = Color.Unspecified,
     )
 }
 
