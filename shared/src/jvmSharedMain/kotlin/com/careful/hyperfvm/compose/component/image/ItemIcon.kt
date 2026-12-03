@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.IntSize
 import com.careful.hyperfvm.compose.data.datapack.PackImages
 
 /**
@@ -15,6 +16,9 @@ import com.careful.hyperfvm.compose.data.datapack.PackImages
  *
  * [preferHighRes] 为 true（武器类与武器宝石）时先取 0x24 高清版；普通道具则是 0x14
  * 缺图（404）时自动退到 0x24。
+ *
+ * [onIntrinsicSize] 把实际出图的像素尺寸报给调用方（两路加载方式都支持），
+ * 叠加角标时按图片绘制后的矩形定位。
  */
 @Composable
 fun ItemIcon(
@@ -23,6 +27,7 @@ fun ItemIcon(
     contentDescription: String? = null,
     contentScale: ContentScale = ContentScale.Fit,
     preferHighRes: Boolean = false,
+    onIntrinsicSize: ((IntSize) -> Unit)? = null,
 ) {
     val inPack = remember(id) { id != null && PackImages.file(id) != null }
     if (inPack) {
@@ -31,6 +36,7 @@ fun ItemIcon(
             modifier = modifier,
             contentDescription = contentDescription,
             contentScale = contentScale,
+            onIntrinsicSize = onIntrinsicSize,
         )
     } else {
         RemoteItemImage(
@@ -39,6 +45,7 @@ fun ItemIcon(
             contentDescription = contentDescription,
             contentScale = contentScale,
             preferHighRes = preferHighRes,
+            onIntrinsicSize = onIntrinsicSize,
         )
     }
 }

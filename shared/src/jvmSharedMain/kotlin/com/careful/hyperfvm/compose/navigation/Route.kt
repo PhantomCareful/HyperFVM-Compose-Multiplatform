@@ -203,12 +203,13 @@ sealed interface Route : NavKey {
 
     /**
      * 内容直达的目录页（仪表盘入口原叫「假期特惠」）：假期特惠、荣誉殿堂、游戏小百科、
-     * 数据图合集四组入口。
+     * 数据图合集、钱花不完就看这里五组入口。
      *
-     * 不带参数：四组入口的卡片直接由榜单枚举、固定列表与数据图目录生成。
+     * 不带参数：五组入口的卡片直接由榜单枚举、固定列表与数据图目录生成。
      * 每次进入都会核对假期特惠配置与五个榜单的文件版本（HEAD 比对，没变不下载正文），
      * 三个充值页与五个榜单页都只读这里预取好的结果；它们不再各自刷新。
-     * 数据图合集大卡进页时也会拉一次云端清单，用它的结果算「多少张图需要更新」。
+     * 数据图合集大卡进页时也会拉一次云端清单，用它的结果算「多少张图需要更新」；
+     * 累充大卡只在缓存过期（3 小时）时才下载 25 KB 的 `pay_award.xml`。
      * id 保留 `holidayDeals`：改名会让用户存过的返回栈失效。
      */
     data object HolidayDeals : Route
@@ -237,6 +238,15 @@ sealed interface Route : NavKey {
      * 进程重建后自己重新加载一份。
      */
     data object ExchangeList : Route
+
+    /**
+     * 累计充值页：24 档累充奖励的封面画廊与逐档奖品清单。
+     *
+     * 不带参数：数据来自配置 `pay_award.xml`（见
+     * [com.careful.hyperfvm.compose.data.totalPay.TotalPayRepository]），
+     * 奖品名称与图片查数据包的 card_desc.xml；进程重建后自己重新加载一份。
+     */
+    data object TotalPay : Route
 
     /**
      * 更新公告页：在 App 内直接浏览云端仓库里那条 B 站图文公告。
@@ -332,6 +342,7 @@ sealed interface Route : NavKey {
             WeeklyRecharge -> "weeklyRecharge"
             SingleRecharge -> "singleRecharge"
             ExchangeList -> "exchangeList"
+            TotalPay -> "totalPay"
             is CardDetail -> repeatableId(pageId, instance)
             is CookeryDetail -> repeatableId(pageId, instance)
         }
@@ -458,6 +469,7 @@ sealed interface Route : NavKey {
                 "weeklyRecharge" -> WeeklyRecharge
                 "singleRecharge" -> SingleRecharge
                 "exchangeList" -> ExchangeList
+                "totalPay" -> TotalPay
                 else -> null
             }
         }

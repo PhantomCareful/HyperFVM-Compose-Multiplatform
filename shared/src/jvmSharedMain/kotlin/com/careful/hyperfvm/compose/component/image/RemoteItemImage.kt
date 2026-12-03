@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.IntSize
 import com.careful.hyperfvm.compose.data.catalog.CatalogImages
 import com.careful.hyperfvm.compose.data.catalog.CatalogRepository
 import com.careful.hyperfvm.compose.platform.AppEnv
@@ -37,6 +38,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * @param preferHighRes 武器类道具（主武器 / 副武器 / 超级武器）与武器宝石传 true：0x14 开头的道具先取
  *   0x24 高清版，失败再退回 0x14；其它前缀不受影响。高清图落在 `catalog/images/hd/`，
  *   同一 id 先前缓存的低清图不会把它顶掉。
+ * @param onIntrinsicSize 把位图像素尺寸报给调用方，用途同 [PackImage]。
  */
 @Composable
 fun RemoteItemImage(
@@ -45,6 +47,7 @@ fun RemoteItemImage(
     contentDescription: String? = null,
     contentScale: ContentScale = ContentScale.Fit,
     preferHighRes: Boolean = false,
+    onIntrinsicSize: ((IntSize) -> Unit)? = null,
 ) {
     if (id == null || !ItemIdPattern.matches(id)) {
         PackImage(
@@ -53,6 +56,7 @@ fun RemoteItemImage(
             contentDescription = contentDescription,
             contentScale = contentScale,
             placeholder = { inner -> RemoteItemPlaceholder(inner) },
+            onIntrinsicSize = onIntrinsicSize,
         )
         return
     }
@@ -73,6 +77,9 @@ fun RemoteItemImage(
         bitmap = CatalogImages.load(file)
     }
     val current = bitmap
+    LaunchedEffect(current) {
+        if (current != null) onIntrinsicSize?.invoke(IntSize(current.width, current.height))
+    }
     if (current != null) {
         Image(
             bitmap = current,

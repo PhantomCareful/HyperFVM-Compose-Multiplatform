@@ -28,6 +28,8 @@ import com.careful.hyperfvm.compose.data.image.DataImageCollections
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityRepository
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeRefreshResult
 import com.careful.hyperfvm.compose.data.rechargeActivity.rechargeTimeText
+import com.careful.hyperfvm.compose.data.totalPay.TotalPayRepository
+import com.careful.hyperfvm.compose.data.totalPay.TotalPayState
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
@@ -65,9 +67,11 @@ private const val CardDeals = "holidayDeals"
 private const val CardHonor = "honorHall"
 private const val CardEncyclopedia = "encyclopedia"
 private const val CardDataImages = "dataImages"
+private const val CardTotalPay = "totalPay"
 
 /** 大卡的默认顺序；存过顺序的以存过的为准，新增的接在末尾。 */
-private val DefaultCardOrder = listOf(CardDeals, CardHonor, CardEncyclopedia, CardDataImages)
+private val DefaultCardOrder =
+    listOf(CardDeals, CardHonor, CardEncyclopedia, CardDataImages, CardTotalPay)
 
 /** 大卡里的一个入口气泡。 */
 private data class BubbleEntry(
@@ -96,7 +100,7 @@ private const val FetchFailedSummary = "获取失败，请稍后重试"
 private const val FetchFailedKeepSummary = "获取失败，当前为上次获取的数据"
 
 /**
- * 内容直达的目录页（仪表盘入口原叫「假期特惠」）：四组入口。
+ * 内容直达的目录页（仪表盘入口原叫「假期特惠」）：五组入口。
  *
  * -「假期特惠」：周氪数据 / 单笔特惠 / 兑换清单，数据来自同一份 `rechargeActivity.xml`；
  * -「荣誉殿堂」：五个游戏内榜单，由本页预取（按换榜时间判定，最近一个 08:00 后首次进入才全量刷新）；
@@ -104,12 +108,14 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  *   （食神谱与概率公示从数据中心的「特色功能」搬来），条目与预览图在数据包安装时已准备好，
  *   进页无需联网；
  * -「数据图合集」：下载 / 删除 / 更新检查都收在这张卡上，下面的气泡按分类拆开
- *   （米鼠的图再拆氪金活动类与游戏资料类两组），每个气泡进一张只负责浏览的三级页。
+ *   （米鼠的图再拆氪金活动类与游戏资料类两组），每个气泡进一张只负责浏览的三级页；
+ * -「钱花不完就看这里」：累计充值，数据来自游戏配置 `pay_award.xml`，
+ *   档位封面取自官方 SWF 动画，有新鲜缓存（3 小时内）就原地不联网。
  *
- * 四组入口各收在一张大卡里：头部是带摘要的 [BasicComponent]（假期特惠、荣誉殿堂与
- * 数据图合集还带右侧按钮），视觉重心；下面的入口排成一排按文字宽度自适应的气泡
+ * 五组入口各收在一张大卡里：头部是带摘要的 [BasicComponent]（除游戏小百科外都带
+ * 右侧按钮），视觉重心；下面的入口排成一排按文字宽度自适应的气泡
  * （[BubbleTag]，FlowRow 自动换行），形态比整行的设置项更轻，视线不会和标题抢。
- * 四张大卡支持长按拖动排序（reorderable 库），顺序按 id 存在本地，
+ * 五张大卡支持长按拖动排序（reorderable 库），顺序按 id 存在本地，
  * 新增卡片按默认顺序接在末尾。
  * 假期特惠每次进入仍核对一次版本——配置只在每周四维护时更新，仓库先发一次
  * HEAD 探测 `Last-Modified`，没换包就原地结束，不必重新下载 1.6 MB、更不必解密。
@@ -152,10 +158,26 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
     // 首装需要五个榜全量抓取，摘要显示「第几个榜」让用户知道没卡死。
     var honorProgress by remember { mutableStateOf<HonorRankRepository.BatchProgress?>(null) }
 
+    // 累计充值：配置只有 25 KB，有新鲜缓存（3 小时内）就原地不联网；
+    // 首帧没有缓存时才转圈等第一次下载。
+    var totalPayState by remember { mutableStateOf(TotalPayRepository.cached()) }
+    var totalPayRefreshing by remember { mutableStateOf(totalPayState == null) }
+    var totalPayFailed by remember { mutableStateOf(false) }
+
     // 三个子页面读同一份 state：任意一处刷新成功后，这里也跟着换成同一份新数据。
     LaunchedEffect(Unit) {
         RechargeActivityRepository.state.collect { ready ->
             ready?.config?.let { config = it }
+        }
+    }
+
+    // 累计充值同理：二级页手动刷新出新配置后，返回本页时摘要也跟着换新。
+    LaunchedEffect(Unit) {
+        TotalPayRepository.state.collect { ready ->
+            if (ready != null) {
+                totalPayState = ready
+                totalPayFailed = false
+            }
         }
     }
 
@@ -195,12 +217,40 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
         }
     }
 
+    suspend fun loadTotalPayNow() {
+        when (val result = TotalPayRepository.load(env)) {
+            is TotalPayState.Ready -> {
+                totalPayState = result
+                totalPayFailed = false
+            }
+
+            is TotalPayState.Failed -> totalPayFailed = true
+        }
+        totalPayRefreshing = false
+    }
+
+    suspend fun refreshTotalPayNow() {
+        totalPayRefreshing = true
+        when (val result = TotalPayRepository.refresh(env)) {
+            is TotalPayState.Ready -> {
+                totalPayState = result
+                totalPayFailed = false
+            }
+
+            is TotalPayState.Failed -> totalPayFailed = true
+        }
+        totalPayRefreshing = false
+    }
+
     // 进页各核对一次：配置看服务器换没换包；榜单看本期（最近一个 08:00）后有没有成功刷过。
     LaunchedEffect(Unit) {
         refreshNow()
     }
     LaunchedEffect(Unit) {
         refreshHonorNow(force = false)
+    }
+    LaunchedEffect(Unit) {
+        loadTotalPayNow()
     }
 
     val updatedAt = config?.updatedAtEpochSecond?.takeIf { it > 0L }
@@ -218,6 +268,14 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
         honorUpdatedAt > 0L -> "更新于 ${rechargeTimeText(honorUpdatedAt)}"
         else -> FetchingSummary
     }
+    val totalPayUpdatedAt = totalPayState?.config?.updatedAtEpochSecond?.takeIf { it > 0L }
+    val totalPaySummary = when {
+        totalPayRefreshing -> FetchingSummary
+        totalPayFailed && totalPayUpdatedAt != null -> FetchFailedKeepSummary
+        totalPayFailed -> FetchFailedSummary
+        totalPayUpdatedAt != null -> "更新于 ${rechargeTimeText(totalPayUpdatedAt)}"
+        else -> FetchingSummary
+    }
 
     val requestRefresh: () -> Unit = {
         if (!refreshing) scope.launch { refreshNow() }
@@ -225,8 +283,11 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
     val requestHonorRefresh: () -> Unit = {
         if (!honorRefreshing) scope.launch { refreshHonorNow(force = true) }
     }
+    val requestTotalPayRefresh: () -> Unit = {
+        if (!totalPayRefreshing) scope.launch { refreshTotalPayNow() }
+    }
 
-    // 排序偏好：四张大卡只存 id，代码新增的卡片按默认顺序接在末尾。
+    // 排序偏好：五张大卡只存 id，代码新增的卡片按默认顺序接在末尾。
     val preferences = remember(env) { HolidayDealsPreferences(env) }
     var cardOrder by remember { mutableStateOf(mergeOrder(preferences.readCardOrder(), DefaultCardOrder)) }
 
@@ -274,6 +335,12 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
             navigator.push(Route.DataImageCategory(collection.category.id, collection.group))
         }
     }
+    // 累计充值：配置核对期间不可点，避免进去看到的是上一份数据。
+    val totalPayBubbles = listOf(
+        BubbleEntry(title = "累计充值", enabled = !totalPayRefreshing) {
+            navigator.push(Route.TotalPay)
+        },
+    )
 
     // 大卡拖拽：与数据中心同一套 reorderable，把命中的 key 换到新位置。
     val listState = rememberLazyListState()
@@ -316,7 +383,7 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
                 bottom = padding.calculateBottomPadding() + 24.dp,
             ),
         ) {
-            // 四张大卡按用户的排序展示：整卡长按可拖动换位，松手后顺序落盘。
+            // 五张大卡按用户的排序展示：整卡长按可拖动换位，松手后顺序落盘。
             items(items = cardOrder, key = { it }) { cardId ->
                 ReorderableItem(state = reorderableState, key = cardId) { _ ->
                     val interactionSource = remember { MutableInteractionSource() }
@@ -351,6 +418,14 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
                             modifier = cardModifier,
                             state = dataImageState,
                             bubbles = { BubbleFlowRow(bubbles = dataImageBubbles) },
+                        )
+
+                        CardTotalPay -> TotalPayCard(
+                            modifier = cardModifier,
+                            summary = totalPaySummary,
+                            refreshing = totalPayRefreshing,
+                            onRefresh = requestTotalPayRefresh,
+                            bubbles = totalPayBubbles,
                         )
                     }
                 }
@@ -408,6 +483,25 @@ private fun EncyclopediaCard(
 ) {
     AboutContentCard(modifier = modifier) {
         BasicComponent(title = "游戏小百科", summary = EncyclopediaSummary)
+        BubbleFlowRow(bubbles = bubbles)
+    }
+}
+
+/** 「钱花不完就看这里」大卡：24 档累计充值奖励的入口，摘要跟着配置核对状态走。 */
+@Composable
+private fun TotalPayCard(
+    modifier: Modifier,
+    summary: String,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    bubbles: List<BubbleEntry>,
+) {
+    AboutContentCard(modifier = modifier) {
+        BasicComponent(
+            title = "钱花不完就看这里",
+            summary = summary,
+            endActions = { RefreshAction(refreshing = refreshing, onClick = onRefresh) },
+        )
         BubbleFlowRow(bubbles = bubbles)
     }
 }

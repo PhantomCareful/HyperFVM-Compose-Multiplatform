@@ -1,5 +1,6 @@
 package com.careful.hyperfvm.compose.screen.holidayDeals
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,7 +13,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -32,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.LineSectionTitle
 import com.careful.hyperfvm.compose.component.card.TipsCard
@@ -60,7 +65,10 @@ import com.careful.hyperfvm.compose.ui.isWideGridLayout
 import com.careful.hyperfvm.compose.ui.naturalRowWidth
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
@@ -102,6 +110,24 @@ internal val RewardCardInsideMargin = PaddingValues(start = 10.dp, top = 10.dp, 
 
 /** 奖品卡的高宽比：比正方形高出一行，给图片下方的数量留位置，道具图不会被压小。 */
 internal const val RewardCardAspectRatio = 0.85f
+
+/**
+ * 道具图左上角星级角标的边长。
+ *
+ * 角标原图 17~18px，游戏里约占道具图四分之一宽；卡宽 65dp 时图约 44dp，
+ * 取 16dp 与游戏内的比例接近，两位数的星级也认得出。
+ *
+ * 这是「图宽 = [StarBadgeReferenceWidth]」时的尺寸；实际绘制按图片绘制宽度等比缩放。
+ */
+private val StarBadgeSize = 16.dp
+
+/**
+ * 星级角标随道具图等比缩放的基准图宽。
+ *
+ * 道具图原图 44×44，[StarBadgeSize] 就是按 44dp 的图宽校准的。竖屏四列时卡片
+ * 可能比自然尺寸宽、图被放大，角标要按同一比例跟着放大，否则在放大的图上会显小。
+ */
+private val StarBadgeReferenceWidth = 44.dp
 
 /** 档位标题上下的呼吸位：比默认的 8dp 稍大，与网格间距合起来形成版块分隔。 */
 private val TierTitleVerticalPadding = 10.dp
@@ -433,8 +459,10 @@ private fun RechargeGrid(
 /**
  * 长按提示里的文案：道具名 + 等级 / 有效期的括号；
  * 名称先查数据包道具表，查不到再用配置包补丁，都没有才退回道具 id。
+ *
+ * 累计充值页没有配置包的名称补丁，[itemNames] 传空表即可，只查数据包。
  */
-private fun itemDisplayName(
+internal fun itemDisplayName(
     item: RechargeItem,
     itemsById: Map<String, ItemEntry>,
     itemNames: Map<String, String>,
@@ -448,25 +476,38 @@ private fun itemDisplayName(
 /**
  * 一张奖品卡：上面一张道具图，下面一行居中写数量（×1 也写）。
  *
- * 配色跟绑定与否走：绑定道具（isBind = 1）整卡换成勘误警告那套淡粉底 + 亮红字，
- * 不绑定的用 [importantCardColors]（与 TipsCard 同源），不再另画锁图标。
+ * 配色默认跟绑定与否走：绑定道具（isBind = 1）整卡换成勘误警告那套淡粉底 + 亮红字，
+ * 不绑定的用 [importantCardColors]（与 TipsCard 同源），不再另画锁图标；
+ * [emphasized] 为 false 时改用常规 [CardDefaults.defaultColors]，与普通内容卡片一致。
  *
  * 长按与单击并存：提示卡只负责显示（[AppTooltipBox]），长按由卡片手动触发提示，
  * 单击则打开详情弹层——两者都在同一张卡上，互不抢手势。
  *
  * [modifier] 用于宽屏居中块里按原始尺寸定宽（`width(RewardCardNaturalWidth)`）；
  * 竖屏网格单元里不传，卡片铺满单元宽度。
+ *
+ * [starBadge] 与 [starLevel] 是累计充值页专用的星级角标：游戏里带等级的道具会在
+ * 图标左上角叠一张「星 + 等级」的图，这里传对应等级的那张；为 null 或 0 时不叠。
+ * 角标对的是**图片绘制后的矩形**的左上角：道具图大多不是正方形，按 Fit 缩放后
+ * 两侧或上下会留白，贴着盒子角摆会悬在留白里。
  */
 @Composable
-private fun RechargeRewardCard(
+internal fun RechargeRewardCard(
     item: RechargeItem,
     displayName: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    starBadge: DrawableResource? = null,
+    starLevel: Int = 0,
+    emphasized: Boolean = true,
 ) {
     val tooltipState = rememberTooltipState(isPersistent = false)
     val scope = rememberCoroutineScope()
-    val colors = if (item.bound) errataCardColors() else importantCardColors()
+    val colors = when {
+        !emphasized -> CardDefaults.defaultColors()
+        item.bound -> errataCardColors()
+        else -> importantCardColors()
+    }
     AppTooltipBox(
         text = displayName,
         state = tooltipState,
@@ -483,18 +524,61 @@ private fun RechargeRewardCard(
             onClick = onClick,
             onLongPress = { scope.launch { tooltipState.show() } },
         ) {
+            // 道具图的像素尺寸：角标按图片实际绘制的矩形定位要用到。
+            // 图片异步加载，拿到尺寸前先不叠角标，不会先在盒子角上闪一下再跳过去。
+            var iconSize by remember(item.itemId) { mutableStateOf<IntSize?>(null) }
             Column(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                ItemIcon(
-                    id = item.itemId,
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentDescription = displayName,
-                    contentScale = ContentScale.Fit,
-                )
+                ) {
+                    ItemIcon(
+                        id = item.itemId,
+                        modifier = Modifier.fillMaxSize(),
+                        contentDescription = displayName,
+                        contentScale = ContentScale.Fit,
+                        // 没有角标的卡（假期特惠）不挂回调，不白跑一遍状态更新。
+                        onIntrinsicSize = if (starBadge != null) {
+                            { size -> iconSize = size }
+                        } else {
+                            null
+                        },
+                    )
+                    val size = iconSize
+                    if (starBadge != null && starLevel > 0 &&
+                        size != null && size.width > 0 && size.height > 0
+                    ) {
+                        // Fit：容器更宽就按高度贴满、左右留白，反之按宽度贴满、上下留白。
+                        val imageAspect = size.width.toFloat() / size.height
+                        val drawnWidth: Dp
+                        val drawnHeight: Dp
+                        if (maxWidth / maxHeight >= imageAspect) {
+                            drawnHeight = maxHeight
+                            drawnWidth = maxHeight * imageAspect
+                        } else {
+                            drawnWidth = maxWidth
+                            drawnHeight = maxWidth / imageAspect
+                        }
+                        val left = (maxWidth - drawnWidth) / 2
+                        val top = (maxHeight - drawnHeight) / 2
+                        // 角标跟图片等比缩放：竖屏四列时卡片比自然尺寸宽，图放大了，
+                        // 16dp 的角标在图上会显得偏小。
+                        val badgeSize = drawnWidth * (StarBadgeSize / StarBadgeReferenceWidth)
+                        Image(
+                            painter = painterResource(starBadge),
+                            contentDescription = "${starLevel}级",
+                            modifier = Modifier
+                                // 角标自己的左上角对准图片绘制矩形的左上角。
+                                .offset(x = left, y = top)
+                                .size(badgeSize),
+                            contentScale = ContentScale.Fit,
+                        )
+                    }
+                }
                 // 数量单独占一行：压在图上会盖住道具图；×1 也照写，每张卡格式统一。
                 Text(
                     text = "×${item.num}",

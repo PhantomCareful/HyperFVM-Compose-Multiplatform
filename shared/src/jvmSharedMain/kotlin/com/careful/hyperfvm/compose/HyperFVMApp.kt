@@ -105,6 +105,7 @@ import com.careful.hyperfvm.compose.screen.luckyEgg.LuckyEggAwardScreen
 import com.careful.hyperfvm.compose.screen.luckyEgg.LuckyEggRewardListScreen
 import com.careful.hyperfvm.compose.screen.meishi.MeishiWechatScreen
 import com.careful.hyperfvm.compose.screen.notification.NotificationInboxScreen
+import com.careful.hyperfvm.compose.screen.totalPay.TotalPayScreen
 import com.careful.hyperfvm.compose.ui.AppBottomBar
 import com.careful.hyperfvm.compose.ui.AppBottomBarItem
 import com.careful.hyperfvm.compose.ui.LocalBackStackDepth
@@ -602,6 +603,9 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     }
                     entry<Route.ExchangeList>(swipeDismiss = swipeBackDirection) {
                         ExchangeListScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.TotalPay>(swipeDismiss = swipeBackDirection) {
+                        TotalPayScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.IcuFraud>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
                         IcuFraudScreen(qq = route.qq, onBack = { navigator.pop() })
