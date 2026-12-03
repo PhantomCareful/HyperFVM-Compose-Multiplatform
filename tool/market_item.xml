@@ -1095,6 +1095,18 @@
 		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="800" i_count="1" i_desc="800点券30天" i_discount_price="0" i_expiry_date="2592000" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="800"/>
 		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="1300" i_count="1" i_desc="1300点券永久" i_discount_price="0" i_expiry_date="-1" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="1300"/>
 	</item>
+	<item i_description="同一列中的2个雷电长棍面包之间会放出强力电流|能量消耗减少|可连续电击2次||向周围5*5格发射1条麻辣电流，持续高强度伤害老鼠|老鼠死亡几率转化为火苗|无需格子就可以放卡" i_id="0x11700140" i_name="麻辣负离子面包" i_type="1">
+		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="50000" i_count="1" i_desc="50000点券30天" i_discount_price="0" i_expiry_date="2592000" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="45000"/>
+		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="60000" i_count="1" i_desc="60000点券永久" i_discount_price="0" i_expiry_date="-1" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="60000"/>
+	</item>
+	<item i_description="同一列中的2个雷电长棍面包之间会放出强力电流|能量消耗减少|可连续电击2次||向周围5*5格发射1条麻辣电流，持续高强度伤害老鼠|老鼠死亡几率转化为火苗|无需格子就可以放卡" i_id="0x1170014e" i_name="魔鬼辣负离子面包" i_type="1">
+		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="50000" i_count="1" i_desc="50000点券30天" i_discount_price="0" i_expiry_date="2592000" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="45000"/>
+		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="60000" i_count="1" i_desc="60000点券永久" i_discount_price="0" i_expiry_date="-1" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="60000"/>
+	</item>
+	<item i_description="同一列中的2个雷电长棍面包之间会放出强力电流|能量消耗减少|可连续电击2次||向周围5*5格发射1条麻辣电流，持续高强度伤害老鼠|老鼠死亡几率转化为火苗|无需格子就可以放卡" i_id="0x1170014f" i_name="皇族负离子面包" i_type="1">
+		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="50000" i_count="1" i_desc="50000点券30天" i_discount_price="0" i_expiry_date="2592000" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="45000"/>
+		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="60000" i_count="1" i_desc="60000点券永久" i_discount_price="0" i_expiry_date="-1" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="60000"/>
+	</item>
 	<item i_description="被它吓到的老鼠会改变行进路线，并且扔掉装备" i_id="0x111901f0" i_name="猫猫箱" i_type="1">
 		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="120" i_count="1" i_desc="120点券30天" i_discount_price="0" i_expiry_date="2592000" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="120"/>
 		<element i_buy_type="1" i_comm_currency_type="1" i_comm_price="300" i_count="1" i_desc="300点券永久" i_discount_price="0" i_expiry_date="-1" i_is_bind="2" i_renew_price="0" i_time_flag="2" i_used_count="-1" i_vip_price="300"/>
@@ -24596,6 +24608,9 @@
 	<item i_description="集齐主卡原子咖啡壶+红温咖啡喷壶+原子咖啡壶初级融合菜谱【扩散】，再配合5个初级融合剂，可以在合成屋融合新卡片-红温旋转咖啡壶" i_id="0x12b00280" i_name="原子咖啡壶初级融合菜谱【扩散】" i_type="1"/>
 	<item i_description="集齐主卡红温旋转咖啡壶+果味弹珠汽水+原子咖啡壶深度融合菜谱【扩散】，再配合5个深度融合剂，可以在合成屋融合新卡片-果味旋转咖啡壶" i_id="0x12b00290" i_name="原子咖啡壶深度融合菜谱【扩散】" i_type="1"/>
 	<item i_description="集齐主卡果味旋转咖啡壶+觉醒曼德拉+原子咖啡壶灵魂融合菜谱【扩散】，再配合5个灵魂融合剂，可以在合成屋融合新卡片-觉醒旋转咖啡壶" i_id="0x12b002a0" i_name="原子咖啡壶灵魂融合菜谱【扩散】" i_type="1"/>
+    <item i_description="集齐主卡负离子面包+变态辣仔鸡+负离子面包初级融合菜谱【失重】，再配合5个初级融合剂，可以在合成屋融合新卡片-麻辣负离子面包" i_id="0x12b002b0" i_name="负离子面包初级融合菜谱【失重】" i_type="1"/>
+	<item i_description="集齐主卡麻辣负离子面包+魔鬼辣椒粉+负离子面包深度融合菜谱【失重】，再配合5个深度融合剂，可以在合成屋融合新卡片-魔鬼辣负离子面包" i_id="0x12b002c0" i_name="负离子面包深度融合菜谱【失重】" i_type="1"/>
+	<item i_description="集齐主卡魔鬼辣负离子面包+皇族咖啡粉+负离子面包灵魂融合菜谱【失重】，再配合5个灵魂融合剂，可以在合成屋融合新卡片-皇族负离子面包" i_id="0x12b002d0" i_name="负离子面包灵魂融合菜谱【失重】" i_type="1"/>
     <item i_description="集齐ABC三张凭证后去合成屋转职,可使强化到13星以上的赫斯提亚神使进行三转|三转获得技能:伤害大幅度提升, 几率眩晕,灰烬效果" i_id="0x13611267" i_name="圣火女神(三转凭证A)" i_type="1"/>
 	<item i_description="集齐ABC三张凭证后去合成屋转职,可使强化到13星以上的赫斯提亚神使进行三转|三转获得技能:伤害大幅度提升, 几率眩晕,灰烬效果" i_id="0x13612267" i_name="圣火女神(三转凭证B)" i_type="1"/>
 	<item i_description="集齐ABC三张凭证后去合成屋转职,可使强化到13星以上的赫斯提亚神使进行三转|三转获得技能:伤害大幅度提升, 几率眩晕,灰烬效果" i_id="0x13613267" i_name="圣火女神(三转凭证C)" i_type="1"/>
