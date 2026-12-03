@@ -61,6 +61,7 @@ import com.careful.hyperfvm.compose.data.image.DataImageUpdateChecker
 import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggState
 import com.careful.hyperfvm.compose.data.notification.NotificationRepository
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
+import com.careful.hyperfvm.compose.data.web.DataStationHomeUrl
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
@@ -371,17 +372,27 @@ fun DashboardScreen(outerPadding: PaddingValues) {
         refreshing = refreshing,
         actions = {
             // 美食数据站入口：图标取站点自己的 favicon（打包在 composeResources 里，
-            // 不随主题变色）。桌面端没有可用的 WebView，入口不显示。
-            if (!isDesktopPlatform) {
-                AppTopBarIconButton(
-                    onClick = { navigator.push(Route.DataStation) },
-                    modifier = Modifier.navExpansionSource(Route.DataStation, cornerRadius = 22.dp),
-                ) {
-                    AppTopBarImage(
-                        painter = painterResource(Res.drawable.food_data_station),
-                        contentDescription = "美食数据站",
-                    )
-                }
+            // 不随主题变色）。Android 端进页内 WebView；桌面端没有可用的 WebView，
+            // 点击直接交给系统浏览器打开。
+            AppTopBarIconButton(
+                onClick = {
+                    if (isDesktopPlatform) {
+                        openUrl(env, toaster, DataStationHomeUrl)
+                    } else {
+                        navigator.push(Route.DataStation)
+                    }
+                },
+                modifier = if (isDesktopPlatform) {
+                    // 拉起浏览器不是页内导航，没有「一镜到底」，也不挂转场起点。
+                    Modifier
+                } else {
+                    Modifier.navExpansionSource(Route.DataStation, cornerRadius = 22.dp)
+                },
+            ) {
+                AppTopBarImage(
+                    painter = painterResource(Res.drawable.food_data_station),
+                    contentDescription = "美食数据站",
+                )
             }
             AppTopBarIconButton(onClick = { showCardSheet = true }) {
                 AppTopBarIcon(

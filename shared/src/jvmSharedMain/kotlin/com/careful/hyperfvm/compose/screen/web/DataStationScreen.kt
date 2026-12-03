@@ -30,6 +30,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.careful.hyperfvm.compose.component.dialog.openUrl
 import com.careful.hyperfvm.compose.component.web.AppWebView
 import com.careful.hyperfvm.compose.component.web.WebLoadFailed
+import com.careful.hyperfvm.compose.data.web.DataStationHomeUrl
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
@@ -44,9 +45,6 @@ import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Link
 import top.yukonga.miuix.kmp.icon.extended.Refresh
-
-/** 美食数据站的主页地址；失败重试都围绕这一个入口。 */
-private const val DataStationHomeUrl = "https://msdzls.cn/"
 
 /** 顶栏下细进度条的隐现节奏：与浏览器一致，出现要快，收尾稍慢。 */
 private const val WebProgressRevealMillis = 120

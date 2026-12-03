@@ -187,7 +187,8 @@ sealed interface Route : NavKey {
      * 美食数据站：整页内嵌 https://msdzls.cn/，从仪表盘右上角的站点图标进入。
      *
      * 不带参数：页内的全部浏览都在同一个 WebView 里完成，不另开浏览页；
-     * 横滑返回在注册处关掉，横向手势留给网页。
+     * 横滑返回在注册处关掉，横向手势留给网页。桌面端没有可用的 WebView，
+     * 该路由不可达：站点图标直接交给系统浏览器。
      */
     data object DataStation : Route
 
