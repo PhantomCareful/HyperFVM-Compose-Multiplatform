@@ -107,8 +107,14 @@ sealed interface Route : NavKey {
         override fun withInstance(instance: Long): CookeryDetail = copy(instance = instance)
     }
 
-    /** 数据图合集页：全部数据图的瀑布流，点开图片在看器覆盖层里浏览。 */
-    data object DataImages : Route
+    /**
+     * 数据图的一个浏览页：单个分类，或分类内的一个分组（米鼠的图分氪金 / 资料两组）。
+     *
+     * 入口是内容直达「数据图合集」大卡下的气泡：只存分类 id 与分组名，图片目录与
+     * 本地文件都从静态目录 [com.careful.hyperfvm.compose.data.image.DataImageCollections]
+     * 与磁盘现读，返回栈恢复后按这两个值就能找回同一页。
+     */
+    data class DataImageCategory(val categoryId: String, val group: String? = null) : Route
 
     /**
      * 欢乐扭蛋的奖励清单页：按类别展示活动配置 `<ShowList>` 里的全部奖品。
@@ -187,11 +193,13 @@ sealed interface Route : NavKey {
     data class HonorRank(val kindId: String) : Route
 
     /**
-     * 内容直达的目录页（仪表盘入口原叫「假期特惠」）：假期特惠、荣誉殿堂、游戏小百科三组入口。
+     * 内容直达的目录页（仪表盘入口原叫「假期特惠」）：假期特惠、荣誉殿堂、游戏小百科、
+     * 数据图合集四组入口。
      *
-     * 不带参数：三组入口的卡片直接由榜单枚举与固定列表生成。
+     * 不带参数：四组入口的卡片直接由榜单枚举、固定列表与数据图目录生成。
      * 每次进入都会核对假期特惠配置与五个榜单的文件版本（HEAD 比对，没变不下载正文），
      * 三个充值页与五个榜单页都只读这里预取好的结果；它们不再各自刷新。
+     * 数据图合集大卡进页时也会拉一次云端清单，用它的结果算「多少张图需要更新」。
      * id 保留 `holidayDeals`：改名会让用户存过的返回栈失效。
      */
     data object HolidayDeals : Route
@@ -298,7 +306,7 @@ sealed interface Route : NavKey {
             OddsDisclosure -> "oddsDisclosure"
             is OddsDisclosureInfo -> "oddsDisclosureInfo/$categoryIndex/$boxIndex"
             is LotteryOddsInfo -> "lotteryOddsInfo/$categoryIndex/$drawIndex"
-            DataImages -> "dataImages"
+            is DataImageCategory -> "dataImageCategory/$categoryId/${group.orEmpty()}"
             LuckyEggRewards -> "luckyEggRewards"
             LuckyEggAwards -> "luckyEggAwards"
             DataPackUpdate -> "dataPackUpdate"
@@ -324,6 +332,9 @@ sealed interface Route : NavKey {
 
         /** [LotteryOddsInfo] 的 id 前缀，后面跟「类别下标/抽奖下标」。 */
         private const val LotteryOddsInfoIdPrefix = "lotteryOddsInfo/"
+
+        /** [DataImageCategory] 的 id 前缀，后面跟「分类 id/分组名」（分组为空时留空）。 */
+        private const val DataImageCategoryIdPrefix = "dataImageCategory/"
 
         /** [IcuFraud] 的 id 前缀，后面跟 QQ 号。 */
         private const val IcuFraudIdPrefix = "icuFraud/"
@@ -370,6 +381,13 @@ sealed interface Route : NavKey {
                 val drawIndex = args.getOrNull(1)?.toIntOrNull() ?: return null
                 return LotteryOddsInfo(categoryIndex, drawIndex)
             }
+            if (id.startsWith(DataImageCategoryIdPrefix)) {
+                // 分组名本身就是单段文本，分组为空时留下空串。
+                val args = id.removePrefix(DataImageCategoryIdPrefix).split('/', limit = 2)
+                val categoryId = args.getOrNull(0)?.takeIf { it.isNotEmpty() } ?: return null
+                val group = args.getOrNull(1)?.takeIf { it.isNotEmpty() }
+                return DataImageCategory(categoryId, group)
+            }
             if (id.startsWith(IcuFraudIdPrefix)) {
                 val qq = id.removePrefix(IcuFraudIdPrefix)
                 return qq.takeIf { it.isNotEmpty() }?.let(::IcuFraud)
@@ -414,7 +432,8 @@ sealed interface Route : NavKey {
                 "resourceCalculator" -> ResourceCalculator
                 "cardOddsCalculator" -> CardOddsCalculator
                 "oddsDisclosure" -> OddsDisclosure
-                "dataImages" -> DataImages
+                // 数据图合集整页已拆成内容直达的入口：旧存档里的这一页落到内容直达。
+                "dataImages" -> HolidayDeals
                 "luckyEggRewards" -> LuckyEggRewards
                 "luckyEggAwards" -> LuckyEggAwards
                 "dataPackUpdate" -> DataPackUpdate

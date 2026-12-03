@@ -140,6 +140,7 @@ class MainActivity : ComponentActivity() {
         if (!DataImageDownloadController.state.value.isActive) {
             env.dismissBackgroundNotification()
         }
-        pendingRoute.value = Route.DataImages
+        // 数据图合集已搬进内容直达：通知点开后落到那张大卡上，各状态与进度都显示在那里。
+        pendingRoute.value = Route.HolidayDeals
     }
 }

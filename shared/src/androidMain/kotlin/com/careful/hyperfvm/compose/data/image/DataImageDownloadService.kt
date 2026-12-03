@@ -38,7 +38,7 @@ class DataImageDownloadService : Service() {
         const val ExtraImageList = "extra_image_list"
         const val ExtraNewestVersion = "extra_newest_version"
 
-        /** 进度与结果共用的通知 id；数据图页打开时按它撤下完成态通知。 */
+        /** 进度与结果共用的通知 id；数据图合集大卡打开时按它撤下完成态通知。 */
         const val NotificationId = 0x1001
 
         /** 旧的单渠道 id：拆分后删掉，避免设置里残留一个永远收不到通知的条目。 */
@@ -257,7 +257,7 @@ class DataImageDownloadService : Service() {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
             // 完成态同样走 Live Update：promoted 要求 ongoing、不可手动滑除，
-            // 由数据图合集页打开时替用户撤下（见 DataImagesScreen）。
+            // 由内容直达「数据图合集」大卡替用户撤下（见 DataImagesEntryCard）。
             builder
                 .addExtras(promotedOngoingExtras())
                 .setShortCriticalText("已完成")
@@ -273,7 +273,7 @@ class DataImageDownloadService : Service() {
      *
      * 用 framework 的 [Notification.Builder] 而不是 NotificationCompat：Live Update 需要的
      * `ProgressStyle` 与 `setShortCriticalText` 都只存在于 framework 侧。
-     * 点按后一律回到数据图合集页，而不是主界面。
+     * 点按后一律回到内容直达（数据图合集大卡），而不是主界面。
      */
     private fun baseNotification(channelId: String): Notification.Builder =
         Notification.Builder(this, channelId)
@@ -284,7 +284,7 @@ class DataImageDownloadService : Service() {
             .setShowWhen(true)
 
     /**
-     * 数据图合集页的通知点击入口。
+     * 数据图合集的通知点击入口。
      *
      * 直接指向 Activity：Android 12+ 的 trampoline 政策禁止经 broadcast/service 中转 startActivity。
      * `CLEAR_TOP | SINGLE_TOP` 配合 Manifest 里的 singleTop 复用栈内已有的 MainActivity，

@@ -189,5 +189,42 @@ val DataImageCategories: List<DataImageCategory> = listOf(
     ),
 )
 
+/**
+ * 内容直达里的一个入口：一个分类，或分类内的一个分组（目前只有米鼠的图分两类）。
+ *
+ * [group] 为 null 表示整个分类；否则只取该分类里 [DataImageEntry.group] 相同的图。
+ * 气泡标题在分类名后接分组名（「米鼠的图·氪金活动类」），三级页顶栏也用同一个标题。
+ */
+data class DataImageCollection(
+    val category: DataImageCategory,
+    val group: String? = null,
+) {
+    val title: String get() = group?.let { "${category.title}·$it" } ?: category.title
+
+    /** 本入口包含的图片；目录顺序原样保留。 */
+    val images: List<DataImageEntry>
+        get() = group?.let { name -> category.images.filter { it.group == name } } ?: category.images
+}
+
+/**
+ * 内容直达「数据图合集」大卡下的全部气泡入口，顺序与 [DataImageCategories] 一致。
+ *
+ * 分类里声明过分组的（米鼠的图）按分组拆成多个入口，其余分类各一个入口。
+ */
+val DataImageCollections: List<DataImageCollection> = buildList {
+    DataImageCategories.forEach { category ->
+        val groups = category.images.mapNotNull { it.group }.distinct()
+        if (groups.isEmpty()) {
+            add(DataImageCollection(category))
+        } else {
+            groups.forEach { group -> add(DataImageCollection(category, group)) }
+        }
+    }
+}
+
+/** 按分类 id 与分组名找回入口；老存档里只剩分类时 group 为 null。 */
+fun dataImageCollection(categoryId: String, group: String?): DataImageCollection? =
+    DataImageCollections.firstOrNull { it.category.id == categoryId && it.group == group }
+
 /** 全部基础图，按目录顺序展开。 */
 val AllDataImages: List<DataImageEntry> = DataImageCategories.flatMap { it.images }

@@ -24,6 +24,7 @@ import com.careful.hyperfvm.compose.component.card.importantCardColors
 import com.careful.hyperfvm.compose.data.holidayDeals.HolidayDealsPreferences
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankKind
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankRepository
+import com.careful.hyperfvm.compose.data.image.DataImageCollections
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityRepository
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeRefreshResult
 import com.careful.hyperfvm.compose.data.rechargeActivity.rechargeTimeText
@@ -32,6 +33,9 @@ import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.about.AboutContentCard
+import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImageEntryCard
+import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImageEntryDialogs
+import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.rememberDataImageEntryState
 import com.careful.hyperfvm.compose.ui.AppCard
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
@@ -48,16 +52,17 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /** 「游戏小百科」大卡的摘要：收录资料的类别往后还会继续扩充。 */
-private const val EncyclopediaSummary = "此版块的数据通过数据包进行更新，无需您手动刷新"
+private const val EncyclopediaSummary = "此版块的数据通过数据包或跟随App本体进行更新，无需您手动刷新"
 
 // —— 排序用的稳定 id：改名会让用户存过的顺序失效 ——
 
 private const val CardDeals = "holidayDeals"
 private const val CardHonor = "honorHall"
 private const val CardEncyclopedia = "encyclopedia"
+private const val CardDataImages = "dataImages"
 
 /** 大卡的默认顺序；存过顺序的以存过的为准，新增的接在末尾。 */
-private val DefaultCardOrder = listOf(CardDeals, CardHonor, CardEncyclopedia)
+private val DefaultCardOrder = listOf(CardDeals, CardHonor, CardEncyclopedia, CardDataImages)
 
 /** 大卡里的一个入口气泡。 */
 private data class BubbleEntry(
@@ -86,17 +91,20 @@ private const val FetchFailedSummary = "获取失败，请稍后重试"
 private const val FetchFailedKeepSummary = "获取失败，当前为上次获取的数据"
 
 /**
- * 内容直达的目录页（仪表盘入口原叫「假期特惠」）：三组入口。
+ * 内容直达的目录页（仪表盘入口原叫「假期特惠」）：四组入口。
  *
  * -「假期特惠」：周氪数据 / 单笔特惠 / 兑换清单，数据来自同一份 `rechargeActivity.xml`；
- * -「荣誉殿堂」：五个游戏内榜单，由本页预取（按换榜时间判定，今天 08:00 后首次进入才全量刷新）；
- * -「游戏小百科」：套装合集 / 翅膀合集 / 成就徽章合集 / 项链戒指合集（后续还会往里补充新条目），
- *   条目与预览图在数据包安装时已经准备好，进页无需联网。
+ * -「荣誉殿堂」：五个游戏内榜单，由本页预取（按换榜时间判定，最近一个 08:00 后首次进入才全量刷新）；
+ * -「游戏小百科」：食神谱 / 概率公示 / 套装 / 翅膀 / 成就徽章 / 项链和戒指六类合集
+ *   （食神谱与概率公示从数据中心的「特色功能」搬来），条目与预览图在数据包安装时已准备好，
+ *   进页无需联网；
+ * -「数据图合集」：下载 / 删除 / 更新检查都收在这张卡上，下面的气泡按分类拆开
+ *   （米鼠的图再拆氪金活动类与游戏资料类两组），每个气泡进一张只负责浏览的三级页。
  *
- * 三组入口各收在一张大卡里：头部是带摘要的 [BasicComponent]（假期特惠与荣誉殿堂
- * 还带刷新按钮），视觉重心；下面的入口排成一排按文字宽度自适应的气泡
+ * 四组入口各收在一张大卡里：头部是带摘要的 [BasicComponent]（假期特惠、荣誉殿堂与
+ * 数据图合集还带右侧按钮），视觉重心；下面的入口排成一排按文字宽度自适应的气泡
  * （[BubbleTag]，FlowRow 自动换行），形态比整行的设置项更轻，视线不会和标题抢。
- * 三张大卡支持长按拖动排序（reorderable 库），顺序按 id 存在本地，
+ * 四张大卡支持长按拖动排序（reorderable 库），顺序按 id 存在本地，
  * 新增卡片按默认顺序接在末尾。
  * 假期特惠每次进入仍核对一次版本——配置只在每周四维护时更新，仓库先发一次
  * HEAD 探测 `Last-Modified`，没换包就原地结束，不必重新下载 1.6 MB、更不必解密。
@@ -108,7 +116,7 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  * 三个充值子页面不再各自刷新，只从 [RechargeActivityRepository.state] 读同一份数据；
  * 五个榜单页只读 [HonorRankRepository] 预取好的结果，进入时直接有数据。
  *
- * 内容直达目录里的所有子页（三个充值页、五个榜单、四个合集）都不挂「一镜到底」的源：
+ * 内容直达目录里的所有子页（三个充值页、五个榜单、六个合集）都不挂「一镜到底」的源：
  * 它们会继承设置里的「转场样式」。
  */
 @Composable
@@ -117,6 +125,10 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
     val env = LocalAppEnv.current
     val scrollBehavior = MiuixScrollBehavior()
     val scope = rememberCoroutineScope()
+
+    // 数据图合集大卡的状态（云端清单 / 下载进度 / 确认弹窗）提到页面层：
+    // 列表项滚出屏幕被回收时，弹窗与检查结果不能跟着丢。
+    val dataImageState = rememberDataImageEntryState(env)
 
     // 内存里已有这份配置就先渲染；进程被回收过才重新读缓存 / 联网。
     var config by remember { mutableStateOf(RechargeActivityRepository.cached()?.config) }
@@ -206,7 +218,7 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
         if (!honorRefreshing) scope.launch { refreshHonorNow(force = true) }
     }
 
-    // 排序偏好：三张大卡只存 id，代码新增的卡片按默认顺序接在末尾。
+    // 排序偏好：四张大卡只存 id，代码新增的卡片按默认顺序接在末尾。
     val preferences = remember(env) { HolidayDealsPreferences(env) }
     var cardOrder by remember { mutableStateOf(mergeOrder(preferences.readCardOrder(), DefaultCardOrder)) }
 
@@ -228,19 +240,32 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
         }
     }
     val encyclopediaBubbles = listOf(
-        BubbleEntry(title = "套装合集") {
+        BubbleEntry(title = "食神谱") {
+            navigator.push(Route.CookeryIndex)
+        },
+        BubbleEntry(title = "概率公示") {
+            navigator.push(Route.OddsDisclosure)
+        },
+        BubbleEntry(title = "套装") {
             navigator.push(Route.ClothingCollection)
         },
-        BubbleEntry(title = "翅膀合集") {
+        BubbleEntry(title = "翅膀") {
             navigator.push(Route.WingCollection)
         },
-        BubbleEntry(title = "成就徽章合集") {
+        BubbleEntry(title = "成就徽章") {
             navigator.push(Route.BadgeCollection)
         },
-        BubbleEntry(title = "项链戒指合集") {
+        BubbleEntry(title = "项链和戒指") {
             navigator.push(Route.NecklaceRingCollection)
         },
     )
+    // 数据图合集：入口按分类拆开（米鼠的图再分氪金活动类 / 游戏资料类），
+    // 下载与删除都留在大卡上，气泡只负责进各自的浏览页。
+    val dataImageBubbles = DataImageCollections.map { collection ->
+        BubbleEntry(title = collection.title) {
+            navigator.push(Route.DataImageCategory(collection.category.id, collection.group))
+        }
+    }
 
     // 大卡拖拽：与数据中心同一套 reorderable，把命中的 key 换到新位置。
     val listState = rememberLazyListState()
@@ -270,7 +295,7 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
                 bottom = padding.calculateBottomPadding() + 24.dp,
             ),
         ) {
-            // 三张大卡按用户的排序展示：整卡长按可拖动换位，松手后顺序落盘。
+            // 四张大卡按用户的排序展示：整卡长按可拖动换位，松手后顺序落盘。
             items(items = cardOrder, key = { it }) { cardId ->
                 ReorderableItem(state = reorderableState, key = cardId) { _ ->
                     val interactionSource = remember { MutableInteractionSource() }
@@ -300,10 +325,19 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
                             modifier = cardModifier,
                             bubbles = encyclopediaBubbles,
                         )
+
+                        CardDataImages -> DataImageEntryCard(
+                            modifier = cardModifier,
+                            state = dataImageState,
+                            bubbles = { BubbleFlowRow(bubbles = dataImageBubbles) },
+                        )
                     }
                 }
             }
         }
+
+        // 弹窗必须挂在 Scaffold 的内容里：miuix 的弹层宿主由 Scaffold 提供。
+        DataImageEntryDialogs(state = dataImageState)
     }
 }
 

@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,13 +31,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
-import com.careful.hyperfvm.compose.component.card.TipsCard
-import com.careful.hyperfvm.compose.data.image.DataImageCategories
-import com.careful.hyperfvm.compose.data.image.DataImageCategory
 import com.careful.hyperfvm.compose.data.image.DataImageEntry
 import com.careful.hyperfvm.compose.data.image.DataImageThumbnails
-import kotlinx.coroutines.delay
 import com.careful.hyperfvm.compose.ui.AppCard
+import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -48,113 +43,6 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Image
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
-
-/**
- * 分类/分组标题相对瀑布流内容边距的额外缩进。
- *
- * 瀑布流的内容边距是 12dp，加上这里的 16dp 正好 28dp，
- * 与 miuix 的 `SmallTitle` 默认内边距一致，各级标题的左缘才对得上其它页面。
- */
-val HeaderInset = 16.dp
-
-/** 瀑布流里的一条：分类标题、分类内分组标题、或一张图。 */
-sealed interface DataImageGridItem {
-    data class CategoryHeader(val category: DataImageCategory) : DataImageGridItem
-
-    data class GroupHeader(val title: String) : DataImageGridItem
-
-    data class Image(val entry: DataImageEntry, val categoryId: String) : DataImageGridItem
-}
-
-/**
- * 把六份分类目录拍平成瀑布流的一维列表。
- *
- * 目录是静态的，展开一次即可；顺序与 Java 版 index 页的卡片顺序一致，
- * 分类内如果声明了 [DataImageEntry.group]，在组切换处插一条分组标题。
- */
-val DataImageGridItems: List<DataImageGridItem> = buildList {
-    DataImageCategories.forEach { category ->
-        add(DataImageGridItem.CategoryHeader(category))
-        var currentGroup: String? = null
-        category.images.forEach { entry ->
-            val group = entry.group
-            if (group != null && group != currentGroup) {
-                add(DataImageGridItem.GroupHeader(group))
-                currentGroup = group
-            }
-            add(DataImageGridItem.Image(entry, category.id))
-        }
-    }
-}
-
-/** 瀑布流最前面固定放着「检查更新」与「删除所有图片」两张卡，目录跳转要加上它们。 */
-const val DataImageLeadingItemCount = 2
-
-/**
- * 每个分类标题在瀑布流里的条目下标，目录菜单靠它做 [androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState.animateScrollToItem]。
- *
- * 目录是静态的，展开一次即可；下标与 [DataImagesScreen] 里 item 的声明顺序严格对应。
- */
-val DataImageCategoryItemIndices: List<Int> = buildList {
-    DataImageGridItems.forEachIndexed { index, item ->
-        if (item is DataImageGridItem.CategoryHeader) add(index + DataImageLeadingItemCount)
-    }
-}
-
-/** 分类标题行：左侧标题，右侧作者署名（部分分类没有作者），下面可跟一张 tips 卡。 */
-@Composable
-fun DataImageCategoryHeader(category: DataImageCategory) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 4.dp),
-    ) {
-        // 只有标题这一行多缩进；下面的 tips 卡要跟普通卡片一样贴齐内容边距。
-        Row(
-            modifier = Modifier.padding(horizontal = HeaderInset),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = category.title,
-                color = MiuixTheme.colorScheme.onBackground,
-                fontSize = MiuixTheme.textStyles.title3.fontSize,
-                fontWeight = FontWeight.Medium,
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            val author = category.author
-            if (!author.isNullOrEmpty()) {
-                // 署名用 miuix SmallTitle 的样式（subtitle：比标题小一号的加粗小字 +
-                // 次要色），与页面其它位置的 SmallTitle 同规格，把「作者」降为附注。
-                Text(
-                    text = author,
-                    color = MiuixTheme.colorScheme.onBackgroundVariant,
-                    style = MiuixTheme.textStyles.subtitle,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        val tips = category.tips
-        if (!tips.isNullOrEmpty()) {
-            Spacer(modifier = Modifier.height(8.dp))
-            // 复用页面通用的 TipsCard，配色与排版跟其它页保持一致；
-            // 瀑布流自身已有 12dp 内容边距，这里把它的外边距清零，避免双重缩进。
-            TipsCard(tips = tips, outerPadding = PaddingValues(0.dp))
-        }
-    }
-}
-
-/** 分类内的分组标题（目前只有米鼠的图用到：氪金活动类 / 游戏资料类）。 */
-@Composable
-fun DataImageGroupHeader(title: String) {
-    Text(
-        text = title,
-        modifier = Modifier.padding(start = HeaderInset, top = 12.dp, bottom = 2.dp),
-        color = MiuixTheme.colorScheme.onBackgroundVariant,
-        fontSize = MiuixTheme.textStyles.body2.fontSize,
-        fontWeight = FontWeight.Medium,
-    )
-}
 
 /**
  * 瀑布流里的一张数据图卡片：顶部是图片预览，下面是标题与副标题。
@@ -177,7 +65,7 @@ fun DataImageGroupHeader(title: String) {
  * [fileRevision] 是本地文件集的版本号：图片被同名覆盖时 [file] 与路径都不变，
  * [DataImagePreview] 内部靠它知道该重新解码。
  *
- * [cornerRadius] 与 [colors] 用来适配不同容器：合集页用默认值，仪表盘详情弹层里
+ * [cornerRadius] 与 [colors] 用来适配不同容器：分类页用默认值，仪表盘详情弹层里
  * 要跟弹层其它内容卡一样（20dp 圆角、secondaryContainer 底色），否则在弹层背景上
  * 会是一块颜色对不上的卡片。
  *

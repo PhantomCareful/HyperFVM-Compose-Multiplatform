@@ -84,7 +84,7 @@ import com.careful.hyperfvm.compose.screen.ToolsScreen
 import com.careful.hyperfvm.compose.screen.tools.CardOddsCalculatorScreen
 import com.careful.hyperfvm.compose.screen.tools.ResourceCalculatorScreen
 import com.careful.hyperfvm.compose.screen.tools.TodayLuckyScreen
-import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImagesScreen
+import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImageCategoryScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.accessories.NecklaceRingCollectionScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.badges.BadgeCollectionScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.clothing.ClothingCollectionScreen
@@ -411,16 +411,16 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
         else -> NavSwipeDirection.LeftToRight
     }
     // 二级页的转场分两类，分类依据是**这次 push 的入口有没有挂 Modifier.navExpansionSource**：
-    // - 有源的页面注册「一镜到底」（传 expansionTransition）：起点由入口卡片绑定。数据中心的
-    //   概率公示合集（功能卡 → 目录 → 宝箱 / 抽奖详情）整条链都挂着源，三页都必须传。
+    // - 有源的页面注册「一镜到底」（传 expansionTransition）：起点由入口卡片绑定。概率公示的
+    //   宝箱 / 抽奖详情、食神谱的详情都由各自的目录页卡片挂源，这些页必须传。
     //   注意这次入栈没有源时（弹层里的跳转、外部入口直达、返回栈恢复）miuix 的 Expansion
     //   预设会硬编码退回 NavTransitions.MiuixDefault，不跟随全局转场样式——这是 0.9.5-rc01
     //   的内部行为，外部无法接管，所以这类页面只在有源时才是「一镜到底」。
-    // - 没有源的路由（内容直达目录里的全部子页——假期特惠三页、五个榜单、套装 / 翅膀合集，
-    //   以及只从弹层 / 关于页进入的页面）不传 transition，直接继承 NavDisplay 的全局转场，
-    //   设置里的「转场样式」才对它们生效。目录里的小气泡入口刻意不挂源：入口太轻，
-    //   展开动画反而突兀。
-    //   判断一个路由属于哪类，看它所有 push 入口的 modifier，不要凭印象批量增删。
+    // - 没有源的路由（内容直达目录里的全部子页——假期特惠三页、五个榜单、游戏小百科的六个
+    //   合集及其两个目录页、数据图的七个分类页，以及只从弹层 / 关于页进入的页面）不传 transition，
+    //   直接继承 NavDisplay 的全局转场，设置里的「转场样式」才对它们生效。目录里的小气泡入口
+    //   刻意不挂源：入口太轻，展开动画反而突兀（食神谱 / 概率公示目录页从数据中心搬进气泡后
+    //   同样不再挂源）。判断一个路由属于哪类，看它所有 push 入口的 modifier，不要凭印象批量增删。
     // 栈底的 Route.Main 不用（返回动画由被弹掉的页面驱动）。
     // Android 12 及更早的系统上 miuix 的展开渲染实测异常，这些设备传 null，让 entry
     // 继承 NavDisplay 的全局转场（见 supportsExpansionTransition）。
@@ -510,7 +510,8 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     entry<Route.CardOddsCalculator>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         CardOddsCalculatorScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.OddsDisclosure>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                    // 目录页从游戏小百科气泡进入（入口不挂源），不传 transition，继承全局转场样式。
+                    entry<Route.OddsDisclosure>(swipeDismiss = swipeBackDirection) {
                         OddsDisclosureIndexScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.OddsDisclosureInfo>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
@@ -527,8 +528,14 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                             onBack = { navigator.pop() },
                         )
                     }
-                    entry<Route.DataImages>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
-                        DataImagesScreen(onBack = { navigator.pop() })
+                    // 数据图分类页从「数据图合集」大卡下的气泡进入（入口不挂源），不传 transition，
+                    // 继承全局转场样式。
+                    entry<Route.DataImageCategory>(swipeDismiss = swipeBackDirection) { route ->
+                        DataImageCategoryScreen(
+                            categoryId = route.categoryId,
+                            group = route.group,
+                            onBack = { navigator.pop() },
+                        )
                     }
                     entry<Route.LuckyEggRewards>(swipeDismiss = swipeBackDirection) {
                         LuckyEggRewardListScreen(onBack = { navigator.pop() })
@@ -560,7 +567,8 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     entry<Route.NecklaceRingCollection>(swipeDismiss = swipeBackDirection) {
                         NecklaceRingCollectionScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.CookeryIndex>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
+                    // 目录页从游戏小百科气泡进入（入口不挂源），不传 transition，继承全局转场样式。
+                    entry<Route.CookeryIndex>(swipeDismiss = swipeBackDirection) {
                         CookeryIndexScreen(onBack = { navigator.pop() })
                     }
                     // 单个食神谱的详情页（原底部弹层）：与卡详情页一样允许叠多层。

@@ -481,12 +481,13 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                             fadeOut(animationSpec = tween(DataImageUpdateHideMillis)),
                     ) {
                         DashboardDataImageUpdateCard(
-                            // 和数据中心里那个入口去的是同一页，返回后还停在这里。
-                            onClick = { navigator.push(Route.DataImages) },
+                            // 数据图合集已搬进内容直达：这里直接去内容直达，到那张大卡上更新。
+                            onClick = { navigator.push(Route.HolidayDeals) },
+                            // 不再挂「一镜到底」的源：内容直达入口卡已经给 HolidayDeals 挂过源，
+                            // 同一目标多处挂源会退化成默认转场。
                             modifier = Modifier
                                 .padding(horizontal = CardSidePadding)
-                                .padding(bottom = CardGap)
-                                .navExpansionSource(Route.DataImages),
+                                .padding(bottom = CardGap),
                         )
                     }
                 }
