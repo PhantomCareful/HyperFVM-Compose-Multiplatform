@@ -52,7 +52,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /** 「游戏小百科」大卡的摘要：收录资料的类别往后还会继续扩充。 */
-private const val EncyclopediaSummary = "此版块的数据通过数据包或跟随App本体进行更新，无需您手动刷新"
+private const val EncyclopediaSummary = "此版块的数据通过App配套数据包或跟随App本体进行更新，无需您手动刷新"
 
 // —— 排序用的稳定 id：改名会让用户存过的顺序失效 ——
 

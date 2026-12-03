@@ -51,7 +51,9 @@ import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
+import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
+import com.careful.hyperfvm.compose.ui.AppPullToRefresh
 import com.careful.hyperfvm.compose.ui.FilterCrossfade
 import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
 import com.careful.hyperfvm.compose.ui.topItemPosition
@@ -64,10 +66,8 @@ import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.ArrowRight
 import top.yukonga.miuix.kmp.icon.extended.Image as ImageIcon
@@ -147,7 +147,6 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
     val toaster = LocalToaster.current
     val navigator = LocalNavigator.current
     val scrollBehavior = MiuixScrollBehavior()
-    val pullToRefreshState = rememberPullToRefreshState()
     // 筛选 / 排序切换在 FilterCrossfade 里换一份新的列表实例（旧列淡出、新列淡入），
     // 顶栏同步与揭示新一期都要跟着「当前那份结果」的滚动状态走。
     var activeListState by remember { mutableStateOf(LazyListState()) }
@@ -326,8 +325,9 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
         scrollBehavior = scrollBehavior,
         // 模糊带与按钮浮起改按列表真实位置现算，不再依赖 miuix 被手势改写的 contentOffset。
         contentScroll = topBarSync,
-        // 顶栏的滚动连接交给 PullToRefresh 统一编排，两边都挂会让折叠速度翻倍。
-        attachScrollBehavior = false,
+        // 触摸平台顶栏的滚动连接交给 PullToRefresh 统一编排，两边都挂会让折叠速度翻倍；
+        // 桌面端不套下拉刷新（见 AppPullToRefresh），连接还给脚手架，滚轮滚动时顶栏照常折叠。
+        attachScrollBehavior = isDesktopPlatform,
         // 桌面端没有下拉手势，刷新入口挂在顶栏右侧的按钮上。
         onRefresh = requestRefresh,
         refreshing = refreshing,
@@ -367,14 +367,12 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
                 onRetry = { reloadToken += 1 },
             )
 
-            is ArchiveUiState.Ready -> PullToRefresh(
+            is ArchiveUiState.Ready -> AppPullToRefresh(
                 isRefreshing = refreshing,
                 onRefresh = requestRefresh,
                 modifier = Modifier.fillMaxSize(),
-                pullToRefreshState = pullToRefreshState,
                 topAppBarScrollBehavior = scrollBehavior,
                 contentPadding = PaddingValues(top = padding.calculateTopPadding()),
-                color = MiuixTheme.colorScheme.onBackgroundVariant,
                 refreshTexts = listOf(
                     "下拉刷新公告",
                     "松开立即刷新",

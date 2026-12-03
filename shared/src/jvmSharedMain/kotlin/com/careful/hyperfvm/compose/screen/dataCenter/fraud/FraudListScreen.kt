@@ -46,17 +46,16 @@ import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.about.AboutContentCard
+import com.careful.hyperfvm.compose.ui.AppPullToRefresh
 import com.careful.hyperfvm.compose.ui.AppSearchCancelAction
 import kotlinx.coroutines.CancellationException
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -90,7 +89,6 @@ fun FraudListScreen(onBack: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var reloadToken by remember { mutableIntStateOf(0) }
     var refreshing by remember { mutableStateOf(false) }
-    val pullToRefreshState = rememberPullToRefreshState()
     // 同一份回调喂两处：Android 端管触摸下拉，桌面端管顶栏上的刷新按钮。
     val requestRefresh: () -> Unit = {
         refreshing = true
@@ -157,8 +155,9 @@ fun FraudListScreen(onBack: () -> Unit) {
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
         scrollBehavior = scrollBehavior,
-        // 顶栏的滚动连接交给 PullToRefresh 统一编排（同数据图合集）。
-        attachScrollBehavior = false,
+        // 触摸平台顶栏的滚动连接交给下拉刷新容器统一编排（同数据图合集）；
+        // 桌面端不套下拉刷新（见 AppPullToRefresh），连接还给脚手架，滚轮滚动时顶栏照常折叠。
+        attachScrollBehavior = isDesktopPlatform,
         // 桌面端没有下拉手势，刷新入口挂在顶栏右侧的按钮上。
         onRefresh = requestRefresh,
         refreshing = refreshing,
@@ -173,15 +172,13 @@ fun FraudListScreen(onBack: () -> Unit) {
             )
         },
     ) { padding ->
-        PullToRefresh(
+        AppPullToRefresh(
             isRefreshing = refreshing,
             onRefresh = requestRefresh,
             modifier = Modifier.fillMaxSize(),
-            pullToRefreshState = pullToRefreshState,
             topAppBarScrollBehavior = scrollBehavior,
             // 指示器避开折叠顶栏：内容顶部内边距正好就是顶栏（含搜索框）高度。
             contentPadding = PaddingValues(top = padding.calculateTopPadding()),
-            color = MiuixTheme.colorScheme.onBackgroundVariant,
             refreshTexts = listOf(
                 "下拉刷新名单",
                 "松开立即刷新",

@@ -82,16 +82,15 @@ import top.yukonga.miuix.kmp.basic.BadgedBox
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.sheetCardColor
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import com.careful.hyperfvm.compose.ui.AppPullToRefresh
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import com.careful.hyperfvm.compose.ui.LocalMainTabPage
 import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
 import com.careful.hyperfvm.compose.ui.topItemPosition
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.RichTooltipBox
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.basic.rememberTooltipState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Email
@@ -211,7 +210,6 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     // 进度条的展开系数。放在屏幕层：卡片被 LazyColumn 回收后重组合不会被重置。
     // 喷过了就直接从满值起步，页面重建时不会又从 0 长一遍。
     val progressReveal = remember { Animatable(if (LaunchRefresh.done) 1f else 0f) }
-    val pullToRefreshState = rememberPullToRefreshState()
 
     var showCardSheet by remember { mutableStateOf(false) }
     // 道具查询弹层：入口是顶部四张卡里的「道具查询」，从数据中心搬过来后照样开在页面里。
@@ -379,8 +377,9 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                 }
             }
         },
-        // 顶栏的滚动连接交给 PullToRefresh 统一编排，两边都挂会让折叠速度翻倍。
-        attachScrollBehavior = false,
+        // 触摸平台顶栏的滚动连接交给 PullToRefresh 统一编排，两边都挂会让折叠速度翻倍；
+        // 桌面端不套下拉刷新（见 AppPullToRefresh），连接还给脚手架，滚轮滚动时顶栏照常折叠。
+        attachScrollBehavior = isDesktopPlatform,
         // 桌面端没有下拉手势，刷新入口挂在顶栏右侧的按钮上。
         onRefresh = requestRefresh,
         refreshing = refreshing,
@@ -409,15 +408,13 @@ fun DashboardScreen(outerPadding: PaddingValues) {
             }
         },
     ) { padding ->
-        PullToRefresh(
+        AppPullToRefresh(
             isRefreshing = refreshing,
             onRefresh = requestRefresh,
             modifier = Modifier.fillMaxSize(),
-            pullToRefreshState = pullToRefreshState,
             topAppBarScrollBehavior = scrollBehavior,
             // 指示器避开折叠顶栏：内容顶部内边距正好就是顶栏高度。
             contentPadding = PaddingValues(top = padding.calculateTopPadding()),
-            color = MiuixTheme.colorScheme.onBackgroundVariant,
             refreshTexts = listOf(
                 "下拉刷新仪表盘",
                 "松开立即刷新",

@@ -103,6 +103,8 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
  * [attachScrollBehavior] 为 false 时脚手架不再自己挂顶栏的 nested scroll 连接，
  * 改由内容里的 PullToRefresh 接管：它需要在 post 阶段先展开顶栏、再把剩余的下拉量
  * 交给刷新指示器。两边都挂同一个 behavior 会让折叠速度翻倍。
+ * 桌面端内容不套下拉刷新（[com.careful.hyperfvm.compose.ui.AppPullToRefresh] 直接放行内容），
+ * 这类页面要传 `isDesktopPlatform`，把连接还给脚手架，鼠标滚轮滚动时顶栏照常折叠。
  *
  * [onRefresh] 与 [refreshing] 只在桌面端生效：miuix 的手势会话只认触摸，鼠标拖不出
  * 下拉刷新，所以桌面端把刷新入口挂到顶栏右侧的按钮上。刷新中按钮换成细环并禁用。
