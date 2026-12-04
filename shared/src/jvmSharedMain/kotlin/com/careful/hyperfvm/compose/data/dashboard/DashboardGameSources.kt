@@ -257,7 +257,8 @@ internal object DashboardGameSources {
             detail = double?.text.orEmpty(),
             // 翻倍只在活动进行中才有意义：打开时只把进度条与 X/Y 换成绿色，卡面仍是白底。
             activeStyle = if (double?.enabled == true) DashboardStyle.GreenProgress else DashboardStyle.Neutral,
-            images = listOf("tiramisu_image_2_2"),
+            // 弹层里直接铺声望奖励档位：米鼠的图就是这张奖励表，不再重复放图。
+            popularityRewards = true,
         )
     }
 
@@ -306,7 +307,8 @@ internal object DashboardGameSources {
     /**
      * 悬赏卡：进度天数要减 1，没有结束当天 10 点的截断。
      *
-     * 时间统一由这里产出；[entry] 非空时弹层底部多一个跳转三级页的按钮。
+     * 时间与弹层都由这里产出；[popularityRewards] 为 true 时弹层里不再放米鼠的图，
+     * 改为直接铺内容直达的声望奖励档位。
      */
     private fun rangeEntry(
         id: DashboardCardId,
@@ -314,9 +316,7 @@ internal object DashboardGameSources {
         end: LocalDate,
         detail: String = "",
         activeStyle: DashboardStyle = DashboardStyle.Neutral,
-        images: List<String> = emptyList(),
-        errata: String? = null,
-        entry: DashboardSheetEntry? = null,
+        popularityRewards: Boolean = false,
     ): DashboardEntry {
         val today = DashboardDates.today()
         val active = !today.isBefore(start) && !today.isAfter(end)
@@ -326,9 +326,7 @@ internal object DashboardGameSources {
             detail = detail,
             style = if (active) activeStyle else DashboardStyle.Neutral,
             times = timesOf(start, end),
-            images = images,
-            errata = errata,
-            entry = entry,
+            popularityRewards = popularityRewards,
         )
     }
 

@@ -232,6 +232,14 @@ sealed interface Route : NavKey {
     data object SingleRecharge : Route
 
     /**
+     * 日氪数据页：每天按当日累计充值领取的 5 档奖励。
+     *
+     * 不带参数：数据与周氪、单笔同源（同一份 `rechargeActivity.xml` 的 `<daily_pay>`），
+     * 节日期挑落在今天的那一期、其余日子用 0/0 默认期；进程重建后自己重新加载一份。
+     */
+    data object DailyRecharge : Route
+
+    /**
      * 兑换清单页：按节日 / 限时 / 长期 / 其他四个 Tab 展示有效期内的兑换项。
      *
      * 不带参数：数据与周氪、单笔同源（同一份 `rechargeActivity.xml`），
@@ -376,6 +384,7 @@ sealed interface Route : NavKey {
             HolidayDeals -> "holidayDeals"
             WeeklyRecharge -> "weeklyRecharge"
             SingleRecharge -> "singleRecharge"
+            DailyRecharge -> "dailyRecharge"
             ExchangeList -> "exchangeList"
             TotalPay -> "totalPay"
             PopularityReward -> "popularityReward"
@@ -507,6 +516,7 @@ sealed interface Route : NavKey {
                 "holidayDeals" -> HolidayDeals
                 "weeklyRecharge" -> WeeklyRecharge
                 "singleRecharge" -> SingleRecharge
+                "dailyRecharge" -> DailyRecharge
                 "exchangeList" -> ExchangeList
                 "totalPay" -> TotalPay
                 "popularityReward" -> PopularityReward

@@ -2,6 +2,7 @@ package com.careful.hyperfvm.compose.data.rechargeActivity
 
 import androidx.compose.runtime.Immutable
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -30,6 +31,7 @@ data class RechargeActivity(
  *
  * [weekly] 是累计充值（游戏内叫「周氪」）：达到金额领取前几档全部奖励；
  * [single] 是单笔充值（「单笔特惠」）：单笔达到金额领取该档对应的奖励；
+ * [dailyPay] 是日氪：今天该用的一期（节日期间是活动期，其余日子是 0/0 默认期）；
  * [exchanges] 是兑换清单：只留 type 1~4 且当前在有效期内的条目。
  * 两套活动档期各自独立，仓库按当前时间分别挑出本期；配置里没有单笔那套时 [single] 为 null。
  *
@@ -48,11 +50,52 @@ data class RechargeActivity(
 data class RechargeConfig(
     val weekly: RechargeActivity,
     val single: RechargeActivity?,
+    /** 日氪：今天该用的一期（节日期或 0/0 默认期），见 [DailyPayActivity]。 */
+    val dailyPay: DailyPayActivity? = null,
     val exchanges: List<ExchangeEntry> = emptyList(),
     val itemNames: Map<String, String> = emptyMap(),
     val fetchedAtEpochSecond: Long = 0L,
     val updatedAtEpochSecond: Long = 0L,
 )
+
+/**
+ * 一期「日氪」（每日充值），对应 `rechargeActivity.xml` 里的一个 `<daily_pay>`。
+ *
+ * 日氪是常驻玩法：`startday` / `endday` 都是 0 的那期就是平常日的默认档位，
+ * 节日期间换成奖励更好的新一期；游戏按「今天落在哪期就用哪期，都不匹配就回默认期」挑。
+ *
+ * [startDay] / [endDay] 是配置里的 `yyyyMMdd` 整数；默认期没有起止时间，
+ * [startDate] / [endDate] 为 null。档位表与周氪同构，配置里每档叫 `<step>`。
+ */
+@Immutable
+data class DailyPayActivity(
+    val id: Int,
+    val startDay: Int,
+    val endDay: Int,
+    val tiers: List<RechargeTier>,
+) {
+    /** 常驻的默认期：没有起止日期，每天都按这套档位领。 */
+    val isDefault: Boolean
+        get() = startDay == 0 && endDay == 0
+
+    val startDate: LocalDate?
+        get() = dailyPayDate(startDay)
+
+    val endDate: LocalDate?
+        get() = dailyPayDate(endDay)
+}
+
+/** `yyyyMMdd` → 日期；0 或非法值返回 null。 */
+fun dailyPayDate(day: Int): LocalDate? {
+    if (day <= 0) return null
+    return try {
+        LocalDate.parse(day.toString(), DailyPayDayFormatter)
+    } catch (_: Exception) {
+        null
+    }
+}
+
+private val DailyPayDayFormatter = DateTimeFormatter.ofPattern("yyyyMMdd")
 
 /**
  * 一个充值档位：累计充值达到 [rechargePoint] 即可领取 [items] 里的全部道具。

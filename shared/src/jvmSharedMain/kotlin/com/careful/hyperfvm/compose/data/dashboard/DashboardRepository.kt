@@ -19,8 +19,12 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /**
- * 仪表盘数据仓库：四份游戏配置读官方编码包 `config.data`，Git 配置源走网络，
- * 再加上每日签到这张纯本地卡片，合并成 id → 状态 的表。
+ * 仪表盘数据仓库：游戏配置统一读官方编码包 `config.data`（双爆 / 施肥 / 年活动 /
+ * 甜蜜岛 / 日氪），Git 配置源走网络，再加上每日签到这张纯本地卡片，
+ * 合并成 id → 状态 的表。
+ *
+ * 日氪（每日充值的节日期与默认期）不在 Git 报文里：时间与档位直接读包的
+ * `rechargeActivity.xml`，见 [RechargeActivityRepository.dailyPay]。
  *
  * 每个源自己兜底（失败只是它对应的几张卡缺项），所以这里不需要 try：
  * 缺项由界面按 [DashboardStatus.Failed] 显示。月末提醒不在这里：它是一句固定文案，
@@ -74,6 +78,8 @@ object DashboardRepository {
             // 阻塞式的 HttpURLConnection 不会占用主线程。
             val gift = async { sweetGift(env) }
             val git = async { DashboardGitSource.fetch(backup) }
+            // 日氪不走 Git 源：时间与档位直接读配置包的 daily_pay 段。
+            val daily = async { dailyRecharge(packageState) }
             val doubleExplosion = async { DashboardGameSources.doubleExplosion(packageEntry("activity.xml")) }
             val fertilization = async { DashboardGameSources.fertilization(packageEntry("newtask.xml")) }
             val newYear = async { DashboardGameSources.newYear(packageEntry("new_year.xml")) }
@@ -91,6 +97,8 @@ object DashboardRepository {
             )
             val result = LinkedHashMap<DashboardCardId, DashboardEntry>()
             sources.forEach(result::putAll)
+            // 日氪卡独立成项：Git 源网络异常不影响它，配置包解析失败也不影响其它卡。
+            daily.await()?.let { result[DashboardCardId.DailyRecharge] = it }
             result[DashboardCardId.DailyCheckIn] = dailyCheckIn()
             contentDirect.await()
             result to egg.await()
@@ -102,6 +110,34 @@ object DashboardRepository {
         val snapshot = DashboardSnapshot(entries = merged, simulated = simulated, luckyEgg = luckyEgg)
         cache = snapshot
         snapshot
+    }
+
+    /**
+     * 日氪：时间与状态直接读官方包的 `rechargeActivity.xml`（`<daily_pay>`），
+     * 不再依赖 Gitee 的日期。
+     *
+     * 处在节日活动期时状态按天画「第 n 天 / 共 m 天」；没有活动期的日子游戏用
+     * startday=endday=0 的默认期，这时没有起止时间，文案写「每日重置」。
+     * 点卡直接进内容直达的日氪页（[DashboardEntry.routeId]）：日期卡、各档奖励
+     * 与兑换清单入口都收在那一页，不再开弹层。
+     */
+    private suspend fun dailyRecharge(packageState: ConfigPackageState?): DashboardEntry? {
+        val ready = packageState as? ConfigPackageState.Ready ?: return DashboardEntry(DashboardStatus.Failed)
+        val activity = RechargeActivityRepository.dailyPay(ready) ?: return DashboardEntry(DashboardStatus.Failed)
+        val start = activity.startDate
+        val end = activity.endDate
+        val status = if (start != null && end != null) {
+            val today = DashboardDates.today()
+            when {
+                today.isBefore(start) -> "即将开始"
+                // 缓存的旧期已结束：游戏里这时已回到默认期，文案跟着回。
+                today.isAfter(end) -> "每日重置"
+                else -> "${DashboardDates.daysBetween(start, today)}/${DashboardDates.daysBetween(start, end)}"
+            }
+        } else {
+            "每日重置"
+        }
+        return DashboardEntry(status = status, routeId = "dailyRecharge")
     }
 
     /**

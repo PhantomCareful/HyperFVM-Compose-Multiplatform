@@ -205,6 +205,11 @@ data class DashboardSheet(
     val tips: String? = null,
     /** 这张卡相关的「米鼠的图」，存数据图目录里的文件名，界面直接铺预览卡。 */
     val images: List<String> = emptyList(),
+    /**
+     * 弹层里直接铺声望奖励档位（美食悬赏用）：米鼠的图就是这张奖励表，不再重复放图。
+     * 数据在渲染时从 `NewYearRepository` 取，与内容直达的声望奖励页同源。
+     */
+    val popularityRewards: Boolean = false,
     val sessions: List<DashboardSession> = emptyList(),
     val sessionLayout: DashboardSessionLayout = DashboardSessionLayout.Grid,
     val note: String? = null,
@@ -297,6 +302,7 @@ internal fun dashboardEntryWithSheet(
     cards: List<String> = emptyList(),
     tips: String? = null,
     images: List<String> = emptyList(),
+    popularityRewards: Boolean = false,
     sessions: List<DashboardSession> = emptyList(),
     sessionLayout: DashboardSessionLayout = DashboardSessionLayout.Grid,
     note: String? = null,
@@ -319,6 +325,7 @@ internal fun dashboardEntryWithSheet(
         cards = cards,
         tips = tips,
         images = images,
+        popularityRewards = popularityRewards,
         sessions = sessions,
         sessionLayout = sessionLayout,
         note = note,

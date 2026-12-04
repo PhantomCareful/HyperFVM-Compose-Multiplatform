@@ -63,6 +63,7 @@ import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppTooltipBox
 import com.careful.hyperfvm.compose.ui.isWideGridLayout
 import com.careful.hyperfvm.compose.ui.naturalRowWidth
+import com.careful.hyperfvm.compose.ui.sheetCardColor
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
@@ -480,6 +481,10 @@ internal fun itemDisplayName(
  * 不绑定的用 [importantCardColors]（与 TipsCard 同源），不再另画锁图标；
  * [emphasized] 为 false 时改用常规 [CardDefaults.defaultColors]，与普通内容卡片一致。
  *
+ * [sheetBackground] 为 true 时改用弹层卡底色（[sheetCardColor]），优先于 [emphasized]：
+ * 弹层面板不是页面背景，常规 Card 底色在面板上会和背景糊成一片；
+ * 美食悬赏弹层的声望奖励就传 true。
+ *
  * 长按与单击并存：提示卡只负责显示（[AppTooltipBox]），长按由卡片手动触发提示，
  * 单击则打开详情弹层——两者都在同一张卡上，互不抢手势。
  *
@@ -500,10 +505,13 @@ internal fun RechargeRewardCard(
     starBadge: DrawableResource? = null,
     starLevel: Int = 0,
     emphasized: Boolean = true,
+    sheetBackground: Boolean = false,
 ) {
     val tooltipState = rememberTooltipState(isPersistent = false)
     val scope = rememberCoroutineScope()
     val colors = when {
+        // 弹层里的卡跟其它弹层内容卡同底色，跟面板拉开层次。
+        sheetBackground -> CardDefaults.defaultColors(color = sheetCardColor())
         !emphasized -> CardDefaults.defaultColors()
         item.bound -> errataCardColors()
         else -> importantCardColors()

@@ -9,14 +9,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.w3c.dom.Element
+import java.time.Instant
+import java.time.ZoneId
 
 /**
- * 「假期特惠」的数据源：周氪、单笔特惠、兑换清单三个版块。
+ * 「假期特惠」与仪表盘日氪卡的数据源：周氪、单笔特惠、兑换清单三个版块，
+ * 外加日氪的 `<daily_pay>` 档位。
  *
  * 游戏的 `rechargeActivity.xml` 没有独立文件（单独请求会被 CDN 403），只能从官方
- * 加密包 `config.data` 里取——三个版块都在这一个 XML 里。包的下载、解密与缓存
+ * 加密包 `config.data` 里取——这些内容都在同一个 XML 里。包的下载、解密与缓存
  * 统一由 [ConfigPackageRepository] 负责：累计充值、年活动等改读同一份包的功能
  * 共享一次下载与同一条刷新基线，这里的「更新于 …」也以包时间为准。
  *
@@ -37,6 +42,9 @@ import org.w3c.dom.Element
  */
 object RechargeActivityRepository {
 
+    /** 日氪按游戏服务器时间（北京时间）挑期次。 */
+    private val BeiJing: ZoneId = ZoneId.of("GMT+8")
+
     /** 配置包里的目标条目（zip 内为平铺结构）。 */
     private const val EntryName = "rechargeActivity.xml"
 
@@ -55,6 +63,9 @@ object RechargeActivityRepository {
 
     /** 兑换清单里每一条的标签名（都在 `<HolidayExchange>` 下面）。 */
     private const val ExchangeTag = "exchange"
+
+    /** 日氪那套活动的标签名：每天按当日累计充值领各档奖励。 */
+    private const val DailyPayTag = "daily_pay"
 
     /** 兑换清单只展示的 type：1 节日 / 2 限时 / 3 长期 / 4 其他。 */
     private val ShownExchangeTypes = 1..4
@@ -96,6 +107,13 @@ object RechargeActivityRepository {
 
     fun cached(): RechargeActivityState.Ready? = _state.value
 
+    /** 完整解析的单飞锁：启动预热与页面 / 仪表盘刷新并发要同一份配置时，只解一次。 */
+    private val resolveMutex = Mutex()
+
+    /** [dailyPay] 的轻量结果：按包时间缓存，[_state] 还没解析完时首屏也不必重复解。 */
+    @Volatile
+    private var dailyPayCache: Pair<Long, DailyPayActivity>? = null
+
     /**
      * 首次取数：内存 → 配置包（新鲜缓存 / 在线 / 旧缓存）。
      *
@@ -104,7 +122,7 @@ object RechargeActivityRepository {
     suspend fun load(env: AppEnv): RechargeActivityState = withContext(Dispatchers.IO) {
         _state.value?.let { return@withContext it }
         when (val packageState = ConfigPackageRepository.load(env)) {
-            is ConfigPackageState.Ready -> resolve(packageState)?.also { _state.value = it }
+            is ConfigPackageState.Ready -> resolveShared(packageState)
                 ?: RechargeActivityState.Failed(FailureMessage)
 
             is ConfigPackageState.Failed -> RechargeActivityState.Failed(packageState.message)
@@ -120,7 +138,7 @@ object RechargeActivityRepository {
     suspend fun refresh(env: AppEnv): RechargeRefreshResult = withContext(Dispatchers.IO) {
         when (val result = ConfigPackageRepository.refresh(env)) {
             is ConfigPackageRefreshResult.Unchanged -> {
-                val base = _state.value ?: resolve(result.state)
+                val base = _state.value ?: resolveShared(result.state)
                     ?: return@withContext RechargeRefreshResult.Failed(null)
                 val fresh = base.copy(
                     config = base.config.copy(updatedAtEpochSecond = result.state.updatedAtEpochSecond),
@@ -131,7 +149,7 @@ object RechargeActivityRepository {
             }
 
             is ConfigPackageRefreshResult.Updated -> {
-                val ready = resolve(result.state)
+                val ready = resolveShared(result.state)
                 if (ready != null) {
                     _state.value = ready
                     RechargeRefreshResult.Updated(ready)
@@ -159,7 +177,7 @@ object RechargeActivityRepository {
             if (current.stale) _state.value = current.copy(stale = false)
             return@withContext
         }
-        val ready = resolve(packageState) ?: return@withContext
+        val ready = resolveShared(packageState) ?: return@withContext
         _state.value = ready
     }
 
@@ -170,10 +188,35 @@ object RechargeActivityRepository {
      * 完成前会带上这一步，三个版块从二级页进来就不再转「正在获取配置」的圈。
      * 只读已下好的包，不联网；包里没有这条配置时保留空态，等页面自己 [load]。
      */
-    suspend fun warmUp(packageState: ConfigPackageState.Ready) = withContext(Dispatchers.IO) {
+    suspend fun warmUp(packageState: ConfigPackageState.Ready): Unit = withContext(Dispatchers.IO) {
         if (_state.value != null) return@withContext
-        resolve(packageState)?.let { _state.value = it }
+        resolveShared(packageState)
     }
+
+    /**
+     * 日氪：今天该用哪一期，以及这一期的档位表。
+     *
+     * 与假期特惠共用同一份 `rechargeActivity.xml`：内存里已有同版本的解析结果就直接取。
+     * 还没解析过时不走完整 [resolve]——那样要顺带扫 5 MB 的 `card_desc.xml` 名称补丁，
+     * 启动首屏等不起；这里只解 `daily_pay` 段，也不写回 [_state]，
+     * 免得内容直达页拿到缺名称的缓存。结果按包时间缓一份，后面刷新直接命中。
+     */
+    suspend fun dailyPay(packageState: ConfigPackageState.Ready): DailyPayActivity? =
+        withContext(Dispatchers.IO) {
+            val cached = _state.value
+            if (cached != null && cached.config.updatedAtEpochSecond == packageState.updatedAtEpochSecond) {
+                return@withContext cached.config.dailyPay
+            }
+            val quick = dailyPayCache
+            if (quick != null && quick.first == packageState.updatedAtEpochSecond) {
+                return@withContext quick.second
+            }
+            val xml = ConfigPackageRepository.entry(packageState, EntryName) ?: return@withContext null
+            val activity = parseDailyPayOnly(xml)
+            // 只缓存成功结果：失败时下次刷新再试。
+            if (activity != null) dailyPayCache = packageState.updatedAtEpochSecond to activity
+            activity
+        }
 
     /**
      * 失败页「重新加载」用：与 [refresh] 同一套探测，但把结果折回 [RechargeActivityState]。
@@ -184,6 +227,30 @@ object RechargeActivityRepository {
         is RechargeRefreshResult.Unchanged -> result.state
         is RechargeRefreshResult.Updated -> result.state
         is RechargeRefreshResult.Failed -> result.fallback ?: RechargeActivityState.Failed(FailureMessage)
+    }
+
+    /**
+     * 串行化的完整解析：同一份包只解一次，结果写回 [_state]。
+     *
+     * 启动预热与页面 / 仪表盘刷新并发时要这份配置时，后到的直接复用前一份结果，
+     * 不再重复扫 5 MB 的 `card_desc.xml`，也不重复解包。
+     */
+    private suspend fun resolveShared(
+        packageState: ConfigPackageState.Ready,
+    ): RechargeActivityState.Ready? = resolveMutex.withLock {
+        val cached = _state.value
+        if (cached != null && cached.config.updatedAtEpochSecond == packageState.updatedAtEpochSecond) {
+            cached
+        } else {
+            resolve(packageState)?.also { _state.value = it }
+        }
+    }
+
+    /** 只解析 `daily_pay` 段：仪表盘日氪卡要的档期，不碰 5 MB 的名称补丁表。 */
+    private fun parseDailyPayOnly(xml: String): DailyPayActivity? {
+        val document = XmlDom.parse(xml) ?: return null
+        val periods = XmlDom.elements(document, DailyPayTag).mapNotNull(::parseDailyPay)
+        return currentDailyPay(periods)
     }
 
     /** 从包里取活动表并解析；`card_desc.xml` 顺手补上活动引用道具的名称。 */
@@ -219,8 +286,13 @@ object RechargeActivityRepository {
         val exchanges = XmlDom.elements(document, ExchangeTag)
             .mapNotNull(::parseExchange)
             .filter { it.type in ShownExchangeTypes }
-        return ParsedActivities(weekly = weekly, single = single, exchanges = exchanges)
-            .takeIf { weekly.isNotEmpty() || single.isNotEmpty() || exchanges.isNotEmpty() }
+        val dailyPay = XmlDom.elements(document, DailyPayTag)
+            .mapNotNull(::parseDailyPay)
+        return ParsedActivities(weekly = weekly, single = single, exchanges = exchanges, dailyPay = dailyPay)
+            .takeIf {
+                weekly.isNotEmpty() || single.isNotEmpty() ||
+                    exchanges.isNotEmpty() || dailyPay.isNotEmpty()
+            }
     }
 
     /**
@@ -238,6 +310,7 @@ object RechargeActivityRepository {
         return RechargeConfig(
             weekly = weekly,
             single = currentPeriod(parsed.single, now),
+            dailyPay = currentDailyPay(parsed.dailyPay, now),
             exchanges = parsed.exchanges.filter { now in it.startEpochSecond..it.endEpochSecond },
         )
     }
@@ -262,6 +335,30 @@ object RechargeActivityRepository {
     private fun parseTier(element: Element): RechargeTier? {
         val point = XmlDom.attr(element, "rechargePoint")?.toIntOrNull() ?: return null
         val items = element.childElements("element").mapNotNull(::parseItem)
+        if (items.isEmpty()) return null
+        return RechargeTier(
+            posId = XmlDom.attr(element, "posID")?.toIntOrNull() ?: 0,
+            rechargePoint = point,
+            items = items,
+        )
+    }
+
+    /**
+     * 解析一个 `<daily_pay>`：`startday` / `endday` 是 `yyyyMMdd` 整数，
+     * 档位在 `<step>` 里，道具是 `<step>` 的直接 `<item>` 子元素（与周氪的 `<element>` 不同）。
+     */
+    private fun parseDailyPay(element: Element): DailyPayActivity? {
+        val id = XmlDom.attr(element, "id")?.toIntOrNull() ?: return null
+        val startDay = XmlDom.attr(element, "startday")?.toIntOrNull() ?: return null
+        val endDay = XmlDom.attr(element, "endday")?.toIntOrNull() ?: return null
+        val tiers = element.childElements("step").mapNotNull(::parseDailyPayTier)
+        if (tiers.isEmpty()) return null
+        return DailyPayActivity(id = id, startDay = startDay, endDay = endDay, tiers = tiers)
+    }
+
+    private fun parseDailyPayTier(element: Element): RechargeTier? {
+        val point = XmlDom.attr(element, "rechargePoint")?.toIntOrNull() ?: return null
+        val items = element.childElements("item").mapNotNull(::parseItem)
         if (items.isEmpty()) return null
         return RechargeTier(
             posId = XmlDom.attr(element, "posID")?.toIntOrNull() ?: 0,
@@ -371,13 +468,33 @@ object RechargeActivityRepository {
         return started.maxByOrNull { it.startEpochSecond } ?: periods.minByOrNull { it.startEpochSecond }
     }
 
-    /** 活动里引用到的全部道具 id：周氪与单笔的奖品、兑换的需求与奖励。 */
-    private fun collectItemIds(config: RechargeConfig): Set<String> = buildSet {
-        fun addActivity(activity: RechargeActivity?) {
-            activity?.tiers?.forEach { tier -> tier.items.forEach { add(it.itemId) } }
+    /**
+     * 挑出今天该用的日氪期次：日期落在哪期就用哪期，都不匹配就用 `0/0` 的默认期。
+     *
+     * 日期按北京时间算（游戏服务器时间），与配置里 `yyyyMMdd` 的写法一致。
+     */
+    private fun currentDailyPay(
+        periods: List<DailyPayActivity>,
+        now: Long = System.currentTimeMillis() / 1000L,
+    ): DailyPayActivity? {
+        if (periods.isEmpty()) return null
+        val today = Instant.ofEpochSecond(now).atZone(BeiJing).toLocalDate()
+        val key = today.year * 10000 + today.monthValue * 100 + today.dayOfMonth
+        val current = periods.firstOrNull { activity ->
+            !activity.isDefault && activity.startDay <= key && key <= activity.endDay
         }
+        return current ?: periods.firstOrNull { it.isDefault }
+    }
+
+    /** 活动里引用到的全部道具 id：周氪与单笔的奖品、日氪各档、兑换的需求与奖励。 */
+    private fun collectItemIds(config: RechargeConfig): Set<String> = buildSet {
+        fun addTiers(tiers: List<RechargeTier>?) {
+            tiers?.forEach { tier -> tier.items.forEach { add(it.itemId) } }
+        }
+        fun addActivity(activity: RechargeActivity?) = addTiers(activity?.tiers)
         addActivity(config.weekly)
         addActivity(config.single)
+        addTiers(config.dailyPay?.tiers)
         config.exchanges.forEach { entry ->
             entry.costs.forEach { add(it.itemId) }
             add(entry.award.itemId)
@@ -429,4 +546,5 @@ internal data class ParsedActivities(
     val weekly: List<RechargeActivity>,
     val single: List<RechargeActivity>,
     val exchanges: List<ExchangeEntry> = emptyList(),
+    val dailyPay: List<DailyPayActivity> = emptyList(),
 )

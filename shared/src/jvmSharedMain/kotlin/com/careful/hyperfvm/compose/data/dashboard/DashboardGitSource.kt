@@ -9,9 +9,10 @@ import java.time.LocalDate
  * Git 配置源，移植自 Java 版 `DashboardGitCatcher`。
  *
  * [GitUrl] 是一个 JSON 数组，每项形如
- * `{"name": "日氪", "startDate": "2026-01-30", "endDate": "2026-02-05"}`，
+ * `{"name": "三岛", "startDate": "2026-01-30", "endDate": "2026-02-05"}`，
  * 带卡表的活动还会多一个 `cardList`（`|` 分隔），福利打卡多一个 `closeDate`，
  * 世界BOSS 多 `challengeDate` / `settlementDate`，营地任务多 `urlTask`。
+ * 日氪不在这份报文里：时间与档位直接读官方配置包的 `rechargeActivity.xml`。
  *
  * 同一份字段现在既算卡片状态，也拼出点击卡片后的详情弹层：
  * 起止时间、活动关闭时间、返场卡片名单、底部按钮。
@@ -67,7 +68,6 @@ internal object DashboardGitSource {
             )
             "欢乐假期" -> DashboardCardId.HappyHoliday to happyHoliday(item)
             "福利打卡" -> DashboardCardId.BirthdayActivity to birthdayActivity(item)
-            "日氪" -> DashboardCardId.DailyRecharge to dailyRecharge(item)
             "助人为乐" -> DashboardCardId.CrossServerTeamUp to generic(DashboardCardId.CrossServerTeamUp, item)
             "营地任务" -> DashboardCardId.CampTask to campTask(item)
             "豪华婚礼" -> DashboardCardId.WeddingDiscount to generic(
@@ -128,27 +128,6 @@ internal object DashboardGitSource {
             times = timesOf(start, end),
             images = listOf("tiramisu_image_2_5"),
             links = links,
-        )
-    }
-
-    /** 日氪：状态按道具数算进度，每天 8 个；同样没有结束当天 10 点的截断。 */
-    private fun dailyRecharge(item: JSONObject): DashboardEntry {
-        val (today, start, end) = range(item)
-        val length = DashboardDates.daysBetween(start, end)
-        val status = when {
-            today.isBefore(start) -> "即将开始"
-            today.isAfter(end) -> DashboardStatus.None
-            else -> {
-                val during = DashboardDates.daysBetween(start, today)
-                "${during * 8}/${length * 8}"
-            }
-        }
-        return dashboardEntryWithSheet(
-            id = DashboardCardId.DailyRecharge,
-            status = status,
-            times = timesOf(start, end),
-            // 同上：Java 版日氪弹窗里的那张米鼠图。
-            images = listOf("tiramisu_image_1_2"),
         )
     }
 
@@ -327,7 +306,6 @@ internal object DashboardGitSource {
     )
 
     private fun networkError(): Map<DashboardCardId, DashboardEntry> = listOf(
-        DashboardCardId.DailyRecharge,
         DashboardCardId.HappyHoliday,
         DashboardCardId.CrossServerTeamUp,
         DashboardCardId.ThreeIslands,

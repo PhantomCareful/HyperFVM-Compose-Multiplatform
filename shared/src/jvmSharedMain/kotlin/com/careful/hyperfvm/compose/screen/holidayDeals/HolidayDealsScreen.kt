@@ -99,15 +99,16 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
 /**
  * 内容直达的目录页（仪表盘入口原叫「假期特惠」）：六组入口。
  *
- * -「假期特惠」：周氪数据 / 单笔特惠 / 兑换清单，数据来自同一份 `rechargeActivity.xml`；
+ * -「假期特惠」：周氪 / 单笔特惠 / 兑换清单，数据来自同一份 `rechargeActivity.xml`；
  * -「荣誉殿堂」：五个游戏内榜单，由本页预取（按换榜时间判定，最近一个 08:00 后首次进入才全量刷新）；
  * -「游戏小百科」：食神谱 / 概率公示 / 套装 / 翅膀 / 成就徽章 / 项链和戒指六类合集
  *   （食神谱与概率公示从数据中心的「特色功能」搬来），条目与预览图在数据包安装时已准备好，
  *   进页无需联网；
  * -「数据图合集」：下载 / 删除 / 更新检查都收在这张卡上，下面的气泡按分类拆开
  *   （米鼠的图再拆氪金活动类与游戏资料类两组），每个气泡进一张只负责浏览的三级页；
- * -「钱花不完就看这里」：累计充值、欢乐扭蛋的奖励清单与累计好礼三个入口；
- *   累计充值读配置包里的 `pay_award.xml`，奖励清单与累计好礼读同一份包里的 `active_egg.xml`；
+ * -「钱花不完就看这里」：累计充值、日氪、欢乐扭蛋的奖励清单与累计好礼四个入口；
+ *   累计充值读配置包里的 `pay_award.xml`，日氪读同一份包里的 `rechargeActivity.xml`
+ *   （`<daily_pay>`），奖励清单与累计好礼读同一份包里的 `active_egg.xml`；
  * -「X年活动」：年度声望奖励、幸运转转（幸运转转 / 豪华转转）、幸运转转·兑换商店与百万消费；
  *   声望奖励与百万消费来自 `new_year.xml`、兑换商店来自 `animals_card.xml`，都在这份配置包里；
  *   幸运转转来自明文 `dog_card.xml`；
@@ -191,7 +192,7 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
 
     // 每组气泡的条目与点击行为；数据换新交给主界面，气泡随点随进。
     val rechargeBubbles = listOf(
-        BubbleEntry(title = "周氪数据") {
+        BubbleEntry(title = "周氪") {
             navigator.push(Route.WeeklyRecharge)
         },
         BubbleEntry(title = "单笔特惠") {
@@ -233,10 +234,14 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
             navigator.push(Route.DataImageCategory(collection.category.id, collection.group))
         }
     }
-    // 累计充值：欢乐扭蛋的奖励清单 / 累计好礼读配置包里的 active_egg.xml，只做导航入口。
+    // 累计充值：欢乐扭蛋的奖励清单 / 累计好礼读配置包里的 active_egg.xml；
+    // 日氪读同一份 rechargeActivity.xml 的 daily_pay，只做导航入口。
     val totalPayBubbles = listOf(
         BubbleEntry(title = "累计充值") {
             navigator.push(Route.TotalPay)
+        },
+        BubbleEntry(title = "日氪") {
+            navigator.push(Route.DailyRecharge)
         },
         BubbleEntry(title = "欢乐扭蛋·奖励清单") {
             navigator.push(Route.LuckyEggRewards)
@@ -403,7 +408,7 @@ private fun EncyclopediaCard(
     }
 }
 
-/** 「钱花不完就看这里」大卡：累计充值、欢乐扭蛋奖励清单与累计好礼三个入口。 */
+/** 「钱花不完就看这里」大卡：累计充值、日氪、欢乐扭蛋奖励清单与累计好礼四个入口。 */
 @Composable
 private fun TotalPayCard(
     modifier: Modifier,

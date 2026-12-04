@@ -1,6 +1,8 @@
 package com.careful.hyperfvm.compose.component.dashboard
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,10 +18,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
@@ -45,16 +51,30 @@ import com.careful.hyperfvm.compose.data.image.AllDataImages
 import com.careful.hyperfvm.compose.data.image.DataImageEntry
 import com.careful.hyperfvm.compose.data.image.DataImageStore
 import com.careful.hyperfvm.compose.data.image.DataImageThumbnails
+import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
+import com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository
+import com.careful.hyperfvm.compose.data.newYear.NewYearRepository
+import com.careful.hyperfvm.compose.data.newYear.NewYearState
+import com.careful.hyperfvm.compose.data.newYear.PopularityRewards
+import com.careful.hyperfvm.compose.data.newYear.tipsText
+import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.platform.AppEnv
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.Toaster
 import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImageCard
+import com.careful.hyperfvm.compose.screen.holidayDeals.RewardCardNaturalWidth
+import com.careful.hyperfvm.compose.screen.newYear.NewYearDetailSheet
+import com.careful.hyperfvm.compose.screen.newYear.NewYearSectionBlock
+import com.careful.hyperfvm.compose.screen.newYear.NewYearSpacing
+import com.careful.hyperfvm.compose.screen.newYear.popularitySections
 import com.careful.hyperfvm.compose.ui.isTabletLayout
+import com.careful.hyperfvm.compose.ui.isWideGridLayout
 import com.careful.hyperfvm.compose.ui.theme.isInDarkTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppDialogButton
 import com.careful.hyperfvm.compose.ui.AppDialogButtonRole
@@ -101,15 +121,17 @@ private const val CalendarNoteKey = "添加到系统日历"
  *
  * 各卡按数据里带回来的字段自由组合：时间概览卡、返场卡片名单、版本不足提示、
  * 米鼠的图预览卡、场次列表（长按加日程）与底部链接按钮（外链或站内阅读的
- * B 站图文动态）。需要时也可以只放一个站内入口按钮（[DashboardSheet.entry]），
- * 不在弹层里重复内容直达已有的时间与图片。
+ * B 站图文动态）。美食悬赏的弹层不用图：直接把内容直达的声望奖励档位铺进来
+ * （[DashboardSheet.popularityRewards]）。需要时也可以只放一个站内入口按钮
+ * （[DashboardSheet.entry]），不在弹层里重复内容直达已有的时间与图片。
  * 活动状态不在这里重复展示——卡片右侧已经写了一遍；弹层也不是弹窗，
  * 下滑、点空白或返回手势就能收起，所以没有关闭按钮。
  *
  * [show] 与 [sheet] 分开传：收起动画期间 [sheet] 仍需有值，
  * 内容先被清空的话弹层会在半空变空白再滑走。
  * 点开米鼠的图时弹层保持不动：查看器挂在应用根层（见 DataImageViewerHost），
- * 盖在弹层之上，关掉查看器正好回到这里接着看。
+ * 盖在弹层之上，关掉查看器正好回到这里接着看。声望奖励的道具卡点击再叠一层
+ * 道具详情弹层（与内容直达的声望奖励页同一套），关掉后回到奖励表。
  */
 @Composable
 internal fun DashboardDetailSheet(
@@ -121,24 +143,86 @@ internal fun DashboardDetailSheet(
     onOpenRoute: (String) -> Unit,
 ) {
     if (sheet == null) return
+    val env = LocalAppEnv.current
+
+    // 美食悬赏的弹层直接铺声望奖励：数据与内容直达的声望奖励页同源。
+    // 每次打开弹层都核一次：首次失败后关掉重开能自动重试。
+    var popularity by remember(sheet) { mutableStateOf(NewYearRepository.cached()?.config?.popularity) }
+    var popularityError by remember(sheet) { mutableStateOf<String?>(null) }
+    // 弹层里的道具卡（声望奖励）共用的道具表：卡片要名称，长按提示与道具详情也用它。
+    var sheetItems by remember(sheet) { mutableStateOf<Map<String, ItemEntry>>(emptyMap()) }
+    var popularityLoading by remember(sheet) {
+        mutableStateOf(sheet.popularityRewards && popularity == null)
+    }
+    LaunchedEffect(show, sheet) {
+        if (!show) return@LaunchedEffect
+        if (sheet.popularityRewards) {
+            if (popularity == null) {
+                popularityLoading = true
+                popularityError = null
+                when (val result = NewYearRepository.load(env)) {
+                    is NewYearState.Ready -> popularity = result.config.popularity
+                    is NewYearState.Failed -> popularityError = result.message
+                }
+            }
+            popularityLoading = false
+        }
+        // 道具表一次索引好：没有就退回道具 id，不阻断列表。
+        if (!sheet.popularityRewards) return@LaunchedEffect
+        sheetItems = runCatching {
+            ItemQueryRepository.indexById(ItemQueryRepository.ensureLoaded(env))
+        }.getOrDefault(emptyMap())
+    }
+
+    // 点开的道具详情：与年活动各页一样分两步关闭，收起动画期间道具还得在。
+    var itemDetail by remember(sheet) { mutableStateOf<RechargeItem?>(null) }
+    var showItemDetail by remember(sheet) { mutableStateOf(false) }
+
     AppBottomSheet(
         show = show,
         title = sheet.title,
         onDismissRequest = onDismissRequest,
     ) {
-        DashboardDetailContent(
-            sheet = sheet,
-            onOpenImage = onOpenImage,
-            onLink = onLink,
-            onOpenRoute = onOpenRoute,
-        )
+        // 弹层内容区的实际宽度：声望奖励的宽屏居中块按它算可用宽度。
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            DashboardDetailContent(
+                sheet = sheet,
+                contentWidth = maxWidth,
+                popularity = popularity,
+                popularityError = popularityError,
+                popularityLoading = popularityLoading,
+                sheetItems = sheetItems,
+                onItemClick = { item ->
+                    itemDetail = item
+                    showItemDetail = true
+                },
+                onOpenImage = onOpenImage,
+                onLink = onLink,
+                onOpenRoute = onOpenRoute,
+            )
+        }
     }
+
+    // 道具详情叠在本弹层之上：两层都挂主界面 Scaffold 的 popupHost，后声明的在上。
+    NewYearDetailSheet(
+        show = showItemDetail,
+        item = itemDetail,
+        itemsById = sheetItems,
+        onDismissRequest = { showItemDetail = false },
+        onDismissFinished = { itemDetail = null },
+    )
 }
 
 /** 弹层内容：一屏放不下时整段滚动，标题行留给 miuix 的固定槽位。 */
 @Composable
 private fun DashboardDetailContent(
     sheet: DashboardSheet,
+    contentWidth: Dp,
+    popularity: PopularityRewards?,
+    popularityError: String?,
+    popularityLoading: Boolean,
+    sheetItems: Map<String, ItemEntry>,
+    onItemClick: (RechargeItem) -> Unit,
     onOpenImage: (DataImageViewerState) -> Unit,
     onLink: (DashboardLink) -> Unit,
     onOpenRoute: (String) -> Unit,
@@ -148,6 +232,11 @@ private fun DashboardDetailContent(
     // 桌面端没有系统日历，长按场次的入口与「长按可添加到日历」的说明一并消失。
     val canAddToCalendar = env.capabilities.addToCalendar
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    val rewardSections = remember(popularity) { popularity?.let(::popularitySections).orEmpty() }
+    val wide = isWideGridLayout()
+    val sheetUsableWidth =
+        (contentWidth - NewYearSpacing * 2).coerceAtLeast(RewardCardNaturalWidth)
 
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -210,6 +299,58 @@ private fun DashboardDetailContent(
             item(key = "images-title") { SheetSectionTitle("米鼠的图") }
             item(key = "images") {
                 DashboardImageCards(names = sheet.images, onOpenImage = onOpenImage)
+            }
+        }
+
+        // 声望奖励：美食悬赏的米鼠的图就是这张奖励表，直接在弹层里铺档位。
+        if (sheet.popularityRewards) {
+            item(key = "popularity-title") { SheetSectionTitle("声望奖励") }
+            // 声望奖励页顶部的说明卡（声望获得 / 奖励领取截止时间）也跟着铺进来。
+            val popularityTips = popularity?.tipsText
+            if (popularityTips != null) {
+                item(key = "popularity-tips") {
+                    TipsCard(
+                        tips = popularityTips,
+                        outerPadding = PaddingValues(bottom = SheetCardBottomPadding),
+                    )
+                }
+            }
+            when {
+                popularityLoading -> item(key = "popularity-loading") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = SheetCardBottomPadding),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        InfiniteProgressIndicator()
+                    }
+                }
+
+                rewardSections.isEmpty() -> item(key = "popularity-empty") {
+                    TipsCard(
+                        tips = popularityError ?: "暂时没有声望奖励配置",
+                        outerPadding = PaddingValues(bottom = SheetCardBottomPadding),
+                    )
+                }
+
+                else -> items(
+                    items = rewardSections,
+                    key = { "popularity/${it.key}" },
+                ) { section ->
+                    NewYearSectionBlock(
+                        section = section,
+                        itemsById = sheetItems,
+                        wide = wide,
+                        usableWidth = sheetUsableWidth,
+                        // 声望奖励全是绑定道具，但弹层里不用红卡：统一用弹层卡底色，跟面板拉开层次。
+                        emphasized = false,
+                        sheetBackground = true,
+                        // 点击叠开道具详情弹层；长按仍能看名称。
+                        onItemClick = onItemClick,
+                        modifier = Modifier.padding(bottom = SheetCardBottomPadding),
+                    )
+                }
             }
         }
 

@@ -97,6 +97,7 @@ import com.careful.hyperfvm.compose.screen.dataCenter.honorHall.HonorRankScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.LotteryOddsInfoScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclosureIndexScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclosureInfoScreen
+import com.careful.hyperfvm.compose.screen.holidayDeals.DailyRechargeScreen
 import com.careful.hyperfvm.compose.screen.holidayDeals.ExchangeListScreen
 import com.careful.hyperfvm.compose.screen.holidayDeals.HolidayDealsScreen
 import com.careful.hyperfvm.compose.screen.holidayDeals.SingleRechargeScreen
@@ -601,6 +602,10 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     }
                     entry<Route.WeeklyRecharge>(swipeDismiss = swipeBackDirection) {
                         WeeklyRechargeScreen(onBack = { navigator.pop() })
+                    }
+                    // 日氪数据：每天按当日累计充值领 5 档奖励，数据与周氪同源。
+                    entry<Route.DailyRecharge>(swipeDismiss = swipeBackDirection) {
+                        DailyRechargeScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.SingleRecharge>(swipeDismiss = swipeBackDirection) {
                         SingleRechargeScreen(onBack = { navigator.pop() })

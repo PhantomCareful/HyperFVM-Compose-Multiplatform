@@ -24,12 +24,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.LineSectionTitle
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.itemQuery.ItemDetailCard
 import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
+import com.careful.hyperfvm.compose.data.newYear.PopularityRewards
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
+import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeTier
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
@@ -70,8 +73,125 @@ internal data class NewYearSection(
     val items: List<RechargeItem>,
 )
 
+/** 每档一个分节：标题写「声望达到[exp]」，与结算界面的说法一致。 */
+internal fun popularitySections(rewards: PopularityRewards): List<NewYearSection> =
+    rewards.tiers.map { tier ->
+        NewYearSection(
+            key = "level/${tier.level}",
+            title = "声望达到${tier.exp}",
+            items = tier.items,
+        )
+    }
+
 /**
- * 年活动的奖励清单：说明区作为首项，之后每节一个分节标题加一行道具卡。
+ * 日氪的分节：每档标题写「累计充值N点券」，与游戏里档位的说法一致。
+ *
+ * 日氪页与仪表盘弹层铺的是同一份 `<daily_pay>` 档位表，分节写法也收在这里，
+ * 两处不再各写一遍。
+ */
+internal fun dailyPaySections(tiers: List<RechargeTier>): List<NewYearSection> =
+    tiers.map { tier ->
+        NewYearSection(
+            key = "dailyPay/${tier.posId}",
+            title = "累计充值${tier.rechargePoint}点券",
+            items = tier.items,
+        )
+    }
+
+/**
+ * 一档分节：标题 + 这一档的全部道具卡。
+ *
+ * 宽屏把标题横线收进道具块、整块居中；窄屏每行把道具一次排完不换行。
+ * 声望奖励页与仪表盘的美食悬赏弹层共用这一份渲染。
+ *
+ * [usableWidth] 是宽屏居中块的可用宽度（内容区宽减两侧留白），窄屏不用；
+ * [sheetBackground] 为 true 时道具卡改用弹层卡底色（美食悬赏弹层用），页面不传；
+ * [modifier] 由调用方补左右边距：页面用 [NewYearSpacing]，弹层内容区自带内边距就不补。
+ */
+@Composable
+internal fun NewYearSectionBlock(
+    section: NewYearSection,
+    itemsById: Map<String, ItemEntry>,
+    wide: Boolean,
+    usableWidth: Dp,
+    emphasized: Boolean,
+    onItemClick: (RechargeItem) -> Unit,
+    modifier: Modifier = Modifier,
+    sheetBackground: Boolean = false,
+) {
+    // 标题与道具之间的呼吸位：原来靠列表的项间距，合成一块后自己补。
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(NewYearSpacing),
+    ) {
+        if (wide) {
+            // 标题与道具共用同一块宽：横线延伸到道具卡就停，整块在页内居中。
+            val blockWidth = naturalRowWidth(
+                count = section.items.size,
+                cardWidth = RewardCardNaturalWidth,
+                spacing = NewYearSpacing,
+                availableWidth = usableWidth,
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(NewYearSpacing),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                LineSectionTitle(
+                    text = section.title,
+                    modifier = Modifier.width(blockWidth),
+                    verticalPadding = SectionTitleVerticalPadding,
+                )
+                // FlowRow 不固定宽度、由父列居中：取整误差不会把最后一张挤到下一行。
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(
+                        space = NewYearSpacing,
+                        alignment = Alignment.CenterHorizontally,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(NewYearSpacing),
+                ) {
+                    section.items.forEach { item ->
+                        RechargeRewardCard(
+                            item = item,
+                            displayName = itemDisplayName(item, itemsById, emptyMap()),
+                            emphasized = emphasized,
+                            sheetBackground = sheetBackground,
+                            onClick = { onItemClick(item) },
+                            modifier = Modifier.width(RewardCardNaturalWidth),
+                        )
+                    }
+                }
+            }
+        } else {
+            LineSectionTitle(
+                text = section.title,
+                verticalPadding = SectionTitleVerticalPadding,
+            )
+            // 这一档有几件就排几件，一行排完不换行；百万消费的档位有 5、6 件也照排。
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(NewYearSpacing),
+            ) {
+                section.items.forEach { item ->
+                    // weight 得挂在 Row 的直接子节点上：卡片自己包了一层工具提示，
+                    // weight 打在卡片上不会被 Row 识别，卡片会按整行宽铺开。
+                    Box(modifier = Modifier.weight(1f)) {
+                        RechargeRewardCard(
+                            item = item,
+                            displayName = itemDisplayName(item, itemsById, emptyMap()),
+                            emphasized = emphasized,
+                            sheetBackground = sheetBackground,
+                            onClick = { onItemClick(item) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 年活动的奖励清单：说明区作为首项，之后每档一块（分节标题 + 一行道具卡）。
  *
  * 道具卡的排法与累充、假期特惠一致：手机竖屏每行把这一档的道具一次排完
  * （百万消费里 5 件、6 件的档位也不换行），卡片等宽铺满内容区；手机横屏、
@@ -79,7 +199,7 @@ internal data class NewYearSection(
  * 档位标题的横线也收在块内。
  *
  * [header] 是列表首项的说明区（理性消费提醒、活动起止时间、计入方式与绑定配色说明），
- * 跟着列表一起滚；
+ * 跟着列表一起滚；[footer] 是列表尾项的入口（如日氪页的兑换清单按钮），同样跟着滚；
  * 左右留白由这里补，调用方不用再包一层。
  *
  * [emphasized] 决定道具卡是否按绑定与否上色：百万消费两种道具都有，传 true；
@@ -95,6 +215,7 @@ internal fun NewYearRewardList(
     emphasized: Boolean,
     onItemClick: (RechargeItem) -> Unit,
     header: (@Composable () -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // 居中块的可用宽度：标题与道具共用一个上限，超出一行时卡片自动换行。
@@ -117,102 +238,25 @@ internal fun NewYearRewardList(
                 }
             }
             sections.forEach { section ->
-                if (wide) {
-                    // 标题与道具共用同一块宽：横线延伸到道具卡就停，整块在页内居中。
-                    val blockWidth = naturalRowWidth(
-                        count = section.items.size,
-                        cardWidth = RewardCardNaturalWidth,
-                        spacing = NewYearSpacing,
-                        availableWidth = usableWidth,
+                item(key = "section/${section.key}") {
+                    NewYearSectionBlock(
+                        section = section,
+                        itemsById = itemsById,
+                        wide = wide,
+                        usableWidth = usableWidth,
+                        emphasized = emphasized,
+                        onItemClick = onItemClick,
+                        // 窄屏板块自带 12dp 页边；宽屏的居中块按整页宽算，不再缩边。
+                        modifier = if (wide) Modifier else Modifier.padding(horizontal = NewYearSpacing),
                     )
-                    item(key = "title/${section.key}") {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            LineSectionTitle(
-                                text = section.title,
-                                modifier = Modifier.width(blockWidth),
-                                verticalPadding = SectionTitleVerticalPadding,
-                            )
-                        }
-                    }
-                    item(key = "items/${section.key}") {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            // FlowRow 不固定宽度、由父列居中：取整误差不会把最后一张挤到下一行。
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(
-                                    space = NewYearSpacing,
-                                    alignment = Alignment.CenterHorizontally,
-                                ),
-                                verticalArrangement = Arrangement.spacedBy(NewYearSpacing),
-                            ) {
-                                section.items.forEach { item ->
-                                    RechargeRewardCard(
-                                        item = item,
-                                        displayName = itemDisplayName(item, itemsById, emptyMap()),
-                                        emphasized = emphasized,
-                                        onClick = { onItemClick(item) },
-                                        modifier = Modifier.width(RewardCardNaturalWidth),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    item(key = "title/${section.key}") {
-                        LineSectionTitle(
-                            text = section.title,
-                            modifier = Modifier.padding(horizontal = NewYearSpacing),
-                            verticalPadding = SectionTitleVerticalPadding,
-                        )
-                    }
-                    item(key = "items/${section.key}") {
-                        SingleRowItems(
-                            items = section.items,
-                            itemsById = itemsById,
-                            emphasized = emphasized,
-                            onItemClick = onItemClick,
-                        )
-                    }
                 }
             }
-        }
-    }
-}
-
-/**
- * 竖屏下一档的道具卡：这一档有几件就排几件，一行排完不换行。
- *
- * 百万消费的档位有 5 件、也有 6 件（同名道具的男款 / 女款各算一件），
- * 统一按件数等分宽度，卡片不会被拉宽到别的档那样。
- */
-@Composable
-private fun SingleRowItems(
-    items: List<RechargeItem>,
-    itemsById: Map<String, ItemEntry>,
-    emphasized: Boolean,
-    onItemClick: (RechargeItem) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = NewYearSpacing),
-        horizontalArrangement = Arrangement.spacedBy(NewYearSpacing),
-    ) {
-        items.forEach { item ->
-            // weight 得挂在 Row 的直接子节点上：卡片自己包了一层工具提示，
-            // weight 打在卡片上不会被 Row 识别，卡片会按整行宽铺开。
-            Box(modifier = Modifier.weight(1f)) {
-                RechargeRewardCard(
-                    item = item,
-                    displayName = itemDisplayName(item, itemsById, emptyMap()),
-                    emphasized = emphasized,
-                    onClick = { onItemClick(item) },
-                )
+            if (footer != null) {
+                item(key = "footer") {
+                    Box(modifier = Modifier.padding(horizontal = NewYearSpacing)) {
+                        footer()
+                    }
+                }
             }
         }
     }

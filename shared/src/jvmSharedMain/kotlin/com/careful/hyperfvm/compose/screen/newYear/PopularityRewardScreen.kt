@@ -18,7 +18,6 @@ import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
 import com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository
 import com.careful.hyperfvm.compose.data.newYear.NewYearRepository
 import com.careful.hyperfvm.compose.data.newYear.NewYearState
-import com.careful.hyperfvm.compose.data.newYear.PopularityRewards
 import com.careful.hyperfvm.compose.data.newYear.tipsText
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
@@ -168,13 +167,3 @@ fun PopularityRewardScreen(onBack: () -> Unit) {
         }
     }
 }
-
-/** 每档一个分节：标题写「声望达到[exp]」，与结算界面的说法一致。 */
-private fun popularitySections(rewards: PopularityRewards): List<NewYearSection> =
-    rewards.tiers.map { tier ->
-        NewYearSection(
-            key = "level/${tier.level}",
-            title = "声望达到${tier.exp}",
-            items = tier.items,
-        )
-    }
