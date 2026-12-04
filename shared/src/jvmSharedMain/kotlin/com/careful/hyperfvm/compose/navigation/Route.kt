@@ -266,6 +266,15 @@ sealed interface Route : NavKey {
     data object LimitedGift : Route
 
     /**
+     * 幸运转转兑换商店页：「X年活动」下的兑换 / 分解 / 召唤三个分页。
+     *
+     * 不带参数：数据来自游戏配置 `animals_card.xml`（见
+     * [com.careful.hyperfvm.compose.data.newYear.ExchangeShopRepository]），
+     * 进程重建后自己重新加载一份。
+     */
+    data object ExchangeShop : Route
+
+    /**
      * 更新公告页：在 App 内直接浏览云端仓库里那条 B 站图文公告。
      *
      * 不带参数：页面自己拉最新链接，同一期公告的正文与图片都有本地缓存。
@@ -362,6 +371,7 @@ sealed interface Route : NavKey {
             TotalPay -> "totalPay"
             PopularityReward -> "popularityReward"
             LimitedGift -> "limitedGift"
+            ExchangeShop -> "exchangeShop"
             is CardDetail -> repeatableId(pageId, instance)
             is CookeryDetail -> repeatableId(pageId, instance)
         }
@@ -491,6 +501,7 @@ sealed interface Route : NavKey {
                 "totalPay" -> TotalPay
                 "popularityReward" -> PopularityReward
                 "limitedGift" -> LimitedGift
+                "exchangeShop" -> ExchangeShop
                 else -> null
             }
         }

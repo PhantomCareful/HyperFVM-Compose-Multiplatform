@@ -1,5 +1,7 @@
 package com.careful.hyperfvm.compose.screen.newYear
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,23 +23,37 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.LineSectionTitle
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.itemQuery.ItemDetailCard
 import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
+import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
+import com.careful.hyperfvm.compose.data.settings.isGlassStyle
+import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.screen.holidayDeals.RechargeRewardCard
 import com.careful.hyperfvm.compose.screen.holidayDeals.RewardCardNaturalWidth
 import com.careful.hyperfvm.compose.screen.holidayDeals.itemDisplayName
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
+import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.naturalRowWidth
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 网格间距，同时也是卡片与页面左右边缘的距离，与累充页一致。 */
 internal val NewYearSpacing = 12.dp
+
+/** TabRow 左右留白，与食神谱合集、兑换清单一致。 */
+private val TabSideInset = 12.dp
+
+/** TabRow 上下留白，与食神谱合集、兑换清单一致。 */
+private val TabRowVerticalPadding = 6.dp
 
 /** 分节标题上下的呼吸位：比默认的 8dp 稍大，与网格间距合起来形成版块分隔。 */
 private val SectionTitleVerticalPadding = 10.dp
@@ -236,6 +252,62 @@ internal fun NewYearDetailSheet(
                     tips = "道具表里没有找到这件道具（${item?.itemId.orEmpty()}），" +
                         "可能是数据包还没有更新。",
                     outerPadding = PaddingValues(0.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 年活动二级页的分段选择器：挂在 `ScreenScaffold` 的 `bottomContent` 槽位，
+ * 与食神谱合集、兑换清单同一套写法——属于顶栏的一部分，跟着顶栏一起折叠、
+ * 处于顶栏的模糊区域内。
+ *
+ * 限时送礼（三档）与兑换商店（兑换 / 分解 / 召唤）结构相同，
+ * 所以收成这一份共享实现；主题风格切换时跟顶栏一起淡入淡出。
+ */
+@Composable
+internal fun NewYearTabRow(
+    tabs: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+) {
+    val settings = LocalAppSettings.current
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = TabSideInset, vertical = TabRowVerticalPadding),
+    ) {
+        Crossfade(
+            targetState = settings.isGlassStyle,
+            animationSpec = tween(ThemeStyleFadeMillis),
+            label = "newYearTabRowStyle",
+        ) { glassStyle ->
+            if (glassStyle) {
+                // 柔光玻璃：每个 Tab 一枚玻璃胶囊，材质自动继承顶栏（GlassTabRow 读顶栏上下文）。
+                GlassTabRow(
+                    tabs = tabs,
+                    selectedIndex = selectedIndex,
+                    onSelect = onSelect,
+                    backdrop = LocalBlurBackdrop.current,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                // 取样层必须在这里读：`LocalBlurBackdrop` 由 ScreenScaffold 提供在它自己的子组合里。
+                val blurAvailable = if (settings.enableBlur) LocalBlurBackdrop.current != null else false
+                // 模糊开启时轨道用透明底：透出顶栏的磨砂层；关掉模糊时退回实色 surface。
+                val colors = TabRowDefaults.tabRowColors(
+                    backgroundColor = if (blurAvailable) {
+                        Color.Transparent
+                    } else {
+                        MiuixTheme.colorScheme.surface
+                    },
+                )
+                TabRow(
+                    tabs = tabs,
+                    selectedTabIndex = selectedIndex,
+                    onTabSelected = onSelect,
+                    colors = colors,
                 )
             }
         }

@@ -1,13 +1,10 @@
 package com.careful.hyperfvm.compose.screen.newYear
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
@@ -21,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.card.errataCardColors
@@ -33,21 +29,14 @@ import com.careful.hyperfvm.compose.data.newYear.NewYearState
 import com.careful.hyperfvm.compose.data.newYear.tipsText
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
-import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
-import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.screen.holidayDeals.BoundTips
 import com.careful.hyperfvm.compose.screen.holidayDeals.RechargeFailedState
-import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.isWideGridLayout
 import com.careful.hyperfvm.compose.ui.rememberLazyListStates
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.TabRow
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
-import top.yukonga.miuix.kmp.glass.GlassTabRow
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
@@ -64,10 +53,6 @@ private const val PageSubtitle = "长按查看道具名称，点击查看详情"
 
 /** 一次都没加载成功时的兜底文案（正常异常里自带更具体的信息）。 */
 private const val DefaultErrorTips = "获取限时送礼配置失败，请检查网络后重试。"
-
-/** 顶栏下方 TabRow 的左右留白与上下留白，与食神谱合集、兑换清单一致。 */
-private val TabSideInset = 12.dp
-private val TabRowVerticalPadding = 6.dp
 
 /**
  * 「X年活动 · 限时送礼」页（游戏内叫百万消费）：累计消费点券的 3 个大档位。
@@ -170,7 +155,7 @@ fun LimitedGiftScreen(onBack: () -> Unit) {
         onBack = onBack,
         bottomContent = {
             if (waves.isNotEmpty()) {
-                WaveTabRow(
+                NewYearTabRow(
                     tabs = waves.mapIndexed { index, _ ->
                         WaveTitles.getOrNull(index) ?: "第${index + 1}波"
                     },
@@ -261,58 +246,4 @@ private fun waveSections(
         title = "累计消费${tier.needConsume}点券",
         items = tier.items,
     )
-}
-
-/**
- * 三个大档位的分段选择器：挂在 `ScreenScaffold` 的 `bottomContent` 槽位，
- * 与食神谱合集、兑换清单同一套写法——属于顶栏的一部分，跟着顶栏一起折叠、
- * 处于顶栏的模糊区域内。
- */
-@Composable
-private fun WaveTabRow(
-    tabs: List<String>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-) {
-    val settings = LocalAppSettings.current
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = TabSideInset, vertical = TabRowVerticalPadding),
-    ) {
-        // 主题风格切换时 TabRow 跟顶栏一起淡入淡出，不要瞬间换形。
-        Crossfade(
-            targetState = settings.isGlassStyle,
-            animationSpec = tween(ThemeStyleFadeMillis),
-            label = "limitedGiftTabRowStyle",
-        ) { glassStyle ->
-            if (glassStyle) {
-                // 柔光玻璃：每个 Tab 一枚玻璃胶囊，材质自动继承顶栏（GlassTabRow 读顶栏上下文）。
-                GlassTabRow(
-                    tabs = tabs,
-                    selectedIndex = selectedIndex,
-                    onSelect = onSelect,
-                    backdrop = LocalBlurBackdrop.current,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            } else {
-                // 取样层必须在这里读：`LocalBlurBackdrop` 由 ScreenScaffold 提供在它自己的子组合里。
-                val blurAvailable = if (settings.enableBlur) LocalBlurBackdrop.current != null else false
-                // 模糊开启时轨道用透明底：透出顶栏的磨砂层；关掉模糊时退回实色 surface。
-                val colors = TabRowDefaults.tabRowColors(
-                    backgroundColor = if (blurAvailable) {
-                        Color.Transparent
-                    } else {
-                        MiuixTheme.colorScheme.surface
-                    },
-                )
-                TabRow(
-                    tabs = tabs,
-                    selectedTabIndex = selectedIndex,
-                    onTabSelected = onSelect,
-                    colors = colors,
-                )
-            }
-        }
-    }
 }

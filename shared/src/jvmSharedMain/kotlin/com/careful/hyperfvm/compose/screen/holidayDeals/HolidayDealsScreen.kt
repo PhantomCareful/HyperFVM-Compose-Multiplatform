@@ -25,6 +25,7 @@ import com.careful.hyperfvm.compose.data.holidayDeals.HolidayDealsPreferences
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankKind
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankRepository
 import com.careful.hyperfvm.compose.data.image.DataImageCollections
+import com.careful.hyperfvm.compose.data.newYear.ExchangeShopRepository
 import com.careful.hyperfvm.compose.data.newYear.LunarZodiac
 import com.careful.hyperfvm.compose.data.newYear.NewYearRepository
 import com.careful.hyperfvm.compose.data.newYear.NewYearState
@@ -115,8 +116,8 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  *   （米鼠的图再拆氪金活动类与游戏资料类两组），每个气泡进一张只负责浏览的三级页；
  * -「钱花不完就看这里」：累计充值，数据来自游戏配置 `pay_award.xml`，
  *   档位封面取自官方 SWF 动画，有新鲜缓存（3 小时内）就原地不联网；
- * -「X年活动」：年度声望奖励与限时送礼（百万消费），数据来自游戏配置 `new_year.xml`；
- *   标题里的 X 是按农历算的生肖（如「马年活动」），春节之后自动换成下一年。
+ * -「X年活动」：年度声望奖励、限时送礼（百万消费）与幸运转转兑换商店，前者数据来自游戏配置 `new_year.xml`，
+ *   兑换商店来自 `animals_card.xml`；标题里的 X 是按农历算的生肖（如「马年活动」），春节之后自动换成下一年。
  *
  * 六组入口各收在一张大卡里：头部是带摘要的 [BasicComponent]（除游戏小百科外都带
  * 右侧按钮），视觉重心；下面的入口排成一排按文字宽度自适应的气泡
@@ -133,7 +134,7 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  * 三个充值子页面不再各自刷新，只从 [RechargeActivityRepository.state] 读同一份数据；
  * 五个榜单页只读 [HonorRankRepository] 预取好的结果，进入时直接有数据。
  *
- * 内容直达目录里的所有子页（三个充值页、五个榜单、六个合集、年活动的两个页面）都不挂
+ * 内容直达目录里的所有子页（三个充值页、五个榜单、六个合集、年活动的三个页面）都不挂
  * 「一镜到底」的源：它们会继承设置里的「转场样式」。
  *
  * 查黑系统入口从数据中心的「特色功能」搬到本页顶栏右侧：数据中心整页改成内嵌网页后，
@@ -170,7 +171,8 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
     var totalPayRefreshing by remember { mutableStateOf(totalPayState == null) }
     var totalPayFailed by remember { mutableStateOf(false) }
 
-    // 年活动（声望奖励 / 限时送礼）：与累充同一套缓存策略，有新鲜缓存（3 小时内）就不联网。
+    // 年活动（声望奖励 / 限时送礼 / 兑换商店）：与累充同一套缓存策略，有新鲜缓存（3 小时内）就不联网。
+    // 兑换商店是另一份配置（animals_card.xml），但入口同在这一张大卡上、刷新按钮也共用一个。
     var newYearState by remember { mutableStateOf(NewYearRepository.cached()) }
     var newYearRefreshing by remember { mutableStateOf(newYearState == null) }
     var newYearFailed by remember { mutableStateOf(false) }
@@ -194,7 +196,7 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
         }
     }
 
-    // 年活动同理：两个子页与目录页共读这一份配置。
+    // 年活动同理：三个子页与目录页共读这一份配置。
     LaunchedEffect(Unit) {
         NewYearRepository.state.collect { ready ->
             if (ready != null) {
@@ -274,6 +276,8 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
 
             is NewYearState.Failed -> newYearFailed = true
         }
+        // 兑换商店是另一份配置：失败不影响年活动大卡的摘要，商店页会自己显示失败态。
+        ExchangeShopRepository.load(env)
         newYearRefreshing = false
     }
 
@@ -287,6 +291,7 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
 
             is NewYearState.Failed -> newYearFailed = true
         }
+        ExchangeShopRepository.refresh(env)
         newYearRefreshing = false
     }
 
@@ -403,10 +408,14 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
             navigator.push(Route.TotalPay)
         },
     )
-    // 年活动：两个子页共读同一份 new_year.xml，核对期间同样不可点。
+    // 年活动：三个子页共读两份配置（声望 / 限时送礼看 new_year.xml，兑换商店看 animals_card.xml），
+    // 核对期间同样不可点。
     val newYearBubbles = listOf(
         BubbleEntry(title = "声望奖励", enabled = !newYearRefreshing) {
             navigator.push(Route.PopularityReward)
+        },
+        BubbleEntry(title = "幸运转转兑换商店", enabled = !newYearRefreshing) {
+            navigator.push(Route.ExchangeShop)
         },
         BubbleEntry(title = "限时送礼", enabled = !newYearRefreshing) {
             navigator.push(Route.LimitedGift)
@@ -587,7 +596,7 @@ private fun TotalPayCard(
 }
 
 /**
- * 「X年活动」大卡：年度声望奖励与限时送礼两个入口，标题按农历生肖自动换。
+ * 「X年活动」大卡：年度声望奖励、幸运转转兑换商店与限时送礼三个入口，标题按农历生肖自动换。
  *
  * 标题由页面层算好传进来：
  * 同一帧里六张大卡只能用同一个年份，不该各自算各自的。
