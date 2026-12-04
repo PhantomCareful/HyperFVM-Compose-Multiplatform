@@ -12,7 +12,8 @@ import com.careful.hyperfvm.compose.data.rechargeActivity.rechargeTimeText
  *
  * [fetchedAtEpochSecond] 是这份配置取到的时间（在线拉取是本次时间，读磁盘缓存是
  * 缓存文件的修改时间）；[updatedAtEpochSecond] 是配置在服务器上的更新时间
- * （响应的 `Last-Modified`），目录页摘要显示「更新于 …」用它。
+ * （响应的 `Last-Modified`，读缓存时从同目录的元信息文件还原），目录页摘要显示
+ * 「更新于 …」用它。没有元信息的旧缓存会被当成过期，下次加载重新拉一次。
  */
 @Immutable
 data class NewYearConfig(

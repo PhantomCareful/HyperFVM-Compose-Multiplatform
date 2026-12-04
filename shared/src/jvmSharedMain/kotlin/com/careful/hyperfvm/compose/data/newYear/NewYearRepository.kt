@@ -37,6 +37,9 @@ object NewYearRepository {
     /** 磁盘缓存文件名，放在 `env.cacheDir` 下。 */
     private const val CacheName = "new_year.xml"
 
+    /** 与缓存配套的元信息文件：记下服务端给的更新时间，重启后摘要才能还原它。 */
+    private const val MetaName = "new_year.xml.meta"
+
     /**
      * 磁盘缓存的保鲜期：3 小时内重复打开不必再联网。
      *
@@ -107,12 +110,16 @@ object NewYearRepository {
     private fun fetch(env: AppEnv): NewYearState.Ready? {
         val downloaded = download() ?: return null
         val parsed = parse(downloaded.body) ?: return null
-        writeFileAtomically(cacheFile(env), downloaded.body)
         val fetchedAt = System.currentTimeMillis() / 1000L
+        val updatedAt = parseHttpDateSeconds(downloaded.lastModified) ?: fetchedAt
+        if (!writeFileAtomically(cacheFile(env), downloaded.body)) return null
+        // 服务端更新时间另存一份：缓存文件的修改时间只表示「什么时候取到」，
+        // 重启后靠它才能还原「更新于 …」，而不是拿本机时间冒充服务器时间。
+        writeMeta(env, updatedAt)
         return NewYearState.Ready(
             parsed.copy(
                 fetchedAtEpochSecond = fetchedAt,
-                updatedAtEpochSecond = parseHttpDateSeconds(downloaded.lastModified) ?: fetchedAt,
+                updatedAtEpochSecond = updatedAt,
             ),
         )
     }
@@ -246,6 +253,8 @@ object NewYearRepository {
 
     private fun cacheFile(env: AppEnv): File = File(env.cacheDir, CacheName)
 
+    private fun metaFile(env: AppEnv): File = File(env.cacheDir, MetaName)
+
     /** 读磁盘缓存；文件缺失或解析不出任何一块都当作没有缓存。 */
     private fun readDisk(env: AppEnv): NewYearState.Ready? {
         val file = cacheFile(env)
@@ -253,13 +262,34 @@ object NewYearRepository {
         val config = parse(body) ?: return null
         // 缓存文件的修改时间就是上次成功拉取并写盘的时刻。
         val fetchedAt = file.lastModified() / 1000L
+        val updatedAt = readMeta(env)
         return NewYearState.Ready(
-            config.copy(fetchedAtEpochSecond = fetchedAt, updatedAtEpochSecond = fetchedAt),
+            config.copy(
+                // 没有元信息的旧缓存不知道服务端更新时间，当作不新鲜，
+                // 让下一次加载顺手补上；联网失败时它仍然能兜底展示。
+                fetchedAtEpochSecond = if (updatedAt != null) fetchedAt else 0L,
+                updatedAtEpochSecond = updatedAt ?: fetchedAt,
+            ),
         )
     }
 
+    /** 记下配置在服务器上的更新时间；写失败不影响正文缓存，读回时退回写盘时间。 */
+    private fun writeMeta(env: AppEnv, updatedAtEpochSecond: Long) {
+        writeFileAtomically(metaFile(env), "updatedAt=$updatedAtEpochSecond\n")
+    }
+
+    /** 读回服务端的更新时间（秒）；文件缺失或内容不认时返回 null。 */
+    private fun readMeta(env: AppEnv): Long? {
+        val body = runCatching { metaFile(env).readText() }.getOrNull() ?: return null
+        return body.lineSequence()
+            .firstOrNull { it.startsWith("updatedAt=") }
+            ?.substringAfter('=')
+            ?.toLongOrNull()
+            ?.takeIf { it > 0L }
+    }
+
     /** 原子写文件：先写临时文件再改名，写一半被杀掉不会留下半个文件。 */
-    private fun writeFileAtomically(target: File, body: String) {
+    private fun writeFileAtomically(target: File, body: String): Boolean {
         val temp = File(target.parentFile, "${target.name}.tmp")
         val written = runCatching {
             target.parentFile?.mkdirs()
@@ -271,6 +301,7 @@ object NewYearRepository {
             }
         }.getOrDefault(false)
         if (!written) temp.delete()
+        return written
     }
 
     /**
