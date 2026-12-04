@@ -1,0 +1,264 @@
+package com.careful.hyperfvm.compose.screen.newYear
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.careful.hyperfvm.compose.component.card.LineSectionTitle
+import com.careful.hyperfvm.compose.component.card.TipsCard
+import com.careful.hyperfvm.compose.component.itemQuery.ItemDetailCard
+import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
+import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
+import com.careful.hyperfvm.compose.screen.holidayDeals.RechargeRewardCard
+import com.careful.hyperfvm.compose.screen.holidayDeals.RewardCardNaturalWidth
+import com.careful.hyperfvm.compose.screen.holidayDeals.itemDisplayName
+import com.careful.hyperfvm.compose.ui.AppBottomSheet
+import com.careful.hyperfvm.compose.ui.naturalRowWidth
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/** 网格间距，同时也是卡片与页面左右边缘的距离，与累充页一致。 */
+internal val NewYearSpacing = 12.dp
+
+/** 分节标题上下的呼吸位：比默认的 8dp 稍大，与网格间距合起来形成版块分隔。 */
+private val SectionTitleVerticalPadding = 10.dp
+
+/**
+ * 年活动的一节：标题（「声望达到10」「累计消费1000点券」）+ 这一档的全部道具。
+ *
+ * 两个页面的数据形状不同（声望按 `exp` 分档、限时送礼按 `needConsume` 分档），
+ * 折成同一种分节后共用一套列表。
+ */
+internal data class NewYearSection(
+    val key: String,
+    val title: String,
+    val items: List<RechargeItem>,
+)
+
+/**
+ * 年活动的奖励清单：说明区作为首项，之后每节一个分节标题加一行道具卡。
+ *
+ * 道具卡的排法与累充、假期特惠一致：手机竖屏每行把这一档的道具一次排完
+ * （限时送礼里 5 件、6 件的档位也不换行），卡片等宽铺满内容区；手机横屏、
+ * 平板与桌面按道具图的原始尺寸 [RewardCardNaturalWidth] 排成居中的换行块，
+ * 档位标题的横线也收在块内。
+ *
+ * [header] 是列表首项的说明区（活动时间、绑定配色说明），跟着列表一起滚；
+ * 左右留白由这里补，调用方不用再包一层。
+ *
+ * [emphasized] 决定道具卡是否按绑定与否上色：限时送礼两种道具都有，传 true；
+ * 声望奖励全是绑定道具，传 false 统一用常规 Card 底色。
+ */
+@Composable
+internal fun NewYearRewardList(
+    sections: List<NewYearSection>,
+    itemsById: Map<String, ItemEntry>,
+    listState: LazyListState,
+    padding: PaddingValues,
+    wide: Boolean,
+    emphasized: Boolean,
+    onItemClick: (RechargeItem) -> Unit,
+    header: (@Composable () -> Unit)? = null,
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        // 居中块的可用宽度：标题与道具共用一个上限，超出一行时卡片自动换行。
+        val usableWidth = (maxWidth - NewYearSpacing * 2).coerceAtLeast(RewardCardNaturalWidth)
+        LazyColumn(
+            // 铺满内容区：内容不满一屏时，空白处的手势也要能进列表，顶栏折叠才会响应。
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(
+                top = padding.calculateTopPadding() + NewYearSpacing,
+                bottom = padding.calculateBottomPadding() + 24.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(NewYearSpacing),
+        ) {
+            if (header != null) {
+                item(key = "header") {
+                    Box(modifier = Modifier.padding(horizontal = NewYearSpacing)) {
+                        header()
+                    }
+                }
+            }
+            sections.forEach { section ->
+                if (wide) {
+                    // 标题与道具共用同一块宽：横线延伸到道具卡就停，整块在页内居中。
+                    val blockWidth = naturalRowWidth(
+                        count = section.items.size,
+                        cardWidth = RewardCardNaturalWidth,
+                        spacing = NewYearSpacing,
+                        availableWidth = usableWidth,
+                    )
+                    item(key = "title/${section.key}") {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            LineSectionTitle(
+                                text = section.title,
+                                modifier = Modifier.width(blockWidth),
+                                verticalPadding = SectionTitleVerticalPadding,
+                            )
+                        }
+                    }
+                    item(key = "items/${section.key}") {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            // FlowRow 不固定宽度、由父列居中：取整误差不会把最后一张挤到下一行。
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(
+                                    space = NewYearSpacing,
+                                    alignment = Alignment.CenterHorizontally,
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(NewYearSpacing),
+                            ) {
+                                section.items.forEach { item ->
+                                    RechargeRewardCard(
+                                        item = item,
+                                        displayName = itemDisplayName(item, itemsById, emptyMap()),
+                                        emphasized = emphasized,
+                                        onClick = { onItemClick(item) },
+                                        modifier = Modifier.width(RewardCardNaturalWidth),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    item(key = "title/${section.key}") {
+                        LineSectionTitle(
+                            text = section.title,
+                            modifier = Modifier.padding(horizontal = NewYearSpacing),
+                            verticalPadding = SectionTitleVerticalPadding,
+                        )
+                    }
+                    item(key = "items/${section.key}") {
+                        SingleRowItems(
+                            items = section.items,
+                            itemsById = itemsById,
+                            emphasized = emphasized,
+                            onItemClick = onItemClick,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 竖屏下一档的道具卡：这一档有几件就排几件，一行排完不换行。
+ *
+ * 限时送礼的档位有 5 件、也有 6 件（同名道具的男款 / 女款各算一件），
+ * 统一按件数等分宽度，卡片不会被拉宽到别的档那样。
+ */
+@Composable
+private fun SingleRowItems(
+    items: List<RechargeItem>,
+    itemsById: Map<String, ItemEntry>,
+    emphasized: Boolean,
+    onItemClick: (RechargeItem) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = NewYearSpacing),
+        horizontalArrangement = Arrangement.spacedBy(NewYearSpacing),
+    ) {
+        items.forEach { item ->
+            // weight 得挂在 Row 的直接子节点上：卡片自己包了一层工具提示，
+            // weight 打在卡片上不会被 Row 识别，卡片会按整行宽铺开。
+            Box(modifier = Modifier.weight(1f)) {
+                RechargeRewardCard(
+                    item = item,
+                    displayName = itemDisplayName(item, itemsById, emptyMap()),
+                    emphasized = emphasized,
+                    onClick = { onItemClick(item) },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 道具详情弹层：与假期特惠、累计充值同一套，收起动画期间内容还得在，
+ * 所以关闭分成「请求关闭」与「收尾清空」两步（由调用方持有这两个状态）。
+ */
+@Composable
+internal fun NewYearDetailSheet(
+    show: Boolean,
+    item: RechargeItem?,
+    itemsById: Map<String, ItemEntry>,
+    onDismissRequest: () -> Unit,
+    onDismissFinished: () -> Unit,
+) {
+    AppBottomSheet(
+        show = show,
+        title = "道具详情",
+        onDismissRequest = onDismissRequest,
+        onDismissFinished = onDismissFinished,
+    ) {
+        val navigationBarBottom =
+            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 16.dp + navigationBarBottom),
+        ) {
+            val entry = item?.let { itemsById[it.itemId.lowercase()] }
+            if (entry != null) {
+                ItemDetailCard(entry = entry)
+            } else {
+                // 配置里有、道具表里没有：多半是数据包比活动配置旧。
+                TipsCard(
+                    tips = "道具表里没有找到这件道具（${item?.itemId.orEmpty()}），" +
+                        "可能是数据包还没有更新。",
+                    outerPadding = PaddingValues(0.dp),
+                )
+            }
+        }
+    }
+}
+
+/** 第一次取配置：居中转圈，不提前画空列表。 */
+@Composable
+internal fun NewYearLoadingState(padding: PaddingValues, message: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(top = padding.calculateTopPadding()),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            InfiniteProgressIndicator()
+            Text(
+                text = message,
+                modifier = Modifier.padding(top = 12.dp),
+                color = MiuixTheme.colorScheme.onBackgroundVariant,
+                fontSize = MiuixTheme.textStyles.body2.fontSize,
+            )
+        }
+    }
+}

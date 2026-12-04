@@ -18,7 +18,7 @@ data class ItemEntry(
     val type: String,
     /** 能量消耗，源数据里可能是 `100`、`250+` 这类写法；为空表示不适用。 */
     val energy: String?,
-    /** 体力加成；为空表示该道具没有这项属性。 */
+    /** 体力加成，已剥成纯数值（如 `30`）；为空表示该道具没有这项属性。 */
     val hp: String?,
     /** 礼包的候选列表；普通道具为 null，界面照常展示 [description]。 */
     val bag: ItemBag? = null,

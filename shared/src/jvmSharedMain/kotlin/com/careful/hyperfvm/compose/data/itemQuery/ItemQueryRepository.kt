@@ -119,6 +119,13 @@ object ItemQueryRepository {
     /** 道具名末尾的方括号备注，如 `【男】`、`【2013端午纪念卡】`。 */
     private val TrailingBracketRegex = Regex("[【\\[][^【】\\[\\]]*[】\\]]\\s*$")
 
+    /**
+     * 体力属性的纯数值部分：源数据的 `hp` 本身就是一整句「体力+30」
+     * （个别条目写成「体力 +15」，加号前有空格），只取加号后的数字，
+     * 否则界面再拼一遍标签会变成「体力 体力+30」。
+     */
+    private val HpValueRegex = Regex("""\+\s*(\d+)""")
+
     /** 一次解析里最多剥几层装饰：星级 + 末尾括号 + 方括号 + 半截括号 + 冒号，剥完还查不到就是没这个道具。 */
     private const val MaxResolveSteps = 6
 
@@ -275,13 +282,22 @@ object ItemQueryRepository {
                 description = cleanDescription(attrs["desc"]),
                 type = attrs["type"]?.trim().orEmpty(),
                 energy = attrs["energy"]?.trim()?.takeIf { it.isNotEmpty() },
-                hp = attrs["hp"]?.trim()?.takeIf { it.isNotEmpty() },
+                hp = hpValueOf(attrs["hp"]),
             )
         }
         // 礼包子项要按名字反查图片 id，先建一份名称索引（同名条目取先出现的那个）。
         val byName = HashMap<String, ItemEntry>(result.size)
         for (entry in result) byName.putIfAbsent(entry.name, entry)
         return result.map { entry -> entry.copy(bag = parseBag(entry.description, byName)) }
+    }
+
+    /**
+     * 体力属性剥成纯数字：源数据是「体力+30」这种整句，界面只用数字部分
+     * （与合集详情同一个口径）。格式认不出时原样保留，至少不丢信息。
+     */
+    private fun hpValueOf(raw: String?): String? {
+        val text = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return HpValueRegex.find(text)?.groupValues?.get(1) ?: text
     }
 
     /**

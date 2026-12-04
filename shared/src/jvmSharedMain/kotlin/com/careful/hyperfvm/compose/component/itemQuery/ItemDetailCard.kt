@@ -292,5 +292,7 @@ private fun BagRow(entry: BagEntry) {
 /** 元信息行：能量 / 体力有值才显示，两项都没有时整行不渲染。 */
 private fun metaLine(entry: ItemEntry): String? = buildList {
     entry.energy?.let { add("耗能 $it") }
-    entry.hp?.let { add("体力 $it") }
+    // 体力在源数据里本来就是「体力+30」这种整句，解析时已剥成纯数字；
+    // 万一遇到没剥掉的写法（非纯数字），原样显示，不在「体力」上再叠一遍。
+    entry.hp?.let { add(if (it.all(Char::isDigit)) "体力+$it" else it) }
 }.joinToString(" · ").takeIf { it.isNotEmpty() }

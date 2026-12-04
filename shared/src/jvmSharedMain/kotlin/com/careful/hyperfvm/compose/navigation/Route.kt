@@ -249,6 +249,23 @@ sealed interface Route : NavKey {
     data object TotalPay : Route
 
     /**
+     * 年度声望奖励页：「X年活动」下的悬赏声望奖励，一年内累计声望换 18 档道具。
+     *
+     * 不带参数：数据来自配置 `new_year.xml` 的 `<Popularity>`（见
+     * [com.careful.hyperfvm.compose.data.newYear.NewYearRepository]），
+     * 进程重建后自己重新加载一份。
+     */
+    data object PopularityReward : Route
+
+    /**
+     * 限时送礼页（游戏内叫百万消费）：「X年活动」下的累计消费奖励，三个大档位分 Tab。
+     *
+     * 不带参数：数据来自配置 `new_year.xml` 的 `<limit_reward>`（与声望奖励同源），
+     * 进程重建后自己重新加载一份。
+     */
+    data object LimitedGift : Route
+
+    /**
      * 更新公告页：在 App 内直接浏览云端仓库里那条 B 站图文公告。
      *
      * 不带参数：页面自己拉最新链接，同一期公告的正文与图片都有本地缓存。
@@ -343,6 +360,8 @@ sealed interface Route : NavKey {
             SingleRecharge -> "singleRecharge"
             ExchangeList -> "exchangeList"
             TotalPay -> "totalPay"
+            PopularityReward -> "popularityReward"
+            LimitedGift -> "limitedGift"
             is CardDetail -> repeatableId(pageId, instance)
             is CookeryDetail -> repeatableId(pageId, instance)
         }
@@ -470,6 +489,8 @@ sealed interface Route : NavKey {
                 "singleRecharge" -> SingleRecharge
                 "exchangeList" -> ExchangeList
                 "totalPay" -> TotalPay
+                "popularityReward" -> PopularityReward
+                "limitedGift" -> LimitedGift
                 else -> null
             }
         }

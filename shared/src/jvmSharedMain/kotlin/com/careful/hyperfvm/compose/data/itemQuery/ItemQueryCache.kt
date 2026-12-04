@@ -24,8 +24,12 @@ internal object ItemQueryCache {
     /** 文件头魔数（"IQU1"）：防止把别的文件误当成缓存。 */
     private const val Magic = 0x49515531
 
-    /** 条目序列化格式与解析规则的版本：字段增删、礼包拆法或展示名处理变化时 +1，旧缓存自动作废。 */
-    private const val FormatVersion = 3
+    /**
+     * 条目序列化格式与解析规则的版本：字段增删、礼包拆法或展示名处理变化时 +1，旧缓存自动作废。
+     *
+     * 4：体力属性从源数据的整句「体力+30」剥成纯数字，旧缓存里的原始值不能再凑合用。
+     */
+    private const val FormatVersion = 4
 
     /** 条数上限：文件损坏时不能按一个巨大的数字去预分配。 */
     private const val MaxEntries = 200_000

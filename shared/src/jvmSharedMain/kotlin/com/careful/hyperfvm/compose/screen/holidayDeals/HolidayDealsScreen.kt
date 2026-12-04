@@ -25,6 +25,9 @@ import com.careful.hyperfvm.compose.data.holidayDeals.HolidayDealsPreferences
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankKind
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankRepository
 import com.careful.hyperfvm.compose.data.image.DataImageCollections
+import com.careful.hyperfvm.compose.data.newYear.LunarZodiac
+import com.careful.hyperfvm.compose.data.newYear.NewYearRepository
+import com.careful.hyperfvm.compose.data.newYear.NewYearState
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityRepository
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeRefreshResult
 import com.careful.hyperfvm.compose.data.rechargeActivity.rechargeTimeText
@@ -68,10 +71,11 @@ private const val CardHonor = "honorHall"
 private const val CardEncyclopedia = "encyclopedia"
 private const val CardDataImages = "dataImages"
 private const val CardTotalPay = "totalPay"
+private const val CardNewYear = "newYear"
 
 /** 大卡的默认顺序；存过顺序的以存过的为准，新增的接在末尾。 */
 private val DefaultCardOrder =
-    listOf(CardDeals, CardHonor, CardEncyclopedia, CardDataImages, CardTotalPay)
+    listOf(CardDeals, CardHonor, CardEncyclopedia, CardDataImages, CardTotalPay, CardNewYear)
 
 /** 大卡里的一个入口气泡。 */
 private data class BubbleEntry(
@@ -100,7 +104,7 @@ private const val FetchFailedSummary = "获取失败，请稍后重试"
 private const val FetchFailedKeepSummary = "获取失败，当前为上次获取的数据"
 
 /**
- * 内容直达的目录页（仪表盘入口原叫「假期特惠」）：五组入口。
+ * 内容直达的目录页（仪表盘入口原叫「假期特惠」）：六组入口。
  *
  * -「假期特惠」：周氪数据 / 单笔特惠 / 兑换清单，数据来自同一份 `rechargeActivity.xml`；
  * -「荣誉殿堂」：五个游戏内榜单，由本页预取（按换榜时间判定，最近一个 08:00 后首次进入才全量刷新）；
@@ -110,12 +114,14 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  * -「数据图合集」：下载 / 删除 / 更新检查都收在这张卡上，下面的气泡按分类拆开
  *   （米鼠的图再拆氪金活动类与游戏资料类两组），每个气泡进一张只负责浏览的三级页；
  * -「钱花不完就看这里」：累计充值，数据来自游戏配置 `pay_award.xml`，
- *   档位封面取自官方 SWF 动画，有新鲜缓存（3 小时内）就原地不联网。
+ *   档位封面取自官方 SWF 动画，有新鲜缓存（3 小时内）就原地不联网；
+ * -「X年活动」：年度声望奖励与限时送礼（百万消费），数据来自游戏配置 `new_year.xml`；
+ *   标题里的 X 是按农历算的生肖（如「马年活动」），春节之后自动换成下一年。
  *
- * 五组入口各收在一张大卡里：头部是带摘要的 [BasicComponent]（除游戏小百科外都带
+ * 六组入口各收在一张大卡里：头部是带摘要的 [BasicComponent]（除游戏小百科外都带
  * 右侧按钮），视觉重心；下面的入口排成一排按文字宽度自适应的气泡
  * （[BubbleTag]，FlowRow 自动换行），形态比整行的设置项更轻，视线不会和标题抢。
- * 五张大卡支持长按拖动排序（reorderable 库），顺序按 id 存在本地，
+ * 六张大卡支持长按拖动排序（reorderable 库），顺序按 id 存在本地，
  * 新增卡片按默认顺序接在末尾。
  * 假期特惠每次进入仍核对一次版本——配置只在每周四维护时更新，仓库先发一次
  * HEAD 探测 `Last-Modified`，没换包就原地结束，不必重新下载 1.6 MB、更不必解密。
@@ -127,8 +133,8 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  * 三个充值子页面不再各自刷新，只从 [RechargeActivityRepository.state] 读同一份数据；
  * 五个榜单页只读 [HonorRankRepository] 预取好的结果，进入时直接有数据。
  *
- * 内容直达目录里的所有子页（三个充值页、五个榜单、六个合集）都不挂「一镜到底」的源：
- * 它们会继承设置里的「转场样式」。
+ * 内容直达目录里的所有子页（三个充值页、五个榜单、六个合集、年活动的两个页面）都不挂
+ * 「一镜到底」的源：它们会继承设置里的「转场样式」。
  *
  * 查黑系统入口从数据中心的「特色功能」搬到本页顶栏右侧：数据中心整页改成内嵌网页后，
  * 这扇本地页面只在本页留一个入口。
@@ -164,6 +170,13 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
     var totalPayRefreshing by remember { mutableStateOf(totalPayState == null) }
     var totalPayFailed by remember { mutableStateOf(false) }
 
+    // 年活动（声望奖励 / 限时送礼）：与累充同一套缓存策略，有新鲜缓存（3 小时内）就不联网。
+    var newYearState by remember { mutableStateOf(NewYearRepository.cached()) }
+    var newYearRefreshing by remember { mutableStateOf(newYearState == null) }
+    var newYearFailed by remember { mutableStateOf(false) }
+    // 大卡标题按农历生肖算（「马年活动」），春节之后自动换成下一年。
+    val newYearTitle = "${LunarZodiac.current()}年活动"
+
     // 三个子页面读同一份 state：任意一处刷新成功后，这里也跟着换成同一份新数据。
     LaunchedEffect(Unit) {
         RechargeActivityRepository.state.collect { ready ->
@@ -177,6 +190,16 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
             if (ready != null) {
                 totalPayState = ready
                 totalPayFailed = false
+            }
+        }
+    }
+
+    // 年活动同理：两个子页与目录页共读这一份配置。
+    LaunchedEffect(Unit) {
+        NewYearRepository.state.collect { ready ->
+            if (ready != null) {
+                newYearState = ready
+                newYearFailed = false
             }
         }
     }
@@ -242,6 +265,31 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
         totalPayRefreshing = false
     }
 
+    suspend fun loadNewYearNow() {
+        when (val result = NewYearRepository.load(env)) {
+            is NewYearState.Ready -> {
+                newYearState = result
+                newYearFailed = false
+            }
+
+            is NewYearState.Failed -> newYearFailed = true
+        }
+        newYearRefreshing = false
+    }
+
+    suspend fun refreshNewYearNow() {
+        newYearRefreshing = true
+        when (val result = NewYearRepository.refresh(env)) {
+            is NewYearState.Ready -> {
+                newYearState = result
+                newYearFailed = false
+            }
+
+            is NewYearState.Failed -> newYearFailed = true
+        }
+        newYearRefreshing = false
+    }
+
     // 进页各核对一次：配置看服务器换没换包；榜单看本期（最近一个 08:00）后有没有成功刷过。
     LaunchedEffect(Unit) {
         refreshNow()
@@ -251,6 +299,9 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
     }
     LaunchedEffect(Unit) {
         loadTotalPayNow()
+    }
+    LaunchedEffect(Unit) {
+        loadNewYearNow()
     }
 
     val updatedAt = config?.updatedAtEpochSecond?.takeIf { it > 0L }
@@ -276,6 +327,14 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
         totalPayUpdatedAt != null -> "更新于 ${rechargeTimeText(totalPayUpdatedAt)}"
         else -> FetchingSummary
     }
+    val newYearUpdatedAt = newYearState?.config?.updatedAtEpochSecond?.takeIf { it > 0L }
+    val newYearSummary = when {
+        newYearRefreshing -> FetchingSummary
+        newYearFailed && newYearUpdatedAt != null -> FetchFailedKeepSummary
+        newYearFailed -> FetchFailedSummary
+        newYearUpdatedAt != null -> "更新于 ${rechargeTimeText(newYearUpdatedAt)}"
+        else -> FetchingSummary
+    }
 
     val requestRefresh: () -> Unit = {
         if (!refreshing) scope.launch { refreshNow() }
@@ -286,8 +345,11 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
     val requestTotalPayRefresh: () -> Unit = {
         if (!totalPayRefreshing) scope.launch { refreshTotalPayNow() }
     }
+    val requestNewYearRefresh: () -> Unit = {
+        if (!newYearRefreshing) scope.launch { refreshNewYearNow() }
+    }
 
-    // 排序偏好：五张大卡只存 id，代码新增的卡片按默认顺序接在末尾。
+    // 排序偏好：六张大卡只存 id，代码新增的卡片按默认顺序接在末尾。
     val preferences = remember(env) { HolidayDealsPreferences(env) }
     var cardOrder by remember { mutableStateOf(mergeOrder(preferences.readCardOrder(), DefaultCardOrder)) }
 
@@ -341,6 +403,15 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
             navigator.push(Route.TotalPay)
         },
     )
+    // 年活动：两个子页共读同一份 new_year.xml，核对期间同样不可点。
+    val newYearBubbles = listOf(
+        BubbleEntry(title = "声望奖励", enabled = !newYearRefreshing) {
+            navigator.push(Route.PopularityReward)
+        },
+        BubbleEntry(title = "限时送礼", enabled = !newYearRefreshing) {
+            navigator.push(Route.LimitedGift)
+        },
+    )
 
     // 大卡拖拽：与数据中心同一套 reorderable，把命中的 key 换到新位置。
     val listState = rememberLazyListState()
@@ -383,7 +454,7 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
                 bottom = padding.calculateBottomPadding() + 24.dp,
             ),
         ) {
-            // 五张大卡按用户的排序展示：整卡长按可拖动换位，松手后顺序落盘。
+            // 六张大卡按用户的排序展示：整卡长按可拖动换位，松手后顺序落盘。
             items(items = cardOrder, key = { it }) { cardId ->
                 ReorderableItem(state = reorderableState, key = cardId) { _ ->
                     val interactionSource = remember { MutableInteractionSource() }
@@ -426,6 +497,15 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
                             refreshing = totalPayRefreshing,
                             onRefresh = requestTotalPayRefresh,
                             bubbles = totalPayBubbles,
+                        )
+
+                        CardNewYear -> NewYearCard(
+                            modifier = cardModifier,
+                            title = newYearTitle,
+                            summary = newYearSummary,
+                            refreshing = newYearRefreshing,
+                            onRefresh = requestNewYearRefresh,
+                            bubbles = newYearBubbles,
                         )
                     }
                 }
@@ -499,6 +579,31 @@ private fun TotalPayCard(
     AboutContentCard(modifier = modifier) {
         BasicComponent(
             title = "钱花不完就看这里",
+            summary = summary,
+            endActions = { RefreshAction(refreshing = refreshing, onClick = onRefresh) },
+        )
+        BubbleFlowRow(bubbles = bubbles)
+    }
+}
+
+/**
+ * 「X年活动」大卡：年度声望奖励与限时送礼两个入口，标题按农历生肖自动换。
+ *
+ * 标题由页面层算好传进来：
+ * 同一帧里六张大卡只能用同一个年份，不该各自算各自的。
+ */
+@Composable
+private fun NewYearCard(
+    modifier: Modifier,
+    title: String,
+    summary: String,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    bubbles: List<BubbleEntry>,
+) {
+    AboutContentCard(modifier = modifier) {
+        BasicComponent(
+            title = title,
             summary = summary,
             endActions = { RefreshAction(refreshing = refreshing, onClick = onRefresh) },
         )
