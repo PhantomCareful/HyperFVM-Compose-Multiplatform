@@ -77,7 +77,7 @@ fun ToolsScreen(outerPadding: PaddingValues) {
                         startAction = {
                             // 自制的数据包图标（非游戏内道具），与其它入口同尺寸。
                             PackImage(
-                                id = "data_center_image_prestige_calculator",
+                                id = "tools_image_prestige_calculator",
                                 modifier = Modifier.padding(end = 12.dp).size(50.dp),
                                 contentScale = ContentScale.Fit,
                             )
@@ -93,7 +93,7 @@ fun ToolsScreen(outerPadding: PaddingValues) {
                         summary = "可以快捷计算不同星级组合的强卡成功率，不能模拟上卡哦",
                         startAction = {
                             PackImage(
-                                id = "data_center_image_card_calculator",
+                                id = "tools_image_card_calculator",
                                 modifier = Modifier.padding(end = 12.dp).size(50.dp),
                                 contentScale = ContentScale.Fit,
                             )

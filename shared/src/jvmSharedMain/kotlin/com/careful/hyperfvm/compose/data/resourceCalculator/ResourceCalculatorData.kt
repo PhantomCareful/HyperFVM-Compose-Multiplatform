@@ -8,7 +8,7 @@ import com.careful.hyperfvm.compose.shared.*
  * [coinValue] 为该道具折算的储备币数，对应 Java 版 `denominations` 里的同下标项。
  * Java 版每行左右各有一个 60dp 图标，两图可以不同（月卡 / 豪华礼包行两侧就是不同图案）。
  * 图标字段有两种取值：游戏道具 id（`x` 开头）由 RemoteItemImage 从图床加载；
- * 自制的数据包图片 id（如 `data_center_image_prestige_calculator`）不是道具 id，
+ * 自制的数据包图片 id（如 `tools_image_prestige_calculator`）不是道具 id，
  * RemoteItemImage 会自动回退读数据包。为 null 时界面画 Miuix 的图片占位图标。
  */
 data class ResourceField(
@@ -43,92 +43,92 @@ internal object ResourceCalculatorData {
         ResourceField(
             "余额",
             1,
-            "data_center_image_prestige_calculator",
-            "data_center_image_prestige_calculator",
+            "tools_image_prestige_calculator",
+            "tools_image_prestige_calculator"
         ),
         ResourceField(
             "1威望币的数量",
             1,
-            "data_center_image_prestige_calculator",
-            "data_center_image_prestige_calculator",
+            "tools_image_prestige_calculator",
+            "tools_image_prestige_calculator"
         ),
         ResourceField(
             "5威望币的数量",
             5,
-            "data_center_image_prestige_calculator",
-            "data_center_image_prestige_calculator",
+            "tools_image_prestige_calculator",
+            "tools_image_prestige_calculator"
         ),
         ResourceField(
             "10威望币的数量",
             10,
-            "data_center_image_prestige_calculator",
-            "data_center_image_prestige_calculator",
+            "tools_image_prestige_calculator",
+            "tools_image_prestige_calculator"
         ),
         ResourceField(
             "50威望币的数量",
             50,
-            "data_center_image_prestige_calculator",
-            "data_center_image_prestige_calculator",
+            "tools_image_prestige_calculator",
+            "tools_image_prestige_calculator"
         ),
         ResourceField(
             "100威望币的数量",
             100,
-            "data_center_image_prestige_calculator",
-            "data_center_image_prestige_calculator",
+            "tools_image_prestige_calculator",
+            "tools_image_prestige_calculator"
         ),
         ResourceField(
             "200威望币的数量",
             200,
-            "data_center_image_prestige_calculator",
-            "data_center_image_prestige_calculator",
+            "tools_image_prestige_calculator",
+            "tools_image_prestige_calculator"
         ),
         ResourceField(
             "500威望币的数量",
             500,
-            "data_center_image_prestige_calculator",
-            "data_center_image_prestige_calculator",
+            "tools_image_prestige_calculator",
+            "tools_image_prestige_calculator"
         ),
         ResourceField(
             "1000威望币的数量",
             1000,
-            "data_center_image_prestige_calculator",
-            "data_center_image_prestige_calculator",
+            "tools_image_prestige_calculator",
+            "tools_image_prestige_calculator"
         ),
         ResourceField(
             "2000威望币的数量",
             2000,
-            "data_center_image_prestige_calculator",
-            "data_center_image_prestige_calculator",
+            "tools_image_prestige_calculator",
+            "tools_image_prestige_calculator"
         ),
         ResourceField(
             "3000威望币的数量",
             3000,
-            "data_center_image_prestige_calculator",
-            "data_center_image_prestige_calculator",
+            "tools_image_prestige_calculator",
+            "tools_image_prestige_calculator"
         ),
         ResourceField(
             "4000威望币的数量",
             4000,
-            "data_center_image_prestige_calculator",
-            "data_center_image_prestige_calculator",
+            "tools_image_prestige_calculator",
+            "tools_image_prestige_calculator"
         ),
         ResourceField(
             "5000威望币的数量",
             5000,
-            "data_center_image_prestige_calculator",
-            "data_center_image_prestige_calculator",
+            "tools_image_prestige_calculator",
+            "tools_image_prestige_calculator"
         ),
         ResourceField(
             "8000威望币的数量",
             8000,
-            "data_center_image_prestige_calculator",
-            "data_center_image_prestige_calculator",
+            "tools_image_prestige_calculator",
+            "tools_image_prestige_calculator"
         ),
         ResourceField(
             "10000威望币的数量",
             10000,
-            "data_center_image_prestige_calculator",
-            "data_center_image_prestige_calculator",
+            "tools_image_prestige_calculator",
+            "tools_image_prestige_calculator"
         ),
         ResourceField(
             "月卡礼包的数量",

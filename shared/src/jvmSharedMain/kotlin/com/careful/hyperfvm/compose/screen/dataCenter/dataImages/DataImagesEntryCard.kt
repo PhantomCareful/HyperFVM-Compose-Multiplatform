@@ -143,7 +143,7 @@ private val DataImageEntryStatus.summary: String
             "第一次使用需要先下载图片才能查看哦"
         }
         is DataImageEntryStatus.Update -> "${count}张图片需要更新，点击右侧下载按钮开始更新"
-        DataImageEntryStatus.UpToDate -> "如有需要，可长按右侧刷新按钮重新下载全部图片"
+        DataImageEntryStatus.UpToDate -> "已经是最新版本。如有需要，可长按右侧刷新按钮重新下载全部图片"
         is DataImageEntryStatus.Downloading -> "正在下载，已完成（$completed/$total）\n下载过程中请不要杀死App"
         is DataImageEntryStatus.Paused -> "下载已暂停，已完成（$completed/$total）\n点击右侧下载按钮继续下载"
         is DataImageEntryStatus.Finished -> if (failed == 0) {
