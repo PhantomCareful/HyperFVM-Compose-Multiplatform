@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -70,6 +72,7 @@ import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.Toaster
 import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImageCard
+import com.careful.hyperfvm.compose.screen.holidayDeals.EntryCardNaturalWidth
 import com.careful.hyperfvm.compose.screen.holidayDeals.ExchangeEntryCard
 import com.careful.hyperfvm.compose.screen.holidayDeals.RewardCardNaturalWidth
 import com.careful.hyperfvm.compose.screen.newYear.NewYearDetailSheet
@@ -147,8 +150,9 @@ private const val CalendarNoteKey = "添加到系统日历"
  * 点开米鼠的图时弹层保持不动：查看器挂在应用根层（见 DataImageViewerHost），
  * 盖在弹层之上，关掉查看器正好回到这里接着看。声望奖励的道具卡点击再叠一层
  * 道具详情弹层（与内容直达的声望奖励页同一套），关掉后回到奖励表。
- * 施肥的弹层改用兑换清单里的实时数据：铺一张本期道具的资料卡，
- * 再从兑换清单里筛出需要这件道具的兑换项；兑换已下线（清单里筛不到）时整块不显示。
+ * 施肥与欢乐假期的弹层改用兑换清单里的实时数据：铺本期道具的资料卡，
+ * 再从兑换清单里筛出需要这件道具的兑换项；兑换已下线（清单里筛不到）时兑换整块不显示。
+ * 欢乐假期只留兑换货币与奖励里的宝箱，返场卡片名单也由这些兑换项的奖励推出。
  */
 @Composable
 internal fun DashboardDetailSheet(
@@ -166,12 +170,12 @@ internal fun DashboardDetailSheet(
     // 每次打开弹层都核一次：首次失败后关掉重开能自动重试。
     var popularity by remember(sheet) { mutableStateOf(NewYearRepository.cached()?.config?.popularity) }
     var popularityError by remember(sheet) { mutableStateOf<String?>(null) }
-    // 弹层里的道具卡（声望奖励 / 施肥本期道具）共用的道具表：卡片要名称，长按提示与道具详情也用它。
+    // 弹层里的道具卡（声望奖励 / 本期道具）共用的道具表：卡片要名称，长按提示与道具详情也用它。
     var sheetItems by remember(sheet) { mutableStateOf<Map<String, ItemEntry>>(emptyMap()) }
     var popularityLoading by remember(sheet) {
         mutableStateOf(sheet.popularityRewards && popularity == null)
     }
-    // 施肥弹层的兑换项：与兑换清单页同源，内存里已有配置就直接取。
+    // 弹层里的兑换项：与兑换清单页同源，内存里已有配置就直接取。
     var exchanges by remember(sheet) {
         mutableStateOf(RechargeActivityRepository.cached()?.config?.exchanges.orEmpty())
     }
@@ -180,7 +184,7 @@ internal fun DashboardDetailSheet(
     }
     // 兑换清单要解一遍配置包才能筛，首次可能要等几秒：加载中在弹层里转圈，别让弹层突然长高。
     var exchangeLoading by remember(sheet) {
-        mutableStateOf(sheet.itemId != null && RechargeActivityRepository.cached() == null)
+        mutableStateOf(sheet.itemIds.isNotEmpty() && RechargeActivityRepository.cached() == null)
     }
     LaunchedEffect(show, sheet) {
         if (!show) return@LaunchedEffect
@@ -196,13 +200,13 @@ internal fun DashboardDetailSheet(
             popularityLoading = false
         }
         // 道具表一次索引好：没有就退回道具 id，不阻断列表。
-        if (sheet.popularityRewards || sheet.itemId != null) {
+        if (sheet.popularityRewards || sheet.itemIds.isNotEmpty()) {
             sheetItems = runCatching {
                 ItemQueryRepository.indexById(ItemQueryRepository.ensureLoaded(env))
             }.getOrDefault(emptyMap())
         }
-        // 施肥：内存里已有这份配置时 load 直接返回，不会重新解包；拿不到就不展示兑换清单。
-        if (sheet.itemId != null) {
+        // 施肥 / 欢乐假期：内存里已有这份配置时 load 直接返回，不会重新解包；拿不到就不展示兑换清单。
+        if (sheet.itemIds.isNotEmpty()) {
             val result = RechargeActivityRepository.load(env)
             if (result is RechargeActivityState.Ready) {
                 exchanges = result.config.exchanges
@@ -278,15 +282,48 @@ private fun DashboardDetailContent(
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     val rewardSections = remember(popularity) { popularity?.let(::popularitySections).orEmpty() }
-    // 施肥：本期道具与「需要它」的兑换项。兑换清单已按有效期过滤过，筛不到就是已下线，整块不显示。
-    val fertilizationItemId = sheet.itemId
-    val fertilizationExchanges = remember(exchanges, fertilizationItemId) {
-        if (fertilizationItemId == null) {
+    // 本期道具与「需要它」的兑换项。兑换清单已按有效期过滤过，筛不到就是已下线，兑换整块不显示。
+    // 施肥只有一件肥料；欢乐假期（fromExchanges）的道具来自活动奖励，兑换货币是奖励里
+    // 被兑换项当作消耗的那件（粉红钱罐罐），靠它筛兑换清单。
+    val sheetItemIds = sheet.itemIds
+    val exchangeCurrencyId = remember(exchanges, sheetItemIds, sheet.fromExchanges) {
+        if (sheet.fromExchanges) {
+            sheetItemIds.firstOrNull { id ->
+                exchanges.any { entry -> entry.costs.any { it.itemId == id } }
+            }
+        } else {
+            sheetItemIds.firstOrNull()
+        }
+    }
+    val sheetExchanges = remember(exchanges, exchangeCurrencyId) {
+        if (exchangeCurrencyId == null) {
             emptyList()
         } else {
             exchanges
-                .filter { entry -> entry.costs.any { it.itemId == fertilizationItemId } }
+                .filter { entry -> entry.costs.any { it.itemId == exchangeCurrencyId } }
                 .sortedBy { it.endEpochSecond }
+        }
+    }
+    // 本期道具：施肥铺整件肥料；欢乐假期只留兑换货币与奖励里的宝箱，且等兑换清单加载完再一起出现。
+    val sheetItemCards = remember(sheetItemIds, sheet.fromExchanges, exchangeCurrencyId, sheetItems, exchangeLoading) {
+        when {
+            !sheet.fromExchanges -> sheetItemIds.mapNotNull { sheetItems[it] }
+            exchangeLoading -> emptyList()
+            else -> sheetItemIds
+                .mapNotNull { sheetItems[it] }
+                .filter { it.id == exchangeCurrencyId || it.name.contains("宝箱") }
+        }
+    }
+    // 欢乐假期的返场卡片名单：消耗货币的兑换项奖励里，能在防御卡目录里对上的那些名字
+    // （套餐、宝箱、四叶草等非防御卡自然被筛掉），按清单顺序去重。
+    val exchangeCardNames = remember(sheet.fromExchanges, sheetExchanges, exchangeItemNames, sheetItems) {
+        if (!sheet.fromExchanges) {
+            emptyList()
+        } else {
+            sheetExchanges
+                .mapNotNull { exchangeItemNames[it.award.itemId] ?: sheetItems[it.award.itemId]?.name }
+                .filter { CardCatalog.cardNamed(it) != null }
+                .distinct()
         }
     }
     val wide = isWideGridLayout()
@@ -337,11 +374,13 @@ private fun DashboardDetailContent(
             }
         }
 
-        if (sheet.cards.isNotEmpty()) {
+        // 欢乐假期的名单在兑换清单解完之后才推出来；施肥等卡仍用数据层写好的名单。
+        val sheetCards = if (sheet.fromExchanges) exchangeCardNames else sheet.cards
+        if (sheetCards.isNotEmpty()) {
             item(key = "cards-title") {
                 SheetSectionTitle(sheet.sectionTitle ?: "返场卡片名单")
             }
-            items(items = sheet.cards, key = { "card/$it" }) { name ->
+            items(items = sheetCards, key = { "card/$it" }) { name ->
                 DashboardCardRow(name)
             }
         }
@@ -363,36 +402,64 @@ private fun DashboardDetailContent(
             }
         }
 
-        // 施肥：本期道具的资料卡，以及只属于它的兑换项（与兑换清单页同款卡片）。
-        if (fertilizationItemId != null) {
-            val itemEntry = sheetItems[fertilizationItemId]
-            if (itemEntry != null) {
-                item(key = "fertilization-item-title") { SheetSectionTitle("本期道具") }
-                item(key = "fertilization-item") {
+        // 本期道具的资料卡，以及只属于它的兑换项（与兑换清单页同款卡片）。
+        if (sheetItemIds.isNotEmpty()) {
+            if (sheetItemCards.isNotEmpty()) {
+                item(key = "sheet-items-title") { SheetSectionTitle("本期道具") }
+                items(items = sheetItemCards, key = { "sheet-item/${it.id}" }) { entry ->
                     Box(modifier = Modifier.padding(bottom = SheetCardBottomPadding)) {
-                        ItemDetailCard(entry = itemEntry)
+                        ItemDetailCard(entry = entry)
                     }
                 }
             }
-            if (fertilizationExchanges.isNotEmpty()) {
-                item(key = "fertilization-exchanges-title") { SheetSectionTitle("兑换清单") }
-                items(
-                    items = fertilizationExchanges,
-                    key = { "fertilization-exchange/${it.id}" },
-                ) { entry ->
-                    ExchangeEntryCard(
-                        entry = entry,
-                        itemsById = sheetItems,
-                        itemNames = exchangeItemNames,
-                        onItemClick = onItemClick,
-                        modifier = Modifier.padding(bottom = SheetCardBottomPadding),
-                        // 弹层里其它内容卡都用弹层内容卡底色，兑换卡跟着用同一底色。
-                        colors = CardDefaults.defaultColors(color = sheetCardColor()),
-                    )
+            if (sheetExchanges.isNotEmpty()) {
+                item(key = "sheet-exchanges-title") { SheetSectionTitle("兑换清单") }
+                // 宽屏下兑换卡按原始宽度折行，每行能放几张由弹层实际宽度决定、整行居中；
+                // 手机竖屏仍是一行一条、卡片铺满。
+                if (wide) {
+                    item(key = "sheet-exchanges") {
+                        FlowRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = SheetCardBottomPadding),
+                            horizontalArrangement = Arrangement.spacedBy(
+                                space = SheetGridGap,
+                                alignment = Alignment.CenterHorizontally,
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(SheetGridGap),
+                        ) {
+                            sheetExchanges.forEach { entry ->
+                                ExchangeEntryCard(
+                                    entry = entry,
+                                    itemsById = sheetItems,
+                                    itemNames = exchangeItemNames,
+                                    onItemClick = onItemClick,
+                                    modifier = Modifier.width(EntryCardNaturalWidth),
+                                    // 弹层里其它内容卡都用弹层内容卡底色，兑换卡跟着用同一底色。
+                                    colors = CardDefaults.defaultColors(color = sheetCardColor()),
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    items(
+                        items = sheetExchanges,
+                        key = { "sheet-exchange/${it.id}" },
+                    ) { entry ->
+                        ExchangeEntryCard(
+                            entry = entry,
+                            itemsById = sheetItems,
+                            itemNames = exchangeItemNames,
+                            onItemClick = onItemClick,
+                            modifier = Modifier.padding(bottom = SheetCardBottomPadding),
+                            // 弹层里其它内容卡都用弹层内容卡底色，兑换卡跟着用同一底色。
+                            colors = CardDefaults.defaultColors(color = sheetCardColor()),
+                        )
+                    }
                 }
             } else if (exchangeLoading) {
-                // 清单还在解包：先在道具卡下方转圈，回来后换成兑换卡（高度由弹簧动画过渡）。
-                item(key = "fertilization-exchanges-loading") { SheetExchangeLoading() }
+                // 清单还在解包：先转圈，回来后换成兑换卡（高度由弹簧动画过渡）。
+                item(key = "sheet-exchanges-loading") { SheetExchangeLoading() }
             }
         }
 

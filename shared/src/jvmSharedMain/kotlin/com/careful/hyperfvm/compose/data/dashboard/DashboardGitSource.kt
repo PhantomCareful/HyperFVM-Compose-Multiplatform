@@ -66,7 +66,6 @@ internal object DashboardGitSource {
                 item = item,
                 images = listOf("tiramisu_image_2_3", "tiramisu_image_2_3_1"),
             )
-            "欢乐假期" -> DashboardCardId.HappyHoliday to happyHoliday(item)
             "福利打卡" -> DashboardCardId.BirthdayActivity to birthdayActivity(item)
             "助人为乐" -> DashboardCardId.CrossServerTeamUp to generic(DashboardCardId.CrossServerTeamUp, item)
             "营地任务" -> DashboardCardId.CampTask to campTask(item)
@@ -223,24 +222,6 @@ internal object DashboardGitSource {
         ).copy(title = "二转打折 - ${cards.size}张")
     }
 
-    /** 欢乐假期：进度天数不减 1，且没有结束当天 10 点的截断。 */
-    private fun happyHoliday(item: JSONObject): DashboardEntry {
-        val (today, start, end) = range(item)
-        val status = when {
-            today.isBefore(start) -> "即将开始"
-            today.isAfter(end) -> DashboardStatus.None
-            else -> "${DashboardDates.daysBetween(start, today)}/${DashboardDates.daysBetween(start, end)}"
-        }
-        return dashboardEntryWithSheet(
-            id = DashboardCardId.HappyHoliday,
-            status = status,
-            times = timesOf(start, end),
-            sectionTitle = CardsSection,
-            cards = cardsOf(item),
-            images = listOf("tiramisu_image_1_7"),
-        )
-    }
-
     /**
      * 福利打卡：活动结束后还有一段「领奖期」，一直到页面关闭为止，
      * 所以它的结束判断看 `closeDate` 而不是 `endDate`。
@@ -306,7 +287,6 @@ internal object DashboardGitSource {
     )
 
     private fun networkError(): Map<DashboardCardId, DashboardEntry> = listOf(
-        DashboardCardId.HappyHoliday,
         DashboardCardId.CrossServerTeamUp,
         DashboardCardId.ThreeIslands,
         DashboardCardId.FoodContest,

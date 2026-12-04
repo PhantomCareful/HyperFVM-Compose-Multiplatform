@@ -166,8 +166,10 @@ private const val EmptySlotImage = "card_data_x"
 /**
  * 宽屏下条目卡按原始尺寸展示时的宽度：四张 [RewardCardNaturalWidth] 道具卡
  * （三个需求槽 + 一个奖励）+ 三个符号列 + 左右各 12dp 内边距（[EntryCardInsideMargin]）。
+ *
+ * 仪表盘弹层的兑换清单在宽屏下也按这个宽度折行，每行能放几张由弹层实际宽度决定。
  */
-private val EntryCardNaturalWidth =
+internal val EntryCardNaturalWidth =
     RewardCardNaturalWidth * (RequiredSlots + 1) + SignWidth * RequiredSlots + 24.dp
 
 /** 每页网格最前面固定的跨行项数（「红色卡片表示道具绑定」说明卡）。目录跳转要跳过它。 */
@@ -941,7 +943,8 @@ private fun EmptyExchangeState(keyword: String) {
  * 截止时间与次数都用 [SmallTitle]：它本来就是分节小标题的字号，信息层级比卡片正文高，
  * 又与页面其它小标题同一套字号，读起来不突兀。
  *
- * 仪表盘的施肥弹层也直接复用这张卡：按本期肥料道具筛出的兑换项与这里同一套展示。
+ * 仪表盘的本期道具弹层也直接复用这张卡（施肥按肥料筛、欢乐假期按兑换货币筛），
+ * 弹层在宽屏下同样按原始宽度折行。
  *
  * [modifier] 竖屏网格单元里传 animateItem（筛选条目的增删与换位过渡），
  * 宽屏折叠块里按原始宽度定宽（`width(EntryCardNaturalWidth)`）；

@@ -13,8 +13,9 @@ import java.time.format.DateTimeFormatter
  * 双爆时段、活动起止时间、抢红包与甜蜜岛的开放场次。
  *
  * 报文统一来自官方配置包 `config.data`（`activity.xml` / `newtask.xml` /
- * `new_year.xml` / `sweetisland.xml`），由 `ConfigPackageRepository` 一次下载，
- * 与内容直达各页共用；缺条目时返回空 Map，由 [DashboardRepository] 决定是否整体判失败。
+ * `NewActivityConfigXml.xml` / `new_year.xml` / `sweetisland.xml`），由
+ * `ConfigPackageRepository` 一次下载，与内容直达各页共用；缺条目时返回空 Map，
+ * 由 [DashboardRepository] 决定是否整体判失败。
  */
 internal object DashboardGameSources {
 
@@ -175,9 +176,68 @@ internal object DashboardGameSources {
                 id = DashboardCardId.Fertilization,
                 status = status,
                 times = timesOf(start, end),
-                itemId = "x" + item.groupValues[1].removePrefix("0x").lowercase(),
+                itemIds = listOf("x" + item.groupValues[1].removePrefix("0x").lowercase()),
             )
             mapOf(DashboardCardId.Fertilization to entry)
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    /**
+     * 欢乐假期的入口与奖励都写在 `NewActivityConfigXml.xml` 里：
+     * `icon_list` 的 `menuActivityEntrance` 带活动起止，`long_award` 里
+     * `desc="欢乐假期"` 的那条奖励（SWF 按 `index == 68` 认）带本期道具。
+     */
+    private val HappyHolidayIcon = Regex("""<icon\b[^>]*name="menuActivityEntrance"[^>]*/?>""")
+
+    /** 入口图标的 `time`：`2026/11/05 10:00:00-2026/12/03 23:59:59`。 */
+    private val HappyHolidayTime = Regex("""\btime="([^"]*)""")
+
+    /** `long_award` 里欢乐假期这条奖励的整段标签。 */
+    private val HappyHolidayAward = Regex("""<award\b[^>]*desc="欢乐假期"[^>]*/?>""")
+
+    /** 奖励的 `award_id`：第一个是奖励本身，后面每三个一组（道具 id、数量、有效期）。 */
+    private val AwardId = Regex("""\baward_id="([^"]*)""")
+
+    /**
+     * 欢乐假期：活动时间读入口图标，本期道具读 68 号奖励，彻底不再依赖 Git 报文。
+     *
+     * 奖励的道具（兑换货币、宝箱、四叶草）随弹层一起带走，弹层再去兑换清单里
+     * 认货币、筛兑换项并从兑换奖励里推返场卡片名单；这里只负责把候选 id 交出去。
+     */
+    fun happyHoliday(body: String?): Map<DashboardCardId, DashboardEntry> {
+        if (body == null) return emptyMap()
+        return try {
+            val icon = HappyHolidayIcon.find(body)?.value ?: return emptyMap()
+            val time = HappyHolidayTime.find(icon)?.groupValues?.get(1) ?: return emptyMap()
+            val start = slashDate(time.substringBefore('-')) ?: return emptyMap()
+            val end = slashDate(time.substringAfter('-', "")) ?: return emptyMap()
+            val award = HappyHolidayAward.find(body)?.value ?: return emptyMap()
+            val awardId = AwardId.find(award)?.groupValues?.get(1) ?: return emptyMap()
+            // 与 SWF 的 initAwards 一致：第一个 token 是奖励本身，后面每三个一组才是道具。
+            val itemIds = awardId.split(',')
+                .drop(1)
+                .chunked(3)
+                .mapNotNull { group ->
+                    group.firstOrNull()?.trim()
+                        ?.takeIf { it.startsWith("0x", ignoreCase = true) }
+                        ?.let { "x" + it.removePrefix("0x").removePrefix("0X").lowercase() }
+                }
+            val today = DashboardDates.today()
+            val status = when {
+                today.isBefore(start) -> "即将开始"
+                today.isAfter(end) -> DashboardStatus.None
+                else -> "${DashboardDates.daysBetween(start, today)}/${DashboardDates.daysBetween(start, end)}"
+            }
+            val entry = dashboardEntryWithSheet(
+                id = DashboardCardId.HappyHoliday,
+                status = status,
+                times = timesOf(start, end),
+                itemIds = itemIds,
+                fromExchanges = true,
+            )
+            mapOf(DashboardCardId.HappyHoliday to entry)
         } catch (_: Exception) {
             emptyMap()
         }
@@ -549,6 +609,10 @@ internal object DashboardGameSources {
         text.toLongOrNull()?.let {
             Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).toLocalDate()
         }
+
+    /** 入口图标的日期写法：`2026/11/05 10:00:00` → 日期，格式对不上返回 null。 */
+    private fun slashDate(text: String): LocalDate? =
+        DashboardDates.parse(text.trim().substringBefore(' ').replace('/', '-'))
 
     private fun MutableMap<DashboardCardId, DashboardEntry>.putIfPresent(
         id: DashboardCardId,

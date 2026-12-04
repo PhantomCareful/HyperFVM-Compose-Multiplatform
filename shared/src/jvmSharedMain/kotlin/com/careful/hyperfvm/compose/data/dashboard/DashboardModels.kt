@@ -211,11 +211,17 @@ data class DashboardSheet(
      */
     val popularityRewards: Boolean = false,
     /**
-     * 弹层里要直接展示资料卡的道具 id（施肥活动的本期肥料道具，如 `x12619690`）。
-     * 数据在渲染时从道具表取；需要这件道具的兑换项也从兑换清单里按它筛出来，
-     * 清单本身已按有效期过滤过，筛不到就说明兑换已下线，整块不显示。
+     * 弹层里要直接展示资料卡的道具 id（`x` + 十六进制，如施肥的肥料 `x12619690`）。
+     * 数据在渲染时从道具表取；需要这些道具的兑换项也从兑换清单里筛出来，
+     * 清单本身已按有效期过滤过，筛不到就说明兑换已下线，兑换整块不显示。
      */
-    val itemId: String? = null,
+    val itemIds: List<String> = emptyList(),
+    /**
+     * 弹层内容从兑换清单里推（欢乐假期）：本期道具只留兑换货币与奖励里的宝箱，
+     * 返场卡片名单也从奖励里消耗货币的那些兑换项里取，不再依赖 Git 报文里手写的名单。
+     * 施肥这类只有一件道具、兑换清单固定按它筛的卡保持 false。
+     */
+    val fromExchanges: Boolean = false,
     val sessions: List<DashboardSession> = emptyList(),
     val sessionLayout: DashboardSessionLayout = DashboardSessionLayout.Grid,
     val note: String? = null,
@@ -309,7 +315,8 @@ internal fun dashboardEntryWithSheet(
     tips: String? = null,
     images: List<String> = emptyList(),
     popularityRewards: Boolean = false,
-    itemId: String? = null,
+    itemIds: List<String> = emptyList(),
+    fromExchanges: Boolean = false,
     sessions: List<DashboardSession> = emptyList(),
     sessionLayout: DashboardSessionLayout = DashboardSessionLayout.Grid,
     note: String? = null,
@@ -333,7 +340,8 @@ internal fun dashboardEntryWithSheet(
         tips = tips,
         images = images,
         popularityRewards = popularityRewards,
-        itemId = itemId,
+        itemIds = itemIds,
+        fromExchanges = fromExchanges,
         sessions = sessions,
         sessionLayout = sessionLayout,
         note = note,
