@@ -137,19 +137,34 @@ internal object DashboardGameSources {
         return if (second.contains("00:00-23:59开启双倍双爆")) DoubleKind.Full else DoubleKind.Timed
     }
 
-    /** 施肥任务 `<task id="39">` 的起止时间；`.*?` 需要跨行匹配。 */
+    /** 施肥任务 `<task id="39">` 的整段；`.*?` 需要跨行匹配。 */
     private val FertilizationTask = Regex(
-        """<task id="39".*?startTime="(\d+)".*?endTime="(\d+)".*?</task>""",
+        """<task id="39".*?</task>""",
         RegexOption.DOT_MATCHES_ALL,
     )
 
-    /** 施肥活动：任务 id=39 的起止时间戳，进度固定按 21 天算。 */
+    /**
+     * 施肥任务奖励里带起止时间的道具：任务本身不带时间，起止时间写在奖励的 item 上。
+     * `itemid` 是本期的肥料道具（如 `0x12619690`），它的有效期就是这一期活动的期数；
+     * 同一任务里还有一件不带时间的常驻奖励，这里只要带 `startTime` 的那条。
+     */
+    private val FertilizationItem = Regex(
+        """<item itemid="(0x[0-9a-fA-F]+)"[^>]*startTime="(\d+)"[^>]*endTime="(\d+)"[^>]*/?>""",
+    )
+
+    /**
+     * 施肥活动：任务 id=39 奖励道具的起止时间戳，进度固定按 21 天算。
+     *
+     * 本期肥料道具的 id 随弹层一起带走：弹层里展示它的资料卡，
+     * 并从兑换清单里筛出需要它的兑换项，不必让用户自己去整份清单里找。
+     */
     fun fertilization(body: String?): Map<DashboardCardId, DashboardEntry> {
         if (body == null) return emptyMap()
         return try {
-            val match = FertilizationTask.find(body) ?: return emptyMap()
-            val start = timestampToDate(match.groupValues[1]) ?: return emptyMap()
-            val end = timestampToDate(match.groupValues[2]) ?: return emptyMap()
+            val task = FertilizationTask.find(body)?.value ?: return emptyMap()
+            val item = FertilizationItem.find(task) ?: return emptyMap()
+            val start = timestampToDate(item.groupValues[2]) ?: return emptyMap()
+            val end = timestampToDate(item.groupValues[3]) ?: return emptyMap()
             val today = DashboardDates.today()
             val status = when {
                 today.isBefore(start) -> "即将开始"
@@ -160,8 +175,7 @@ internal object DashboardGameSources {
                 id = DashboardCardId.Fertilization,
                 status = status,
                 times = timesOf(start, end),
-                // 弹层底部的施肥兑换图，图上是对应各档位能换到的东西。
-                images = listOf("tiramisu_image_2_6"),
+                itemId = "x" + item.groupValues[1].removePrefix("0x").lowercase(),
             )
             mapOf(DashboardCardId.Fertilization to entry)
         } catch (_: Exception) {

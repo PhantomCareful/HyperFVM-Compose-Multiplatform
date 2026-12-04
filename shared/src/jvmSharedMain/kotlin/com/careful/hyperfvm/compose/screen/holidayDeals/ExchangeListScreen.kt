@@ -85,6 +85,7 @@ import com.careful.hyperfvm.compose.ui.naturalRowWidth
 import com.careful.hyperfvm.compose.ui.rememberLazyGridStates
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
@@ -940,21 +941,26 @@ private fun EmptyExchangeState(keyword: String) {
  * 截止时间与次数都用 [SmallTitle]：它本来就是分节小标题的字号，信息层级比卡片正文高，
  * 又与页面其它小标题同一套字号，读起来不突兀。
  *
+ * 仪表盘的施肥弹层也直接复用这张卡：按本期肥料道具筛出的兑换项与这里同一套展示。
+ *
  * [modifier] 竖屏网格单元里传 animateItem（筛选条目的增删与换位过渡），
- * 宽屏折叠块里按原始宽度定宽（`width(EntryCardNaturalWidth)`）。
+ * 宽屏折叠块里按原始宽度定宽（`width(EntryCardNaturalWidth)`）；
+ * [colors] 留给弹层传弹层内容卡底色，兑换清单页本身用默认卡底色。
  */
 @Composable
-private fun ExchangeEntryCard(
+internal fun ExchangeEntryCard(
     entry: ExchangeEntry,
     itemsById: Map<String, ItemEntry>,
     itemNames: Map<String, String>,
     onItemClick: (RechargeItem) -> Unit,
     modifier: Modifier = Modifier,
+    colors: CardColors = CardDefaults.defaultColors(),
 ) {
     AppCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = EntryCardCornerRadius,
         insideMargin = EntryCardInsideMargin,
+        colors = colors,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

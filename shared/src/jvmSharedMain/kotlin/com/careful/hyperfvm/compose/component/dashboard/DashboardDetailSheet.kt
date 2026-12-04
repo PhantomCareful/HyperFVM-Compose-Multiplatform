@@ -1,5 +1,6 @@
 package com.careful.hyperfvm.compose.component.dashboard
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,10 +28,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.DefenseCardRow
 import com.careful.hyperfvm.compose.component.card.ErrataCard
@@ -38,6 +41,7 @@ import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.card.activeStatusCardBackgroundColor
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerItem
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerState
+import com.careful.hyperfvm.compose.component.itemQuery.ItemDetailCard
 import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
 import com.careful.hyperfvm.compose.data.dashboard.DashboardCardId
 import com.careful.hyperfvm.compose.data.dashboard.DashboardLink
@@ -57,12 +61,16 @@ import com.careful.hyperfvm.compose.data.newYear.NewYearRepository
 import com.careful.hyperfvm.compose.data.newYear.NewYearState
 import com.careful.hyperfvm.compose.data.newYear.PopularityRewards
 import com.careful.hyperfvm.compose.data.newYear.tipsText
+import com.careful.hyperfvm.compose.data.rechargeActivity.ExchangeEntry
+import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityRepository
+import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityState
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.platform.AppEnv
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.Toaster
 import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImageCard
+import com.careful.hyperfvm.compose.screen.holidayDeals.ExchangeEntryCard
 import com.careful.hyperfvm.compose.screen.holidayDeals.RewardCardNaturalWidth
 import com.careful.hyperfvm.compose.screen.newYear.NewYearDetailSheet
 import com.careful.hyperfvm.compose.screen.newYear.NewYearSectionBlock
@@ -73,6 +81,7 @@ import com.careful.hyperfvm.compose.ui.isWideGridLayout
 import com.careful.hyperfvm.compose.ui.theme.isInDarkTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import com.careful.hyperfvm.compose.ui.AppCard
@@ -101,6 +110,12 @@ private val SheetButtonGap = 8.dp
 
 /** 卡片统一圆角，与项目其它弹层内容卡一致。 */
 private val SheetCardCornerRadius = 20.dp
+
+/**
+ * 弹层内容高度变化的弹簧：兑换清单从「加载中」换成兑换卡时不瞬间长高，
+ * 弹层跟着弹簧一起上移；规格与数据图合集的摘要展开一致。
+ */
+private val SheetResizeSpec = folmeSpring<IntSize>(damping = 1.0f, response = 0.35f)
 
 /** 「米鼠的图」预览卡没读到真实宽高比时的占位比例（宽/高），与数据图合集页一致。 */
 private const val FallbackAspectRatio = 0.5f
@@ -132,6 +147,8 @@ private const val CalendarNoteKey = "添加到系统日历"
  * 点开米鼠的图时弹层保持不动：查看器挂在应用根层（见 DataImageViewerHost），
  * 盖在弹层之上，关掉查看器正好回到这里接着看。声望奖励的道具卡点击再叠一层
  * 道具详情弹层（与内容直达的声望奖励页同一套），关掉后回到奖励表。
+ * 施肥的弹层改用兑换清单里的实时数据：铺一张本期道具的资料卡，
+ * 再从兑换清单里筛出需要这件道具的兑换项；兑换已下线（清单里筛不到）时整块不显示。
  */
 @Composable
 internal fun DashboardDetailSheet(
@@ -149,10 +166,21 @@ internal fun DashboardDetailSheet(
     // 每次打开弹层都核一次：首次失败后关掉重开能自动重试。
     var popularity by remember(sheet) { mutableStateOf(NewYearRepository.cached()?.config?.popularity) }
     var popularityError by remember(sheet) { mutableStateOf<String?>(null) }
-    // 弹层里的道具卡（声望奖励）共用的道具表：卡片要名称，长按提示与道具详情也用它。
+    // 弹层里的道具卡（声望奖励 / 施肥本期道具）共用的道具表：卡片要名称，长按提示与道具详情也用它。
     var sheetItems by remember(sheet) { mutableStateOf<Map<String, ItemEntry>>(emptyMap()) }
     var popularityLoading by remember(sheet) {
         mutableStateOf(sheet.popularityRewards && popularity == null)
+    }
+    // 施肥弹层的兑换项：与兑换清单页同源，内存里已有配置就直接取。
+    var exchanges by remember(sheet) {
+        mutableStateOf(RechargeActivityRepository.cached()?.config?.exchanges.orEmpty())
+    }
+    var exchangeItemNames by remember(sheet) {
+        mutableStateOf(RechargeActivityRepository.cached()?.config?.itemNames.orEmpty())
+    }
+    // 兑换清单要解一遍配置包才能筛，首次可能要等几秒：加载中在弹层里转圈，别让弹层突然长高。
+    var exchangeLoading by remember(sheet) {
+        mutableStateOf(sheet.itemId != null && RechargeActivityRepository.cached() == null)
     }
     LaunchedEffect(show, sheet) {
         if (!show) return@LaunchedEffect
@@ -168,10 +196,20 @@ internal fun DashboardDetailSheet(
             popularityLoading = false
         }
         // 道具表一次索引好：没有就退回道具 id，不阻断列表。
-        if (!sheet.popularityRewards) return@LaunchedEffect
-        sheetItems = runCatching {
-            ItemQueryRepository.indexById(ItemQueryRepository.ensureLoaded(env))
-        }.getOrDefault(emptyMap())
+        if (sheet.popularityRewards || sheet.itemId != null) {
+            sheetItems = runCatching {
+                ItemQueryRepository.indexById(ItemQueryRepository.ensureLoaded(env))
+            }.getOrDefault(emptyMap())
+        }
+        // 施肥：内存里已有这份配置时 load 直接返回，不会重新解包；拿不到就不展示兑换清单。
+        if (sheet.itemId != null) {
+            val result = RechargeActivityRepository.load(env)
+            if (result is RechargeActivityState.Ready) {
+                exchanges = result.config.exchanges
+                exchangeItemNames = result.config.itemNames
+            }
+            exchangeLoading = false
+        }
     }
 
     // 点开的道具详情：与年活动各页一样分两步关闭，收起动画期间道具还得在。
@@ -192,6 +230,9 @@ internal fun DashboardDetailSheet(
                 popularityError = popularityError,
                 popularityLoading = popularityLoading,
                 sheetItems = sheetItems,
+                exchanges = exchanges,
+                exchangeItemNames = exchangeItemNames,
+                exchangeLoading = exchangeLoading,
                 onItemClick = { item ->
                     itemDetail = item
                     showItemDetail = true
@@ -222,6 +263,9 @@ private fun DashboardDetailContent(
     popularityError: String?,
     popularityLoading: Boolean,
     sheetItems: Map<String, ItemEntry>,
+    exchanges: List<ExchangeEntry>,
+    exchangeItemNames: Map<String, String>,
+    exchangeLoading: Boolean,
     onItemClick: (RechargeItem) -> Unit,
     onOpenImage: (DataImageViewerState) -> Unit,
     onLink: (DashboardLink) -> Unit,
@@ -234,12 +278,29 @@ private fun DashboardDetailContent(
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     val rewardSections = remember(popularity) { popularity?.let(::popularitySections).orEmpty() }
+    // 施肥：本期道具与「需要它」的兑换项。兑换清单已按有效期过滤过，筛不到就是已下线，整块不显示。
+    val fertilizationItemId = sheet.itemId
+    val fertilizationExchanges = remember(exchanges, fertilizationItemId) {
+        if (fertilizationItemId == null) {
+            emptyList()
+        } else {
+            exchanges
+                .filter { entry -> entry.costs.any { it.itemId == fertilizationItemId } }
+                .sortedBy { it.endEpochSecond }
+        }
+    }
     val wide = isWideGridLayout()
     val sheetUsableWidth =
         (contentWidth - NewYearSpacing * 2).coerceAtLeast(RewardCardNaturalWidth)
 
     LazyColumn(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            // 内容高度变化（兑换清单加载完成、声望奖励展开）走弹簧，弹层不会瞬间长高。
+            // clipToBounds 必须写在 animateContentSize 之前（更外层）：动画期间新内容被
+            // 裁在动画后的高度里，像从弹层底部「长」出来。
+            .clipToBounds()
+            .animateContentSize(animationSpec = SheetResizeSpec),
         contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp + navigationBarBottom),
     ) {
         // 错误色提示卡固定在最顶部。
@@ -299,6 +360,39 @@ private fun DashboardDetailContent(
             item(key = "images-title") { SheetSectionTitle("米鼠的图") }
             item(key = "images") {
                 DashboardImageCards(names = sheet.images, onOpenImage = onOpenImage)
+            }
+        }
+
+        // 施肥：本期道具的资料卡，以及只属于它的兑换项（与兑换清单页同款卡片）。
+        if (fertilizationItemId != null) {
+            val itemEntry = sheetItems[fertilizationItemId]
+            if (itemEntry != null) {
+                item(key = "fertilization-item-title") { SheetSectionTitle("本期道具") }
+                item(key = "fertilization-item") {
+                    Box(modifier = Modifier.padding(bottom = SheetCardBottomPadding)) {
+                        ItemDetailCard(entry = itemEntry)
+                    }
+                }
+            }
+            if (fertilizationExchanges.isNotEmpty()) {
+                item(key = "fertilization-exchanges-title") { SheetSectionTitle("兑换清单") }
+                items(
+                    items = fertilizationExchanges,
+                    key = { "fertilization-exchange/${it.id}" },
+                ) { entry ->
+                    ExchangeEntryCard(
+                        entry = entry,
+                        itemsById = sheetItems,
+                        itemNames = exchangeItemNames,
+                        onItemClick = onItemClick,
+                        modifier = Modifier.padding(bottom = SheetCardBottomPadding),
+                        // 弹层里其它内容卡都用弹层内容卡底色，兑换卡跟着用同一底色。
+                        colors = CardDefaults.defaultColors(color = sheetCardColor()),
+                    )
+                }
+            } else if (exchangeLoading) {
+                // 清单还在解包：先在道具卡下方转圈，回来后换成兑换卡（高度由弹簧动画过渡）。
+                item(key = "fertilization-exchanges-loading") { SheetExchangeLoading() }
             }
         }
 
@@ -439,6 +533,28 @@ private fun DashboardDetailContent(
 @Composable
 internal fun SheetSectionTitle(text: String) {
     SmallTitle(text = text, insideMargin = SheetSectionTitleMargin)
+}
+
+/**
+ * 兑换清单的加载占位：转圈 + 「兑换清单加载中」，与公告页全文加载态同一造型，
+ * 但只占内容区一小段，跟在弹层已有内容后面，等兑换卡回来再替换。
+ */
+@Composable
+private fun SheetExchangeLoading() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        InfiniteProgressIndicator()
+        Text(
+            text = "兑换清单加载中",
+            modifier = Modifier.padding(top = 12.dp),
+            color = MiuixTheme.colorScheme.onBackgroundVariant,
+            fontSize = MiuixTheme.textStyles.body2.fontSize,
+        )
+    }
 }
 
 /**

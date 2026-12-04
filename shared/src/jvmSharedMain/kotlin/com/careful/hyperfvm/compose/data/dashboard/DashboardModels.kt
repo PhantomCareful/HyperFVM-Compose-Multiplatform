@@ -210,6 +210,12 @@ data class DashboardSheet(
      * 数据在渲染时从 `NewYearRepository` 取，与内容直达的声望奖励页同源。
      */
     val popularityRewards: Boolean = false,
+    /**
+     * 弹层里要直接展示资料卡的道具 id（施肥活动的本期肥料道具，如 `x12619690`）。
+     * 数据在渲染时从道具表取；需要这件道具的兑换项也从兑换清单里按它筛出来，
+     * 清单本身已按有效期过滤过，筛不到就说明兑换已下线，整块不显示。
+     */
+    val itemId: String? = null,
     val sessions: List<DashboardSession> = emptyList(),
     val sessionLayout: DashboardSessionLayout = DashboardSessionLayout.Grid,
     val note: String? = null,
@@ -303,6 +309,7 @@ internal fun dashboardEntryWithSheet(
     tips: String? = null,
     images: List<String> = emptyList(),
     popularityRewards: Boolean = false,
+    itemId: String? = null,
     sessions: List<DashboardSession> = emptyList(),
     sessionLayout: DashboardSessionLayout = DashboardSessionLayout.Grid,
     note: String? = null,
@@ -326,6 +333,7 @@ internal fun dashboardEntryWithSheet(
         tips = tips,
         images = images,
         popularityRewards = popularityRewards,
+        itemId = itemId,
         sessions = sessions,
         sessionLayout = sessionLayout,
         note = note,
