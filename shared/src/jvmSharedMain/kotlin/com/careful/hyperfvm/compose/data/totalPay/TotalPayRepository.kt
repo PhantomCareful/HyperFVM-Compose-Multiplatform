@@ -1,5 +1,8 @@
 package com.careful.hyperfvm.compose.data.totalPay
 
+import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRefreshResult
+import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRepository
+import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
 import com.careful.hyperfvm.compose.data.dashboard.XmlDom
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.platform.AppEnv
@@ -9,112 +12,117 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import org.w3c.dom.Element
-import java.io.File
-import java.net.HttpURLConnection
-import java.net.URI
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import kotlin.random.Random
 
 /**
  * 「累计充值」的数据源：游戏配置里的 `pay_award.xml`。
  *
- * 与假期特惠不同，这份配置是独立的 25 KB XML，可以直接按文件名请求，不必绕道下载
- * 并解密 1.6 MB 的配置包。真正要的只有 `<total_pay>` 这一块：每个 `<award>` 是
- * 一档，`amount` 是累计充值多少点券，`<element>` 是奖品（`id` / `count` / `level`，
- * 绑定与有效期与累充无关，直接忽略）。
+ * 这份 XML 在官方加密包 `config.data` 里，与假期特惠、年活动共用
+ * [ConfigPackageRepository] 的一次下载与同一条刷新基线，不再单独请求明文链接；
+ * 界面上的「更新于 …」也统一显示包时间。真正要的只有 `<total_pay>` 这一块：
+ * 每个 `<award>` 是一档，`amount` 是累计充值多少点券，`<element>` 是奖品
+ * （`id` / `count` / `level`，绑定与有效期与累充无关，直接忽略）。
  *
- * 取数顺序：内存 → 新鲜磁盘缓存（`cache/pay_award.xml`，[CacheMaxAgeMs] 内视为
- * 新鲜）→ 在线拉取 → 旧磁盘缓存；只有连缓存都没有时才返回失败。
- * 目录页的刷新按钮走 [refresh]，无条件下载一次（文件小，不必先探版本）。
+ * 取数顺序：内存（未过期）→ 配置包（新鲜缓存 / 在线 / 旧缓存）；只有连包都拿不到
+ * 且手里没有旧数据时才返回失败。配置换新由主界面刷新带动（[syncPackage]），
+ * 这里只按已下好的包重新解析；[refresh] 只留给三级页的进程重建兜底。
  */
 object TotalPayRepository {
 
-    /** 配置地址：CDN 会把 `?随机数` 当作不同的资源，正好用来绕开缓存。 */
-    private const val ConfigUrl = "https://cdn-qq-ms.123u.com/cdn.qq.123u.com/config/pay_award.xml"
+    /** 配置包里的目标条目。 */
+    private const val EntryName = "pay_award.xml"
 
-    /** 磁盘缓存文件名，放在 `env.cacheDir` 下。 */
-    private const val CacheName = "pay_award.xml"
-
-    /** 与缓存配套的元信息文件：记下服务端给的更新时间，重启后摘要才能还原它。 */
-    private const val MetaName = "pay_award.xml.meta"
-
-    /** 磁盘缓存的保鲜期：累充档位很少变，3 小时内重复打开不必再联网。 */
+    /** 与包层的保鲜期一致：超过这个时间的旧数据不主动拿来当新鲜结果。 */
     private const val CacheMaxAgeMs = 3 * 60 * 60 * 1000L
-
-    private const val ConnectTimeoutMs = 10_000
-    private const val ReadTimeoutMs = 30_000
 
     private const val FailureMessage = "获取累计充值配置失败，请检查网络后重试"
 
     private val _state = MutableStateFlow<TotalPayState.Ready?>(null)
 
-    /** 当前手里的配置：页面与目录页都读这一份，刷新成功后一起换新。 */
+    /** 当前手里的配置：页面与主界面刷新都读这一份，换新时一起更新。 */
     val state: StateFlow<TotalPayState.Ready?> = _state.asStateFlow()
 
     fun cached(): TotalPayState.Ready? = _state.value
 
-    /**
-     * 首次取数：内存（未过期）→ 新鲜磁盘缓存 → 在线拉取 → 旧磁盘缓存。
-     *
-     * 只有连磁盘缓存都没有时才返回 [TotalPayState.Failed]。
-     */
+    /** 首次取数：内存（未过期）→ 配置包。 */
     suspend fun load(env: AppEnv): TotalPayState = withContext(Dispatchers.IO) {
         val memory = _state.value
         if (memory != null && !memory.expired()) return@withContext memory
-        val disk = readDisk(env)
-        if (disk != null && !disk.expired()) {
-            _state.value = disk
-            return@withContext disk
-        }
-        val online = fetch(env)
-        when {
-            online != null -> {
-                _state.value = online
-                online
-            }
+        when (val packageState = ConfigPackageRepository.load(env)) {
+            is ConfigPackageState.Ready -> resolve(packageState)?.also { _state.value = it }
+                ?: memory
+                ?: TotalPayState.Failed(FailureMessage)
 
-            // 联网失败：手里那份旧数据继续用，只是不再新鲜。
-            memory != null -> memory
-            disk != null -> {
-                _state.value = disk
-                disk
-            }
-
-            else -> TotalPayState.Failed(FailureMessage)
+            is ConfigPackageState.Failed -> memory ?: TotalPayState.Failed(packageState.message)
         }
     }
 
-    /** 主动刷新：无条件下载并解析；失败时回退手里的旧数据。 */
+    /** 主动刷新：与其它功能共享一次包探测；失败时回退手里的旧数据。 */
     suspend fun refresh(env: AppEnv): TotalPayState = withContext(Dispatchers.IO) {
-        val online = fetch(env)
-        if (online != null) {
-            _state.value = online
-            online
-        } else {
-            _state.value ?: readDisk(env)?.also { _state.value = it } ?: TotalPayState.Failed(FailureMessage)
+        when (val result = ConfigPackageRepository.refresh(env)) {
+            is ConfigPackageRefreshResult.Unchanged -> {
+                val base = _state.value ?: resolve(result.state)
+                    ?: return@withContext TotalPayState.Failed(FailureMessage)
+                val fresh = base.copy(
+                    config = base.config.copy(updatedAtEpochSecond = result.state.updatedAtEpochSecond),
+                )
+                _state.value = fresh
+                fresh
+            }
+
+            is ConfigPackageRefreshResult.Updated -> {
+                val ready = resolve(result.state)
+                if (ready != null) {
+                    _state.value = ready
+                    ready
+                } else {
+                    _state.value ?: TotalPayState.Failed(FailureMessage)
+                }
+            }
+
+            is ConfigPackageRefreshResult.Failed ->
+                _state.value ?: TotalPayState.Failed(FailureMessage)
         }
+    }
+
+    /**
+     * 主界面刷新带回的配置包：手里解析过这份配置时跟着换新。
+     *
+     * 内容直达目录不再有自己的刷新按钮，包的下载与换包判断统一交给主界面；
+     * 这里只按已下好的包重新解析，不再发网络请求。还没解析过时直接跳过，
+     * 等页面自己 [load]；解析失败时保留手里的旧数据。
+     */
+    suspend fun syncPackage(packageState: ConfigPackageState.Ready) = withContext(Dispatchers.IO) {
+        val current = _state.value ?: return@withContext
+        if (current.config.updatedAtEpochSecond == packageState.updatedAtEpochSecond) return@withContext
+        val ready = resolve(packageState) ?: return@withContext
+        _state.value = ready
+    }
+
+    /**
+     * 启动预热：进程里还没解析过时，按已缓存的包先解析好，进页面直接读内存。
+     *
+     * 数据索引构建（[com.careful.hyperfvm.compose.data.datapack.DataPackRepository]）
+     * 完成前会带上这一步，二级页进来就不再转「正在获取配置」的圈。
+     * 只读已下好的包，不联网；包里没有这条配置时保留空态，等页面自己 [load]。
+     */
+    suspend fun warmUp(packageState: ConfigPackageState.Ready) = withContext(Dispatchers.IO) {
+        if (_state.value != null) return@withContext
+        resolve(packageState)?.let { _state.value = it }
     }
 
     /** 缓存是否过了保鲜期；[TotalPayState.Ready.config] 的时间戳是秒级。 */
     private fun TotalPayState.Ready.expired(now: Long = System.currentTimeMillis() / 1000L): Boolean =
         now - config.fetchedAtEpochSecond >= CacheMaxAgeMs / 1000L
 
-    /** 下载 → 解析 → 写盘；任何一步失败返回 null（不写盘，旧缓存原样保留）。 */
-    private fun fetch(env: AppEnv): TotalPayState.Ready? {
-        val downloaded = download() ?: return null
-        val tiers = parse(downloaded.body) ?: return null
-        val fetchedAt = System.currentTimeMillis() / 1000L
-        val updatedAt = parseHttpDateSeconds(downloaded.lastModified) ?: fetchedAt
-        if (!writeFileAtomically(cacheFile(env), downloaded.body)) return null
-        // 服务端更新时间另存一份：缓存文件的修改时间只表示「什么时候取到」，
-        // 重启后靠它才能还原「更新于 …」，而不是拿本机时间冒充服务器时间。
-        writeMeta(env, updatedAt)
+    /** 从包里取 `pay_award.xml` 并解析。 */
+    private fun resolve(packageState: ConfigPackageState.Ready): TotalPayState.Ready? {
+        val xml = ConfigPackageRepository.entry(packageState, EntryName) ?: return null
+        val tiers = parse(xml) ?: return null
         return TotalPayState.Ready(
             TotalPayConfig(
                 tiers = tiers,
-                fetchedAtEpochSecond = fetchedAt,
-                updatedAtEpochSecond = updatedAt,
+                fetchedAtEpochSecond = packageState.fetchedAtEpochSecond,
+                updatedAtEpochSecond = packageState.updatedAtEpochSecond,
             ),
         )
     }
@@ -172,100 +180,5 @@ object TotalPayRepository {
     private fun Element.childElements(tag: String): List<Element> {
         val nodes = childNodes
         return (0 until nodes.length).mapNotNull { nodes.item(it) as? Element }.filter { it.tagName == tag }
-    }
-
-    private fun cacheFile(env: AppEnv): File = File(env.cacheDir, CacheName)
-
-    private fun metaFile(env: AppEnv): File = File(env.cacheDir, MetaName)
-
-    /** 读磁盘缓存；文件缺失或解析不出任何档位都当作没有缓存。 */
-    private fun readDisk(env: AppEnv): TotalPayState.Ready? {
-        val file = cacheFile(env)
-        val body = runCatching { file.readText() }.getOrNull()?.takeIf { it.isNotBlank() } ?: return null
-        val tiers = parse(body) ?: return null
-        // 缓存文件的修改时间就是上次成功拉取并写盘的时刻。
-        val fetchedAt = file.lastModified() / 1000L
-        val updatedAt = readMeta(env)
-        return TotalPayState.Ready(
-            TotalPayConfig(
-                tiers = tiers,
-                // 没有元信息的旧缓存不知道服务端更新时间，当作不新鲜，
-                // 让下一次加载顺手补上；联网失败时它仍然能兜底展示。
-                fetchedAtEpochSecond = if (updatedAt != null) fetchedAt else 0L,
-                updatedAtEpochSecond = updatedAt ?: fetchedAt,
-            ),
-        )
-    }
-
-    /** 记下配置在服务器上的更新时间；写失败不影响正文缓存，读回时退回写盘时间。 */
-    private fun writeMeta(env: AppEnv, updatedAtEpochSecond: Long) {
-        writeFileAtomically(metaFile(env), "updatedAt=$updatedAtEpochSecond\n")
-    }
-
-    /** 读回服务端的更新时间（秒）；文件缺失或内容不认时返回 null。 */
-    private fun readMeta(env: AppEnv): Long? {
-        val body = runCatching { metaFile(env).readText() }.getOrNull() ?: return null
-        return body.lineSequence()
-            .firstOrNull { it.startsWith("updatedAt=") }
-            ?.substringAfter('=')
-            ?.toLongOrNull()
-            ?.takeIf { it > 0L }
-    }
-
-    /** 原子写文件：先写临时文件再改名，写一半被杀掉不会留下半个文件。 */
-    private fun writeFileAtomically(target: File, body: String): Boolean {
-        val temp = File(target.parentFile, "${target.name}.tmp")
-        val written = runCatching {
-            target.parentFile?.mkdirs()
-            temp.writeText(body)
-            // Windows 上改名不能覆盖已有文件，先删旧的再改名。
-            temp.renameTo(target) || run {
-                target.delete()
-                temp.renameTo(target)
-            }
-        }.getOrDefault(false)
-        if (!written) temp.delete()
-        return written
-    }
-
-    /**
-     * 下载配置正文。URL 带随机数破 CDN 缓存——那份缓存把 `max-age` 设成了十年，
-     * 不带随机数会一直命旧配置。
-     */
-    private fun download(): Downloaded? = try {
-        val connection = URI.create("$ConfigUrl?${Random.nextInt(1, 1_000_000_000)}")
-            .toURL()
-            .openConnection() as HttpURLConnection
-        try {
-            connection.connectTimeout = ConnectTimeoutMs
-            connection.readTimeout = ReadTimeoutMs
-            connection.requestMethod = "GET"
-            connection.setRequestProperty("Accept", "*/*")
-            // CDN 只放行普通浏览器的 UA。
-            connection.setRequestProperty("User-Agent", "Mozilla/5.0")
-            if (connection.responseCode in 200..299) {
-                Downloaded(
-                    body = connection.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8),
-                    lastModified = connection.getHeaderField("Last-Modified"),
-                )
-            } else {
-                null
-            }
-        } finally {
-            connection.disconnect()
-        }
-    } catch (_: Exception) {
-        null
-    }
-
-    /** 一次下载的结果：正文与响应头里的版本标记。 */
-    private class Downloaded(val body: String, val lastModified: String?)
-
-    /** 响应头 `Last-Modified`（RFC 1123）→ 秒级时间戳；格式不认时返回 null。 */
-    private fun parseHttpDateSeconds(value: String?): Long? {
-        val text = value?.takeIf { it.isNotBlank() } ?: return null
-        return runCatching {
-            ZonedDateTime.parse(text, DateTimeFormatter.RFC_1123_DATE_TIME).toEpochSecond()
-        }.getOrNull()
     }
 }

@@ -290,8 +290,8 @@ private data class ExchangeJump(val page: Int, val index: Int)
  * 列数：手机竖屏每行 1 条；手机横屏、平板与桌面窗口按条目卡的原始宽度
  * 居中排——每档条目合成一块、不占满整行，标题横线也只延伸到条目块为止。
  *
- * 数据与周氪、单笔共用 [RechargeActivityRepository]。刷新不在这三页：内容直达二级页
- * 每次进入都会核对一次版本，三页共用那份配置，从这里进入时内存里已有数据就直接渲染；
+ * 数据与周氪、单笔共用 [RechargeActivityRepository]。刷新不在这三页：配置换新由
+ * 主界面刷新带动，三页共用那份配置，从这里进入时内存里已有数据就直接渲染；
  * 进程被回收过才读到磁盘 / 联网兜底。
  */
 @Composable
@@ -323,8 +323,8 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
     // 内存里已有这份配置就先渲染；进程被回收过才重新联网 / 读缓存。
     var exchanges by remember { mutableStateOf(RechargeActivityRepository.cached()?.config?.exchanges) }
 
-    // 名称补丁：数据包的道具表由维护者定期打包，新道具常常晚一步进包，
-    // 这里用配置包自带的道具表把名字补上（详情仍以数据包为准）。
+    // 名称补丁：活动配置与道具表都来自同一份配置包，活动里刚出的新道具也能拿到名字；
+    // 道具详情仍以道具表索引为准。
     var itemNames by remember {
         mutableStateOf(RechargeActivityRepository.cached()?.config?.itemNames.orEmpty())
     }
@@ -628,10 +628,10 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
                     if (entry != null) {
                         ItemDetailCard(entry = entry)
                     } else {
-                        // 配置里有、道具表里没有：多半是数据包比活动配置旧。
+                        // 配置里有、道具表里没有：多半是游戏配置比活动配置旧。
                         TipsCard(
                             tips = "道具表里没有找到这件道具（${item?.itemId.orEmpty()}），" +
-                                "可能是数据包还没有更新。",
+                                "可能是游戏配置还没有更新。",
                             outerPadding = PaddingValues(0.dp),
                         )
                     }
@@ -1110,7 +1110,7 @@ private fun ExchangeCost.toRechargeItem(): RechargeItem = when (this) {
 
 /**
  * 长按提示里的文案：道具名 + 等级 / 有效期的括号；
- * 名称先查数据包道具表，查不到再用配置包补丁，都没有时货币退回币种名、道具退回道具 id。
+ * 名称先查道具表，查不到再用活动配置里的名称补丁，都没有时货币退回币种名、道具退回道具 id。
  */
 private fun exchangeItemName(
     item: RechargeItem,

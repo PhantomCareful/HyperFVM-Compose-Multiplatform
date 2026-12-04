@@ -1,0 +1,82 @@
+package com.careful.hyperfvm.compose.data.index
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** 重建中：[progress] 为所有在跑任务的加权平均进度（0..1）。 */
+data class DataIndexBuildState(val progress: Float)
+
+/**
+ * 「正在重建数据索引」的进程级台账。
+ *
+ * 道具表索引（[com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository]）与
+ * 四个合集条目（[com.careful.hyperfvm.compose.data.catalog.CatalogRepository]）都会解析
+ * 五六 MB 的 card_desc / market_item；配置包更新后的第一次解析就发生在这两处。
+ * 解析期间仪表盘顶部要挂一张进度卡、并暂时锁住卡片点击（见 DashboardScreen），
+ * 两处数据源各自把进度报到这里，仪表盘只看这一份汇总。
+ *
+ * 进度取所有在跑任务的加权平均；任务通过 [start] 登记、[Session.finish] 注销，
+ * 全部注销后状态回到 null，进度卡随之收起。读盘命中（来源没换、走磁盘缓存）不算重建，
+ * 不登记任务，也就不弹卡。
+ */
+object DataIndexBuilding {
+
+    /** 一个在跑的任务：权重决定它在平均值里占多大分量。 */
+    private class Task(val weight: Float) {
+        var progress = 0f
+    }
+
+    private val lock = Any()
+
+    /** 在跑的任务：key 用于重复登记时覆盖，正常流程不会重名。 */
+    private val tasks = LinkedHashMap<String, Task>()
+
+    private val _state = MutableStateFlow<DataIndexBuildState?>(null)
+    val state: StateFlow<DataIndexBuildState?> = _state.asStateFlow()
+
+    /** 登记一个重建任务，返回的句柄用来报进度、结束时注销。 */
+    fun start(key: String, weight: Float = 1f): Session = synchronized(lock) {
+        tasks[key] = Task(weight)
+        publish()
+        Session(key)
+    }
+
+    private fun update(key: String, value: Float) = synchronized(lock) {
+        tasks[key]?.progress = value.coerceIn(0f, 1f)
+        publish()
+    }
+
+    private fun finish(key: String) = synchronized(lock) {
+        tasks.remove(key)
+        publish()
+    }
+
+    /** 重算加权平均并发布；没有任务时发 null，仪表盘据此收起进度卡。 */
+    private fun publish() {
+        if (tasks.isEmpty()) {
+            _state.value = null
+            return
+        }
+        var weighted = 0f
+        var total = 0f
+        tasks.values.forEach { task ->
+            weighted += task.progress * task.weight
+            total += task.weight
+        }
+        _state.value = DataIndexBuildState(if (total > 0f) (weighted / total).coerceIn(0f, 1f) else 0f)
+    }
+
+    /**
+     * 一次重建任务的句柄：解析过程中调用 [progress] 报进度（0..1），结束时必须调用 [finish]。
+     *
+     * 用法固定为 `try { … } finally { session.finish() }`：解析抛异常（文件缺失、被取消）
+     * 时也要把任务注销，否则进度卡会永远挂在仪表盘上。
+     */
+    class Session internal constructor(private val key: String) {
+
+        fun progress(value: Float) = DataIndexBuilding.update(key, value)
+
+        fun finish() = DataIndexBuilding.finish(key)
+    }
+}

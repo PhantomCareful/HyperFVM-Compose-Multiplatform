@@ -185,7 +185,7 @@ private data class ShopJump(val page: Int, val index: Int)
  * 按 [ShopItemMinWidth] 自动扩列。条目量在千级，TabRow 下方配了搜索框，按名称或道具 id
  * 过滤当前分页；兑换与分解两页的顶栏右上角是分节目录，滚动后右下角浮出回顶按钮。
  *
- * 刷新不在这页：内容直达目录每次进入都会核对一次配置，这里进入时内存里通常已有数据
+ * 刷新不在这页：配置换新由主界面刷新带动，这里进入时内存里通常已有数据
  * 就直接渲染；进程被回收过才走磁盘缓存 / 联网兜底。页首不放说明卡，绑定与有效期
  * 都由道具名后缀与数值行体现，行卡不逐条上色。
  */
@@ -215,7 +215,7 @@ fun ExchangeShopScreen(onBack: () -> Unit) {
     // 分节目录的落点：点了目录先记下，网格滚到位后再清空。
     var jumpTarget by remember { mutableStateOf<ShopJump?>(null) }
 
-    // 目录页刷新成功后，正在显示的这页也跟着换数据。
+    // 主界面刷新成功后，正在显示的这页也跟着换数据。
     LaunchedEffect(Unit) {
         ExchangeShopRepository.state.collect { ready ->
             if (ready != null) {

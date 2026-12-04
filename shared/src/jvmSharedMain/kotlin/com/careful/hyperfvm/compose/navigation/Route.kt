@@ -244,7 +244,7 @@ sealed interface Route : NavKey {
      *
      * 不带参数：数据来自配置 `pay_award.xml`（见
      * [com.careful.hyperfvm.compose.data.totalPay.TotalPayRepository]），
-     * 奖品名称与图片查数据包的 card_desc.xml；进程重建后自己重新加载一份。
+     * 奖品名称查配置包里的 card_desc.xml、图片走数据包；进程重建后自己重新加载一份。
      */
     data object TotalPay : Route
 
@@ -258,12 +258,21 @@ sealed interface Route : NavKey {
     data object PopularityReward : Route
 
     /**
-     * 限时送礼页（游戏内叫百万消费）：「X年活动」下的累计消费奖励，三个大档位分 Tab。
+     * 百万消费页：「X年活动」下的累计消费奖励，三个大档位分 Tab。
      *
      * 不带参数：数据来自配置 `new_year.xml` 的 `<limit_reward>`（与声望奖励同源），
      * 进程重建后自己重新加载一份。
      */
     data object LimitedGift : Route
+
+    /**
+     * 幸运转转页：「X年活动」下的幸运转转 / 豪华转转两个分页。
+     *
+     * 不带参数：数据来自游戏配置 `dog_card.xml`（见
+     * [com.careful.hyperfvm.compose.data.newYear.DogCardRepository]），
+     * 进程重建后自己重新加载一份。
+     */
+    data object LuckyDraw : Route
 
     /**
      * 幸运转转兑换商店页：「X年活动」下的兑换 / 分解 / 召唤三个分页。
@@ -371,6 +380,7 @@ sealed interface Route : NavKey {
             TotalPay -> "totalPay"
             PopularityReward -> "popularityReward"
             LimitedGift -> "limitedGift"
+            LuckyDraw -> "luckyDraw"
             ExchangeShop -> "exchangeShop"
             is CardDetail -> repeatableId(pageId, instance)
             is CookeryDetail -> repeatableId(pageId, instance)
@@ -501,6 +511,7 @@ sealed interface Route : NavKey {
                 "totalPay" -> TotalPay
                 "popularityReward" -> PopularityReward
                 "limitedGift" -> LimitedGift
+                "luckyDraw" -> LuckyDraw
                 "exchangeShop" -> ExchangeShop
                 else -> null
             }

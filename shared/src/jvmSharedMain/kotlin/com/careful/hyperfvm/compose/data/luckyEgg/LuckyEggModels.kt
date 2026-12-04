@@ -28,17 +28,17 @@ data class LuckyEggActivity(
 /**
  * 欢乐扭蛋配置的加载结果。
  *
- * 配置强依赖数据包（见 [LuckyEggRepository]）：
- * - [Ready]：包内有活动配置，仪表盘卡片、活动弹层与二级页都按这份数据渲染；
- * - [Missing]：包内没有这份文件（或解析失败），卡片右侧提示「请更新数据包」。
+ * 配置只读游戏配置包 `config.data`（见 [LuckyEggRepository]）：
+ * - [Ready]：读到活动配置，仪表盘卡片、活动弹层与二级页都按这份数据渲染；
+ * - [Missing]：包里没有这份文件（或解析失败），卡片右侧提示「暂无配置」。
  */
 @Immutable
 sealed interface LuckyEggState {
 
-    /** 数据包内的配置解析成功。 */
+    /** 活动配置解析成功。 */
     data class Ready(val activity: LuckyEggActivity) : LuckyEggState
 
-    /** 数据包内没有 `active_egg.xml`，或内容解析不出来：等用户更新数据包。 */
+    /** 包里没有 `active_egg.xml`，或内容解析不出来：界面提示「暂无配置」。 */
     data object Missing : LuckyEggState
 }
 
@@ -77,8 +77,8 @@ data class LuckyEggTimes(
      * 进行中用「X/Y」而不是百分比：卡片背景的进度条由 DashboardEntry 从这个
      * 格式直接解析，和每日签到、双爆那些卡走同一条路径。
      *
-     * 结束后不写「已结束」而写「暂无」：数据包里这份配置可能只是上一轮的，
-     * 结束意味着当前没有进行中的活动，等下一次数据包更新带新的配置。
+     * 结束后不写「已结束」而写「暂无」：活动配置可能只是上一轮的，
+     * 结束意味着当前没有进行中的活动，等 config.data 下一次更新带新的配置。
      */
     fun statusText(nowEpochSecond: Long = nowEpochSecond()): String {
         if (!isStarted(nowEpochSecond)) return "未开始"

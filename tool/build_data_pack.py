@@ -3,13 +3,14 @@
 数据包结构（与 DataPackRepository 的约定一致）：
 
     manifest.json                   版本信息 { version, builtAt, fileCount }
-    data/card_desc.xml              官方道具表（套装 / 翅膀条目来源）
-    data/active_egg.xml             欢乐扭蛋活动配置（奖品 / 累计奖励 / 活动说明）
-    data/market_item.xml            官方续费表
     data/odds_boxes.json            宝箱概率公示
     data/odds_draws.json            抽奖概率公示
     data/odds_sources.json          官方公示合集（概率公示页的来源列表）
     images/{id}.webp|png            全部图片，id 即原资源名（去扩展名）
+
+XML 配置（card_desc.xml / active_egg.xml / market_item.xml 等）不进数据包：
+App 运行时统一从官方加密包 config.data 读取（见 ConfigPackageRepository 与
+GameConfigSource），数据包只随 App 版本补充图片与概率公示这类静态资料。
 
 图片取 tool/data_pack_src/images 下的全部文件（原来放在 composeResources/drawable，
 拆分后安装包里只留 12 个 XML 矢量图，图片只随数据包分发）。更新数据包时
@@ -18,14 +19,9 @@
 概率公示的图标（宝箱封面 / 奖品图标）已改为运行时按道具 id 从官方图床下载，
 不再放进这里；数据包只保留图鉴 / 食神谱等页面离线展示要用的图。
 
-打包前会先跑一遍 fetch_config_xml：从官方 config.data 解出最新的 card_desc.xml、
-active_egg.xml、market_item.xml 覆盖 tool/ 下的同名文件，保证数据包里的道具表与
-活动配置跟线上一致；网络不可用时直接报错退出，不拿旧文件凑数。
-
 用法：
-    python tool/build_data_pack.py                 # 先刷新 XML，再自动取号打包
+    python tool/build_data_pack.py                 # 自动取号打包
     python tool/build_data_pack.py --version 2026112101
-    python tool/build_data_pack.py --skip-refresh  # 跳过刷新，直接用本地 XML
 
 产物写到 tool/_datapack_out/：
     hyperfvm_data.zip               上传到 Gitee 仓库 DataPack/ 目录
@@ -43,8 +39,6 @@ import pathlib
 import sys
 import zipfile
 
-import fetch_config_xml
-
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 IMAGES = ROOT / "tool/data_pack_src/images"
 OUT = ROOT / "tool/_datapack_out"
@@ -53,11 +47,6 @@ OUT = ROOT / "tool/_datapack_out"
 # 列表仅作说明：打包源目录里本来就只有位图。
 
 DATA_FILES = {
-    "card_desc.xml": ROOT / "tool/card_desc.xml",
-    # 欢乐扭蛋的活动配置：与 card_desc.xml 一起更新，活动里全出的道具才能按同一版
-    # 道具表查到名称、描述与图片。源文件从官方 CDN 的 config/active_egg.xml 另存。
-    "active_egg.xml": ROOT / "tool/active_egg.xml",
-    "market_item.xml": ROOT / "tool/market_item.xml",
     "odds_boxes.json": ROOT / "tool/_odds_export/odds_boxes.json",
     "odds_draws.json": ROOT / "tool/_odds_export/odds_draws.json",
     "odds_sources.json": ROOT / "tool/_odds_export/odds_sources.json",
@@ -118,19 +107,7 @@ def main():
         help="数据包版本号（同时作为 Release 标签）；缺省在上次产物版本上自动取号",
     )
     parser.add_argument("--url", default=None, help="zip 下载地址；缺省按 Release 标签拼")
-    parser.add_argument(
-        "--skip-refresh",
-        action="store_true",
-        help="跳过刷新官方 XML，直接用 tool/ 下已保存的 card_desc.xml 等文件",
-    )
     args = parser.parse_args()
-
-    # 每次打包都先取最新配置：道具表 / 扭蛋活动 / 续费表必须跟线上同一版。
-    if not args.skip_refresh:
-        try:
-            fetch_config_xml.refresh()
-        except Exception as exc:  # noqa: BLE001 - 网络或解密失败都按打包失败处理
-            raise SystemExit(f"刷新官方 XML 失败：{exc}")
 
     if args.version is None:
         args.version = next_version(read_last_packed())

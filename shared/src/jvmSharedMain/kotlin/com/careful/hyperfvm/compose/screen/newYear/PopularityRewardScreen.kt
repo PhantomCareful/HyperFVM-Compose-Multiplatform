@@ -46,7 +46,7 @@ private const val DefaultErrorTips = "获取声望奖励配置失败，请检查
  * 列数沿用假期特惠：手机竖屏每行把一档的 4 件道具一次排完；手机横屏、平板与
  * 桌面按道具图的原始尺寸排成居中的换行块，档位标题的横线也收在块内。
  *
- * 刷新不在这页：内容直达目录每次进入都会核对一次配置，这里进入时内存里通常
+ * 刷新不在这页：配置换新由主界面刷新带动，这里进入时内存里通常
  * 已有数据就直接渲染；进程被回收过才走磁盘缓存 / 联网兜底。
  */
 @Composable
@@ -67,7 +67,7 @@ fun PopularityRewardScreen(onBack: () -> Unit) {
     var reloadToken by remember { mutableIntStateOf(0) }
     var retryRequested by remember { mutableStateOf(false) }
 
-    // 目录页刷新成功后，正在显示的这页也跟着换数据。
+    // 主界面刷新成功后，正在显示的这页也跟着换数据。
     LaunchedEffect(Unit) {
         NewYearRepository.state.collect { ready ->
             if (ready != null) {

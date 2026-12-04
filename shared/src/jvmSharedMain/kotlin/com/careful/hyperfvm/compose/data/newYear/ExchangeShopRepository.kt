@@ -1,5 +1,8 @@
 package com.careful.hyperfvm.compose.data.newYear
 
+import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRefreshResult
+import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRepository
+import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
 import com.careful.hyperfvm.compose.data.dashboard.XmlDom
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.platform.AppEnv
@@ -9,90 +12,74 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import org.w3c.dom.Element
-import java.io.File
-import java.net.HttpURLConnection
-import java.net.URI
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import kotlin.random.Random
 
 /**
  * 「幸运转转兑换商店」的数据源：游戏配置里的 `animals_card.xml`。
  *
  * 游戏客户端把这份配置挂在 `TDExchangeShopUI` 这个 SWF 上（反编译代码见
- * `ExchangeShopConfig.as` 的 `a_2040`），文件本身按名字就能直接请求：
+ * `ExchangeShopConfig.as` 的 `a_2040`），文件本身在官方加密包 `config.data` 里：
  * `<exchange>` 是兑换项、`<decompose>` 是分解所得、`<call>` 是召唤链。
  *
- * 与 [NewYearRepository] 同一套做法：内存 → 新鲜磁盘缓存（`cache/animals_card.xml`，
- * [CacheMaxAgeMs] 内视为新鲜）→ 在线拉取 → 旧磁盘缓存；只有连缓存都没有时才返回失败。
- * 刷新同样由内容直达的年活动大卡触发。
+ * 与 [NewYearRepository] 同一套做法：走 [ConfigPackageRepository] 的共享包，
+ * 内存（未过期）→ 配置包（新鲜缓存 / 在线 / 旧缓存）；只有连包都拿不到且手里
+ * 没有旧数据时才返回失败。刷新由内容直达的年活动大卡触发，与其它功能共享一次
+ * HEAD 探测。
  */
 object ExchangeShopRepository {
 
-    /** 配置地址：CDN 会把 `?随机数` 当作不同的资源，正好用来绕开缓存。 */
-    private const val ConfigUrl = "https://cdn-qq-ms.123u.com/cdn.qq.123u.com/config/animals_card.xml"
+    /** 配置包里的目标条目。 */
+    private const val EntryName = "animals_card.xml"
 
-    /** 磁盘缓存文件名，放在 `env.cacheDir` 下。 */
-    private const val CacheName = "animals_card.xml"
-
-    /** 与缓存配套的元信息文件：记下服务端给的更新时间，读回时与在线拉取口径一致。 */
-    private const val MetaName = "animals_card.xml.meta"
-
-    /** 磁盘缓存的保鲜期：与年活动配置一致，3 小时内重复打开不必再联网。 */
+    /** 与包层的保鲜期一致：超过这个时间的旧数据不主动拿来当新鲜结果。 */
     private const val CacheMaxAgeMs = 3 * 60 * 60 * 1000L
-
-    private const val ConnectTimeoutMs = 10_000
-    private const val ReadTimeoutMs = 30_000
 
     private const val FailureMessage = "获取兑换商店配置失败，请检查网络后重试"
 
     private val _state = MutableStateFlow<ExchangeShopState.Ready?>(null)
 
-    /** 当前手里的配置：目录页的刷新与商店页共读这一份。 */
+    /** 当前手里的配置：主界面刷新与商店页共读这一份。 */
     val state: StateFlow<ExchangeShopState.Ready?> = _state.asStateFlow()
 
     fun cached(): ExchangeShopState.Ready? = _state.value
 
-    /**
-     * 首次取数：内存（未过期）→ 新鲜磁盘缓存 → 在线拉取 → 旧磁盘缓存。
-     *
-     * 只有连磁盘缓存都没有时才返回 [ExchangeShopState.Failed]。
-     */
+    /** 首次取数：内存（未过期）→ 配置包。 */
     suspend fun load(env: AppEnv): ExchangeShopState = withContext(Dispatchers.IO) {
         val memory = _state.value
         if (memory != null && !memory.expired()) return@withContext memory
-        val disk = readDisk(env)
-        if (disk != null && !disk.expired()) {
-            _state.value = disk
-            return@withContext disk
-        }
-        val online = fetch(env)
-        when {
-            online != null -> {
-                _state.value = online
-                online
-            }
+        when (val packageState = ConfigPackageRepository.load(env)) {
+            is ConfigPackageState.Ready -> resolve(packageState)?.also { _state.value = it }
+                ?: memory
+                ?: ExchangeShopState.Failed(FailureMessage)
 
-            // 联网失败：手里那份旧数据继续用，只是不再新鲜。
-            memory != null -> memory
-            disk != null -> {
-                _state.value = disk
-                disk
-            }
-
-            else -> ExchangeShopState.Failed(FailureMessage)
+            is ConfigPackageState.Failed -> memory ?: ExchangeShopState.Failed(packageState.message)
         }
     }
 
-    /** 主动刷新：无条件下载并解析；失败时回退手里的旧数据。 */
+    /** 主动刷新：与其它功能共享一次包探测；失败时回退手里的旧数据。 */
     suspend fun refresh(env: AppEnv): ExchangeShopState = withContext(Dispatchers.IO) {
-        val online = fetch(env)
-        if (online != null) {
-            _state.value = online
-            online
-        } else {
-            _state.value ?: readDisk(env)?.also { _state.value = it }
-                ?: ExchangeShopState.Failed(FailureMessage)
+        when (val result = ConfigPackageRepository.refresh(env)) {
+            is ConfigPackageRefreshResult.Unchanged -> {
+                val base = _state.value ?: resolve(result.state)
+                    ?: return@withContext ExchangeShopState.Failed(FailureMessage)
+                val fresh = base.copy(
+                    config = base.config.copy(updatedAtEpochSecond = result.state.updatedAtEpochSecond),
+                )
+                _state.value = fresh
+                fresh
+            }
+
+            is ConfigPackageRefreshResult.Updated -> {
+                val ready = resolve(result.state)
+                if (ready != null) {
+                    _state.value = ready
+                    ready
+                } else {
+                    _state.value ?: ExchangeShopState.Failed(FailureMessage)
+                }
+            }
+
+            is ConfigPackageRefreshResult.Failed ->
+                _state.value ?: ExchangeShopState.Failed(FailureMessage)
         }
     }
 
@@ -100,19 +87,14 @@ object ExchangeShopRepository {
     private fun ExchangeShopState.Ready.expired(now: Long = System.currentTimeMillis() / 1000L): Boolean =
         now - config.fetchedAtEpochSecond >= CacheMaxAgeMs / 1000L
 
-    /** 下载 → 解析 → 写盘；任何一步失败返回 null（不写盘，旧缓存原样保留）。 */
-    private fun fetch(env: AppEnv): ExchangeShopState.Ready? {
-        val downloaded = download() ?: return null
-        val parsed = parse(downloaded.body) ?: return null
-        val fetchedAt = System.currentTimeMillis() / 1000L
-        val updatedAt = parseHttpDateSeconds(downloaded.lastModified) ?: fetchedAt
-        if (!writeFileAtomically(cacheFile(env), downloaded.body)) return null
-        // 服务端更新时间另存一份：缓存文件的修改时间只表示「什么时候取到」。
-        writeMeta(env, updatedAt)
+    /** 从包里取 `animals_card.xml` 并解析。 */
+    private fun resolve(packageState: ConfigPackageState.Ready): ExchangeShopState.Ready? {
+        val xml = ConfigPackageRepository.entry(packageState, EntryName) ?: return null
+        val config = parse(xml) ?: return null
         return ExchangeShopState.Ready(
-            parsed.copy(
-                fetchedAtEpochSecond = fetchedAt,
-                updatedAtEpochSecond = updatedAt,
+            config.copy(
+                fetchedAtEpochSecond = packageState.fetchedAtEpochSecond,
+                updatedAtEpochSecond = packageState.updatedAtEpochSecond,
             ),
         )
     }
@@ -235,99 +217,5 @@ object ExchangeShopRepository {
     private fun Element.childElements(tag: String): List<Element> {
         val nodes = childNodes
         return (0 until nodes.length).mapNotNull { nodes.item(it) as? Element }.filter { it.tagName == tag }
-    }
-
-    private fun cacheFile(env: AppEnv): File = File(env.cacheDir, CacheName)
-
-    private fun metaFile(env: AppEnv): File = File(env.cacheDir, MetaName)
-
-    /** 读磁盘缓存；文件缺失或解析不出任何一块都当作没有缓存。 */
-    private fun readDisk(env: AppEnv): ExchangeShopState.Ready? {
-        val file = cacheFile(env)
-        val body = runCatching { file.readText() }.getOrNull()?.takeIf { it.isNotBlank() } ?: return null
-        val config = parse(body) ?: return null
-        // 缓存文件的修改时间就是上次成功拉取并写盘的时刻。
-        val fetchedAt = file.lastModified() / 1000L
-        val updatedAt = readMeta(env)
-        return ExchangeShopState.Ready(
-            config.copy(
-                // 没有元信息的旧缓存不知道服务端更新时间，当作不新鲜，
-                // 让下一次加载顺手补上；联网失败时它仍然能兜底展示。
-                fetchedAtEpochSecond = if (updatedAt != null) fetchedAt else 0L,
-                updatedAtEpochSecond = updatedAt ?: fetchedAt,
-            ),
-        )
-    }
-
-    /** 记下配置在服务器上的更新时间；写失败不影响正文缓存，读回时退回写盘时间。 */
-    private fun writeMeta(env: AppEnv, updatedAtEpochSecond: Long) {
-        writeFileAtomically(metaFile(env), "updatedAt=$updatedAtEpochSecond\n")
-    }
-
-    /** 读回服务端的更新时间（秒）；文件缺失或内容不认时返回 null。 */
-    private fun readMeta(env: AppEnv): Long? {
-        val body = runCatching { metaFile(env).readText() }.getOrNull() ?: return null
-        return body.lineSequence()
-            .firstOrNull { it.startsWith("updatedAt=") }
-            ?.substringAfter('=')
-            ?.toLongOrNull()
-            ?.takeIf { it > 0L }
-    }
-
-    /** 原子写文件：先写临时文件再改名，写一半被杀掉不会留下半个文件。 */
-    private fun writeFileAtomically(target: File, body: String): Boolean {
-        val temp = File(target.parentFile, "${target.name}.tmp")
-        val written = runCatching {
-            target.parentFile?.mkdirs()
-            temp.writeText(body)
-            // Windows 上改名不能覆盖已有文件，先删旧的再改名。
-            temp.renameTo(target) || run {
-                target.delete()
-                temp.renameTo(target)
-            }
-        }.getOrDefault(false)
-        if (!written) temp.delete()
-        return written
-    }
-
-    /**
-     * 下载配置正文。URL 带随机数破 CDN 缓存——那份缓存把 `max-age` 设成了十年，
-     * 不带随机数会一直命旧配置。
-     */
-    private fun download(): Downloaded? = try {
-        val connection = URI.create("$ConfigUrl?${Random.nextInt(1, 1_000_000_000)}")
-            .toURL()
-            .openConnection() as HttpURLConnection
-        try {
-            connection.connectTimeout = ConnectTimeoutMs
-            connection.readTimeout = ReadTimeoutMs
-            connection.requestMethod = "GET"
-            connection.setRequestProperty("Accept", "*/*")
-            // CDN 只放行普通浏览器的 UA。
-            connection.setRequestProperty("User-Agent", "Mozilla/5.0")
-            if (connection.responseCode in 200..299) {
-                Downloaded(
-                    body = connection.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8),
-                    lastModified = connection.getHeaderField("Last-Modified"),
-                )
-            } else {
-                null
-            }
-        } finally {
-            connection.disconnect()
-        }
-    } catch (_: Exception) {
-        null
-    }
-
-    /** 一次下载的结果：正文与响应头里的版本标记。 */
-    private class Downloaded(val body: String, val lastModified: String?)
-
-    /** 响应头 `Last-Modified`（RFC 1123）→ 秒级时间戳；格式不认时返回 null。 */
-    private fun parseHttpDateSeconds(value: String?): Long? {
-        val text = value?.takeIf { it.isNotBlank() } ?: return null
-        return runCatching {
-            ZonedDateTime.parse(text, DateTimeFormatter.RFC_1123_DATE_TIME).toEpochSecond()
-        }.getOrNull()
     }
 }

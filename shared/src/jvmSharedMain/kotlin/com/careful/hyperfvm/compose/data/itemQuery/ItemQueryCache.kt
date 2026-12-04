@@ -10,12 +10,12 @@ import java.io.File
 /**
  * 道具表的磁盘缓存（`cache/item_query.idx`）。
  *
- * 整表解析要扫 5 MB XML，而只要数据包没换，解析结果就是固定的：
+ * 整表解析要扫 5 MB XML，而只要配置包没换，解析结果就是固定的：
  * 把 [ItemEntry] 列表按顺序写成二进制，下次启动直接读回，省掉整次解析。
  *
- * 有效性靠文件头里的三项：格式版本、数据包 version、`card_desc.xml` 的大小与修改时间。
- * 任何一项对不上、文件被截断、缓存目录被系统清掉，都当作「没有缓存」，
- * 由调用方回退到解析并重写；读取失败一律不外抛，用户最多多等一次解析。
+ * 有效性靠文件头里的两项：格式版本、来源标记（`card_desc.xml` 来自 config.data 的包时间，
+ * 见 GameConfigSource）。任何一项对不上、文件被截断、缓存目录被系统清掉，
+ * 都当作「没有缓存」，由调用方回退到解析并重写；读取失败一律不外抛，用户最多多等一次解析。
  *
  * 写入走「临时文件 + 改名」：解析完才落盘，写一半被杀掉不会留下半个索引。
  */
@@ -28,8 +28,9 @@ internal object ItemQueryCache {
      * 条目序列化格式与解析规则的版本：字段增删、礼包拆法或展示名处理变化时 +1，旧缓存自动作废。
      *
      * 4：体力属性从源数据的整句「体力+30」剥成纯数字，旧缓存里的原始值不能再凑合用。
+     * 5：数据源改为 config.data 包优先，文件头改记来源标记。
      */
-    private const val FormatVersion = 4
+    private const val FormatVersion = 5
 
     /** 条数上限：文件损坏时不能按一个巨大的数字去预分配。 */
     private const val MaxEntries = 200_000
@@ -44,7 +45,7 @@ internal object ItemQueryCache {
 
     fun file(env: AppEnv): File = File(env.cacheDir, "item_query.idx")
 
-    /** 数据包换新后删除：新旧包的 XML 可能同名同大小，不能只靠文件头判断。 */
+    /** 配置包换新、需要强制重建时删除：新旧来源可能同名同大小，不能只靠文件头判断。 */
     fun delete(env: AppEnv) {
         file(env).delete()
     }
@@ -52,19 +53,17 @@ internal object ItemQueryCache {
     /**
      * 读回上次的解析结果；没有缓存、文件头不符或内容坏了都返回 null。
      *
-     * [packVersion] / [xmlLength] / [xmlModified] 是当前数据包的特征值，
+     * [stamp] 是当前 `card_desc.xml` 的来源标记（见 GameConfigSource），
      * 与文件头里记录的完全一致才认为缓存仍然对应当前这份 XML。
      */
-    fun read(env: AppEnv, packVersion: Int, xmlLength: Long, xmlModified: Long): List<ItemEntry>? {
+    fun read(env: AppEnv, stamp: String): List<ItemEntry>? {
         val target = file(env)
         if (!target.isFile) return null
         return runCatching {
             DataInputStream(BufferedInputStream(target.inputStream(), BufferSize)).use { input ->
                 if (input.readInt() != Magic) return@use null
                 if (input.readInt() != FormatVersion) return@use null
-                if (input.readInt() != packVersion) return@use null
-                if (input.readLong() != xmlLength) return@use null
-                if (input.readLong() != xmlModified) return@use null
+                if (input.readString() != stamp) return@use null
                 val count = input.readInt()
                 if (count !in 0..MaxEntries) return@use null
                 val result = ArrayList<ItemEntry>(count)
@@ -76,8 +75,8 @@ internal object ItemQueryCache {
         }.getOrNull()
     }
 
-    /** 写一份新缓存；[entries] 与三个特征值来自刚刚完成的那次解析。失败静默忽略。 */
-    fun write(env: AppEnv, packVersion: Int, xmlLength: Long, xmlModified: Long, entries: List<ItemEntry>) {
+    /** 写一份新缓存；[entries] 与 [stamp] 来自刚刚完成的那次解析。失败静默忽略。 */
+    fun write(env: AppEnv, stamp: String, entries: List<ItemEntry>) {
         val target = file(env)
         val temp = File(target.parentFile, "${target.name}.tmp")
         val written = runCatching {
@@ -85,9 +84,7 @@ internal object ItemQueryCache {
             DataOutputStream(BufferedOutputStream(temp.outputStream(), BufferSize)).use { output ->
                 output.writeInt(Magic)
                 output.writeInt(FormatVersion)
-                output.writeInt(packVersion)
-                output.writeLong(xmlLength)
-                output.writeLong(xmlModified)
+                output.writeString(stamp)
                 output.writeInt(entries.size)
                 for (entry in entries) writeEntry(output, entry)
             }

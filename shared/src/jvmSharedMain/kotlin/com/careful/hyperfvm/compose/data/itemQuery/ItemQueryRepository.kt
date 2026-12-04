@@ -1,6 +1,7 @@
 package com.careful.hyperfvm.compose.data.itemQuery
 
-import com.careful.hyperfvm.compose.data.datapack.DataPackRepository
+import com.careful.hyperfvm.compose.data.configPackage.GameConfigSource
+import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
 import com.careful.hyperfvm.compose.platform.AppEnv
 import com.careful.hyperfvm.compose.platform.lowerCurrentThreadPriority
 import com.careful.hyperfvm.compose.platform.restoreThreadPriority
@@ -15,15 +16,17 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 
 /**
- * 道具查询的数据源：解析数据包内的 card_desc.xml（游戏全量道具表）。
+ * 道具查询的数据源：解析 card_desc.xml（游戏全量道具表）。
+ *
+ * 配置只读官方包 `config.data`（见 [GameConfigSource]）：这张表一周只维护一两次，
+ * 包就能拿到最新版，不必随 App 数据包重发。
  *
  * 整表约 5 MB、一万五千余条，正则全表解析在桌面 JVM 上不到 100 ms，
  * 解析结果在进程内保留一份，之后的检索都是内存里的子串匹配。
  *
- * 解析结果还会由 [ItemQueryCache] 落一份到磁盘：数据包没换时下次启动直接读回，
- * 不再扫整份 XML；数据包更新后由 [DataPackRepository] 在「准备数据」阶段调 [prebuild]
- * 重新生成，通常走不到「第一次查询才解析」这条路。
- * 换新包时调 [invalidate] 同时作废内存与磁盘缓存。
+ * 解析结果还会由 [ItemQueryCache] 落一份到磁盘：来源没换时下次启动直接读回，
+ * 不再扫整份 XML；配置包更新后靠来源标记自动失效，下一次加载重建。
+ * 需要强制重建时调 [invalidate] 同时作废内存与磁盘缓存。
  *
  * 检索口径：只匹配道具名称（忽略大小写），结果保持源文件顺序；
  * 名称不含关键词的条目不返回。
@@ -137,10 +140,14 @@ object ItemQueryRepository {
     @Volatile
     private var entries: List<ItemEntry>? = null
 
+    /** [entries] 对应的来源标记：配置包换了就置空重读。 */
+    @Volatile
+    private var loadedStamp: String? = null
+
     /**
-     * 缓存代次：数据包换新时 [clear] 会 +1。
+     * 缓存代次：需要强制重建（[clear]）时 +1。
      *
-     * 预热解析可能正好跨过换包，解析结束时发现代次变了就不写回缓存，
+     * 预热解析可能正好跨过清理，解析结束时发现代次变了就不写回缓存，
      * 避免把旧包的数据当成新包用。
      */
     @Volatile
@@ -157,52 +164,71 @@ object ItemQueryRepository {
     /** 解析循环每多少条让出一次 CPU：换包 / 退出时能及时取消，也不长时间占满线程。 */
     private const val ParseYieldInterval = 2_000
 
-    /** 读并解析整张道具表；并发调用只解析一次，数据包未装或缺少文件时抛异常。 */
+    /** 进度更新间隔：每这么多条推一次进度，不必每一行都去写一次状态。 */
+    private const val ParseProgressInterval = 500
+
+    /** 标签扫描在整次解析里的进度占比；剩下的归礼包反查（见 [parse]）。 */
+    private const val ItemIndexShare = 0.7f
+
+    /** 重建台账里的任务 key（见 [DataIndexBuilding]）。 */
+    private const val IndexBuildTaskKey = "itemQuery"
+
+    /** 读并解析整张道具表；并发调用只解析一次，包里没有这张表时抛异常。 */
     suspend fun ensureLoaded(env: AppEnv): List<ItemEntry> = load(env, lowPriority = false)
 
     /**
      * 真正的加载：先看内存，再试磁盘缓存，最后才解析 XML。
      *
-     * 磁盘缓存按「数据包 version + XML 大小 + 修改时间」校验，数据包没换就是一次读盘；
-     * 解析完成后再把结果写回去，下次启动继续受益。
+     * 磁盘缓存按 card_desc.xml 的来源标记校验（config.data 包时间），
+     * 来源没换就是一次读盘；解析完成后再把结果写回去，下次启动继续受益。
      * 解析在 IO 线程上跑，[lowPriority] 为 true 时顺带把线程降到后台优先级。
      *
      * 只有预热走低优先级——那是「反正待会儿用得上」的提前量，不该和界面抢 CPU；
      * 用户点了查询的加载要保持正常优先级，宁可多占一点也要尽快出结果。
      */
     private suspend fun load(env: AppEnv, lowPriority: Boolean): List<ItemEntry> = withContext(Dispatchers.IO) {
-        entries?.let { return@withContext it }
+        // 先算来源标记：包没换时只是读一下内存里的包状态，不碰 5 MB 的 XML。
+        val stamp = GameConfigSource.stamp(env, CardDescFileName)
+        entries?.let { if (loadedStamp == stamp) return@withContext it }
         mutex.withLock {
-            entries?.let { return@withLock it }
-            val file = DataPackRepository.dataFile(env, CardDescFileName)
-                ?: error("数据包缺少 card_desc.xml，请先下载数据包")
+            val currentStamp = GameConfigSource.stamp(env, CardDescFileName)
+            entries?.let { if (loadedStamp == currentStamp) return@withLock it }
+            val source = GameConfigSource.read(env, CardDescFileName)
+                ?: error("没有找到 card_desc.xml，请检查网络后重试")
             val epoch = cacheEpoch
-            val packVersion = DataPackRepository.installedVersion(env)
-            val xmlLength = file.length()
-            val xmlModified = file.lastModified()
-            // 数据包没换：上次编好的索引直接读回，跳过整次 XML 解析。
-            val cached = ItemQueryCache.read(env, packVersion, xmlLength, xmlModified)
+            // 来源没换：上次编好的索引直接读回，跳过整次 XML 解析。
+            val cached = ItemQueryCache.read(env, source.stamp)
             if (cached != null) {
-                if (epoch == cacheEpoch) entries = cached
+                if (epoch == cacheEpoch) {
+                    entries = cached
+                    loadedStamp = source.stamp
+                }
                 return@withLock cached
             }
-            val xml = file.readText()
-            val parsed = if (lowPriority) {
-                lowerCurrentThreadPriority()
-                try {
-                    parse(xml)
-                } finally {
-                    restoreThreadPriority()
+            // 真解析：登记到重建台账，仪表盘顶部据此弹进度卡并暂时锁住卡片点击。
+            // 解析可能被取消（换包 / 退出），finish 必须放 finally，否则卡会一直挂着。
+            val build = DataIndexBuilding.start(IndexBuildTaskKey)
+            try {
+                val parsed = if (lowPriority) {
+                    lowerCurrentThreadPriority()
+                    try {
+                        parse(source.body) { build.progress(it) }
+                    } finally {
+                        restoreThreadPriority()
+                    }
+                } else {
+                    parse(source.body) { build.progress(it) }
                 }
-            } else {
-                parse(xml)
+                // 解析期间配置包被换掉（刷新完成 / clear），这份结果作废，也不写回缓存。
+                if (epoch == cacheEpoch) {
+                    entries = parsed
+                    loadedStamp = source.stamp
+                    ItemQueryCache.write(env, source.stamp, parsed)
+                }
+                return@withLock parsed
+            } finally {
+                build.finish()
             }
-            // 解析期间数据包被换掉（下载完成 / clear），这份结果作废，也不写回缓存。
-            if (epoch == cacheEpoch) {
-                entries = parsed
-                ItemQueryCache.write(env, packVersion, xmlLength, xmlModified, parsed)
-            }
-            parsed
         }
     }
 
@@ -223,15 +249,15 @@ object ItemQueryRepository {
     /**
      * 只清内存里的那份：磁盘缓存仍然有效。
      *
-     * 启动时的 [DataPackRepository.check] 会走这里，此时数据包没换，
-     * 下次加载还能直接读盘；换包请用 [invalidate]。
+     * 配置包换了由来源标记自动作废，正常流程不需要手动清；这里留给强制重建的场景。
      */
     fun clear() {
         cacheEpoch++
         entries = null
+        loadedStamp = null
     }
 
-    /** 数据包换新后调用：内存与磁盘缓存一起作废，下次加载重建。 */
+    /** 强制重建：内存与磁盘缓存一起作废，下次加载重新解析（正常换包靠来源标记自动失效）。 */
     fun invalidate(env: AppEnv) {
         clear()
         ItemQueryCache.delete(env)
@@ -253,22 +279,34 @@ object ItemQueryRepository {
     }
 
     /**
-     * 数据包刚装好时调用：在下载页的「准备数据」阶段就把整表加载完并写进磁盘缓存。
+     * 数据包刚装好时调用：在后台把整表加载完并写进磁盘缓存。
      *
-     * 与 [warmUp] 的区别是「有人正在等」：下载页此刻本来就停在 Preparing，
-     * 索引在这里做完，Ready 之后第一次检索就是读盘命中，而不是等 2 s 后再后台补。
-     * 因此不用低优先级。失败（如包内缺文件）静默忽略，留给真正的查询去报错。
+     * 与 [warmUp] 的区别是优先级：这里「反正马上会用到」，用正常优先级一次做完，
+     * 就绪后第一次检索就是读盘命中，而不是等 2 s 后再后台补。
+     * 失败（如包内缺文件）静默忽略，留给真正的查询去报错。
      */
     suspend fun prebuild(env: AppEnv) {
         runCatching { load(env, lowPriority = false) }
     }
 
-    private suspend fun parse(xml: String): List<ItemEntry> {
+    /**
+     * 解析整份道具表。
+     *
+     * [onProgress] 分两段报进度（0..1）：标签扫描占前七成，礼包反查占后三成——
+     * 后者要对一万五千余条描述逐条跑正则并反查名称索引，不比重扫描轻多少。
+     * 两条路径都按 [ParseProgressInterval] 条节流一次，不逐行推状态。
+     */
+    private suspend fun parse(xml: String, onProgress: (Float) -> Unit = {}): List<ItemEntry> {
         val result = ArrayList<ItemEntry>(EstimateCount)
+        val length = xml.length.coerceAtLeast(1)
         var index = 0
         for (match in ItemTagRegex.findAll(xml)) {
             // 整表解析要几十到几百毫秒，隔一段让出一次：换包 / 退出时能及时取消。
-            if (index++ % ParseYieldInterval == 0) yield()
+            if (index % ParseYieldInterval == 0) yield()
+            if (index % ParseProgressInterval == 0) {
+                onProgress(match.range.last.toFloat() / length * ItemIndexShare)
+            }
+            index++
             val attrs = parseAttrs(match.value)
             val rawId = attrs["id"]?.trim()?.lowercase() ?: continue
             // 源数据里个别 id 带前导空格（如蟾宫仙子），trim 后统一成 x + 十六进制。
@@ -288,7 +326,14 @@ object ItemQueryRepository {
         // 礼包子项要按名字反查图片 id，先建一份名称索引（同名条目取先出现的那个）。
         val byName = HashMap<String, ItemEntry>(result.size)
         for (entry in result) byName.putIfAbsent(entry.name, entry)
-        return result.map { entry -> entry.copy(bag = parseBag(entry.description, byName)) }
+        onProgress(ItemIndexShare)
+        val size = result.size.coerceAtLeast(1)
+        return result.mapIndexed { position, entry ->
+            if (position % ParseProgressInterval == 0) {
+                onProgress(ItemIndexShare + position.toFloat() / size * (1f - ItemIndexShare))
+            }
+            entry.copy(bag = parseBag(entry.description, byName))
+        }
     }
 
     /**

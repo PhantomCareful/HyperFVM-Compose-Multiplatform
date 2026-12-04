@@ -170,8 +170,8 @@ private fun starBadge(level: Int): DrawableResource? = StarBadges.getOrNull(leve
  * 「累计充值」页：顶部是 24 档奖励封面的横向画廊，下面是逐档的「累计充值XX点券」
  * 分节标题与奖品卡。
  *
- * 数据来自游戏的 `pay_award.xml`（见 [TotalPayRepository]），奖品图与名称走数据包的
- * `card_desc.xml`。点封面会快速滚动到对应档位的标题；列表滚过画廊后右下角浮出回顶按钮。
+ * 数据来自游戏的 `pay_award.xml`（见 [TotalPayRepository]），奖品名称查同一份配置包的
+ * card_desc.xml、图片走数据包。点封面会快速滚动到对应档位的标题；列表滚过画廊后右下角浮出回顶按钮。
  *
  * 列数沿用假期特惠：手机竖屏固定四列；手机横屏、平板与桌面按道具图的原始尺寸排成
  * 居中的换行块，档位标题的横线也收在块内。
@@ -196,7 +196,7 @@ fun TotalPayScreen(onBack: () -> Unit) {
     var reloadToken by remember { mutableIntStateOf(0) }
     var retryRequested by remember { mutableStateOf(false) }
 
-    // 目录页刷新成功后，正在显示的这页也跟着换数据。
+    // 主界面刷新成功后，正在显示的这页也跟着换数据。
     LaunchedEffect(Unit) {
         TotalPayRepository.state.collect { ready ->
             if (ready != null) {
@@ -227,7 +227,7 @@ fun TotalPayScreen(onBack: () -> Unit) {
     }
 
     // 道具表一次索引好：长按提示要名称，详情弹层要整条记录。
-    // 数据包缺失时降级为空表，提示里退回道具 id，不阻断整个页面。
+    // 道具表读取失败时降级为空表，提示里退回道具 id，不阻断整个页面。
     var itemsById by remember { mutableStateOf<Map<String, ItemEntry>>(emptyMap()) }
     LaunchedEffect(Unit) {
         itemsById = runCatching {
@@ -355,10 +355,10 @@ fun TotalPayScreen(onBack: () -> Unit) {
                     if (entry != null) {
                         ItemDetailCard(entry = entry)
                     } else {
-                        // 配置里有、道具表里没有：多半是数据包比活动配置旧。
+                        // 配置里有、道具表里没有：多半是游戏配置比活动配置旧。
                         TipsCard(
                             tips = "道具表里没有找到这件道具（${item?.itemId.orEmpty()}），" +
-                                "可能是数据包还没有更新。",
+                                "可能是游戏配置还没有更新。",
                             outerPadding = PaddingValues(0.dp),
                         )
                     }

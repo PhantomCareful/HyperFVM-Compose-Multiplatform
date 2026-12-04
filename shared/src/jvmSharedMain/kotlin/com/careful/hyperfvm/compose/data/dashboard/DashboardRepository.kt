@@ -1,10 +1,16 @@
 package com.careful.hyperfvm.compose.data.dashboard
 
+import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRefreshResult
+import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRepository
+import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
 import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggRepository
 import com.careful.hyperfvm.compose.data.meishi.MeishiAccounts
 import com.careful.hyperfvm.compose.data.meishi.MeishiNetwork
 import com.careful.hyperfvm.compose.data.meishi.isFailure
 import com.careful.hyperfvm.compose.data.meishi.text
+import com.careful.hyperfvm.compose.data.newYear.NewYearRepository
+import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityRepository
+import com.careful.hyperfvm.compose.data.totalPay.TotalPayRepository
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -13,15 +19,19 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /**
- * 仪表盘数据仓库：五个网络源并行拉取，加上每日签到这张纯本地卡片，合并成 id → 状态 的表。
+ * 仪表盘数据仓库：四份游戏配置读官方编码包 `config.data`，Git 配置源走网络，
+ * 再加上每日签到这张纯本地卡片，合并成 id → 状态 的表。
  *
  * 每个源自己兜底（失败只是它对应的几张卡缺项），所以这里不需要 try：
  * 缺项由界面按 [DashboardStatus.Failed] 显示。月末提醒不在这里：它是一句固定文案，
  * 由卡片自己带着（同 Java 版）。
  *
- * 每次刷新都会建一份 [DashboardBackup]：成功拿到的原始报文存一份，连不上时拿上一次的
- * 报文重新解析（日期相关的状态按当天重算）。只要有源回退了，结果就标成本地模拟，
- * 仪表盘顶部会提示数据可能不准确；一次都没成功过时没有备份，卡片照旧显示「获取失败」。
+ * 配置包与内容直达各页共用同一份：一次 HEAD 探测确认换没换包，换包才重新下载，
+ * 离线时用旧缓存兜底；Git 源仍走 [DashboardBackup] 的本地上次报文。任一来源回退，
+ * 结果就标成本地模拟，仪表盘顶部会提示数据可能不准确。
+ *
+ * 内容直达各页不再自己刷新：这里确认完包后，顺手把已经解析过的那几份配置
+ * （假期特惠 / 累计充值 / 年活动）带着重新解析，二级页与三级页读到的都是这份新数据。
  */
 object DashboardRepository {
 
@@ -41,17 +51,35 @@ object DashboardRepository {
      */
     suspend fun refresh(env: AppEnv): DashboardSnapshot = withContext(Dispatchers.IO) {
         val backup = DashboardBackup(env)
+        // 游戏配置统一读官方包：与内容直达各页共用一次下载与同一条刷新基线。
+        val packageState = when (val result = ConfigPackageRepository.refresh(env)) {
+            is ConfigPackageRefreshResult.Unchanged -> result.state
+            is ConfigPackageRefreshResult.Updated -> result.state
+            is ConfigPackageRefreshResult.Failed -> result.fallback
+        }
+
+        fun packageEntry(name: String): String? = ConfigPackageRepository.entry(packageState, name)
+
         val (merged, luckyEgg) = coroutineScope {
-            // 六个请求各自独立，并行发出去。全部在 Dispatchers.IO 上跑，
+            // 内容直达各页不再自己刷新：主界面确认包换没换之后，把已经解析过的那几份
+            // 配置跟着重新解析一遍，二级页与三级页读到的就是同一份新数据。
+            val contentDirect = async {
+                (packageState as? ConfigPackageState.Ready)?.let { ready ->
+                    RechargeActivityRepository.syncPackage(ready)
+                    TotalPayRepository.syncPackage(ready)
+                    NewYearRepository.syncPackage(ready)
+                }
+            }
+            // 各请求互相独立，并行发出去。全部在 Dispatchers.IO 上跑，
             // 阻塞式的 HttpURLConnection 不会占用主线程。
             val gift = async { sweetGift(env) }
             val git = async { DashboardGitSource.fetch(backup) }
-            val doubleExplosion = async { DashboardGameSources.doubleExplosion(backup) }
-            val fertilization = async { DashboardGameSources.fertilization(backup) }
-            val newYear = async { DashboardGameSources.newYear(backup) }
-            val sweetIsland = async { DashboardGameSources.sweetIsland(backup) }
+            val doubleExplosion = async { DashboardGameSources.doubleExplosion(packageEntry("activity.xml")) }
+            val fertilization = async { DashboardGameSources.fertilization(packageEntry("newtask.xml")) }
+            val newYear = async { DashboardGameSources.newYear(packageEntry("new_year.xml")) }
+            val sweetIsland = async { DashboardGameSources.sweetIsland(packageEntry("sweetisland.xml")) }
             // 欢乐扭蛋不属于卡片表，单独挂在快照上给仪表盘的扭蛋卡用；
-            // 它强依赖数据包（与 card_desc.xml 同版），所以只读包内配置，不走网络。
+            // 它和 card_desc 一样只读 config.data 包，包里没有时卡片提示「暂无配置」。
             val egg = async { LuckyEggRepository.load(env) }
             val sources = listOf(
                 gift.await(),
@@ -64,11 +92,14 @@ object DashboardRepository {
             val result = LinkedHashMap<DashboardCardId, DashboardEntry>()
             sources.forEach(result::putAll)
             result[DashboardCardId.DailyCheckIn] = dailyCheckIn()
+            contentDirect.await()
             result to egg.await()
         }
         // 全部拿到再落盘：本轮成功的报文替换旧备份，失败的沿用旧值。
         backup.save()
-        val snapshot = DashboardSnapshot(entries = merged, simulated = backup.simulated, luckyEgg = luckyEgg)
+        // 配置包只是超过保鲜期的旧缓存时，游戏卡的内容也可能不准确。
+        val simulated = backup.simulated || (packageState as? ConfigPackageState.Ready)?.stale == true
+        val snapshot = DashboardSnapshot(entries = merged, simulated = simulated, luckyEgg = luckyEgg)
         cache = snapshot
         snapshot
     }

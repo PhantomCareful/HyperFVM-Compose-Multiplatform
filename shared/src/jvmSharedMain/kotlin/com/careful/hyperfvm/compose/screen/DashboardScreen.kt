@@ -23,8 +23,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -37,6 +40,7 @@ import com.careful.hyperfvm.compose.component.dashboard.DashboardDataImageUpdate
 import com.careful.hyperfvm.compose.component.dashboard.DashboardDataPackUpdateCard
 import com.careful.hyperfvm.compose.component.dashboard.DashboardDetailSheet
 import com.careful.hyperfvm.compose.component.dashboard.DashboardEntryCards
+import com.careful.hyperfvm.compose.component.dashboard.DashboardIndexBuildingCard
 import com.careful.hyperfvm.compose.component.dashboard.DashboardMonthEndCard
 import com.careful.hyperfvm.compose.component.dashboard.DashboardSimulationWarningCard
 import com.careful.hyperfvm.compose.component.dashboard.DashboardStatusCard
@@ -58,6 +62,7 @@ import com.careful.hyperfvm.compose.data.dashboard.isVisible
 import com.careful.hyperfvm.compose.data.dashboard.token
 import com.careful.hyperfvm.compose.data.datapack.DataPackRepository
 import com.careful.hyperfvm.compose.data.image.DataImageUpdateChecker
+import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
 import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggState
 import com.careful.hyperfvm.compose.data.notification.NotificationRepository
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
@@ -141,6 +146,15 @@ private const val DataPackUpdateCardKey = "dashboardDataPackUpdate"
 /** 「本轮数据由本地备份模拟」警示卡在 LazyColumn 里的 key。 */
 private const val SimulatedDataCardKey = "dashboardSimulatedData"
 
+/** 数据索引重建进度卡在 LazyColumn 里的 key。 */
+private const val IndexBuildCardKey = "dashboardIndexBuilding"
+
+/**
+ * 重建进度卡的最短展示时长：解析往往比展开动画还快，不补足会看到它闪一下就收。
+ * 只影响卡片的收起时机，不延长卡住点击的时间（点击在解析结束那一刻就恢复）。
+ */
+private const val MinIndexBuildVisibleMillis = 1_000L
+
 /**
  * 本次进程里首屏那次「自动刷新 + 进度条喷出」是否已经做过。
  * 底栏是 HorizontalPager，切到别的页面再切回来，DashboardScreen 会整页重建，
@@ -156,12 +170,14 @@ private object LaunchRefresh {
  * 右上角是美食数据站入口与卡片管理。
  *
  * 卡片右侧是状态文案（暂无 / 即将开启 / 12/21 等）；点开卡片弹通用详情
- * （时间行、返场卡片名单、场次与底部按钮），抢红包在今日开启时改为弹提示。
+ * （时间行、返场卡片名单、场次与底部按钮），内容直达已有完整页面的卡
+ * （如百万消费）直接点进那一页，抢红包在今日开启时改为弹提示。
  *
  * 列表顶部另有三张不参与排序的卡：数据包有新版本时的更新提示（点进去是首次更新那套界面），
  * 数据图有新版本时的更新提示（进页面、回前台、从二级页返回与下拉刷新时都会检查），
  * 以及每月最后一天的月末提醒。此外，某次刷新有数据源没连上、改用本地备份模拟时，
- * 最顶部会多出一张勘误配色的警示卡，提醒数据可能不准确。
+ * 最顶部会多出一张勘误配色的警示卡，提醒数据可能不准确；配置包 / 数据包更新后
+ * 首次解析大表期间，最顶部还会挂一张带进度条的重建卡，那段时间整页卡片不响应点击。
  */
 @Composable
 fun DashboardScreen(outerPadding: PaddingValues) {
@@ -181,8 +197,8 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     // 这一轮有没有数据源没连上、改用本地备份重新推算：为 true 时列表顶部给一张警示卡。
     var simulated by remember { mutableStateOf(DashboardRepository.cached()?.simulated == true) }
     // 欢乐扭蛋的活动配置：和卡片同一次刷新带回来，活动卡与弹层都读这一份。
-    // 它强依赖数据包：包内没有 active_egg.xml 时是 LuckyEggState.Missing，卡片照常占位
-    // 并把右侧文案换成「请更新数据包」。
+    // 它和 card_desc 一样只读 config.data 包；包里没有就是 LuckyEggState.Missing，
+    // 卡片照常占位并把右侧文案换成「暂无配置」。
     var luckyEgg by remember { mutableStateOf(DashboardRepository.cached()?.luckyEgg) }
     // 欢乐扭蛋活动弹层的显隐；还没读到配置（luckyEgg 为 null）时卡片显示「请等待…」，弹层也打不开。
     var showLuckyEggSheet by remember { mutableStateOf(false) }
@@ -297,6 +313,29 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     }
 
     val monthEnd = isMonthEnd()
+
+    // 数据索引重建（配置包更新后首次解析道具表与合集条目）：顶部挂进度卡，
+    // 构建中整页卡片暂不响应点击，完成立即恢复。读磁盘缓存命中不算重建，不会弹卡。
+    val indexBuild by DataIndexBuilding.state.collectAsState()
+    val indexBuilding = indexBuild != null
+    var showIndexBuildCard by remember { mutableStateOf(false) }
+    var indexBuildProgress by remember { mutableFloatStateOf(0f) }
+    var indexBuildShownAt by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(indexBuilding) {
+        if (indexBuilding) {
+            showIndexBuildCard = true
+            indexBuildShownAt = System.currentTimeMillis()
+            indexBuildProgress = indexBuild?.progress ?: 0f
+        } else if (showIndexBuildCard) {
+            val elapsed = System.currentTimeMillis() - indexBuildShownAt
+            if (elapsed < MinIndexBuildVisibleMillis) delay(MinIndexBuildVisibleMillis - elapsed)
+            showIndexBuildCard = false
+        }
+    }
+    // 进度只进不退：多个任务先后加入时加权平均会短暂回落，展示上不该跟着往回走。
+    LaunchedEffect(indexBuild) {
+        indexBuild?.let { indexBuildProgress = maxOf(indexBuildProgress, it.progress) }
+    }
     // 顺序以「行」为单位：成对的那一行永远显示，其余看有没有被关掉；
     // 月末提醒只在当月最后一天出现。没有活动时卡片也不消失，
     // 只是右侧写「暂无」（见 DashboardStatus.None），所以这里不再按数据滤卡。
@@ -427,6 +466,24 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                     bottom = padding.calculateBottomPadding() + 12.dp,
                 ),
             ) {
+                // 数据索引重建中：最顶部挂一张进度卡（不参与拖动排序，也不进「卡片管理」），
+                // 解析完成自动收起；期间整页卡片的点击由 clickEnabled 锁掉。
+                item(key = IndexBuildCardKey) {
+                    AnimatedVisibility(
+                        visible = showIndexBuildCard,
+                        enter = expandVertically(animationSpec = tween(DataImageUpdateRevealMillis)) +
+                            fadeIn(animationSpec = tween(DataImageUpdateRevealMillis)),
+                        exit = shrinkVertically(animationSpec = tween(DataImageUpdateHideMillis)) +
+                            fadeOut(animationSpec = tween(DataImageUpdateHideMillis)),
+                    ) {
+                        DashboardIndexBuildingCard(
+                            progress = indexBuildProgress,
+                            modifier = Modifier
+                                .padding(horizontal = CardSidePadding)
+                                .padding(bottom = CardGap),
+                        )
+                    }
+                }
                 // 本轮有数据源没连上、卡片内容由本地备份模拟：最顶部先给一张警示卡，
                 // 提醒数据可能不准、尽快重新刷新。与其它条件卡一样不参与排序与卡片管理。
                 item(key = SimulatedDataCardKey) {
@@ -455,7 +512,8 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                             fadeOut(animationSpec = tween(DataImageUpdateHideMillis)),
                     ) {
                         DashboardDataPackUpdateCard(
-                            onClick = { navigator.push(Route.DataPackUpdate) },
+                            // 重建索引期间与其它卡片同一把锁：按压反馈保留，动作暂不执行。
+                            onClick = { if (!indexBuilding) navigator.push(Route.DataPackUpdate) },
                             modifier = Modifier
                                 .padding(horizontal = CardSidePadding)
                                 .padding(bottom = CardGap)
@@ -475,7 +533,8 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                     ) {
                         DashboardDataImageUpdateCard(
                             // 数据图合集已搬进内容直达：这里直接去内容直达，到那张大卡上更新。
-                            onClick = { navigator.push(Route.HolidayDeals) },
+                            // 重建索引期间同样只保留按压反馈，不执行跳转。
+                            onClick = { if (!indexBuilding) navigator.push(Route.HolidayDeals) },
                             // 不再挂「一镜到底」的源：内容直达入口卡已经给 HolidayDeals 挂过源，
                             // 同一目标多处挂源会退化成默认转场。
                             modifier = Modifier
@@ -514,6 +573,8 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                             entries = entries,
                             loaded = loaded,
                             progressReveal = progressReveal,
+                            // 重建数据索引期间卡片点击先不生效，触摸反馈与按压动画照旧。
+                            clickEnabled = !indexBuilding,
                             // 公告卡直接进合集：倒序列表的第一项就是最新一期，历史上翻也在同一页里。
                             onNoticeClick = { navigator.push(Route.AnnouncementArchive) },
                             onContentDirectClick = { navigator.push(Route.HolidayDeals) },
@@ -523,6 +584,8 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                                 detailSheet = sheet
                                 showDetailSheet = true
                             },
+                            // 数据层给的直达路由（百万消费 → 内容直达的百万消费页）在这里映射成路由。
+                            onOpenRoute = { routeId -> Route.fromId(routeId)?.let { navigator.push(it) } },
                             luckyEgg = luckyEgg,
                             // 有配置就打开活动弹层；缺配置时与卡片右侧文案指向同一个动作。
                             onLuckyEggClick = {
@@ -531,7 +594,7 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                                     null -> Unit
                                     is LuckyEggState.Ready -> showLuckyEggSheet = true
                                     LuckyEggState.Missing ->
-                                        toaster.show("数据包中没有欢乐扭蛋活动配置，请先更新数据包")
+                                        toaster.show("暂未获取到欢乐扭蛋活动配置，请稍后刷新重试")
                                 }
                             },
                             modifier = Modifier
@@ -607,6 +670,11 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                     openUrl(env, toaster, link.url)
                 }
             },
+            // 弹层里的站内入口：数据层只给路由 id，这里统一映射成路由；
+            // 压栈后弹层随主界面一起被盖住，返回后仍在原处。
+            onOpenRoute = { routeId ->
+                Route.fromId(routeId)?.let { navigator.push(it) }
+            },
         )
 
         // 欢乐扭蛋的活动弹层：入口是队列里的欢乐扭蛋卡。
@@ -640,27 +708,33 @@ private fun DashboardSlotRow(
     entries: Map<DashboardCardId, DashboardEntry>,
     loaded: Boolean,
     progressReveal: Animatable<Float, AnimationVector1D>,
+    clickEnabled: Boolean,
     onNoticeClick: () -> Unit,
     onContentDirectClick: () -> Unit,
     onGiftClick: () -> Unit,
     onItemQueryClick: () -> Unit,
     onOpenSheet: (DashboardSheet) -> Unit,
+    onOpenRoute: (String) -> Unit,
     luckyEgg: LuckyEggState?,
     onLuckyEggClick: () -> Unit,
     modifier: Modifier = Modifier,
     giftModifier: Modifier = Modifier,
 ) {
+    // 重建数据索引期间点击先不生效：回调照常触发，卡片自己的触摸反馈与按压动画不受影响，
+    // 只是动作被吞掉——免得用户进到还在重建的页面看到半成品。
+    fun click(action: () -> Unit): () -> Unit = { if (clickEnabled) action() }
+
     when (slot) {
         DashboardSlot.GiftPair -> {
             val gift = entryOf(DashboardCardId.SweetGift, entries, loaded)
             DashboardEntryCards(
                 giftStatus = gift.status,
                 giftFailed = gift.error,
-                onGiftClick = onGiftClick,
-                onItemQueryClick = onItemQueryClick,
+                onGiftClick = click(onGiftClick),
+                onItemQueryClick = click(onItemQueryClick),
                 noticeStatus = NoticeCardStatus,
-                onNoticeClick = onNoticeClick,
-                onContentDirectClick = onContentDirectClick,
+                onNoticeClick = click(onNoticeClick),
+                onContentDirectClick = click(onContentDirectClick),
                 modifier = modifier,
                 // 公告卡是常驻跳转，起点直接挂它；温馨礼包的源由调用方按保护锁状态决定。
                 noticeModifier = Modifier.navExpansionSource(Route.AnnouncementArchive),
@@ -683,7 +757,7 @@ private fun DashboardSlotRow(
                 LuckyEggCard(
                     state = luckyEgg,
                     progressReveal = progressReveal,
-                    onClick = onLuckyEggClick,
+                    onClick = click(onLuckyEggClick),
                     modifier = modifier,
                 )
                 return
@@ -709,7 +783,7 @@ private fun DashboardSlotRow(
                         title = entry.title ?: id.title,
                         entry = entry,
                         progressReveal = progressReveal,
-                        onClick = { scope.launch { tooltipState.show() } },
+                        onClick = click { scope.launch { tooltipState.show() } },
                     )
                 }
             } else {
@@ -719,7 +793,15 @@ private fun DashboardSlotRow(
                     entry = entry,
                     progressReveal = progressReveal,
                     modifier = modifier,
-                    onClick = { if (sheet != null) onOpenSheet(sheet) },
+                    onClick = click {
+                        // 百万消费这类卡在数据层给了 routeId：直接进对应页面，不再开弹层。
+                        val routeId = entry.routeId
+                        if (routeId != null) {
+                            onOpenRoute(routeId)
+                        } else if (sheet != null) {
+                            onOpenSheet(sheet)
+                        }
+                    },
                 )
             }
         }

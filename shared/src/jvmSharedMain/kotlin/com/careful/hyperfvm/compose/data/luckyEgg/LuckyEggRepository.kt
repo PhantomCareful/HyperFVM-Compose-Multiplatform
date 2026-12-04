@@ -1,7 +1,7 @@
 package com.careful.hyperfvm.compose.data.luckyEgg
 
+import com.careful.hyperfvm.compose.data.configPackage.GameConfigSource
 import com.careful.hyperfvm.compose.data.dashboard.XmlDom
-import com.careful.hyperfvm.compose.data.datapack.DataPackRepository
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -9,15 +9,14 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 /**
- * 欢乐扭蛋的数据源：读数据包里的 `data/active_egg.xml`。
+ * 欢乐扭蛋的数据源：`active_egg.xml`。
  *
- * 这份配置强依赖数据包：活动基本都会带新道具，只有和 card_desc.xml 同一版的
- * 活动配置，奖品的名称、礼包内容与图片才能全部对上，所以不再单独从 CDN 拉——
- * 活动配置换新只走数据包更新这一条路（打包见 `tool/build_data_pack.py`）。
+ * 配置只读官方包 `config.data`（与 card_desc.xml 同一来源、同一更新时间），
+ * 不再打进 App 数据包；包不可用（首次启动没网、包还没下好）时返回
+ * [LuckyEggState.Missing]，界面提示「暂无配置」。
  *
- * 包内没有这份文件（旧数据包 / 数据被清理 / 解析失败）时返回
- * [LuckyEggState.Missing]，界面据此在卡片右侧提示「请更新数据包」；
- * 有配置但活动已结束时仍正常展示，只是卡片右侧写「暂无」，等下一次数据包更新。
+ * 一份配置里既有活动时间、活动说明，也有奖品清单与累计好礼的礼包 id：
+ * 仪表盘的扭蛋卡、活动弹层、奖励清单与累计好礼都读同一个解析结果。
  *
  * 解析口径：
  * - `<time>` 的四个时间戳是秒级的，按北京时间展示；
@@ -27,35 +26,34 @@ import org.w3c.dom.Element
  */
 object LuckyEggRepository {
 
-    /** 数据包内的文件名（zip 与本地都放在 `data/` 下）。 */
+    /** 配置文件名（config.data 包内条目名）。 */
     private const val FileName = "active_egg.xml"
 
-    /** 上一次读取的结果：仪表盘与二级页共用一份，[clear] 之后重新读。 */
+    /** 上一次读取的结果：仪表盘与二级页共用一份，来源变了重新读。 */
     @Volatile
     private var cache: LuckyEggState? = null
+
+    /** [cache] 对应的来源标记（见 [GameConfigSource]）：换包后自动重读。 */
+    @Volatile
+    private var cacheStamp: String? = null
 
     fun cached(): LuckyEggState? = cache
 
     /**
-     * 读并解析数据包内的活动配置，结果同时写进 [cache]。
+     * 读并解析活动配置，结果同时写进 [cache]。
      *
-     * 文件缺失、读取失败或格式对不上都归到 [LuckyEggState.Missing]：
-     * 界面只区分「有配置」与「该更新数据包」，不必知道具体是哪种原因。
+     * 配置只读 config.data 包；包不可用、读取失败或格式对不上都归到
+     * [LuckyEggState.Missing]：界面只区分「有配置」与「暂无配置」。
      */
     suspend fun load(env: AppEnv): LuckyEggState = withContext(Dispatchers.IO) {
-        cache ?: read(env).also { cache = it }
-    }
-
-    /** 数据包换新后调用（见 DataPackRepository.installIndex）：下次 [load] 重新读。 */
-    fun clear() {
-        cache = null
-    }
-
-    private fun read(env: AppEnv): LuckyEggState {
-        val file = DataPackRepository.dataFile(env, FileName) ?: return LuckyEggState.Missing
-        val body = runCatching { file.readText() }.getOrNull() ?: return LuckyEggState.Missing
-        val activity = parse(body) ?: return LuckyEggState.Missing
-        return LuckyEggState.Ready(activity)
+        val source = GameConfigSource.read(env, FileName)
+        val stamp = source?.stamp
+        cache?.let { if (cacheStamp == stamp) return@withContext it }
+        val state = source?.let { text -> parse(text.body)?.let(LuckyEggState::Ready) }
+            ?: LuckyEggState.Missing
+        cache = state
+        cacheStamp = stamp
+        state
     }
 
     /** 除换行外的其余 HTML 标签（如 `<font color=...>`），只保留里面的文字。 */
@@ -80,7 +78,7 @@ object LuckyEggRepository {
     private const val MaxDecodeLayers = 3
 
     /**
-     * 解析整份配置；关键节点缺失或格式对不上时返回 null，由调用方按「需要更新数据包」处理。
+     * 解析整份配置；关键节点缺失或格式对不上时返回 null，由调用方按「暂无配置」处理。
      *
      * 四个分块各自兜底：奖励清单为空但活动时间正常时，卡片和说明弹层照样能用。
      */

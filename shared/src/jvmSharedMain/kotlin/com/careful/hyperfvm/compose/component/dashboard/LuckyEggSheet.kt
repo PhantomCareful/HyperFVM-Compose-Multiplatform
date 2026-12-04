@@ -38,8 +38,8 @@ private val SheetCardBottomPadding = 10.dp
 /**
  * 欢乐扭蛋的活动弹层：四个日期卡 → 活动说明 → 三个入口按钮。
  *
- * 只对 [LuckyEggState.Ready] 渲染；数据包没有配置（[LuckyEggState.Missing]）或首屏还没
- * 读到时整块不渲染——调用方在那种情况下把点击接到「请更新数据包」的提示上，
+ * 只对 [LuckyEggState.Ready] 渲染；没读到配置（[LuckyEggState.Missing]）或首屏还没
+ * 读到时整块不渲染——调用方在那种情况下把点击接到「暂无配置」的提示上，
  * 不存在「点得开但里面是空弹层」的路径。
  *
  * 按钮跳转由调用方接到导航宿主上：奖励清单与累计好礼是二级页，概率公示跳数据包里

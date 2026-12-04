@@ -102,7 +102,8 @@ private const val WeaponGemTypeId = 1
 /**
  * 欢乐扭蛋的奖励清单页：按活动配置 `<ShowList>` 的分组展示全部奖品。
  *
- * 数据强依赖数据包：包内没有 `active_egg.xml` 时整页落到空态，提示先更新数据包。
+ * 配置只读官方包 config.data；包不可用（首次启动还没下好配置包）时整页落到空态，
+ * 提示稍后刷新重试。
  *
  * 每张卡是一张道具图，长按以 PlainTooltip 显示道具名称，单击弹出道具详情；
  * 卡片高度与宽度相等（`aspectRatio(1f)`），所以任何一屏里所有卡都严格同尺寸。
@@ -116,20 +117,20 @@ private const val WeaponGemTypeId = 1
 @Composable
 fun LuckyEggRewardListScreen(onBack: () -> Unit) {
     val env = LocalAppEnv.current
-    // 先用仪表盘刷新时留下的解析结果渲染；进程被回收过才回数据包里再读一份。
+    // 先用仪表盘刷新时留下的解析结果渲染；进程被回收过才从 config.data 再读一份。
     var state by remember { mutableStateOf(LuckyEggRepository.cached()) }
     var loadFinished by remember { mutableStateOf(state != null) }
     LaunchedEffect(Unit) {
         if (state == null) state = LuckyEggRepository.load(env)
         loadFinished = true
     }
-    // 只有 Ready 才有可展示的奖品；Missing（包内没有文件或解析失败）走空态提示更新数据包。
+    // 只有 Ready 才有可展示的奖品；Missing（配置包不可用或解析失败）走空态提示稍后重试。
     val activity = (state as? LuckyEggState.Ready)?.activity
 
     val wide = isWideGridLayout()
 
     // 道具表一次索引好：点击卡片弹详情要用整条记录。
-    // 数据包缺失时降级为空表，提示里退回道具 id，不阻断整个页面。
+    // 道具表读不到时降级为空表，提示里退回道具 id，不阻断整个页面。
     var itemsById by remember { mutableStateOf<Map<String, ItemEntry>>(emptyMap()) }
     LaunchedEffect(Unit) {
         itemsById = runCatching {
@@ -246,10 +247,10 @@ fun LuckyEggRewardListScreen(onBack: () -> Unit) {
                     if (entry != null) {
                         ItemDetailCard(entry = entry)
                     } else {
-                        // 配置里有、道具表里没有：多半是数据包比活动配置旧。
+                        // 配置里有、道具表里没有：多半是游戏配置比活动配置旧。
                         TipsCard(
                             tips = "道具表里没有找到这件道具（${item?.imageId.orEmpty()}），" +
-                                "可能是数据包还没有更新。",
+                                "可能是游戏配置还没有更新。",
                             outerPadding = PaddingValues(0.dp),
                         )
                     }
@@ -385,11 +386,11 @@ private fun LoadingState(padding: PaddingValues) {
     }
 }
 
-/** 数据包里没有活动配置（或解析失败）：直接告诉用户该做什么。 */
-private const val MissingConfigHint = "数据包中没有欢乐扭蛋活动配置，请先更新数据包"
+/** 没有读到活动配置（或解析失败）：提示稍后刷新重试。 */
+private const val MissingConfigHint = "暂未获取到欢乐扭蛋活动配置，请稍后刷新重试"
 
-/** 配置在但奖品清单为空：多半是旧包的残缺配置，同样指向更新数据包。 */
-private const val EmptySectionsHint = "这份数据包的欢乐扭蛋奖品清单为空，请更新数据包后再试"
+/** 配置在但奖品清单为空：多半是活动配置还不完整。 */
+private const val EmptySectionsHint = "这份欢乐扭蛋配置还没有奖品清单，请稍后刷新重试"
 
 /** 配置里没有可用奖品，或数据包没装／没更新：给一句可执行的说明。 */
 @Composable

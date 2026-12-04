@@ -1,4 +1,4 @@
-package com.careful.hyperfvm.compose.data.rechargeActivity
+package com.careful.hyperfvm.compose.data.configPackage
 
 import java.util.Base64
 
@@ -16,7 +16,7 @@ import java.util.Base64
  * 明文不带头部长度的字段，长度只能反推：`(块数 - 1) * 8 - pad`。
  * 任何一步对不上都返回 null——加密方式变了就整体失效，而不是吐出半份坏数据。
  */
-internal object RechargeActivityCipher {
+internal object ConfigPackageCipher {
 
     /** 客户端里硬编码的 32 字节密钥（Base64），只取前 16 字节当 4 个 little-endian uint32。 */
     private const val EncodedKey =

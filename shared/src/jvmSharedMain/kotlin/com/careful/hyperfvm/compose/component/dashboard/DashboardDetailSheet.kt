@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.DefenseCardRow
 import com.careful.hyperfvm.compose.component.card.ErrataCard
@@ -100,7 +101,8 @@ private const val CalendarNoteKey = "添加到系统日历"
  *
  * 各卡按数据里带回来的字段自由组合：时间概览卡、返场卡片名单、版本不足提示、
  * 米鼠的图预览卡、场次列表（长按加日程）与底部链接按钮（外链或站内阅读的
- * B 站图文动态）。
+ * B 站图文动态）。需要时也可以只放一个站内入口按钮（[DashboardSheet.entry]），
+ * 不在弹层里重复内容直达已有的时间与图片。
  * 活动状态不在这里重复展示——卡片右侧已经写了一遍；弹层也不是弹窗，
  * 下滑、点空白或返回手势就能收起，所以没有关闭按钮。
  *
@@ -116,6 +118,7 @@ internal fun DashboardDetailSheet(
     onDismissRequest: () -> Unit,
     onOpenImage: (DataImageViewerState) -> Unit,
     onLink: (DashboardLink) -> Unit,
+    onOpenRoute: (String) -> Unit,
 ) {
     if (sheet == null) return
     AppBottomSheet(
@@ -127,6 +130,7 @@ internal fun DashboardDetailSheet(
             sheet = sheet,
             onOpenImage = onOpenImage,
             onLink = onLink,
+            onOpenRoute = onOpenRoute,
         )
     }
 }
@@ -137,6 +141,7 @@ private fun DashboardDetailContent(
     sheet: DashboardSheet,
     onOpenImage: (DataImageViewerState) -> Unit,
     onLink: (DashboardLink) -> Unit,
+    onOpenRoute: (String) -> Unit,
 ) {
     val env = LocalAppEnv.current
     val toaster = LocalToaster.current
@@ -148,7 +153,7 @@ private fun DashboardDetailContent(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp + navigationBarBottom),
     ) {
-        // 错误色提示卡固定在最顶部（百万消费的「适度游戏，理性消费」）。
+        // 错误色提示卡固定在最顶部。
         val errata = sheet.errata
         if (errata != null) {
             item(key = "errata") {
@@ -270,6 +275,22 @@ private fun DashboardDetailContent(
                 }
             }
         }
+
+        // 只放入口：内容直达已有的活动不再在弹层里重复时间 / 图片，
+        // 底部留一个主按钮直接进对应三级页。
+        val entry = sheet.entry
+        if (entry != null) {
+            item(key = "entry") {
+                AppDialogButton(
+                    text = entry.label,
+                    onClick = { onOpenRoute(entry.routeId) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = SheetButtonGap),
+                    role = AppDialogButtonRole.Primary,
+                )
+            }
+        }
     }
 }
 
@@ -285,13 +306,18 @@ internal fun SheetSectionTitle(text: String) {
  *
  * 行内用 [IntrinsicSize.Min] 对齐高度，同一行的两张卡总是一样高；
  * 值为空或缺失时由数据层直接不传，不会出现空卡。
+ *
+ * [bottomPadding] 是区域自身的底边距；放进自带卡间距的容器（如百万消费页首）时传 0。
  */
 @Composable
-internal fun DashboardTimeGrid(times: List<DashboardTimeLine>) {
+internal fun DashboardTimeGrid(
+    times: List<DashboardTimeLine>,
+    bottomPadding: Dp = SheetCardBottomPadding,
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = SheetCardBottomPadding),
+            .padding(bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(SheetGridGap),
     ) {
         times.chunked(2).forEach { row ->

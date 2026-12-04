@@ -3,6 +3,9 @@ package com.careful.hyperfvm.compose.data.newYear
 import androidx.compose.runtime.Immutable
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.data.rechargeActivity.rechargeTimeText
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /**
  * 「X年活动」的整份配置：年度声望奖励与限时送礼（百万消费），都来自 `new_year.xml`。
@@ -12,8 +15,8 @@ import com.careful.hyperfvm.compose.data.rechargeActivity.rechargeTimeText
  *
  * [fetchedAtEpochSecond] 是这份配置取到的时间（在线拉取是本次时间，读磁盘缓存是
  * 缓存文件的修改时间）；[updatedAtEpochSecond] 是配置在服务器上的更新时间
- * （响应的 `Last-Modified`，读缓存时从同目录的元信息文件还原），目录页摘要显示
- * 「更新于 …」用它。没有元信息的旧缓存会被当成过期，下次加载重新拉一次。
+ * （响应的 `Last-Modified`，读缓存时从同目录的元信息文件还原），主界面刷新时拿它
+ * 与手里的结果比对，换包了才重新解析。没有元信息的旧缓存会被当成过期，下次加载重新拉一次。
  */
 @Immutable
 data class NewYearConfig(
@@ -55,15 +58,13 @@ data class PopularityTier(
  * 限时送礼（游戏内叫百万消费），对应配置里的 `<limit_reward>`。
  *
  * 三个大档位把累计消费切成 100 万 / 200 万 / 300 万三段，每段 16 个小档；
- * [description] 是配置里的 `reddes`（哪些消费能计入），[timeText] 是 `stime`
- * （「11月26日-12月10日10:00」，原文照用）。
+ * [description] 是配置里的 `reddes`（哪些消费能计入）。
  */
 @Immutable
 data class LimitedGift(
     val waves: List<LimitedGiftWave>,
     val startEpochSecond: Long = 0L,
     val endEpochSecond: Long = 0L,
-    val timeText: String? = null,
     val description: String? = null,
 )
 
@@ -108,9 +109,32 @@ val PopularityRewards.tipsText: String
             "本期活动时间以游戏内为准"
         }
 
-/** 限时送礼页顶部的说明文案：活动时间一行，计入消费的方式一行。 */
+/** 日期展示按北京时间，与游戏内一致；百万消费页首的时间卡只要到天。 */
+private val BeiJing: ZoneId = ZoneId.of("GMT+8")
+private val GiftDateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+
+/**
+ * 活动开始 / 结束日期（`yyyy-MM-dd`）：百万消费页首的时间卡用，样式沿用仪表盘的时间概览卡。
+ *
+ * 直接取配置里的 `startTime` / `endTime`，按北京时间取日期。
+ */
+val LimitedGift.startDateText: String?
+    get() = epochDateText(startEpochSecond)
+
+val LimitedGift.endDateText: String?
+    get() = epochDateText(endEpochSecond)
+
+private fun epochDateText(epochSecond: Long): String? =
+    if (epochSecond > 0L) {
+        Instant.ofEpochSecond(epochSecond).atZone(BeiJing).format(GiftDateFormatter)
+    } else {
+        null
+    }
+
+/**
+ * 限时送礼页顶部的说明文案：只讲计入消费的方式。
+ *
+ * 活动起止时间在页首单独成卡，不再在这里重复。
+ */
 val LimitedGift.tipsText: String
-    get() = buildList {
-        timeText?.takeIf { it.isNotBlank() }?.let { add("活动时间：$it") }
-        description?.takeIf { it.isNotBlank() }?.let { add(it) }
-    }.joinToString("\n").ifEmpty { "本期活动时间以游戏内为准" }
+    get() = description?.takeIf { it.isNotBlank() } ?: "本期活动时间以游戏内为准"

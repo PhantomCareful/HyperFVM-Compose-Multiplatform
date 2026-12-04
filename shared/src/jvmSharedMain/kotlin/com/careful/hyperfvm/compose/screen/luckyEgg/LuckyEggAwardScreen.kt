@@ -96,15 +96,15 @@ private data class AwardSection(
  * 礼包在道具表里查不到、或描述解析不出内容时，回退成展示礼包本身，
  * 至少让每一档都有东西可看，不出现空版块。
  *
- * 数据强依赖数据包：包内没有 `active_egg.xml` 时整页落到空态，提示先更新数据包；
- * 礼包明细同时依赖同一版的 card_desc.xml，两者由同一次数据包更新一起换新。
+ * 配置只读官方包 config.data；包不可用（首次启动还没下好配置包）时整页落到空态，
+ * 提示稍后刷新重试；礼包明细依赖同一来源的 card_desc.xml，两者一起换新。
  *
  * 右上角的目录按钮按档位跳转，手法与数据图合集页一致。
  */
 @Composable
 fun LuckyEggAwardScreen(onBack: () -> Unit) {
     val env = LocalAppEnv.current
-    // 活动配置：仪表盘刷新时已解析过，进程回收后才回数据包里再读一份。
+    // 活动配置：仪表盘刷新时已解析过，进程回收后才从 config.data 再读一份。
     var state by remember { mutableStateOf(LuckyEggRepository.cached()) }
     // card_desc.xml 解析出的道具表，按图片 id 建索引：礼包内容行的 itemId 直接查它。
     var itemsById by remember { mutableStateOf<Map<String, ItemEntry>>(emptyMap()) }
@@ -116,7 +116,7 @@ fun LuckyEggAwardScreen(onBack: () -> Unit) {
         itemsById = withContext(Dispatchers.Default) { items.associateBy { it.id } }
         loadFinished = true
     }
-    // 只有 Ready 才有可展示的档位；Missing（包内没有文件或解析失败）走空态提示更新数据包。
+    // 只有 Ready 才有可展示的档位；Missing（配置包不可用或解析失败）走空态提示稍后重试。
     val activity = (state as? LuckyEggState.Ready)?.activity
 
     // ==================== 档位解析 ====================
@@ -342,11 +342,11 @@ private fun LoadingState(padding: PaddingValues) {
     }
 }
 
-/** 数据包里没有活动配置（或解析失败）：直接告诉用户该做什么。 */
-private const val MissingConfigHint = "数据包中没有欢乐扭蛋活动配置，请先更新数据包"
+/** 没有读到活动配置（或解析失败）：提示稍后刷新重试。 */
+private const val MissingConfigHint = "暂未获取到欢乐扭蛋活动配置，请稍后刷新重试"
 
-/** 配置在但没有任何累计奖励档位：多半是旧包的残缺配置，同样指向更新数据包。 */
-private const val EmptyAwardsHint = "这份数据包的欢乐扭蛋累计奖励为空，请更新数据包后再试"
+/** 配置在但没有任何累计奖励档位：多半是活动配置还不完整。 */
+private const val EmptyAwardsHint = "这份欢乐扭蛋配置还没有累计奖励档位，请稍后刷新重试"
 
 /** 活动配置读不到，或配置里没有任何档位：给一句可执行的说明。 */
 @Composable

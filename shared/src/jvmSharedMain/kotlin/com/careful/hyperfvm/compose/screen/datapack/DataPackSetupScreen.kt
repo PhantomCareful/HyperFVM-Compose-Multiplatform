@@ -348,7 +348,7 @@ private fun DownloadStatus(state: DataPackState.Downloading?) {
     )
 }
 
-/** 准备阶段只转圈：两个合集并发准备，完成数量对用户没有意义。 */
+/** 安装阶段只转圈：解压替换本机文件，完成即就绪，索引与合集在后台另跑。 */
 @Composable
 private fun PrepareStatus() {
     InfiniteProgressIndicator(color = MiuixTheme.colorScheme.onBackground)

@@ -11,15 +11,12 @@ import java.time.format.DateTimeFormatter
  *
  * 同一份字段现在既算卡片状态，也拼出点击卡片后的详情弹层：
  * 双爆时段、活动起止时间、抢红包与甜蜜岛的开放场次。
- * 单个数据源失败时返回空 Map，由 [DashboardRepository] 决定是否整体判失败；
- * 报文取数统一走 [DashboardBackup]，网络失败时自动回退到上一次的本地备份。
+ *
+ * 报文统一来自官方配置包 `config.data`（`activity.xml` / `newtask.xml` /
+ * `new_year.xml` / `sweetisland.xml`），由 `ConfigPackageRepository` 一次下载，
+ * 与内容直达各页共用；缺条目时返回空 Map，由 [DashboardRepository] 决定是否整体判失败。
  */
 internal object DashboardGameSources {
-
-    private const val ActivityUrl = "https://cdn-qq-ms.123u.com/cdn.qq.123u.com/config/activity.xml"
-    private const val FertilizationUrl = "https://cdn-qq-ms.123u.com/cdn.qq.123u.com/config/newtask.xml"
-    private const val NewYearUrl = "https://cdn-qq-ms.123u.com/cdn.qq.123u.com/config/new_year.xml"
-    private const val SweetIslandUrl = "https://cdn-qq-ms.123u.com/cdn.qq.123u.com/config/sweetisland.xml"
 
     /** 场次时间戳按北京时间解释：数据源就是照这个时区生成的，不随设备时区变化。 */
     private val BeiJing: ZoneId = ZoneId.of("GMT+8")
@@ -49,8 +46,8 @@ internal object DashboardGameSources {
      * 全天双爆且整段超过 2 天的那一行转绿底（文字改走版本卡配色）。
      * 今天完全不在双爆段里（多是跨年时数据提供方还没更新次年配置）就写「暂无」。
      */
-    fun doubleExplosion(backup: DashboardBackup): Map<DashboardCardId, DashboardEntry> {
-        val body = backup.fetch(ActivityUrl) ?: return emptyMap()
+    fun doubleExplosion(body: String?): Map<DashboardCardId, DashboardEntry> {
+        if (body == null) return emptyMap()
         return try {
             val activities = parseActivities(body)
             val today = DashboardDates.today()
@@ -147,8 +144,8 @@ internal object DashboardGameSources {
     )
 
     /** 施肥活动：任务 id=39 的起止时间戳，进度固定按 21 天算。 */
-    fun fertilization(backup: DashboardBackup): Map<DashboardCardId, DashboardEntry> {
-        val body = backup.fetch(FertilizationUrl) ?: return emptyMap()
+    fun fertilization(body: String?): Map<DashboardCardId, DashboardEntry> {
+        if (body == null) return emptyMap()
         return try {
             val match = FertilizationTask.find(body) ?: return emptyMap()
             val start = timestampToDate(match.groupValues[1]) ?: return emptyMap()
@@ -178,8 +175,8 @@ internal object DashboardGameSources {
      * 声望翻倍不再单独成卡，它的状态挂在美食悬赏的副标题上，开启时整张卡转绿底。
      * 各卡各自 try 一次，某一段格式变了不影响另外两张。
      */
-    fun newYear(backup: DashboardBackup): Map<DashboardCardId, DashboardEntry> {
-        val body = backup.fetch(NewYearUrl) ?: return emptyMap()
+    fun newYear(body: String?): Map<DashboardCardId, DashboardEntry> {
+        if (body == null) return emptyMap()
         val result = mutableMapOf<DashboardCardId, DashboardEntry>()
         val bountyDouble = runCatching { bountyDouble(body) }.getOrNull()
         result.putIfPresent(DashboardCardId.Bounty, runCatching { bounty(body, bountyDouble) }.getOrNull())
@@ -189,8 +186,8 @@ internal object DashboardGameSources {
     }
 
     /** 甜蜜岛 / 走马观花：共用 `sweetisland.xml`，也是各自 try 一次。 */
-    fun sweetIsland(backup: DashboardBackup): Map<DashboardCardId, DashboardEntry> {
-        val body = backup.fetch(SweetIslandUrl) ?: return emptyMap()
+    fun sweetIsland(body: String?): Map<DashboardCardId, DashboardEntry> {
+        if (body == null) return emptyMap()
         val result = mutableMapOf<DashboardCardId, DashboardEntry>()
         result.putIfPresent(
             DashboardCardId.SweetIsland,
@@ -264,20 +261,18 @@ internal object DashboardGameSources {
         )
     }
 
+    /**
+     * 百万消费：只留卡片状态与进度，点卡片直接进内容直达的百万消费页。
+     *
+     * 原先弹层里的「适度游戏，理性消费」与开始 / 结束时间都已搬进那一页，
+     * 弹层整个不用了，这里只把路由交给 [DashboardEntry.routeId]。
+     */
     private fun millionConsumption(body: String): DashboardEntry? {
         val match = MillionConsumptionTime.find(body) ?: return null
         val range = resolveMonths(match) ?: return null
-        return rangeEntry(
-            id = DashboardCardId.MillionConsumption,
-            start = range.first,
-            end = range.second,
-            // 消费类活动专属提醒：竖在弹层最顶部的错误色卡里。
-            errata = "适度游戏，理性消费",
-            images = listOf(
-                "tiramisu_image_1_3_1",
-                "tiramisu_image_1_3_2",
-                "tiramisu_image_1_3_3",
-            ),
+        return DashboardEntry(
+            status = rangeStatus(range.first, range.second),
+            routeId = "limitedGift",
         )
     }
 
@@ -309,8 +304,9 @@ internal object DashboardGameSources {
     }
 
     /**
-     * 悬赏与百万消费共用：进度天数要减 1，没有结束当天 10 点的截断；
-     * 弹层里给起止日期与各卡自己的米鼠图。
+     * 悬赏卡：进度天数要减 1，没有结束当天 10 点的截断。
+     *
+     * 时间统一由这里产出；[entry] 非空时弹层底部多一个跳转三级页的按钮。
      */
     private fun rangeEntry(
         id: DashboardCardId,
@@ -320,10 +316,29 @@ internal object DashboardGameSources {
         activeStyle: DashboardStyle = DashboardStyle.Neutral,
         images: List<String> = emptyList(),
         errata: String? = null,
+        entry: DashboardSheetEntry? = null,
     ): DashboardEntry {
         val today = DashboardDates.today()
         val active = !today.isBefore(start) && !today.isAfter(end)
-        val status = when {
+        return dashboardEntryWithSheet(
+            id = id,
+            status = rangeStatus(start, end),
+            detail = detail,
+            style = if (active) activeStyle else DashboardStyle.Neutral,
+            times = timesOf(start, end),
+            images = images,
+            errata = errata,
+            entry = entry,
+        )
+    }
+
+    /**
+     * 悬赏这类起止活动的进行中状态：进度天数没有结束当天 10 点的截断。
+     * 百万消费的卡片状态也用它：详情虽然搬进了内容直达，卡片上的进度照旧显示。
+     */
+    private fun rangeStatus(start: LocalDate, end: LocalDate): String {
+        val today = DashboardDates.today()
+        return when {
             today.isBefore(start) -> "即将开始"
             today.isAfter(end) -> DashboardStatus.None
             else -> {
@@ -331,15 +346,6 @@ internal object DashboardGameSources {
                 "${DashboardDates.daysBetween(start, today)}/$length"
             }
         }
-        return dashboardEntryWithSheet(
-            id = id,
-            status = status,
-            detail = detail,
-            style = if (active) activeStyle else DashboardStyle.Neutral,
-            times = timesOf(start, end),
-            images = images,
-            errata = errata,
-        )
     }
 
     // ---- 抢红包 ----

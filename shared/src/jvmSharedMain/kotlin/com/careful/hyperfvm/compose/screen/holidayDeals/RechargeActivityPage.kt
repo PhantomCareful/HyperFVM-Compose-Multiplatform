@@ -154,7 +154,7 @@ internal const val DefaultErrorTips = "获取假期特惠配置失败，请检�
  * 道具详情弹层与失败态完全一致，所以收在这一个页面里。
  *
  * 数据从游戏的配置包在线获取（见 [RechargeActivityRepository]），失败时回退本地缓存。
- * 刷新不在这三页：内容直达二级页每次进入都会核对一次版本，三页共用那份配置，
+ * 刷新不在这三页：配置换新由主界面刷新带动，三页共用那份配置，
  * 从这里进入时内存里已有数据就直接渲染；进程被回收过才读到磁盘 / 联网兜底。
  *
  * 每个档位一个横线分节标题，标题下是道具卡：长按显示名称（带等级与有效期的括号），
@@ -185,8 +185,8 @@ internal fun RechargeActivityPage(
     // 内存里已有这份配置就先渲染；进程被回收过才重新联网 / 读缓存。
     var activity by remember { mutableStateOf(RechargeActivityRepository.cached()?.config?.let(select)) }
 
-    // 名称补丁：数据包的道具表由维护者定期打包，新道具常常晚一步进包，
-    // 这里用配置包自带的道具表把名字补上（详情仍以数据包为准）。
+    // 名称补丁：活动配置与道具表都来自同一份配置包，活动里刚出的新道具也能拿到名字；
+    // 道具图仍以数据包与图床为准。
     var itemNames by remember {
         mutableStateOf(RechargeActivityRepository.cached()?.config?.itemNames.orEmpty())
     }
@@ -317,10 +317,10 @@ internal fun RechargeActivityPage(
                     if (entry != null) {
                         ItemDetailCard(entry = entry)
                     } else {
-                        // 配置里有、道具表里没有：多半是数据包比活动配置旧。
+                        // 配置里有、道具表里没有：多半是游戏配置比活动配置旧。
                         TipsCard(
                             tips = "道具表里没有找到这件道具（${item?.itemId.orEmpty()}），" +
-                                "可能是数据包还没有更新。",
+                                "可能是游戏配置还没有更新。",
                             outerPadding = PaddingValues(0.dp),
                         )
                     }
@@ -458,9 +458,9 @@ private fun RechargeGrid(
 
 /**
  * 长按提示里的文案：道具名 + 等级 / 有效期的括号；
- * 名称先查数据包道具表，查不到再用配置包补丁，都没有才退回道具 id。
+ * 名称先查道具表（card_desc.xml），查不到再用配置包补丁，都没有才退回道具 id。
  *
- * 累计充值页没有配置包的名称补丁，[itemNames] 传空表即可，只查数据包。
+ * 累计充值页没有配置包的名称补丁，[itemNames] 传空表即可，只查道具表。
  */
 internal fun itemDisplayName(
     item: RechargeItem,

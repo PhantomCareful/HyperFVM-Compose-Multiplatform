@@ -19,13 +19,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.careful.hyperfvm.compose.component.card.ErrataCard
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.card.errataCardColors
+import com.careful.hyperfvm.compose.component.dashboard.DashboardTimeGrid
+import com.careful.hyperfvm.compose.data.dashboard.DashboardTimeLine
 import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
 import com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository
 import com.careful.hyperfvm.compose.data.newYear.LimitedGiftTier
 import com.careful.hyperfvm.compose.data.newYear.NewYearRepository
 import com.careful.hyperfvm.compose.data.newYear.NewYearState
+import com.careful.hyperfvm.compose.data.newYear.endDateText
+import com.careful.hyperfvm.compose.data.newYear.startDateText
 import com.careful.hyperfvm.compose.data.newYear.tipsText
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
@@ -52,14 +57,17 @@ private val WaveTitles = listOf("100W", "200W", "300W")
 private const val PageSubtitle = "长按查看道具名称，点击查看详情"
 
 /** 一次都没加载成功时的兜底文案（正常异常里自带更具体的信息）。 */
-private const val DefaultErrorTips = "获取限时送礼配置失败，请检查网络后重试。"
+private const val DefaultErrorTips = "获取百万消费配置失败，请检查网络后重试。"
 
 /**
- * 「X年活动 · 限时送礼」页（游戏内叫百万消费）：累计消费点券的 3 个大档位。
+ * 「X年活动 · 百万消费」页：累计消费点券的 3 个大档位。
  *
  * 数据来自配置 `new_year.xml` 的 `<limit_reward>`（见 [NewYearRepository]）。
  * 三个大档位各占一个 Tab（100W / 200W / 300W），Tab 下每小档一个
  * 「累计消费XXXX点券」的分节标题与这一档的道具卡。
+ *
+ * 页首依次是：理性消费提醒、活动起止时间卡、计入消费的方式与绑定配色说明。
+ * 前两样原先在仪表盘的百万消费弹层里；弹层取消后仪表盘的卡片直接点进这一页。
  *
  * 道具有绑定也有不绑定，卡片按绑定与否上色（红底 = 绑定），页首单独放一张配色说明。
  * 某些小档有 5 件甚至 6 件道具（同名道具的男款 / 女款各算一件），手机竖屏也是
@@ -68,7 +76,7 @@ private const val DefaultErrorTips = "获取限时送礼配置失败，请检查
  * 有有效期的道具（`time` 不是 -1）在长按提示的名称后面补「（XX天）」，
  * 与假期特惠共用同一套 [com.careful.hyperfvm.compose.data.rechargeActivity.nameSuffix]。
  *
- * 刷新不在这页：内容直达目录每次进入都会核对一次配置，这里进入时内存里通常
+ * 刷新不在这页：配置换新由主界面刷新带动，这里进入时内存里通常
  * 已有数据就直接渲染；进程被回收过才走磁盘缓存 / 联网兜底。
  */
 @Composable
@@ -85,7 +93,7 @@ fun LimitedGiftScreen(onBack: () -> Unit) {
     var reloadToken by remember { mutableIntStateOf(0) }
     var retryRequested by remember { mutableStateOf(false) }
 
-    // 目录页刷新成功后，正在显示的这页也跟着换数据。
+    // 主界面刷新成功后，正在显示的这页也跟着换数据。
     LaunchedEffect(Unit) {
         NewYearRepository.state.collect { ready ->
             if (ready != null) {
@@ -129,6 +137,19 @@ fun LimitedGiftScreen(onBack: () -> Unit) {
 
     val gift = state?.config?.limitedGift
     val waves = gift?.waves.orEmpty()
+    // 页首的时间卡：原先在仪表盘的百万消费弹层里，现在搬到这里直接显示，日期取配置的起止时间戳。
+    val times = remember(gift) {
+        val start = gift?.startDateText
+        val end = gift?.endDateText
+        if (start != null && end != null) {
+            listOf(
+                DashboardTimeLine("开始时间", start),
+                DashboardTimeLine("结束时间", end),
+            )
+        } else {
+            emptyList()
+        }
+    }
     // Pager 至少要有一页：数据还没到（或整块缺失）时用占位 1 页，拿到数据后页数跟着变。
     val pageCount = waves.size.coerceAtLeast(1)
     val pagerState = rememberPagerState(pageCount = { pageCount })
@@ -145,7 +166,7 @@ fun LimitedGiftScreen(onBack: () -> Unit) {
     }
 
     ScreenScaffold(
-        title = "限时送礼",
+        title = "百万消费",
         subtitle = PageSubtitle,
         // 顶栏下方常驻 TabRow，大标题再折一次会让内容跳一截。
         compactTitle = true,
@@ -197,6 +218,14 @@ fun LimitedGiftScreen(onBack: () -> Unit) {
                             },
                             header = {
                                 Column(verticalArrangement = Arrangement.spacedBy(NewYearSpacing)) {
+                                    // 理性消费提醒与起止时间原先在仪表盘弹层的顶部，随着弹层一起搬到这一页。
+                                    ErrataCard(
+                                        text = "适度游戏，理性消费",
+                                        outerPadding = PaddingValues(0.dp),
+                                    )
+                                    if (times.isNotEmpty()) {
+                                        DashboardTimeGrid(times = times, bottomPadding = 0.dp)
+                                    }
                                     TipsCard(
                                         tips = gift.tipsText,
                                         outerPadding = PaddingValues(0.dp),
@@ -215,12 +244,12 @@ fun LimitedGiftScreen(onBack: () -> Unit) {
                     }
                 }
 
-                loading -> NewYearLoadingState(padding, "正在获取限时送礼配置")
+                loading -> NewYearLoadingState(padding, "正在获取百万消费配置")
 
                 else -> RechargeFailedState(
                     padding = padding,
                     message = error.orEmpty()
-                        .ifEmpty { if (gift != null) "配置里没有限时送礼的档位" else DefaultErrorTips },
+                        .ifEmpty { if (gift != null) "配置里没有百万消费的档位" else DefaultErrorTips },
                     onRetry = retry,
                 )
             }

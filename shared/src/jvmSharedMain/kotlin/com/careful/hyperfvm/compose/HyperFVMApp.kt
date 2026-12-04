@@ -106,6 +106,7 @@ import com.careful.hyperfvm.compose.screen.luckyEgg.LuckyEggRewardListScreen
 import com.careful.hyperfvm.compose.screen.meishi.MeishiWechatScreen
 import com.careful.hyperfvm.compose.screen.newYear.ExchangeShopScreen
 import com.careful.hyperfvm.compose.screen.newYear.LimitedGiftScreen
+import com.careful.hyperfvm.compose.screen.newYear.LuckyDrawScreen
 import com.careful.hyperfvm.compose.screen.newYear.PopularityRewardScreen
 import com.careful.hyperfvm.compose.screen.notification.NotificationInboxScreen
 import com.careful.hyperfvm.compose.screen.totalPay.TotalPayScreen
@@ -610,12 +611,15 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     entry<Route.TotalPay>(swipeDismiss = swipeBackDirection) {
                         TotalPayScreen(onBack = { navigator.pop() })
                     }
-                    // 年活动的三个子页：与假期特惠的各二级页一样不挂转场源，继承全局转场样式。
+                    // 年活动的四个子页：与假期特惠的各二级页一样不挂转场源，继承全局转场样式。
                     entry<Route.PopularityReward>(swipeDismiss = swipeBackDirection) {
                         PopularityRewardScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.LimitedGift>(swipeDismiss = swipeBackDirection) {
                         LimitedGiftScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.LuckyDraw>(swipeDismiss = swipeBackDirection) {
+                        LuckyDrawScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.ExchangeShop>(swipeDismiss = swipeBackDirection) {
                         ExchangeShopScreen(onBack = { navigator.pop() })

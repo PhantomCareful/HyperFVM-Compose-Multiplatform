@@ -10,8 +10,8 @@ import com.careful.hyperfvm.compose.data.dashboard.DashboardStatus
 import com.careful.hyperfvm.compose.data.dashboard.DashboardStyle
 import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggState
 
-/** 数据包里没有活动配置时卡片右侧的提示：整卡也就这一个可执行的信息。 */
-private const val MissingStatusText = "请更新数据包"
+/** 没有读到活动配置时卡片右侧的提示：整卡也就这一个可执行的信息。 */
+private const val MissingStatusText = "暂无配置"
 
 /**
  * 仪表盘上的欢乐扭蛋卡。
@@ -21,7 +21,7 @@ private const val MissingStatusText = "请更新数据包"
  *
  * 右侧状态与其它卡同一套写法：
  * - 首屏还没读到（[state] 为 null）：「请等待…」；
- * - [LuckyEggState.Missing]：「请更新数据包」；
+ * - [LuckyEggState.Missing]：「暂无配置」；
  * - [LuckyEggState.Ready]：未开始「未开始」/ 进行中「第几天/总天数」/ 已结束「暂无」。
  *
  * 进行中的「X/Y」由 [DashboardEntry] 直接解析出进度，背景条因此和每日签到、

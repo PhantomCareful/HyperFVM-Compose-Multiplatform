@@ -175,6 +175,15 @@ enum class DashboardSessionLayout { Grid, Full }
 data class DashboardLink(val label: String, val url: String)
 
 /**
+ * 弹层底部的站内入口按钮：只放一个跳转，不重复展示内容直达已有的数据。
+ *
+ * [routeId] 与导航层 `Route.id` 同一套写法（如 `limitedGift`），界面层再映射成路由；
+ * 数据层不引用导航包，避免两头耦合。
+ */
+@Immutable
+data class DashboardSheetEntry(val label: String, val routeId: String)
+
+/**
  * 卡片点击后弹出的详情。
  *
  * 各卡按需填字段：时间概览卡、卡片名单（SmallTitle + 防御卡 Card）、
@@ -186,7 +195,7 @@ data class DashboardSheet(
     val title: String,
     /** 这一轮没有活动、弹层里看到的是上一轮安排；弹层顶部补一句说明。 */
     val previousRound: Boolean = false,
-    /** 错误色提示卡的文案（百万消费用它放理性消费提醒）；为空则不显示。 */
+    /** 错误色提示卡的文案；为空则不显示。 */
     val errata: String? = null,
     val times: List<DashboardTimeLine> = emptyList(),
     val timesLayout: DashboardTimesLayout = DashboardTimesLayout.Grid,
@@ -200,6 +209,8 @@ data class DashboardSheet(
     val sessionLayout: DashboardSessionLayout = DashboardSessionLayout.Grid,
     val note: String? = null,
     val links: List<DashboardLink> = emptyList(),
+    /** 只放入口：为内容直达已有的活动留一个跳转按钮，不再重复时间 / 图片。 */
+    val entry: DashboardSheetEntry? = null,
     /**
      * 抢红包专用：今天有场次时点卡片弹这句提示，不打开弹层；
      * 其余情况为 null，点卡片走正常弹层。
@@ -215,8 +226,8 @@ data class DashboardSheet(
  * [title] 用于覆盖枚举里的固定标题：双爆要换成「限时双爆 / 全天双爆」，
  * 二转打折要把卡表张数接在标题后面。
  *
- * [sheet] 是点击后弹出的详情；[error] 表示这一轮取数失败：温馨礼包的领取出错时
- * 卡片把右下角图标换成失败态。
+ * [sheet] 是点击后弹出的详情；[routeId] 非空时改为点卡片直接进那一页、不开弹层；
+ * [error] 表示这一轮取数失败：温馨礼包的领取出错时卡片把右下角图标换成失败态。
  *
  * 卡片不会因为「暂时没有活动」而消失：这种情况状态写 [DashboardStatus.None]，
  * 右侧照样显示「暂无」，卡片位置保持不动。
@@ -228,6 +239,11 @@ data class DashboardEntry(
     val title: String? = null,
     val style: DashboardStyle = DashboardStyle.Neutral,
     val sheet: DashboardSheet? = null,
+    /**
+     * 点卡片直接进某一页时给出路由 id，此时不开 [sheet]（百万消费直接进内容直达那一页）；
+     * 写法与 [DashboardSheetEntry.routeId] 一致，界面层再映射成路由。
+     */
+    val routeId: String? = null,
     val error: Boolean = false,
 ) {
     /** 0..1 的进度；非「X/Y」状态返回 null，卡片不画进度背景。 */
@@ -243,14 +259,15 @@ data class DashboardEntry(
 /**
  * 一轮刷新的结果：卡片数据，以及这一轮有没有回退到本地备份。
  *
- * [simulated] 为 true 表示有数据源没连上，卡片内容是由上一次成功拿到的原始报文
- * 重新解析、按当天重新推算出来的。仪表盘顶部据此显示一张「数据可能不准确」的警示卡，
- * 提示用户尽快重新刷新。
+ * [simulated] 为 true 表示这一轮有来源回退过：Git 源用的是上一次成功拿到的原始报文
+ * 重新解析，或配置包连不上、只能拿超过保鲜期的旧缓存。仪表盘顶部据此显示一张
+ * 「数据可能不准确」的警示卡，提示用户尽快重新刷新。
  *
  * [luckyEgg] 是欢乐扭蛋活动配置的读取结果：它不属于卡片表，单独挂在快照上——
  * 仪表盘队列里的欢乐扭蛋卡与活动说明弹层都读这一份，二级页再去
  * [com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggRepository] 取缓存。
- * 配置强依赖数据包：包内没有时是 [LuckyEggState.Missing]，卡片右侧提示更新数据包。
+ * 配置只读 config.data 包；包里没有时是 [LuckyEggState.Missing]，
+ * 卡片右侧提示「暂无配置」。
  */
 @Immutable
 data class DashboardSnapshot(
@@ -284,6 +301,7 @@ internal fun dashboardEntryWithSheet(
     sessionLayout: DashboardSessionLayout = DashboardSessionLayout.Grid,
     note: String? = null,
     links: List<DashboardLink> = emptyList(),
+    entry: DashboardSheetEntry? = null,
     todayTip: String? = null,
     errata: String? = null,
 ): DashboardEntry = DashboardEntry(
@@ -305,6 +323,7 @@ internal fun dashboardEntryWithSheet(
         sessionLayout = sessionLayout,
         note = note,
         links = links,
+        entry = entry,
         todayTip = todayTip,
     ),
 )

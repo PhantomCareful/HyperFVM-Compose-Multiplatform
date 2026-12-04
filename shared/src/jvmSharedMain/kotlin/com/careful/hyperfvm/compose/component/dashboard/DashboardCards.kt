@@ -4,6 +4,9 @@ import com.careful.hyperfvm.compose.shared.*
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -19,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +45,8 @@ import com.careful.hyperfvm.compose.ui.AppCard
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Notes
@@ -92,8 +98,20 @@ private const val DataImageUpdateSummary = "点击立即前往数据图合集更
 private const val DataPackUpdateTitle = "数据包有新版本啦"
 private const val DataPackUpdateSummary = "点击更新，获取最新的道具图片、防御卡图片、概率公示等数据"
 
-/** 月末提醒卡的文案，同 Java 版 `text_dashboard_last_day_of_month`。 */
+/**
+ * 月末提醒卡的文案，同 Java 版 `text_dashboard_last_day_of_month`。
+ */
 private const val MonthEndText = "月末了，请注意清空积分和金券"
+
+/** 数据索引重建卡的文案。 */
+private const val IndexBuildingTitle = "正在构建数据索引"
+private const val IndexBuildingSummary = "游戏数据更新后，App需要重新构建数据索引以保证各项功能正常使用\n构建过程中仪表盘各功能暂停使用，App可能会出现卡顿，请您耐心等待"
+
+/** 重建卡进度条与上方文字的间距。 */
+private val IndexBuildingBarGap = 10.dp
+
+/** 进度条底槽的透明度：取正文色的 15%，与更新页下载进度条同一口径。 */
+private const val IndexBuildingTrackAlpha = 0.15f
 
 /** 数据刷新失败、本轮由本地备份模拟时的提示文案。 */
 private const val SimulatedDataWarningText =
@@ -622,6 +640,60 @@ private fun DashboardUpdateCard(
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
                 tint = statusCardAccentColor(),
+            )
+        }
+    }
+}
+
+/**
+ * 「正在构建数据索引」进度卡：沿用两张更新提示卡的底色与文字排版，摘要下面多一条线性进度条。
+ *
+ * 只在配置包更新后首次解析道具表与合集条目时出现（见 DataIndexBuilding），
+ * 解析完成自动收起；构建期间整页卡片的点击由仪表盘统一锁掉，这张卡自己不可点。
+ * 进度一段一段报上来，进度条用补间动画推进，不会一跳一跳。
+ */
+@Composable
+internal fun DashboardIndexBuildingCard(
+    progress: Float,
+    modifier: Modifier = Modifier,
+) {
+    val colors = CardDefaults.defaultColors(color = statusCardBackgroundColor())
+    val contentColor = colors.contentColor
+    val accent = statusCardAccentColor()
+    val animated by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 320, easing = LinearEasing),
+        label = "dashboardIndexBuildProgress",
+    )
+    AppCard(
+        modifier = modifier.fillMaxWidth(),
+        cornerRadius = CardCornerRadius,
+        colors = colors,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = CardHorizontalPadding, vertical = CardVerticalPadding),
+        ) {
+            Text(
+                text = IndexBuildingTitle,
+                style = MiuixTheme.textStyles.title3,
+                fontWeight = FontWeight.SemiBold,
+                color = contentColor,
+            )
+            Text(
+                text = IndexBuildingSummary,
+                style = MiuixTheme.textStyles.body1,
+                color = contentColor.copy(alpha = SummaryAlpha),
+            )
+            Spacer(modifier = Modifier.height(IndexBuildingBarGap))
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                progress = animated,
+                colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                    foregroundColor = accent,
+                    backgroundColor = contentColor.copy(alpha = IndexBuildingTrackAlpha),
+                ),
             )
         }
     }
