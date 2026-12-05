@@ -928,7 +928,8 @@ private data class DashboardImage(
  * 标题、副标题、未下载占位与查看器预热都与那一页完全一致。
  *
  * 排布：单图整行铺满；多图按两列瀑布流铺开（按序号交替分列，
- * 卡片高度由各自的宽高比决定，自然形成高低错落），点开直接进数据图查看器。
+ * 卡片高度由各自的宽高比决定，自然形成高低错落），点开直接进数据图查看器；
+ * Windows 端不打开应用内查看器，交给系统默认看图程序。
  */
 @Composable
 private fun DashboardImageCards(
@@ -975,6 +976,9 @@ private fun DashboardImageCards(
             toaster.show("请先下载图片资源")
             return
         }
+        // Windows 端不打开应用内查看器：把这张图交给系统默认看图程序，
+        // 调不起系统查看器时回退到应用内。
+        if (env.openImageExternally(file)) return
         onOpenImage(
             DataImageViewerState(
                 items = viewable.map { it.second },

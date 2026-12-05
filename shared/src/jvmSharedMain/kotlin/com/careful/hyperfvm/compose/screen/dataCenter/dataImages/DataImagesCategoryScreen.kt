@@ -51,6 +51,7 @@ private const val FallbackAspectRatio = 0.5f
  * 入口是内容直达「数据图合集」大卡下的气泡，下载 / 删除 / 更新检查都留在大卡上，
  * 本页只负责浏览：顶栏标题是入口名，若有分类说明先放一张 [TipsCard]，
  * 下面按原顺序铺图；点开图片在看器覆盖层里浏览，长按拉起保存 / 分享面板。
+ * Windows 端不打开应用内查看器：点图片直接交给系统默认看图程序。
  *
  * 查看器做成页面内的覆盖层而不是独立页面，是为了让转场（从卡片矩形缩放到全屏）
  * 和返回处理都待在同一棵组合树里。
@@ -223,39 +224,38 @@ private fun DataImageCategoryPage(
                         }
                     },
                     onClick = { bounds ->
-                        if (file == null) {
+                        // 查看器只能翻「已下载」的图，下标要换算到过滤后的列表里。
+                        val index = viewerIndexByName[name]
+                        if (file == null || index == null) {
                             toaster.show("请先下载图片资源")
-                        } else {
-                            // 查看器只能翻「已下载」的图，下标要换算到过滤后的列表里。
-                            val index = viewerIndexByName[name]
-                            if (index != null) {
-                                // 快照所有可见卡片的位置：翻页后退出时要飞回当前那张的位置。
-                                val boundsByIndex = buildMap {
-                                    previewBoundsByName.forEach { (cardName, rect) ->
-                                        viewerIndexByName[cardName]?.let { put(it, rect) }
-                                    }
-                                    if (bounds != null) put(index, bounds)
+                        } else if (!env.openImageExternally(file)) {
+                            // Android 端或 Windows 缺文件关联时才会走到这里：回退到应用内查看器。
+                            // 快照所有可见卡片的位置：翻页后退出时要飞回当前那张的位置。
+                            val boundsByIndex = buildMap {
+                                previewBoundsByName.forEach { (cardName, rect) ->
+                                    viewerIndexByName[cardName]?.let { put(it, rect) }
                                 }
-                                // 比例表缺这一张时（刚下载完、还没算到）补上卡片当前
-                                // 使用的比例，转场至少能跑，不会直接退化成淡入。
-                                val viewerRatios = if (ratios.containsKey(name)) {
-                                    ratios
-                                } else {
-                                    ratios + (name to FallbackAspectRatio)
-                                }
-                                onOpenViewer(
-                                    DataImageViewerState(
-                                        items = viewerItems,
-                                        startIndex = index,
-                                        boundsByIndex = boundsByIndex,
-                                        ratios = viewerRatios,
-                                        preview = previewBitmapByName[name],
-                                        // 卡片稳定显示时已预热好的整图低清图：命中则转。
-                                        // 全程都是完整画面（包括卡片外裁掉的部分）。
-                                        fullPreview = DataImageThumbnails.peekViewerPreview(file),
-                                    ),
-                                )
+                                if (bounds != null) put(index, bounds)
                             }
+                            // 比例表缺这一张时（刚下载完、还没算到）补上卡片当前
+                            // 使用的比例，转场至少能跑，不会直接退化成淡入。
+                            val viewerRatios = if (ratios.containsKey(name)) {
+                                ratios
+                            } else {
+                                ratios + (name to FallbackAspectRatio)
+                            }
+                            onOpenViewer(
+                                DataImageViewerState(
+                                    items = viewerItems,
+                                    startIndex = index,
+                                    boundsByIndex = boundsByIndex,
+                                    ratios = viewerRatios,
+                                    preview = previewBitmapByName[name],
+                                    // 卡片稳定显示时已预热好的整图低清图：命中则转。
+                                    // 全程都是完整画面（包括卡片外裁掉的部分）。
+                                    fullPreview = DataImageThumbnails.peekViewerPreview(file),
+                                ),
+                            )
                         }
                     },
                     onLongClick = {

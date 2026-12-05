@@ -175,6 +175,24 @@ class DesktopAppEnv : AppEnv {
         }.getOrDefault(SaveResult.Failed)
     }
 
+    /**
+     * 用系统默认图片查看器打开图片：走 Shell 的文件关联（通常是「照片」或用户自设的
+     * 看图程序），不在应用内渲染。
+     *
+     * 只传这一张：照片应用打开单文件时不加载同文件夹的其它图片，左右切换做不到。
+     * 桌面集成不可用时退回 `rundll32` 的关联入口，与 [openUrl] 同一套兜底。
+     */
+    override fun openImageExternally(file: File): Boolean = runCatching {
+        if (!file.isFile) return false
+        if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
+            Desktop.getDesktop().open(file)
+            true
+        } else {
+            ProcessBuilder("rundll32", "url.dll,FileProtocolHandler", file.absolutePath).start()
+            true
+        }
+    }.getOrDefault(false)
+
     /** 桌面端没有系统 Toast；界面上真正可见的提示走 [LocalToaster]（miuix Snackbar）。 */
     override fun showToast(message: String) {
         println("[hint] $message")

@@ -147,6 +147,11 @@ private const val ViewerPagerFadeEnd = 0.6f
 /**
  * 全屏图片查看器：由页面叠上来的覆盖层，数据图合集与更新公告共用。
  *
+ * Windows 端不打开本查看器：三个入口（数据图合集、更新公告、仪表盘米鼠的图）
+ * 都先把点击的那张交给系统默认看图程序
+ * （[com.careful.hyperfvm.compose.platform.AppEnv.openImageExternally]），
+ * 只有它调不起来时才回退到这里。
+ *
  * 为什么从 mojito 迁过来：mojito 是 View 体系（ViewPager + SketchImageView），转场、
  * 手势、生命周期都与 Compose 割裂——「打开顿挫」「转场丢失」「返回手势被抢先」
  * 几个问题都源于这层边界。现在换 Telephoto：图片用它的区域解码

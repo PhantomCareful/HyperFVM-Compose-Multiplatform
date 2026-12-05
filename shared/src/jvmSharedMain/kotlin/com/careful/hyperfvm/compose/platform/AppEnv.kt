@@ -110,6 +110,20 @@ interface AppEnv {
     fun saveImageAs(file: File, mimeType: String): SaveResult = SaveResult.Failed
 
     /**
+     * 用系统默认的图片查看器打开一张本地图片（Windows 端即 Shell 关联的看图程序，
+     * 通常是「照片」）。
+     *
+     * 只传这一张：Windows 11 的照片应用打开单文件时不加载同文件夹的其它图片，
+     * 做不到版块内左右切换，不要再为此建临时目录或分组。
+     *
+     * Android 端没有「默认图片查看器」这个语义，默认返回 false；调用方据此
+     * 回退到应用内查看器。
+     *
+     * @return 是否已经交给系统打开
+     */
+    fun openImageExternally(file: File): Boolean = false
+
+    /**
      * 撤下后台任务留在通知栏的进度/结果通知。
      *
      * 桌面端没有通知栏，默认空实现；Android 由前台服务发出，需要页面主动收起。
