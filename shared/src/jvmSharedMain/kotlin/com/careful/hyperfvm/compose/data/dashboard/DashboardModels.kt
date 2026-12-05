@@ -41,7 +41,6 @@ enum class DashboardCardId(val title: String) {
     SweetIsland("甜蜜岛"),
     TransferDiscount("二转打折"),
     CryStoneDiscount("结晶强化打折"),
-    WeddingDiscount("豪华婚礼打折"),
     DailyRecharge("日氪"),
     MillionConsumption("百万消费"),
     LuckyEgg("欢乐扭蛋"),
@@ -148,6 +147,19 @@ data class DashboardTimeLine(
 enum class DashboardTimesLayout { Grid, Full }
 
 /**
+ * 弹层里的一行强化档位（结晶强化打折用）。
+ *
+ * [label] 是左侧档位（「0到1」），[value] 是右侧的保险金数值；
+ * [highlight] 表示这一档正在打折，渲染时换成 Important 强调色。
+ */
+@Immutable
+data class DashboardLevelRow(
+    val label: String,
+    val value: String,
+    val highlight: Boolean = false,
+)
+
+/**
  * 弹层里的一场活动（抢红包 / 走马观花 / 甜蜜岛）。
  *
  * [date] 是场次日期（`yyyy-MM-dd`），[time] 是场次时段（`HH:mm - HH:mm`），
@@ -201,6 +213,8 @@ data class DashboardSheet(
     val timesLayout: DashboardTimesLayout = DashboardTimesLayout.Grid,
     val sectionTitle: String? = null,
     val cards: List<String> = emptyList(),
+    /** 强化档位行（结晶强化打折）：每档一张卡，打折的档位换成强调色。 */
+    val levels: List<DashboardLevelRow> = emptyList(),
     /** 本地卡片目录版本不够时的提示卡文案，与 Java 版逐字一致。 */
     val tips: String? = null,
     /** 这张卡相关的「米鼠的图」，存数据图目录里的文件名，界面直接铺预览卡。 */
@@ -240,8 +254,7 @@ data class DashboardSheet(
  *
  * [status] 是卡片右侧那句简要文案（「暂无」「即将开始」「12/21」等）；
  * [detail] 是标题下方的补充说明（目前只有美食悬赏用它显示声望翻倍状态）；
- * [title] 用于覆盖枚举里的固定标题：双爆要换成「限时双爆 / 全天双爆」，
- * 二转打折要把卡表张数接在标题后面。
+ * [title] 用于覆盖枚举里的固定标题：双爆要换成「限时双爆 / 全天双爆」。
  *
  * [sheet] 是点击后弹出的详情；[routeId] 非空时改为点卡片直接进那一页、不开弹层；
  * [error] 表示这一轮取数失败：温馨礼包的领取出错时卡片把右下角图标换成失败态。
@@ -312,6 +325,7 @@ internal fun dashboardEntryWithSheet(
     timesLayout: DashboardTimesLayout = DashboardTimesLayout.Grid,
     sectionTitle: String? = null,
     cards: List<String> = emptyList(),
+    levels: List<DashboardLevelRow> = emptyList(),
     tips: String? = null,
     images: List<String> = emptyList(),
     popularityRewards: Boolean = false,
@@ -324,19 +338,29 @@ internal fun dashboardEntryWithSheet(
     entry: DashboardSheetEntry? = null,
     todayTip: String? = null,
     errata: String? = null,
+    /**
+     * 状态为「暂无」时，弹层标题是否补「（上一轮）」并在顶部说明看到的是上一轮。
+     * 结晶强化打折这类没有轮次概念的卡传 false：没有活动时弹层里仍是本期的完整档位表。
+     */
+    previousRoundOnNone: Boolean = true,
 ): DashboardEntry = DashboardEntry(
     status = status,
     detail = detail,
     title = title,
     style = style,
     sheet = DashboardSheet(
-        title = if (status == DashboardStatus.None) "${id.title}（上一轮）" else id.title,
-        previousRound = status == DashboardStatus.None,
+        title = if (previousRoundOnNone && status == DashboardStatus.None) {
+            "${id.title}（上一轮）"
+        } else {
+            id.title
+        },
+        previousRound = previousRoundOnNone && status == DashboardStatus.None,
         errata = errata,
         times = times,
         timesLayout = timesLayout,
         sectionTitle = sectionTitle,
         cards = cards,
+        levels = levels,
         tips = tips,
         images = images,
         popularityRewards = popularityRewards,

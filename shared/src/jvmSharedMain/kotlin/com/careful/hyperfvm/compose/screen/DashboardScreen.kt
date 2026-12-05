@@ -788,7 +788,7 @@ private fun DashboardSlotRow(
                 }
             } else {
                 DashboardStatusCard(
-                    // 二转打折用数据里的动态标题覆盖枚举里的固定名。
+                    // 双爆用数据里的动态标题覆盖枚举里的固定名（全天双爆 / 限时双爆）。
                     title = entry.title ?: id.title,
                     entry = entry,
                     progressReveal = progressReveal,

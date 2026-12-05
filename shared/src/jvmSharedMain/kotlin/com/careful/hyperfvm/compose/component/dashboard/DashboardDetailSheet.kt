@@ -41,12 +41,14 @@ import com.careful.hyperfvm.compose.component.card.DefenseCardRow
 import com.careful.hyperfvm.compose.component.card.ErrataCard
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.card.activeStatusCardBackgroundColor
+import com.careful.hyperfvm.compose.component.card.importantCardColors
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerItem
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerState
 import com.careful.hyperfvm.compose.component.itemQuery.ItemDetailCard
 import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
 import com.careful.hyperfvm.compose.data.dashboard.DashboardCardId
 import com.careful.hyperfvm.compose.data.dashboard.DashboardLink
+import com.careful.hyperfvm.compose.data.dashboard.DashboardLevelRow
 import com.careful.hyperfvm.compose.data.dashboard.DashboardPreviousRoundHint
 import com.careful.hyperfvm.compose.data.dashboard.DashboardSession
 import com.careful.hyperfvm.compose.data.dashboard.DashboardSessionLayout
@@ -142,6 +144,11 @@ private const val CalendarNoteKey = "添加到系统日历"
  * B 站图文动态）。美食悬赏的弹层不用图：直接把内容直达的声望奖励档位铺进来
  * （[DashboardSheet.popularityRewards]）。需要时也可以只放一个站内入口按钮
  * （[DashboardSheet.entry]），不在弹层里重复内容直达已有的时间与图片。
+ *
+ * 二转与结晶强化这类没有起止时间的卡，弹层第一块就是提示卡（[DashboardSheet.tips]）：
+ * 二转的提示下面是返场卡名单（分节标题为空时不渲染标题，名单直接接在提示后面）；
+ * 结晶强化的提示下面铺每档保险金（[DashboardSheet.levels]），正在打折的档位换成
+ * Important 强调色，与强卡成功率计算器的选中卡一致。
  * 活动状态不在这里重复展示——卡片右侧已经写了一遍；弹层也不是弹窗，
  * 下滑、点空白或返回手势就能收起，所以没有关闭按钮。
  *
@@ -374,17 +381,7 @@ private fun DashboardDetailContent(
             }
         }
 
-        // 欢乐假期的名单在兑换清单解完之后才推出来；施肥等卡仍用数据层写好的名单。
-        val sheetCards = if (sheet.fromExchanges) exchangeCardNames else sheet.cards
-        if (sheetCards.isNotEmpty()) {
-            item(key = "cards-title") {
-                SheetSectionTitle(sheet.sectionTitle ?: "返场卡片名单")
-            }
-            items(items = sheetCards, key = { "card/$it" }) { name ->
-                DashboardCardRow(name)
-            }
-        }
-
+        // 提示卡置顶：二转与结晶强化这类没有起止时间的卡，第一张就是活动说明。
         val tips = sheet.tips
         if (tips != null) {
             item(key = "tips") {
@@ -392,6 +389,25 @@ private fun DashboardDetailContent(
                     tips = tips,
                     outerPadding = PaddingValues(bottom = SheetCardBottomPadding),
                 )
+            }
+        }
+
+        // 欢乐假期的名单在兑换清单解完之后才推出来；施肥等卡仍用数据层写好的名单。
+        // 分节标题只在数据层给了 sectionTitle 时才渲染：二转打折的名单直接跟在提示卡后面。
+        val sheetCards = if (sheet.fromExchanges) exchangeCardNames else sheet.cards
+        if (sheetCards.isNotEmpty()) {
+            val sectionTitle = sheet.sectionTitle
+            if (sectionTitle != null) {
+                item(key = "cards-title") { SheetSectionTitle(sectionTitle) }
+            }
+            items(items = sheetCards, key = { "card/$it" }) { name ->
+                DashboardCardRow(name)
+            }
+        }
+
+        if (sheet.levels.isNotEmpty()) {
+            items(items = sheet.levels, key = { "level/${it.label}" }) { row ->
+                DashboardLevelCard(row)
             }
         }
 
@@ -783,6 +799,53 @@ private fun DashboardCardRow(name: String) {
                     .padding(16.dp),
                 fontSize = MiuixTheme.textStyles.headline1.fontSize,
                 fontWeight = FontWeight.Medium,
+            )
+        }
+    }
+}
+
+/**
+ * 结晶强化的一行档位（[DashboardSheet.levels]）：左侧「0到1」，右侧保险金数值。
+ *
+ * 正在打折的档位换成 Important 强调底色（与强卡成功率计算器的选中卡同一套配色），
+ * 没打折的档位与弹层其它内容卡同底色。
+ */
+@Composable
+private fun DashboardLevelCard(row: DashboardLevelRow) {
+    val colors = if (row.highlight) {
+        importantCardColors()
+    } else {
+        CardDefaults.defaultColors(color = sheetCardColor())
+    }
+    val titleColor = if (row.highlight) colors.contentColor else MiuixTheme.colorScheme.onSurfaceContainer
+    val valueColor = if (row.highlight) colors.contentColor else MiuixTheme.colorScheme.onSurfaceContainerVariant
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = SheetCardBottomPadding),
+        cornerRadius = SheetCardCornerRadius,
+        insideMargin = BasicComponentDefaults.InsideMargin,
+        colors = colors,
+        pressFeedbackType = PressFeedbackType.Sink,
+        showIndication = true,
+        // 档位卡只有按压反馈，没有点击动作。
+        onClick = {},
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = row.label,
+                style = MiuixTheme.textStyles.headline1,
+                fontWeight = FontWeight.Medium,
+                color = titleColor,
+                maxLines = 1,
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = row.value,
+                style = MiuixTheme.textStyles.body1,
+                fontWeight = FontWeight.Medium,
+                color = valueColor,
+                maxLines = 1,
             )
         }
     }

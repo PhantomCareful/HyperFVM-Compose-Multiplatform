@@ -20,13 +20,15 @@ import java.time.LocalDate
 
 /**
  * 仪表盘数据仓库：游戏配置统一读官方编码包 `config.data`（双爆 / 施肥 / 欢乐假期 /
- * 年活动 / 甜蜜岛 / 日氪），Git 配置源走网络，再加上每日签到这张纯本地卡片，
+ * 年活动 / 甜蜜岛 / 二转打折 / 结晶强化打折），Git 配置源走网络，再加上每日签到这张纯本地卡片，
  * 合并成 id → 状态 的表。
  *
  * 日氪（每日充值的节日期与默认期）不在 Git 报文里：时间与档位直接读包的
  * `rechargeActivity.xml`，见 [RechargeActivityRepository.dailyPay]；欢乐假期也从
  * 包的 `NewActivityConfigXml.xml` 读时间与本期道具，弹层再去兑换清单里推兑换项
  * 与返场卡片名单，不再依赖 Git 报文里手写的日期与名单。
+ * 二转打折与结晶强化打折同样只看游戏配置（`compose.xml` / `crystone.xml`），
+ * 没有起止时间：保险金落在打折区间内、或与正常价对不上就算在打折。
  *
  * 每个源自己兜底（失败只是它对应的几张卡缺项），所以这里不需要 try：
  * 缺项由界面按 [DashboardStatus.Failed] 显示。月末提醒不在这里：它是一句固定文案，
@@ -89,6 +91,13 @@ object DashboardRepository {
             }
             val newYear = async { DashboardGameSources.newYear(packageEntry("new_year.xml")) }
             val sweetIsland = async { DashboardGameSources.sweetIsland(packageEntry("sweetisland.xml")) }
+            // 二转与结晶打折不再有起止时间：直接从游戏配置里读出正在打折的卡片与档位。
+            val transferDiscount = async {
+                DashboardGameSources.transferDiscount(packageEntry("compose.xml"))
+            }
+            val cryStoneDiscount = async {
+                DashboardGameSources.cryStoneDiscount(packageEntry("crystone.xml"))
+            }
             // 欢乐扭蛋不属于卡片表，单独挂在快照上给仪表盘的扭蛋卡用；
             // 它和 card_desc 一样只读 config.data 包，包里没有时卡片提示「暂无配置」。
             val egg = async { LuckyEggRepository.load(env) }
@@ -100,6 +109,8 @@ object DashboardRepository {
                 happyHoliday.await(),
                 newYear.await(),
                 sweetIsland.await(),
+                transferDiscount.await(),
+                cryStoneDiscount.await(),
             )
             val result = LinkedHashMap<DashboardCardId, DashboardEntry>()
             sources.forEach(result::putAll)

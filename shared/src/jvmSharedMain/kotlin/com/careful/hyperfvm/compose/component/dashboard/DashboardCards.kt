@@ -192,7 +192,7 @@ internal fun DashboardEntryCards(
  * 长按拖动排序仍由外层手柄接管。带进度底的卡由 [DashboardProgressStatusCard]
  * 负责分层，保证按压反馈盖在进度底上面。
  *
- * @param title 卡面标题，由调用方传入（双爆与二转打折会覆盖默认标题）。
+ * @param title 卡面标题，由调用方传入（双爆会覆盖默认标题）。
  * @param progressReveal 进度条的展开系数（0→1 的曲线）：每次刷新后从 0 长到 1，
  *   背景条就会从左侧喷到目标宽度。它由屏幕层持有，卡片被列表回收再滚回来时不会重播。
  */

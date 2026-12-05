@@ -234,10 +234,141 @@ internal object DashboardGameSources {
                 id = DashboardCardId.HappyHoliday,
                 status = status,
                 times = timesOf(start, end),
+                sectionTitle = "返场卡片名单",
                 itemIds = itemIds,
                 fromExchanges = true,
             )
             mapOf(DashboardCardId.HappyHoliday to entry)
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    /**
+     * 二转打折 / 结晶强化打折的报文：一份是二转卡表 `compose.xml`（`<Translate>`），
+     * 另一份是结晶强化的 `crystone.xml`（`<crystone_upgrade>`）。两项都只按保额 / 保费判断，
+     * 不再依赖 Git 报文里的活动起止时间。
+     */
+    private val TranslateTag = Regex("""<Translate\b[^>]*>""")
+    private val InsuranceAttr = Regex("""\binsurance="([^"]*)""")
+    private val TranslateDescAttr = Regex("""\bdesc="([^"]*)""")
+
+    /** 二转保险金的正常值都在区间外（500 / 5000 / 7500），落在开区间内就是打折。 */
+    private const val DiscountInsuranceMin = 500
+    private const val DiscountInsuranceMax = 5000
+
+    /**
+     * 服务端 `compose.xml` 里 `<Translate desc>` 与防御卡目录对不上的名字：统一换成目录里
+     * 同 id 的名字，名单才能对上目录。两类别名：
+     * - 服务端笔误：「负离子雷电面包」「热量反弹补丁」「宗布神·后裔」；
+     * - 二转形态写法：「风车龙二转」「五谷丰登二转」（目录里就是对应的第三个形态名，
+     *   格林机枪同理，目录名不带「小」）。
+     * 以后再有类似错误就往这里加。
+     */
+    private val TranslateNameCorrections = mapOf(
+        "负离子雷电面包" to "负离子面包",
+        "格林机枪小笼包" to "格林机枪笼包",
+        "热量反弹补丁" to "热量反弹布丁",
+        "风车龙二转" to "迅猛风车龙",
+        "宗布神·后裔" to "宗布神·后羿",
+        "五谷丰登二转" to "杂粮大丰收",
+    )
+
+    /**
+     * 二转打折：读 `compose.xml` 全部 `<Translate>`，保险金落在
+     * ([DiscountInsuranceMin], [DiscountInsuranceMax]) 开区间内的就是本期打折的返场卡。
+     *
+     * 当前固定打三折（500 → 1500），但这里按区间筛而不是认 1500：以后折扣力度变了，
+     * 只要保险金仍落在正常值之间就照样能认出来。名单顺序沿用配置顺序，名字按
+     * [TranslateNameCorrections] 换成目录里的名字；一个都没有时卡片写「暂无」，点卡片不弹层。
+     */
+    fun transferDiscount(body: String?): Map<DashboardCardId, DashboardEntry> {
+        if (body == null) return emptyMap()
+        return try {
+            val discounted = TranslateTag.findAll(body).mapNotNull { tag ->
+                val insurance = InsuranceAttr.find(tag.value)
+                    ?.groupValues?.get(1)?.trim()?.toIntOrNull()
+                    ?: return@mapNotNull null
+                if (insurance <= DiscountInsuranceMin || insurance >= DiscountInsuranceMax) {
+                    return@mapNotNull null
+                }
+                val rawName = TranslateDescAttr.find(tag.value)
+                    ?.groupValues?.get(1)?.trim().orEmpty()
+                insurance to (TranslateNameCorrections[rawName] ?: rawName)
+            }.toList()
+            val names = discounted.map { it.second }.filter { it.isNotEmpty() }.distinct()
+            if (names.isEmpty()) {
+                return mapOf(DashboardCardId.TransferDiscount to DashboardEntry(DashboardStatus.None))
+            }
+            val insurances = discounted.map { it.first }.distinct().sorted()
+            val entry = dashboardEntryWithSheet(
+                id = DashboardCardId.TransferDiscount,
+                status = "${names.size}张",
+                tips = "以下卡片二转保险金为${insurances.joinToString("、")}点券",
+                // 标题就在 TipsCard 里，名单上方不再单独放一行「返场卡片名单」。
+                cards = names,
+            )
+            mapOf(DashboardCardId.TransferDiscount to entry)
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    /** 一档结晶强化的保额：`<crystone_upgrade>` 的 orig_level 与 safemoney。 */
+    private val CryStoneUpgradeTag = Regex("""<crystone_upgrade\b[^>]*>""")
+    private val OrigLevelAttr = Regex("""\borig_level="([^"]*)""")
+    private val SafeMoneyAttr = Regex("""\bsafemoney="([^"]*)""")
+
+    /**
+     * 未打折时 16 档的保险金，下标即 orig_level。
+     * 配置里的值和这里对不上就说明这一档在打折（当前 10-15 档为半价）。
+     */
+    private val NormalSafeMoney = listOf(
+        0, 10, 25, 50, 75, 450, 1000, 1500, 2000, 2500,
+        5500, 9000, 10000, 11500, 12500, 20000,
+    )
+
+    /**
+     * 结晶强化打折：读 `crystone.xml` 全部 `<crystone_upgrade>`，逐档对照正常保险金表，
+     * 数值不一致就是这一档在打折。
+     *
+     * 弹层里每档一行卡（「0到1」+ 保险金），从高档到低档倒序排（先显示 15到16），
+     * 打折的档位换成 Important 强调色；没有一档打折时状态写「暂无」，弹层里仍铺完整
+     * 档位表，方便直接查正常价格——它没有「上一轮」的概念，标题不加后缀。
+     */
+    fun cryStoneDiscount(body: String?): Map<DashboardCardId, DashboardEntry> {
+        if (body == null) return emptyMap()
+        return try {
+            val rows = CryStoneUpgradeTag.findAll(body).mapNotNull { tag ->
+                val level = OrigLevelAttr.find(tag.value)
+                    ?.groupValues?.get(1)?.trim()?.toIntOrNull()
+                    ?: return@mapNotNull null
+                val money = SafeMoneyAttr.find(tag.value)
+                    ?.groupValues?.get(1)?.trim()?.toIntOrNull()
+                    ?: return@mapNotNull null
+                val normal = NormalSafeMoney.getOrNull(level) ?: return@mapNotNull null
+                Triple(level, money, money != normal)
+            }.sortedByDescending { it.first }.toList()
+            if (rows.isEmpty()) return emptyMap()
+            val discounted = rows.count { it.third }
+            val entry = dashboardEntryWithSheet(
+                id = DashboardCardId.CryStoneDiscount,
+                status = if (discounted > 0) "${discounted}档" else DashboardStatus.None,
+                levels = rows.map { (level, money, highlight) ->
+                    DashboardLevelRow(
+                        label = "${level}到${level + 1}",
+                        value = "$money",
+                        highlight = highlight,
+                    )
+                },
+                tips = if (discounted > 0) {
+                    "参与打折的档位已突出显示"
+                } else {
+                    "当前暂无打折活动"
+                },
+                previousRoundOnNone = false,
+            )
+            mapOf(DashboardCardId.CryStoneDiscount to entry)
         } catch (_: Exception) {
             emptyMap()
         }

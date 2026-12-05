@@ -164,6 +164,15 @@ sealed interface Route : NavKey {
      */
     data object NecklaceRingCollection : Route
 
+    /**
+     * 婚礼页：按婚礼规格分四节展示可选的婚礼套装，每张卡片放男女两件。
+     * 点卡片在弹层里看两件套装的体力与描述。
+     *
+     * 不带参数：数据来自配置包 `wedding.xml`（见
+     * [com.careful.hyperfvm.compose.data.wedding.WeddingRepository]），进程重建后自己重新加载一份。
+     */
+    data object Wedding : Route
+
     /** 食神谱合集目录页：按上等佳肴 / 秘制佳肴 / 极品佳肴分组列出全部食神谱。 */
     data object CookeryIndex : Route
 
@@ -376,6 +385,7 @@ sealed interface Route : NavKey {
             WingCollection -> "wingCollection"
             BadgeCollection -> "badgeCollection"
             NecklaceRingCollection -> "necklaceRingCollection"
+            Wedding -> "wedding"
             CookeryIndex -> "cookeryIndex"
             is IcuFraud -> "icuFraud/$qq"
             FraudList -> "fraudList"
@@ -510,6 +520,7 @@ sealed interface Route : NavKey {
                 "wingCollection" -> WingCollection
                 "badgeCollection" -> BadgeCollection
                 "necklaceRingCollection" -> NecklaceRingCollection
+                "wedding" -> Wedding
                 "cookeryIndex" -> CookeryIndex
                 "fraudList" -> FraudList
                 "dataStation" -> DataStation

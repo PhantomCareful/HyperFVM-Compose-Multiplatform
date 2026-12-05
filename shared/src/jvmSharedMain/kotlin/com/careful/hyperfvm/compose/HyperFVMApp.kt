@@ -88,6 +88,7 @@ import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImageCatego
 import com.careful.hyperfvm.compose.screen.dataCenter.accessories.NecklaceRingCollectionScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.badges.BadgeCollectionScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.clothing.ClothingCollectionScreen
+import com.careful.hyperfvm.compose.screen.dataCenter.wedding.WeddingScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.wings.WingCollectionScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.cookery.CookeryDetailScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.cookery.CookeryIndexScreen
@@ -422,7 +423,7 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
     //   注意这次入栈没有源时（弹层里的跳转、外部入口直达、返回栈恢复）miuix 的 Expansion
     //   预设会硬编码退回 NavTransitions.MiuixDefault，不跟随全局转场样式——这是 0.9.5-rc01
     //   的内部行为，外部无法接管，所以这类页面只在有源时才是「一镜到底」。
-    // - 没有源的路由（内容直达目录里的全部子页——假期特惠三页、五个榜单、游戏小百科的六个
+    // - 没有源的路由（内容直达目录里的全部子页——假期特惠三页、五个榜单、游戏小百科的七个
     //   合集及其两个目录页、数据图的七个分类页，以及只从弹层 / 关于页进入的页面）不传 transition，
     //   直接继承 NavDisplay 的全局转场，设置里的「转场样式」才对它们生效。目录里的小气泡入口
     //   刻意不挂源：入口太轻，展开动画反而突兀（食神谱 / 概率公示目录页从数据中心搬进气泡后
@@ -572,6 +573,10 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     }
                     entry<Route.NecklaceRingCollection>(swipeDismiss = swipeBackDirection) {
                         NecklaceRingCollectionScreen(onBack = { navigator.pop() })
+                    }
+                    // 婚礼页：从游戏小百科的「婚礼」气泡进入（入口不挂源），继承全局转场样式。
+                    entry<Route.Wedding>(swipeDismiss = swipeBackDirection) {
+                        WeddingScreen(onBack = { navigator.pop() })
                     }
                     // 目录页从游戏小百科气泡进入（入口不挂源），不传 transition，继承全局转场样式。
                     entry<Route.CookeryIndex>(swipeDismiss = swipeBackDirection) {

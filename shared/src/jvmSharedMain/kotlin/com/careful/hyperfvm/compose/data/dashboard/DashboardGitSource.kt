@@ -55,7 +55,6 @@ internal object DashboardGitSource {
     /** 按 `name` 分发；返回 null 表示本轮不展示的条目（如 App 通知）。 */
     private fun parseItem(item: JSONObject): Pair<DashboardCardId, DashboardEntry>? =
         when (item.optString("name")) {
-            "二转打折" -> DashboardCardId.TransferDiscount to transferDiscount(item)
             "三岛" -> DashboardCardId.ThreeIslands to cardListRatio(
                 id = DashboardCardId.ThreeIslands,
                 item = item,
@@ -69,25 +68,16 @@ internal object DashboardGitSource {
             "福利打卡" -> DashboardCardId.BirthdayActivity to birthdayActivity(item)
             "助人为乐" -> DashboardCardId.CrossServerTeamUp to generic(DashboardCardId.CrossServerTeamUp, item)
             "营地任务" -> DashboardCardId.CampTask to campTask(item)
-            "豪华婚礼" -> DashboardCardId.WeddingDiscount to generic(
-                id = DashboardCardId.WeddingDiscount,
-                item = item,
-                // Java 版弹窗里的「查看米鼠的图」对应的就是这张婚礼服装图。
-                images = listOf("tiramisu_image_1_6"),
-            )
-            "结晶打折" -> DashboardCardId.CryStoneDiscount to generic(DashboardCardId.CryStoneDiscount, item)
             "世界BOSS" -> DashboardCardId.WorldBoss to worldBoss(item)
             // App 通知及其它本轮不迁移的条目。
             else -> null
         }
 
     /**
-     * 通用活动：助人为乐 / 豪华婚礼 / 结晶打折。
+     * 通用活动：助人为乐。
      *
      * 结束当天过了 10 点就当活动结束 —— Java 版这条规则对日氪和世界BOSS 也不适用，
      * 所以这两张卡各自单独实现。
-     *
-     * [images] 是弹层里「米鼠的图」的文件名，目前只有豪华婚礼带一张婚礼服装图。
      */
     private fun generic(
         id: DashboardCardId,
@@ -202,26 +192,6 @@ internal object DashboardGitSource {
         )
     }
 
-    /** 二转打折：状态同 [cardListRatio]，卡表张数接在标题后面（「二转打折 - 6张」）。 */
-    private fun transferDiscount(item: JSONObject): DashboardEntry {
-        val cards = cardsOf(item)
-        val (today, start, end) = range(item)
-        val length = DashboardDates.daysBetween(start, end) - 1
-        val status = when {
-            today.isBefore(start) -> "即将开始"
-            today.isAfter(end) -> DashboardStatus.None
-            today == end && DashboardDates.hour() >= 10 -> DashboardStatus.None
-            else -> "${DashboardDates.daysBetween(start, today)}/$length"
-        }
-        return dashboardEntryWithSheet(
-            id = DashboardCardId.TransferDiscount,
-            status = status,
-            times = timesOf(start, end),
-            sectionTitle = CardsSection,
-            cards = cards,
-        ).copy(title = "二转打折 - ${cards.size}张")
-    }
-
     /**
      * 福利打卡：活动结束后还有一段「领奖期」，一直到页面关闭为止，
      * 所以它的结束判断看 `closeDate` 而不是 `endDate`。
@@ -290,10 +260,7 @@ internal object DashboardGitSource {
         DashboardCardId.CrossServerTeamUp,
         DashboardCardId.ThreeIslands,
         DashboardCardId.FoodContest,
-        DashboardCardId.TransferDiscount,
         DashboardCardId.CampTask,
-        DashboardCardId.WeddingDiscount,
-        DashboardCardId.CryStoneDiscount,
         DashboardCardId.BirthdayActivity,
         // Java 版网络失败时直接隐藏世界BOSS，这里保留它并给出同样的提示，
         // 因为 Compose 版的卡片显隐已经交给用户自己控制。
