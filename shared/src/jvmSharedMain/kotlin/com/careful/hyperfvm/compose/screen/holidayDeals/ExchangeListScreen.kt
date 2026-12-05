@@ -51,8 +51,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.LineSectionTitle
 import com.careful.hyperfvm.compose.component.card.TipsCard
-import com.careful.hyperfvm.compose.component.card.errataCardColors
-import com.careful.hyperfvm.compose.component.card.importantCardColors
+import com.careful.hyperfvm.compose.component.card.accentCardColors
+import com.careful.hyperfvm.compose.component.card.warningCardColors
 import com.careful.hyperfvm.compose.component.image.ItemIcon
 import com.careful.hyperfvm.compose.component.itemQuery.ItemDetailCard
 import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
@@ -817,7 +817,7 @@ private fun ExchangeGrid(
                 TipsCard(
                     tips = BoundTips,
                     outerPadding = PaddingValues(0.dp),
-                    colors = errataCardColors(),
+                    colors = warningCardColors(),
                 )
             }
             if (items.isEmpty()) {
@@ -1051,7 +1051,7 @@ private fun ExchangeSign(sign: String) {
 /**
  * 兑换流程里的一张道具卡：图在上、数量在下，卡片按 [RewardCardAspectRatio] 随可用宽度缩放。
  *
- * 配色跟语义走：绑定道具用勘误卡那套淡粉底 + 亮红字，不绑定的用 [importantCardColors]
+ * 配色跟语义走：绑定道具用WarningCard那套淡粉底 + 亮红字，不绑定的用 [accentCardColors]
  * （与 TipsCard 同源），一眼能分出两类。
  *
  * 长按看名称、单击看详情，手势与周氪页完全一致。
@@ -1065,7 +1065,7 @@ private fun ExchangeItemTile(
 ) {
     val tooltipState = rememberTooltipState(isPersistent = false)
     val scope = rememberCoroutineScope()
-    val colors = if (item.bound) errataCardColors() else importantCardColors()
+    val colors = if (item.bound) warningCardColors() else accentCardColors()
     AppTooltipBox(
         text = displayName,
         state = tooltipState,

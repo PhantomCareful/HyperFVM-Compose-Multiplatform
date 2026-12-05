@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.careful.hyperfvm.compose.component.card.activeStatusCardBackgroundColor
+import com.careful.hyperfvm.compose.component.card.regularStrongAccentCardColors
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierAdjustment
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
@@ -1020,12 +1020,12 @@ private class ProfileEntry(val title: String, val value: String, val highlighted
  * 单张属性卡，样式与「需金币 / 保险金」一致；强调色的两张是体力与冷却。
  *
  * 强调只换卡面：底色取美食悬赏开启声望翻倍时进度条那格的颜色
- * （[activeStatusCardBackgroundColor]），标题与数值仍用普通卡那套配色。
+ * （常规特别强调Card，[regularStrongAccentCardColors]），标题与数值仍用普通卡那套配色。
  */
 @Composable
 private fun ProfileCard(entry: ProfileEntry, modifier: Modifier = Modifier) {
     val colors = if (entry.highlighted) {
-        CardDefaults.defaultColors(color = activeStatusCardBackgroundColor())
+        regularStrongAccentCardColors()
     } else {
         CardDefaults.defaultColors()
     }

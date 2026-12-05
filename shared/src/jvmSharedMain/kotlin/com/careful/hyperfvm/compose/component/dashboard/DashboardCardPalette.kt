@@ -2,10 +2,10 @@ package com.careful.hyperfvm.compose.component.dashboard
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import com.careful.hyperfvm.compose.component.card.activeStatusCardAccentColor
-import com.careful.hyperfvm.compose.component.card.activeStatusCardBackgroundColor
-import com.careful.hyperfvm.compose.component.card.activeStatusCardContentColor
-import com.careful.hyperfvm.compose.component.card.errataCardColors
+import com.careful.hyperfvm.compose.component.card.strongAccentCardAccentColor
+import com.careful.hyperfvm.compose.component.card.strongAccentCardBackgroundColor
+import com.careful.hyperfvm.compose.component.card.strongAccentCardColors
+import com.careful.hyperfvm.compose.component.card.warningCardColors
 import com.careful.hyperfvm.compose.data.dashboard.DashboardStyle
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -67,17 +67,15 @@ internal fun dashboardCardPalette(style: DashboardStyle, hasProgress: Boolean): 
         }
 
         DashboardStyle.Green -> {
-            val card = CardDefaults.defaultColors(
-                color = activeStatusCardBackgroundColor(),
-                contentColor = activeStatusCardContentColor(),
-            )
+            // 特别强调Card：仪表盘「全天双爆开启」那张绿卡。
+            val card = strongAccentCardColors()
             DashboardCardPalette(
                 card = card,
                 // 标题与右侧状态同色：深色 Monet 下内容色是 onTertiaryContainer，
                 // 跟卡面配套，不会像常规标题色那样在彩色底上发灰。
                 title = card.contentColor,
                 detail = card.contentColor.copy(alpha = DetailAlpha),
-                status = activeStatusCardAccentColor(),
+                status = strongAccentCardAccentColor(),
                 progress = card.contentColor.copy(alpha = ProgressAlpha),
             )
         }
@@ -89,14 +87,14 @@ internal fun dashboardCardPalette(style: DashboardStyle, hasProgress: Boolean): 
                 card = card,
                 title = card.contentColor,
                 detail = scheme.onSurfaceContainerVariant,
-                status = activeStatusCardAccentColor(),
+                status = strongAccentCardAccentColor(),
                 // 状态绿本身就很浅，再叠一层 alpha 就看不见了，这里直接不透明铺。
-                progress = activeStatusCardBackgroundColor(),
+                progress = strongAccentCardBackgroundColor(),
             )
         }
 
         DashboardStyle.Red -> {
-            val card = errataCardColors()
+            val card = warningCardColors()
             DashboardCardPalette(
                 card = card,
                 title = card.contentColor,

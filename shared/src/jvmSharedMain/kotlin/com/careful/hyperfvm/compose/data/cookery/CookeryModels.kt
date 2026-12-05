@@ -52,7 +52,7 @@ internal class CookeryAuxiliaryGroup(
  * 辅助组里的提示卡。
  *
  * [isWarning] 为 true 时用勘误的红色样式（Java 版 `colorErrorContainer`），
- * 否则用 Important 样式（`importantCardColors`）。
+ * 否则用 Important 样式（`accentCardColors`）。
  */
 internal class CookeryTip(
     val text: String,

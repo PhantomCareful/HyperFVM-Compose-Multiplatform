@@ -6,48 +6,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_DARK
-import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_SYSTEM
-import com.careful.hyperfvm.compose.ui.theme.LocalColorMode
+import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.ui.AppCard
 import top.yukonga.miuix.kmp.basic.CardColors
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
-
-/**
- * Important 卡的配色，对应 Java 版的 `ImportantCardViewBackground` / `TextViewColorOnImportantCardView`。
- * miuix 没有「警告/提示」语义色：Monet 动态取色下用 secondaryContainer 系，
- * miuix 静态色板下用 tertiaryContainer 系，都取各自的 on* 配套色。
- */
-@Composable
-fun importantCardColors(): CardColors {
-    val isMonet = LocalColorMode.current in COLOR_MODE_MONET_SYSTEM..COLOR_MODE_MONET_DARK
-    return CardDefaults.defaultColors(
-        color = if (isMonet) {
-            MiuixTheme.colorScheme.secondaryContainer
-        } else {
-            MiuixTheme.colorScheme.tertiaryContainer
-        },
-        contentColor = if (isMonet) {
-            MiuixTheme.colorScheme.onSecondaryContainer
-        } else {
-            MiuixTheme.colorScheme.onTertiaryContainer
-        },
-    )
-}
 
 /** [TipsCard] 的默认外边距：左右 12dp、底部 12dp，即页面里卡片之间的标准间距。 */
 val TipsCardOuterPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp)
 
-/** 页面顶部的 tips 卡：一行说明文字，对应 Java 版的 Important 卡。
+/** 页面顶部的 tips 卡：一行说明文字，配色与文字走 [tipsCardColors]（Mishka 式弱化提示）。
  *
  * 卡片本身不跳转，只保留 Sink 按压反馈，与 Java 版的统一手感一致；
  * 外链统一走各页面顶栏的入口（如概率公示合集的「官方公示合集」弹层）。
  * [outerPadding] 按调用方的版心调整：已经自带内容边距的容器（如瀑布流）传
  * `PaddingValues(0.dp)` 即可，避免双重缩进。
- * [colors] 默认是 Important 配色；个别页面需要别的语义色（如查黑「没有记录」用状态卡绿）
+ * [colors] 默认是 [tipsCardColors]；个别页面需要别的语义色（如查黑「没有记录」用状态卡绿）
  * 时传入自定义 [CardColors]，正文色跟随 `contentColor`。
  */
 @Composable
@@ -57,7 +31,7 @@ fun TipsCard(
     outerPadding: PaddingValues = TipsCardOuterPadding,
     colors: CardColors? = null,
 ) {
-    val cardColors = colors ?: importantCardColors()
+    val cardColors = colors ?: tipsCardColors()
     AppCard(
         modifier = modifier
             .fillMaxWidth()
@@ -73,7 +47,7 @@ fun TipsCard(
             text = tips,
             modifier = Modifier.padding(16.dp),
             color = cardColors.contentColor,
-            fontSize = MiuixTheme.textStyles.body2.fontSize,
+            fontSize = 13.sp,
         )
     }
 }

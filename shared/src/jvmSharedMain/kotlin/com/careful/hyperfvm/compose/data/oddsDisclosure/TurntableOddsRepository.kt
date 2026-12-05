@@ -55,9 +55,9 @@ object TurntableOddsRepository {
     )
 
     /**
-     * 个别抽奖对勘误卡文案的覆写；没列出的场次按默认文案 [OddsErrataTips] 处理。
+     * 个别抽奖对WarningCard文案的覆写；没列出的场次按默认文案 [OddsErrataTips] 处理。
      *
-     * 键与 [DrawDescriptions] 一致；写成空串用默认文案，写成 null 则不显示勘误卡。
+     * 键与 [DrawDescriptions] 一致；写成空串用默认文案，写成 null 则不显示WarningCard。
      */
     private val DrawErrata = mapOf<String, String?>(
         NormalDraw to Errata,
@@ -160,7 +160,7 @@ object TurntableOddsRepository {
      * 解析一张三列或四列的概率表；表头行、合计行与解析不了的行都跳过。
      *
      * 「送幸运星」列的值（0/1）映射成 [OddsItem.expected]：送 1 颗星的奖励是值得关注的好东西，
-     * 详情页用 Important 卡突出；列表里没有这一列时（如豪华转转）全部按普通卡展示。
+     * 详情页用 强调Card突出；列表里没有这一列时（如豪华转转）全部按普通卡展示。
      */
     private fun parseTable(tableHtml: String, name: String): LotteryDraw? {
         val prizes = mutableListOf<OddsItem>()
@@ -200,7 +200,7 @@ object TurntableOddsRepository {
             image = null,
             description = DrawDescriptions[name],
             prizes = prizes,
-            // 键不存在时按默认文案处理；显式写 null 才隐藏勘误卡。
+            // 键不存在时按默认文案处理；显式写 null 才隐藏WarningCard。
             errata = DrawErrata.getOrElse(name) { "" },
         )
     }

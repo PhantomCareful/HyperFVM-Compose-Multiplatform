@@ -244,6 +244,64 @@ internal object DashboardGameSources {
         }
     }
 
+    /** 美食大赛入口图标的 `name`；`time` 写法与欢乐假期同一种（见 [HappyHolidayTime]）。 */
+    private val FoodContestIcon = Regex("""<icon\b[^>]*name="menuMeiShiMatchdBtn"[^>]*/?>""")
+
+    /**
+     * 美食大赛：起止时间与欢乐假期一样读 `NewActivityConfigXml.xml` 的入口图标
+     * （`menuMeiShiMatchdBtn`），不再依赖 Git 报文。
+     *
+     * 配置里可能同时留着上一轮与这一轮的入口（`icon_list` 与 `icon_list_qqgame` 两块也
+     * 各写一份）：今天落在哪一段就用哪段，都不在就取最近开始的那段（已结束的写「暂无」）。
+     *
+     * 返场卡片名单不在这里推：弹层拿到兑换清单后，从本轮兑换（限时兑换里需要食神券 /
+     * 厨师券 / 各种美味券的条目）的奖励里推——卡片本体、一转 / 二转套餐、技能书箱都算返场。
+     */
+    fun foodContest(body: String?): Map<DashboardCardId, DashboardEntry> {
+        if (body == null) return emptyMap()
+        return try {
+            val ranges = FoodContestIcon.findAll(body).mapNotNull { icon ->
+                val time = HappyHolidayTime.find(icon.value)?.groupValues?.get(1)
+                    ?: return@mapNotNull null
+                val start = slashDate(time.substringBefore('-')) ?: return@mapNotNull null
+                val end = slashDate(time.substringAfter('-', "")) ?: return@mapNotNull null
+                start to end
+            }.distinct().toList()
+            if (ranges.isEmpty()) return emptyMap()
+            val today = DashboardDates.today()
+            val range = ranges.firstOrNull { !today.isBefore(it.first) && !today.isAfter(it.second) }
+                ?: ranges.filter { !today.isBefore(it.first) }.maxByOrNull { it.first }
+                ?: ranges.minByOrNull { it.first }
+                ?: return emptyMap()
+            val entry = dashboardEntryWithSheet(
+                id = DashboardCardId.FoodContest,
+                status = cardListStatus(range.first, range.second),
+                times = timesOf(range.first, range.second),
+                // 奖励与任务清单是二级页：入口紧跟开始 / 结束日期卡，不从底部再放一个。
+                timesEntry = DashboardSheetEntry("查看奖励与任务清单", "foodContest"),
+                sectionTitle = DashboardCardsSection,
+                foodContestExchanges = true,
+            )
+            mapOf(DashboardCardId.FoodContest to entry)
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    /**
+     * 带卡表活动的卡片状态：进度天数要减 1，结束当天过了 10 点就算结束
+     * （与 Java 版三岛 / 美食大赛的规则一致）。
+     */
+    private fun cardListStatus(start: LocalDate, end: LocalDate): String {
+        val today = DashboardDates.today()
+        return when {
+            today.isBefore(start) -> "即将开始"
+            today.isAfter(end) -> DashboardStatus.None
+            today == end && DashboardDates.hour() >= 10 -> DashboardStatus.None
+            else -> "${DashboardDates.daysBetween(start, today)}/${DashboardDates.daysBetween(start, end) - 1}"
+        }
+    }
+
     /**
      * 二转打折 / 结晶强化打折的报文：一份是二转卡表 `compose.xml`（`<Translate>`），
      * 另一份是结晶强化的 `crystone.xml`（`<crystone_upgrade>`）。两项都只按保额 / 保费判断，
@@ -563,7 +621,7 @@ internal object DashboardGameSources {
     private val MaxGetAttr = Regex("""maxGet\s*=\s*"([^"]*)"""")
 
     /**
-     * 今天有场次就是「今日开启」（勘误卡同款的醒目红），点卡片先弹提示、
+     * 今天有场次就是「今日开启」（WarningCard同款的醒目红），点卡片先弹提示、
      * 说明今天的场次时段；今天没有则显示下一场的日期，未来一场都没有就写「暂无」。
      *
      * 场次卡跟随 Java 版：整行大卡，除日期时段外还带红包总金额、个数与单个金额区间。

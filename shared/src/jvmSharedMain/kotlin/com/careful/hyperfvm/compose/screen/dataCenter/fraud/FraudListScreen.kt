@@ -172,13 +172,18 @@ fun FraudListScreen(onBack: () -> Unit) {
             )
         },
     ) { padding ->
+        // 顶栏（含搜索框）到首条卡只留一小段：下拉刷新指示器展开时自带高度。
+        // 这份留白同时交给下拉刷新（与 miuix demo 一样两处共用同一个值）：miuix 把
+        // 指示器画在 contentPadding 的上缘，指示器正好落进列表顶部的留白里；只按顶栏
+        // 高度传会让圆环紧贴顶栏底边，被顶栏的模糊带盖掉一截。
+        val listTopPadding = padding.calculateTopPadding() + 4.dp
+        val listBottomPadding = maxOf(padding.calculateBottomPadding(), imeBottomPadding) + 12.dp
         AppPullToRefresh(
             isRefreshing = refreshing,
             onRefresh = requestRefresh,
             modifier = Modifier.fillMaxSize(),
             topAppBarScrollBehavior = scrollBehavior,
-            // 指示器避开折叠顶栏：内容顶部内边距正好就是顶栏（含搜索框）高度。
-            contentPadding = PaddingValues(top = padding.calculateTopPadding()),
+            contentPadding = PaddingValues(top = listTopPadding, bottom = listBottomPadding),
             refreshTexts = listOf(
                 "下拉刷新名单",
                 "松开立即刷新",
@@ -196,9 +201,8 @@ fun FraudListScreen(onBack: () -> Unit) {
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        // 顶栏（含搜索框）到首条卡只留一小段：下拉刷新指示器展开时自带高度。
-                        top = padding.calculateTopPadding() + 4.dp,
-                        bottom = maxOf(padding.calculateBottomPadding(), imeBottomPadding) + 12.dp,
+                        top = listTopPadding,
+                        bottom = listBottomPadding,
                     ),
                 ) {
                     if (filtered.isEmpty()) {

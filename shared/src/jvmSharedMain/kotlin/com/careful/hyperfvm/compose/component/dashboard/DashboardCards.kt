@@ -36,14 +36,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.careful.hyperfvm.compose.component.card.errataCardColors
+import com.careful.hyperfvm.compose.component.card.regularStatusCardColors
 import com.careful.hyperfvm.compose.component.card.statusCardAccentColor
-import com.careful.hyperfvm.compose.component.card.statusCardBackgroundColor
+import com.careful.hyperfvm.compose.component.card.statusCardColors
+import com.careful.hyperfvm.compose.component.card.warningCardColors
 import com.careful.hyperfvm.compose.data.dashboard.DashboardCardId
 import com.careful.hyperfvm.compose.data.dashboard.DashboardEntry
 import com.careful.hyperfvm.compose.ui.AppCard
 import top.yukonga.miuix.kmp.basic.CardColors
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
@@ -356,7 +356,7 @@ private fun DashboardStatusCardBody(
  * [PressFeedbackType.Tilt] 也是 KernelSU 原样的按压倾斜反馈：`pressable` 自己解析按压手势，
  * 不依赖 `onClick`，点击与长按拖动的分工互不干扰。
  *
- * [failed] 为 true 时（这一轮领取出错）整卡换成勘误卡那套配色（淡粉底 + 亮红字），
+ * [failed] 为 true 时（这一轮领取出错）整卡换成 WarningCard 那套配色（淡粉底 + 亮红字），
  * 右下角的图标同时换成错误态，与左下那句状态文案保持一致。
  */
 @Composable
@@ -368,9 +368,9 @@ internal fun DashboardGiftCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = if (failed) {
-        errataCardColors()
+        warningCardColors()
     } else {
-        CardDefaults.defaultColors(color = statusCardBackgroundColor())
+        statusCardColors()
     }
     DashboardEntryCard(
         title = title,
@@ -452,6 +452,7 @@ internal fun DashboardContentDirectCard(
  * 白底入口卡：更新公告原来那套画法——标题取 `onBackground`、摘要取 `onBackgroundVariant`，
  * 右下角一枚 90dp 图标压出边界、只留 16% 透明度当水印。
  *
+ * 这就是「常规StatusCard」样式：配色与常规Card 完全相同，只有这套版式。
  * 水印不挡字，所以半宽卡上也照原样排：图标比卡片还高，越出去的部分被卡片自己裁掉。
  */
 @Composable
@@ -496,7 +497,7 @@ private fun DashboardEntryCard(
     summary: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    colors: CardColors = CardDefaults.defaultColors(),
+    colors: CardColors = regularStatusCardColors(),
     titleColor: Color = colors.contentColor,
     summaryColor: Color = colors.contentColor.copy(alpha = SummaryAlpha),
     icon: @Composable (Modifier) -> Unit,
@@ -606,11 +607,11 @@ private fun DashboardUpdateCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val contentColor = CardDefaults.defaultColors(color = statusCardBackgroundColor()).contentColor
+    val contentColor = statusCardColors().contentColor
     AppCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = CardCornerRadius,
-        colors = CardDefaults.defaultColors(color = statusCardBackgroundColor()),
+        colors = statusCardColors(),
         pressFeedbackType = PressFeedbackType.Sink,
         showIndication = true,
         onClick = onClick,
@@ -657,7 +658,7 @@ internal fun DashboardIndexBuildingCard(
     progress: Float,
     modifier: Modifier = Modifier,
 ) {
-    val colors = CardDefaults.defaultColors(color = statusCardBackgroundColor())
+    val colors = statusCardColors()
     val contentColor = colors.contentColor
     val accent = statusCardAccentColor()
     val animated by animateFloatAsState(
@@ -700,7 +701,7 @@ internal fun DashboardIndexBuildingCard(
 }
 
 /**
- * 月末提醒卡：整卡一句提醒，配色同勘误卡（Java 版用的是 `colorErrorContainer`）。
+ * 月末提醒卡：整卡一句提醒，配色同WarningCard（Java 版用的是 `colorErrorContainer`）。
  *
  * 对应 Java 版 `card_dashboard_last_day_of_month`：没有标题与状态之分，
  * 整段 20sp 粗体红字，这里用 headline2 那档字号还原。
@@ -708,7 +709,7 @@ internal fun DashboardIndexBuildingCard(
  */
 @Composable
 internal fun DashboardMonthEndCard(modifier: Modifier = Modifier) {
-    val colors = errataCardColors()
+    val colors = warningCardColors()
     AppCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = CardCornerRadius,
@@ -731,14 +732,14 @@ internal fun DashboardMonthEndCard(modifier: Modifier = Modifier) {
 }
 
 /**
- * 「本轮数据由本地备份模拟」警示卡：配色同勘误卡，内容是一整段提醒。
+ * 「本轮数据由本地备份模拟」警示卡：配色同WarningCard，内容是一整段提醒。
  *
  * 只要有数据源没连上、本轮启用了本地备份，它就出现在仪表盘最顶部；
  * 一次都没成功获取过数据时没有备份可用，卡片们照旧显示「获取失败」，这张卡不出现。
  */
 @Composable
 internal fun DashboardSimulationWarningCard(modifier: Modifier = Modifier) {
-    val colors = errataCardColors()
+    val colors = warningCardColors()
     AppCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = CardCornerRadius,

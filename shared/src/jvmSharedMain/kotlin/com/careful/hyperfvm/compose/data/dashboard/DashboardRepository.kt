@@ -26,7 +26,8 @@ import java.time.LocalDate
  * 日氪（每日充值的节日期与默认期）不在 Git 报文里：时间与档位直接读包的
  * `rechargeActivity.xml`，见 [RechargeActivityRepository.dailyPay]；欢乐假期也从
  * 包的 `NewActivityConfigXml.xml` 读时间与本期道具，弹层再去兑换清单里推兑换项
- * 与返场卡片名单，不再依赖 Git 报文里手写的日期与名单。
+ * 与返场卡片名单，不再依赖 Git 报文里手写的日期与名单。美食大赛同理：
+ * 起止时间读同一份入口图标，返场卡片名单从兑换清单里的券兑换奖励里推。
  * 二转打折与结晶强化打折同样只看游戏配置（`compose.xml` / `crystone.xml`），
  * 没有起止时间：保险金落在打折区间内、或与正常价对不上就算在打折。
  *
@@ -89,6 +90,9 @@ object DashboardRepository {
             val happyHoliday = async {
                 DashboardGameSources.happyHoliday(packageEntry("NewActivityConfigXml.xml"))
             }
+            val foodContest = async {
+                DashboardGameSources.foodContest(packageEntry("NewActivityConfigXml.xml"))
+            }
             val newYear = async { DashboardGameSources.newYear(packageEntry("new_year.xml")) }
             val sweetIsland = async { DashboardGameSources.sweetIsland(packageEntry("sweetisland.xml")) }
             // 二转与结晶打折不再有起止时间：直接从游戏配置里读出正在打折的卡片与档位。
@@ -107,6 +111,7 @@ object DashboardRepository {
                 doubleExplosion.await(),
                 fertilization.await(),
                 happyHoliday.await(),
+                foodContest.await(),
                 newYear.await(),
                 sweetIsland.await(),
                 transferDiscount.await(),

@@ -38,10 +38,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.DefenseCardRow
-import com.careful.hyperfvm.compose.component.card.ErrataCard
 import com.careful.hyperfvm.compose.component.card.TipsCard
-import com.careful.hyperfvm.compose.component.card.activeStatusCardBackgroundColor
-import com.careful.hyperfvm.compose.component.card.importantCardColors
+import com.careful.hyperfvm.compose.component.card.WarningCard
+import com.careful.hyperfvm.compose.component.card.accentCardColors
+import com.careful.hyperfvm.compose.component.card.regularStrongAccentCardColors
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerItem
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerState
 import com.careful.hyperfvm.compose.component.itemQuery.ItemDetailCard
@@ -55,6 +55,7 @@ import com.careful.hyperfvm.compose.data.dashboard.DashboardSessionLayout
 import com.careful.hyperfvm.compose.data.dashboard.DashboardSheet
 import com.careful.hyperfvm.compose.data.dashboard.DashboardTimeLine
 import com.careful.hyperfvm.compose.data.dashboard.DashboardTimesLayout
+import com.careful.hyperfvm.compose.data.dashboard.needsExchanges
 import com.careful.hyperfvm.compose.data.image.AllDataImages
 import com.careful.hyperfvm.compose.data.image.DataImageEntry
 import com.careful.hyperfvm.compose.data.image.DataImageStore
@@ -69,6 +70,8 @@ import com.careful.hyperfvm.compose.data.rechargeActivity.ExchangeEntry
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityRepository
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityState
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
+import com.careful.hyperfvm.compose.data.rechargeActivity.foodContestCardNames
+import com.careful.hyperfvm.compose.data.rechargeActivity.foodContestExchanges
 import com.careful.hyperfvm.compose.platform.AppEnv
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
@@ -160,6 +163,9 @@ private const val CalendarNoteKey = "添加到系统日历"
  * 施肥与欢乐假期的弹层改用兑换清单里的实时数据：铺本期道具的资料卡，
  * 再从兑换清单里筛出需要这件道具的兑换项；兑换已下线（清单里筛不到）时兑换整块不显示。
  * 欢乐假期只留兑换货币与奖励里的宝箱，返场卡片名单也由这些兑换项的奖励推出。
+ * 美食大赛不铺米鼠的图：时间读游戏配置，返场卡片名单与兑换清单一并从本轮兑换里推——
+ * 按券名（食神券 / 厨师券 / 各种美味券）从兑换清单的限时兑换里筛，名单取这些兑换的
+ * 奖励（卡片本体 / 一转二转套餐 / 技能书箱都算）；无缝接下一轮时只留结束时间更晚的那一轮。
  */
 @Composable
 internal fun DashboardDetailSheet(
@@ -191,7 +197,7 @@ internal fun DashboardDetailSheet(
     }
     // 兑换清单要解一遍配置包才能筛，首次可能要等几秒：加载中在弹层里转圈，别让弹层突然长高。
     var exchangeLoading by remember(sheet) {
-        mutableStateOf(sheet.itemIds.isNotEmpty() && RechargeActivityRepository.cached() == null)
+        mutableStateOf(sheet.needsExchanges && RechargeActivityRepository.cached() == null)
     }
     LaunchedEffect(show, sheet) {
         if (!show) return@LaunchedEffect
@@ -207,13 +213,14 @@ internal fun DashboardDetailSheet(
             popularityLoading = false
         }
         // 道具表一次索引好：没有就退回道具 id，不阻断列表。
-        if (sheet.popularityRewards || sheet.itemIds.isNotEmpty()) {
+        // 美食大赛没有本期道具，但兑换卡点开要看道具详情，也得先把道具表索引好。
+        if (sheet.popularityRewards || sheet.needsExchanges) {
             sheetItems = runCatching {
                 ItemQueryRepository.indexById(ItemQueryRepository.ensureLoaded(env))
             }.getOrDefault(emptyMap())
         }
-        // 施肥 / 欢乐假期：内存里已有这份配置时 load 直接返回，不会重新解包；拿不到就不展示兑换清单。
-        if (sheet.itemIds.isNotEmpty()) {
+        // 施肥 / 欢乐假期 / 美食大赛：内存里已有这份配置时 load 直接返回，不会重新解包；拿不到就不展示兑换清单。
+        if (sheet.needsExchanges) {
             val result = RechargeActivityRepository.load(env)
             if (result is RechargeActivityState.Ready) {
                 exchanges = result.config.exchanges
@@ -302,13 +309,18 @@ private fun DashboardDetailContent(
             sheetItemIds.firstOrNull()
         }
     }
-    val sheetExchanges = remember(exchanges, exchangeCurrencyId) {
-        if (exchangeCurrencyId == null) {
-            emptyList()
-        } else {
-            exchanges
+    val sheetExchanges = remember(exchanges, exchangeCurrencyId, sheet.foodContestExchanges, exchangeItemNames, sheetItems) {
+        when {
+            exchangeCurrencyId != null -> exchanges
                 .filter { entry -> entry.costs.any { it.itemId == exchangeCurrencyId } }
                 .sortedBy { it.endEpochSecond }
+            // 美食大赛：限时兑换里需要食神券 / 厨师券 / 各种美味券的条目，
+            // 无缝接下一轮时新旧两轮同时在清单里，默认只展示结束时间更晚的那一轮。
+            sheet.foodContestExchanges -> foodContestExchanges(exchanges) { id ->
+                // 券名先查配置包的名称补丁，再查道具表：道具表索引比配置解析晚一步到。
+                exchangeItemNames[id] ?: sheetItems[id]?.name
+            }
+            else -> emptyList()
         }
     }
     // 本期道具：施肥铺整件肥料；欢乐假期只留兑换货币与奖励里的宝箱，且等兑换清单加载完再一起出现。
@@ -333,6 +345,15 @@ private fun DashboardDetailContent(
                 .distinct()
         }
     }
+    // 美食大赛的返场卡片名单：奖励可能是卡片本体，也可能是一转 / 二转套餐或技能书箱，
+    // 都算返场；推法与名称来源见 foodContestCardNames。
+    val foodContestCards = remember(sheet.foodContestExchanges, sheetExchanges, exchangeItemNames, sheetItems) {
+        if (!sheet.foodContestExchanges) {
+            emptyList()
+        } else {
+            foodContestCardNames(sheetExchanges) { id -> exchangeItemNames[id] ?: sheetItems[id]?.name }
+        }
+    }
     val wide = isWideGridLayout()
     val sheetUsableWidth =
         (contentWidth - NewYearSpacing * 2).coerceAtLeast(RewardCardNaturalWidth)
@@ -351,7 +372,7 @@ private fun DashboardDetailContent(
         val errata = sheet.errata
         if (errata != null) {
             item(key = "errata") {
-                ErrataCard(
+                WarningCard(
                     text = errata,
                     // 弹层内容区已有左右内边距，这里只补卡间距。
                     outerPadding = PaddingValues(bottom = SheetCardBottomPadding),
@@ -381,6 +402,22 @@ private fun DashboardDetailContent(
             }
         }
 
+        // 紧跟时间卡下方的站内入口（美食大赛的「查看奖励与任务清单」）：
+        // 与底部 entry 分开——数据层用 timesEntry 表达「要贴着日期放」这层关系。
+        val timesEntry = sheet.timesEntry
+        if (timesEntry != null) {
+            item(key = "times-entry") {
+                AppDialogButton(
+                    text = timesEntry.label,
+                    onClick = { onOpenRoute(timesEntry.routeId) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = SheetCardBottomPadding),
+                    role = AppDialogButtonRole.Primary,
+                )
+            }
+        }
+
         // 提示卡置顶：二转与结晶强化这类没有起止时间的卡，第一张就是活动说明。
         val tips = sheet.tips
         if (tips != null) {
@@ -392,9 +429,13 @@ private fun DashboardDetailContent(
             }
         }
 
-        // 欢乐假期的名单在兑换清单解完之后才推出来；施肥等卡仍用数据层写好的名单。
+        // 欢乐假期与美食大赛的名单在兑换清单解完之后才推出来；其余卡仍用数据层写好的名单。
         // 分节标题只在数据层给了 sectionTitle 时才渲染：二转打折的名单直接跟在提示卡后面。
-        val sheetCards = if (sheet.fromExchanges) exchangeCardNames else sheet.cards
+        val sheetCards = when {
+            sheet.fromExchanges -> exchangeCardNames
+            sheet.foodContestExchanges -> foodContestCards
+            else -> sheet.cards
+        }
         if (sheetCards.isNotEmpty()) {
             val sectionTitle = sheet.sectionTitle
             if (sectionTitle != null) {
@@ -419,7 +460,8 @@ private fun DashboardDetailContent(
         }
 
         // 本期道具的资料卡，以及只属于它的兑换项（与兑换清单页同款卡片）。
-        if (sheetItemIds.isNotEmpty()) {
+        // 美食大赛没有本期道具，只有按券筛出的兑换项，也走这一块。
+        if (sheet.needsExchanges) {
             if (sheetItemCards.isNotEmpty()) {
                 item(key = "sheet-items-title") { SheetSectionTitle("本期道具") }
                 items(items = sheetItemCards, key = { "sheet-item/${it.id}" }) { entry ->
@@ -740,7 +782,8 @@ private fun DashboardTimeList(times: List<DashboardTimeLine>) {
 @Composable
 private fun DashboardTimeFullCard(line: DashboardTimeLine) {
     val colors = if (line.highlight) {
-        CardDefaults.defaultColors(color = activeStatusCardBackgroundColor())
+        // 常规特别强调Card：只换底色，文字保持常规内容色。
+        regularStrongAccentCardColors()
     } else {
         CardDefaults.defaultColors(color = sheetCardColor())
     }
@@ -815,7 +858,7 @@ private fun DashboardCardRow(name: String) {
 @Composable
 private fun DashboardLevelCard(row: DashboardLevelRow) {
     val colors = if (row.highlight) {
-        importantCardColors()
+        accentCardColors()
     } else {
         CardDefaults.defaultColors(color = sheetCardColor())
     }

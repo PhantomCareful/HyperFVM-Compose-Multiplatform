@@ -53,7 +53,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.TipsCard
-import com.careful.hyperfvm.compose.component.card.importantCardColors
+import com.careful.hyperfvm.compose.component.card.accentCardColors
 import com.careful.hyperfvm.compose.component.image.RemoteItemImage
 import com.careful.hyperfvm.compose.data.cardOdds.CardOddsData
 import com.careful.hyperfvm.compose.platform.KeyValueStore
@@ -773,7 +773,7 @@ private fun CardOddsValues.withSub(slot: Int, level: Int): CardOddsValues = when
 }
 
 /**
- * 一个选择弹层：标题 + 每行一张可点的卡，选中行整卡换成 Important 配色
+ * 一个选择弹层：标题 + 每行一张可点的卡，选中行整卡换成 强调Card 配色
  * （与增幅拐卡 chip 的选中态同一套：换底色 + contentColor 文字 + 对勾）。
  *
  * 打开时把当前选中项滚到顶部；选中后不收起，用户连改几项也没问题。
@@ -836,11 +836,11 @@ private fun SelectorRow(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    // 选中态与增幅卡 chip 用同一套 Important 配色：整卡换底色，卡名跟 contentColor 原色，
+    // 选中态与增幅卡 chip 用同一套 强调Card 配色：整卡换底色，卡名跟 contentColor 原色，
     // 说明行用 contentColor 的六成（[AppCardSummaryAlpha]）；
     // 未选中用弹层内容卡底色（与弹层背景同色，卡片边界才分得清）。
     val colors = if (selected) {
-        importantCardColors()
+        accentCardColors()
     } else {
         CardDefaults.defaultColors(color = sheetCardColor())
     }
@@ -964,10 +964,10 @@ private fun vipDrawable(logic: Int): String =
         CardOddsData.PLACEHOLDER
     }
 
-/** 结果卡：等式与保底写进同一张 Important 卡，整行宽度与下方两张消耗卡对齐。 */
+/** 结果卡：等式与保底写进同一张 强调Card，整行宽度与下方两张消耗卡对齐。 */
 @Composable
 private fun ResultCard(result: CardOddsResult) {
-    val colors = importantCardColors()
+    val colors = accentCardColors()
     AppCard(
         modifier = Modifier
             .fillMaxWidth()

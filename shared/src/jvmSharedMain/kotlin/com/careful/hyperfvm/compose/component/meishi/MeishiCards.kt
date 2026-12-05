@@ -148,7 +148,7 @@ internal fun MeishiAccountCard(
     AppCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = MeishiCardCornerRadius,
-        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
+        colors = CardDefaults.defaultColors(),
         pressFeedbackType = PressFeedbackType.Sink,
         showIndication = true,
         onClick = onClick,
@@ -178,7 +178,7 @@ internal fun MeishiGiftRow(
     AppCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = MeishiCardCornerRadius,
-        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
+        colors = CardDefaults.defaultColors(),
         pressFeedbackType = PressFeedbackType.Sink,
         showIndication = true,
         onClick = {},

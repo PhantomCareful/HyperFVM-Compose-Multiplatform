@@ -30,8 +30,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
-import com.careful.hyperfvm.compose.component.card.ErrataCard
 import com.careful.hyperfvm.compose.component.card.TipsCard
+import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.component.image.RemoteItemImage
 import com.careful.hyperfvm.compose.data.oddsDisclosure.LotteryCategory
 import com.careful.hyperfvm.compose.data.oddsDisclosure.OddsCategory
@@ -124,7 +124,7 @@ private fun categoryItemIndices(categories: List<OddsCategory>): List<Int> {
  * 按类别分节展示，详见 [LotteryDisclosurePage]。
  *
  * 两页右上角都有链接按钮，点开「官方公示合集」弹层（[OddsSourcesSheet]）查看数据的
- * 官方来源；页面里的勘误卡都只是文字，不再挂外链。
+ * 官方来源；页面里的WarningCard都只是文字，不再挂外链。
  *
  * 分段选择器挂在 `ScreenScaffold` 的 `bottomContent` 槽位——与食神谱目录页一样，
  * 属于顶栏的一部分：跟着大标题一起折叠，并处于顶栏的模糊区域内。
@@ -316,7 +316,7 @@ private fun BoxDisclosurePage(
         ),
     ) {
         item(key = "errata") {
-            ErrataCard(text = OddsErrataTips)
+            WarningCard(text = OddsErrataTips)
         }
         categories.forEachIndexed { categoryIndex, category ->
             item(key = "category-$categoryIndex") {
@@ -414,7 +414,7 @@ private fun LotteryDisclosurePage(
     ) {
         // 勘误提醒与宝箱页置顶的卡同文案，四个页面保持一致。
         item(key = "lottery-errata") {
-            ErrataCard(text = OddsErrataTips)
+            WarningCard(text = OddsErrataTips)
         }
         categories.forEachIndexed { categoryIndex, category ->
             item(key = "lottery-category-$categoryIndex") {

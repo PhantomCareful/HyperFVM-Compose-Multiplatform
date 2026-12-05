@@ -29,7 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.TipsCard
-import com.careful.hyperfvm.compose.component.card.importantCardColors
+import com.careful.hyperfvm.compose.component.card.accentCardColors
 import com.careful.hyperfvm.compose.component.card.statusCardAccentColor
 import com.careful.hyperfvm.compose.component.card.statusCardBackgroundColor
 import com.careful.hyperfvm.compose.data.fraud.FraudAccount
@@ -70,7 +70,7 @@ private sealed interface IcuFraudState {
  * 查黑系统的骗子详情页，对应 Java 版 `IcuFraudActivity`。
  *
  * 标题用「骗子详情」，下面拆成两个板块：
- * - 骗子信息：QQ 号用一张 Important 卡承载六个字段（与 Java 版同配色）；
+ * - 骗子信息：QQ 号用一张 强调Card承载六个字段（与 Java 版同配色）；
  * - 行骗记录：每条记录一张卡，受害者、金额、区服、行骗类型、日期与备注分层排布；
  *   没有记录时整个板块隐藏，与 Java 版一致。
  *
@@ -245,7 +245,7 @@ private fun FraudDetail(padding: PaddingValues, account: FraudAccount) {
 }
 
 /**
- * 骗子信息卡：Important 配色与 Java 版一致。
+ * 骗子信息卡：强调Card 配色与 Java 版一致。
  *
  * 第一行用大字展示 QQ 号与行骗总金额；两个时间在平板上一行两列，
  * 手机上拆成上下两行（标题都在内容上方），保证精确到秒的时间串不被截断；
@@ -253,7 +253,7 @@ private fun FraudDetail(padding: PaddingValues, account: FraudAccount) {
  */
 @Composable
 private fun FraudInfoCard(account: FraudAccount) {
-    val colors = importantCardColors()
+    val colors = accentCardColors()
     val contentColor = colors.contentColor
     val tablet = isTabletLayout()
 

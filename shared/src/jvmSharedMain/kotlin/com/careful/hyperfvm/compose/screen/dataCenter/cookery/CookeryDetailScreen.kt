@@ -29,8 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.DefenseCardRow
-import com.careful.hyperfvm.compose.component.card.ErrataCard
 import com.careful.hyperfvm.compose.component.card.TipsCard
+import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.component.image.RemoteItemImage
 import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
@@ -155,7 +155,7 @@ private fun CookeryDetailContent(
                 key = { index, _ -> "aux-tip-$groupIndex-$index" },
             ) { _, tip ->
                 if (tip.isWarning) {
-                    ErrataCard(
+                    WarningCard(
                         text = tip.text,
                         outerPadding = tipPadding(),
                     )
@@ -178,7 +178,7 @@ private fun CookeryDetailContent(
     }
 }
 
-/** 提示卡 / 勘误卡的外边距：页面左右边距 + 卡间距。 */
+/** 提示卡 / WarningCard的外边距：页面左右边距 + 卡间距。 */
 private fun tipPadding(): PaddingValues = PaddingValues(
     start = SidePadding,
     end = SidePadding,

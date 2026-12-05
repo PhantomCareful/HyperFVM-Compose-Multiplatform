@@ -11,7 +11,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.careful.hyperfvm.compose.component.card.errataContentColor
+import com.careful.hyperfvm.compose.component.card.warningCardContentColor
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -272,7 +272,7 @@ fun AppDialogButton(
         colors = when (role) {
             AppDialogButtonRole.Normal -> ButtonDefaults.textButtonColors()
             AppDialogButtonRole.Primary -> ButtonDefaults.textButtonColorsPrimary()
-            AppDialogButtonRole.Destructive -> ButtonDefaults.textButtonColors(textColor = errataContentColor())
+            AppDialogButtonRole.Destructive -> ButtonDefaults.textButtonColors(textColor = warningCardContentColor())
         },
     )
 }

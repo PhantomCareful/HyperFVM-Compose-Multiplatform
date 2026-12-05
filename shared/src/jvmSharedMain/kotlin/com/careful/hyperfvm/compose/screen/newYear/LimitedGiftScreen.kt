@@ -19,9 +19,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.careful.hyperfvm.compose.component.card.ErrataCard
 import com.careful.hyperfvm.compose.component.card.TipsCard
-import com.careful.hyperfvm.compose.component.card.errataCardColors
+import com.careful.hyperfvm.compose.component.card.WarningCard
+import com.careful.hyperfvm.compose.component.card.warningCardColors
 import com.careful.hyperfvm.compose.component.dashboard.DashboardTimeGrid
 import com.careful.hyperfvm.compose.data.dashboard.DashboardTimeLine
 import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
@@ -219,7 +219,7 @@ fun LimitedGiftScreen(onBack: () -> Unit) {
                             header = {
                                 Column(verticalArrangement = Arrangement.spacedBy(NewYearSpacing)) {
                                     // 理性消费提醒与起止时间原先在仪表盘弹层的顶部，随着弹层一起搬到这一页。
-                                    ErrataCard(
+                                    WarningCard(
                                         text = "适度游戏，理性消费",
                                         outerPadding = PaddingValues(0.dp),
                                     )
@@ -236,7 +236,7 @@ fun LimitedGiftScreen(onBack: () -> Unit) {
                                     TipsCard(
                                         tips = BoundTips,
                                         outerPadding = PaddingValues(0.dp),
-                                        colors = errataCardColors(),
+                                        colors = warningCardColors(),
                                     )
                                 }
                             },

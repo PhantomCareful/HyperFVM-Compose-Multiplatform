@@ -26,8 +26,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.careful.hyperfvm.compose.component.card.ErrataCard
 import com.careful.hyperfvm.compose.component.card.TipsCard
+import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.component.meishi.MeishiAccountCard
 import com.careful.hyperfvm.compose.component.meishi.MeishiAccountSheet
 import com.careful.hyperfvm.compose.component.meishi.MeishiAddLinkSheet
@@ -48,7 +48,6 @@ import com.careful.hyperfvm.compose.shared.*
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import com.careful.hyperfvm.compose.ui.AppCard
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -97,7 +96,7 @@ private val UsageRules = listOf(
     "您每次刷新仪表盘信息时都会自动执行一次领取操作。",
 )
 
-/** 两条提示卡，分别对应 Java 版的 Important 卡与 errorContainer 卡。
+/** 两条提示卡，分别对应 Java 版的 强调Card与 errorContainer 卡。
  *
  * 第一条只讲「打开受支持的链接」这一套流程，桌面端没有这个功能，那张卡整张不显示。
  */
@@ -235,7 +234,7 @@ fun MeishiWechatScreen(onBack: () -> Unit) {
                 item(key = "tips") { TipsCard(tips = PermissionTips) }
             }
 
-            item(key = "warning") { ErrataCard(text = OpenIdWarning) }
+            item(key = "warning") { WarningCard(text = OpenIdWarning) }
 
             item(key = "accounts-title") {
                 SmallTitle(text = "已保存 ${accounts.size} 个账号")
@@ -293,7 +292,7 @@ private fun LinksPermissionCard(onClick: () -> Unit) {
             .padding(horizontal = MeishiSidePadding)
             .padding(bottom = MeishiCardGap),
         cornerRadius = MeishiCardCornerRadius,
-        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
+        colors = CardDefaults.defaultColors(),
         pressFeedbackType = PressFeedbackType.Sink,
         showIndication = true,
         onClick = onClick,
@@ -329,30 +328,19 @@ private fun LinksPermissionCard(onClick: () -> Unit) {
 }
 
 /**
- * 一组说明文字：几条规则用换行拼起来，整段放在一张卡里。
+ * 一组说明文字：几条规则用换行拼起来，整段放进一张 TipsCard。
  *
- * 字号取 BasicComponent 的 summary（body2），颜色取它的 title 色：
- * 一整段读下来要跟「标题」一样清楚，不能再淡成变体色。
+ * 配色与文字走 TipsCard 规范（灰色卡底 + 次要文字色），
+ * 外边距沿用本页的 12dp 侧距与 10dp 卡间距。
  */
 @Composable
 private fun RuleCard(text: String) {
-    AppCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = MeishiSidePadding)
-            .padding(bottom = MeishiCardGap),
-        cornerRadius = MeishiCardCornerRadius,
-        insideMargin = BasicComponentDefaults.InsideMargin,
-        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
-        pressFeedbackType = PressFeedbackType.Sink,
-        showIndication = true,
-        onClick = {},
-    ) {
-        Text(
-            text = text,
-            style = MiuixTheme.textStyles.body2,
-            // BasicComponentDefaults.titleColor() 默认就是 onBackground。
-            color = MiuixTheme.colorScheme.onBackground,
-        )
-    }
+    TipsCard(
+        tips = text,
+        outerPadding = PaddingValues(
+            start = MeishiSidePadding,
+            end = MeishiSidePadding,
+            bottom = MeishiCardGap,
+        ),
+    )
 }

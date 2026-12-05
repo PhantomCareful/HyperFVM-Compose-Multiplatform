@@ -1,0 +1,267 @@
+package com.careful.hyperfvm.compose.component.card
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_DARK
+import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_SYSTEM
+import com.careful.hyperfvm.compose.ui.theme.LocalColorMode
+import com.careful.hyperfvm.compose.ui.theme.isInDarkTheme
+import top.yukonga.miuix.kmp.basic.CardColors
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/**
+ * 全站卡片配色规范，共 10 种样式。后续交流说「用 XXCard 样式」，指的就是这里的一支；
+ * 新增配色先往这张表里加一行，再写对应的颜色函数，不要在调用点就地拼 [CardDefaults.defaultColors]。
+ *
+ * | 样式 | 底色 | 内容色（文字/水波纹） | 典型用途 |
+ * |---|---|---|---|
+ * | TipsCard | 常规 Card 底（surfaceContainer） | onSurfaceVariantSummary | 页面顶部的轻量提示 |
+ * | WarningCard | 淡粉 / 深色暗红（#F8E2E2 / #310808） | 亮红 #F72727 | 勘误警告、错误提示 |
+ * | 特别StatusCard | 动态 secondaryContainer / 静态状态绿（#DFFAE4 / #1A3825） | 默认 onSurfaceContainer | KernelSU 式运行状态卡（温馨礼包、数据库版本） |
+ * | 常规StatusCard | 同常规 Card | 同常规 Card | 仪表盘入口卡（更新公告、道具查询、内容直达） |
+ * | 强调Card | 动态 secondaryContainer / 静态 tertiaryContainer | 配套 on*Container | 选中态、突出强调的卡片（四叶草选择） |
+ * | 特别强调Card | 动态 tertiaryContainer / 静态状态绿 | 动态 onTertiaryContainer / 静态 onSurfaceContainer | 活动进行中的绿卡（全天双爆开启） |
+ * | 气泡 | tertiaryContainer | onTertiaryContainer | 小圆角底色标签（人话解释标题） |
+ * | 常规Card | surfaceContainer | onSurfaceContainer | miuix 标准卡片 |
+ * | 常规强调Card | 常规 Card 只换强调Card 底 | 常规 onSurfaceContainer | 需要强调底色但文字保持常规的卡片 |
+ * | 常规特别强调Card | 常规 Card 只换特别强调Card 底 | 常规 onSurfaceContainer | 需要状态绿底但文字保持常规的卡片 |
+ *
+ * 两种「常规」变体（[regularAccentCardColors] / [regularStrongAccentCardColors]）只换底色，
+ * 文字仍用常规内容色，与强调Card / 特别强调Card 的配套内容色区分开。
+ *
+ * 例外的容器适配色：弹层里的内容卡用 [com.careful.hyperfvm.compose.ui.sheetCardColor]，
+ * 它跟着弹层面板（轻透磨砂 / 柔光玻璃）走，不属于上面 10 种语义样式。
+ *
+ * 静态 = miuix 自带的非 Monet 色板（[MiuixTheme.isDynamicColor] 为 false）。
+ */
+
+/** 是否为 Monet 动态取色（系统取色）。强调Card 的两支配色按它分叉。 */
+private val isMonet: Boolean
+    @Composable get() = LocalColorMode.current in COLOR_MODE_MONET_SYSTEM..COLOR_MODE_MONET_DARK
+
+// ---- 1. TipsCard ----
+
+/**
+ * TipsCard：页面顶部的轻量提示卡，对齐 Mishka 设置页
+ * 「此页设置修改后需要重启代理服务生效」那张卡。
+ *
+ * 底就是常规 Card（surfaceContainer），正文用次要文字色 onSurfaceVariantSummary，
+ * 提示卡不抢内容卡的视觉。文字字号 13sp 由 `TipsCard` 组件负责，配色只取这一处。
+ */
+@Composable
+fun tipsCardColors(): CardColors = CardDefaults.defaultColors(
+    contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+)
+
+// ---- 2. WarningCard ----
+
+private val WarningCardContainerLight = Color(0xFFF8E2E2)
+private val WarningCardContainerDark = Color(0xFF310808)
+private val WarningCardContent = Color(0xFFF72727)
+
+/**
+ * WarningCard：勘误警告等需要醒目红提示的场景，名字来自它第一次使用的「勘误警告」卡。
+ *
+ * 淡粉底（深色下暗红底）+ 亮红文字，取自 Java 版 `colorErrorContainer` / `colorOnErrorContainer`：
+ * miuix Android 色板里这两个值和 miuix Compose 按主题推导的 errorContainer 不同，
+ * 这里直接写死 Java 的值，两个版本才一致。
+ */
+@Composable
+fun warningCardColors(): CardColors = CardDefaults.defaultColors(
+    color = if (isInDarkTheme()) WarningCardContainerDark else WarningCardContainerLight,
+    contentColor = WarningCardContent,
+)
+
+/**
+ * WarningCard 的强调红，单独给需要「警告」语义的地方复用（如弹层里的「删除账号」按钮）。
+ *
+ * 与 [warningCardColors] 的 contentColor 是同一个值，取色处只有这一份。
+ */
+fun warningCardContentColor(): Color = WarningCardContent
+
+// ---- 3. 特别StatusCard ----
+
+/** miuix 状态卡的固定绿色，即 Java 版 `miuix_vector_graphic_color_on_status_cardview`。 */
+val StatusCardIconGreen = Color(0xFF36D167)
+
+private val StatusCardBackgroundLight = Color(0xFFDFFAE4)
+private val StatusCardBackgroundDark = Color(0xFF1A3825)
+
+/**
+ * 特别StatusCard：KernelSU 主页「工作中」+ 右下角圆圈对勾那张运行状态卡。
+ *
+ * 版式：大标题 + 下方说明，右下角一枚压出边界的大对勾，Tilt 按压倾斜。
+ * 项目里温馨礼包卡、防御卡全能数据库的数据库版本卡用它。
+ * 内容色就是默认的 onSurfaceContainer，不额外指定。
+ */
+@Composable
+fun statusCardColors(): CardColors = CardDefaults.defaultColors(
+    color = statusCardBackgroundColor(),
+)
+
+/**
+ * 特别StatusCard 的底色，照搬 KernelSU 的 miuix 版运行状态卡（`HomeMiuix.kt` 的 `StatusCard`）：
+ * Monet 动态取色下取 secondaryContainer；miuix 静态色板下用它自带的状态卡绿
+ * （浅色 #DFFAE4 / 深色 #1A3825，即 Java 版 `miuix_status_cardview_background` 的值）。
+ */
+@Composable
+fun statusCardBackgroundColor(): Color = when {
+    MiuixTheme.isDynamicColor -> MiuixTheme.colorScheme.secondaryContainer
+    isInDarkTheme() -> StatusCardBackgroundDark
+    else -> StatusCardBackgroundLight
+}
+
+/**
+ * 特别StatusCard 的强调色（图标、强调文字），与 [statusCardBackgroundColor] 成对：
+ * Monet 下取主题色 0.8 透明度（同 KernelSU），miuix 静态色板下用固定的状态绿。
+ */
+@Composable
+fun statusCardAccentColor(): Color = if (MiuixTheme.isDynamicColor) {
+    MiuixTheme.colorScheme.primary.copy(alpha = 0.8f)
+} else {
+    StatusCardIconGreen
+}
+
+// ---- 4. 常规StatusCard ----
+
+/**
+ * 常规StatusCard：仪表盘更新公告、道具查询、内容直达三张入口卡。
+ *
+ * 配色与 [regularCardColors] 完全相同，差别只在版式：StatusCard 版式是
+ * 左上标题、左下摘要、右下角一枚水印大图标（见仪表盘的 `DashboardEntryCard`）。
+ * 单定义一个函数是为了让「常规StatusCard 样式」在调用点一眼可读。
+ */
+@Composable
+fun regularStatusCardColors(): CardColors = regularCardColors()
+
+// ---- 5. 强调Card ----
+
+/**
+ * 强调Card：强卡成功率计算器「选择四叶草」弹层里选中项那种卡。
+ *
+ * Monet 动态取色下用 secondaryContainer 系，miuix 静态色板下用 tertiaryContainer 系，
+ * 都取各自的 on* 配套色。用于选中态、需要突出强调的卡片。
+ */
+@Composable
+fun accentCardColors(): CardColors = CardDefaults.defaultColors(
+    color = accentCardBackgroundColor(),
+    contentColor = accentCardContentColor(),
+)
+
+/** 强调Card 的底色，单独暴露给需要「强调底色 + 自定义文字色」的版式。 */
+@Composable
+fun accentCardBackgroundColor(): Color = if (isMonet) {
+    MiuixTheme.colorScheme.secondaryContainer
+} else {
+    MiuixTheme.colorScheme.tertiaryContainer
+}
+
+/** 强调Card 的配套内容色，与 [accentCardBackgroundColor] 成对。 */
+@Composable
+fun accentCardContentColor(): Color = if (isMonet) {
+    MiuixTheme.colorScheme.onSecondaryContainer
+} else {
+    MiuixTheme.colorScheme.onTertiaryContainer
+}
+
+// ---- 6. 特别强调Card ----
+
+/**
+ * 特别强调Card：仪表盘「全天双爆开启」那张绿卡。
+ *
+ * 非 Monet 下与特别StatusCard 同一份固定状态绿；Monet 下改用 tertiaryContainer，
+ * 与特别StatusCard 用的 secondaryContainer 区分开：两种绿同屏时不会糊成一片。
+ */
+@Composable
+fun strongAccentCardColors(): CardColors = CardDefaults.defaultColors(
+    color = strongAccentCardBackgroundColor(),
+    contentColor = strongAccentCardContentColor(),
+)
+
+/** 特别强调Card 的底色，也用作绿卡的进度条底色（如美食悬赏声望翻倍）。 */
+@Composable
+fun strongAccentCardBackgroundColor(): Color = when {
+    MiuixTheme.isDynamicColor -> MiuixTheme.colorScheme.tertiaryContainer
+    isInDarkTheme() -> StatusCardBackgroundDark
+    else -> StatusCardBackgroundLight
+}
+
+/**
+ * 特别强调Card 的内容色，作为 [top.yukonga.miuix.kmp.basic.Card] 的 `contentColor` 使用：
+ * 决定水波纹的颜色。标题和状态文字各自在调用点显式指定，不跟它走。
+ */
+@Composable
+fun strongAccentCardContentColor(): Color = if (MiuixTheme.isDynamicColor) {
+    MiuixTheme.colorScheme.onTertiaryContainer
+} else {
+    MiuixTheme.colorScheme.onSurfaceContainer
+}
+
+/**
+ * 特别强调Card 的强调色：同特别StatusCard 圆圈对勾那根绿。
+ *
+ * 用于「今日开启 / 可以领奖 / 持续到…」这类绿卡状态文字，以及声望翻倍开启时
+ * 美食悬赏的 X/Y。Monet 下改用 onTertiaryContainer，跟着动态色板走。
+ */
+@Composable
+fun strongAccentCardAccentColor(): Color = if (MiuixTheme.isDynamicColor) {
+    MiuixTheme.colorScheme.onTertiaryContainer
+} else {
+    StatusCardIconGreen
+}
+
+// ---- 7. 气泡 ----
+
+/**
+ * 气泡：小圆角底色标签，防御卡详情页「人话解释」每一条的标题用它。
+ *
+ * 低饱和 tertiaryContainer 底 + 同系深色文字，Monet 与静态色板都跟着主题走。
+ * 圆角 6dp、内边距 6/2、footnote1 字号由 `TagLabel` 组件负责。
+ */
+@Composable
+fun bubbleBackgroundColor(): Color = MiuixTheme.colorScheme.tertiaryContainer
+
+/** 气泡的文字色，与 [bubbleBackgroundColor] 成对。 */
+@Composable
+fun bubbleContentColor(): Color = MiuixTheme.colorScheme.onTertiaryContainer
+
+/**
+ * 气泡Card：把气泡配色铺到整张卡片上，内容直达各目录大卡里的入口气泡用它。
+ *
+ * 底色与文字就是 [bubbleBackgroundColor] / [bubbleContentColor]；圆角由调用方定，
+ * 内容直达用 12dp，比大卡轻一档。
+ */
+@Composable
+fun bubbleCardColors(): CardColors = CardDefaults.defaultColors(
+    color = bubbleBackgroundColor(),
+    contentColor = bubbleContentColor(),
+)
+
+// ---- 8. 常规Card ----
+
+/** 常规Card：miuix 标准卡片，surfaceContainer 底 + onSurfaceContainer 文字。 */
+@Composable
+fun regularCardColors(): CardColors = CardDefaults.defaultColors()
+
+// ---- 9. 常规强调Card ----
+
+/**
+ * 常规强调Card：常规Card 只把底色换成 [accentCardBackgroundColor]，内容色保持常规的
+ * onSurfaceContainer，强调感只来自底色。
+ */
+@Composable
+fun regularAccentCardColors(): CardColors = CardDefaults.defaultColors(
+    color = accentCardBackgroundColor(),
+)
+
+// ---- 10. 常规特别强调Card ----
+
+/**
+ * 常规特别强调Card：常规Card 只把底色换成 [strongAccentCardBackgroundColor]，
+ * 内容色保持常规的 onSurfaceContainer。
+ */
+@Composable
+fun regularStrongAccentCardColors(): CardColors = CardDefaults.defaultColors(
+    color = strongAccentCardBackgroundColor(),
+)

@@ -38,8 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.bilibili.BiliSessionExpiredTip
-import com.careful.hyperfvm.compose.component.card.ErrataCard
 import com.careful.hyperfvm.compose.component.card.TipsCard
+import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.data.announcement.AnnouncementArchive
 import com.careful.hyperfvm.compose.data.announcement.AnnouncementCovers
 import com.careful.hyperfvm.compose.data.announcement.AnnouncementEntry
@@ -170,7 +170,7 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
     // 年份筛选是空集时表示「全部年份」；勾了某几年就只看那几年。
     var selectedYears by rememberSaveable { mutableStateOf(setOf<Int>()) }
 
-    // 登录态随时可能在别处失效：进页面静默校验一次，失效就回退到免登录并在顶部亮勘误卡。
+    // 登录态随时可能在别处失效：进页面静默校验一次，失效就回退到免登录并在顶部亮WarningCard。
     LaunchedEffect(Unit) {
         if (BiliAccount.isLoggedIn &&
             BiliLoginApi.checkSession() == BiliLoginApi.SessionState.Expired
@@ -358,6 +358,12 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
             }
         },
     ) { padding ->
+        // 顶栏到首张卡只留一小段：下拉刷新指示器展开时自带高度，再垫一层 12dp 会显得空。
+        // 这份留白同时交给下拉刷新（与 miuix demo 一样两处共用同一个值）：miuix 把
+        // 指示器画在 contentPadding 的上缘，指示器正好落进列表顶部的留白里；只按顶栏
+        // 高度传会让圆环紧贴顶栏底边，被顶栏的模糊带盖掉一截。
+        val listTopPadding = padding.calculateTopPadding() + 4.dp
+        val listBottomPadding = padding.calculateBottomPadding() + 24.dp
         when (val current = state) {
             ArchiveUiState.Loading -> ArchiveLoading(padding)
 
@@ -372,7 +378,7 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
                 onRefresh = requestRefresh,
                 modifier = Modifier.fillMaxSize(),
                 topAppBarScrollBehavior = scrollBehavior,
-                contentPadding = PaddingValues(top = padding.calculateTopPadding()),
+                contentPadding = PaddingValues(top = listTopPadding, bottom = listBottomPadding),
                 refreshTexts = listOf(
                     "下拉刷新公告",
                     "松开立即刷新",
@@ -412,15 +418,14 @@ fun AnnouncementArchiveScreen(onBack: () -> Unit) {
                             contentPadding = PaddingValues(
                                 start = sideGutter,
                                 end = sideGutter,
-                                // 顶栏到首张卡只留一小段：下拉刷新指示器展开时自带高度，再垫一层 12dp 会显得空。
-                                top = padding.calculateTopPadding() + 4.dp,
-                                bottom = padding.calculateBottomPadding() + 24.dp,
+                                top = listTopPadding,
+                                bottom = listBottomPadding,
                             ),
                         ) {
                             // 提示卡不参与筛选：不管看全部还是只看某几年，都先读一遍这段提醒。
-                            // 已登录且会话正常时不提示；会话过期时换成勘误卡，提醒重新登录。
+                            // 已登录且会话正常时不提示；会话过期时换成WarningCard，提醒重新登录。
                             if (BiliAccount.sessionExpired) {
-                                item(key = "loginExpired") { ErrataCard(text = BiliSessionExpiredTip) }
+                                item(key = "loginExpired") { WarningCard(text = BiliSessionExpiredTip) }
                             } else if (!BiliAccount.isLoggedIn) {
                                 item(key = "tips") { TipsCard(tips = ArchiveTips) }
                             }

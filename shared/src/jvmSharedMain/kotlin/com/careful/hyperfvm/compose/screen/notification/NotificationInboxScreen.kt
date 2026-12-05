@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.careful.hyperfvm.compose.component.card.errataContentColor
+import com.careful.hyperfvm.compose.component.card.warningCardContentColor
 import com.careful.hyperfvm.compose.component.notification.NotificationDetailSheet
 import com.careful.hyperfvm.compose.data.notification.NotificationRepository
 import com.careful.hyperfvm.compose.data.notification.StoredNotification
@@ -103,7 +103,7 @@ private val SelectionSlotWidth = 26.dp + 8.dp
  * 收件箱：进页面时先把本地存档读出来，并清掉仪表盘上的新通知角标。
  *
  * 未读有两层提示：
- * - 通知标题前加红色的「【未读】」前缀（取勘误卡的红），点开详情弹层才清；
+ * - 通知标题前加红色的「【未读】」前缀（取WarningCard的红），点开详情弹层才清；
  * - 仪表盘入口上的角标表示「上次看过收件箱之后又到了几条」，进一次本页就归零。
  *
  * 多选靠长按进入：平时顶栏只有排序与一键已读；长按任一通知后，左上角返回换成叉号
@@ -483,7 +483,7 @@ private fun NotificationCard(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // 未读标记用勘误卡的红。读过之后宽度收起，标题顺势滑回最左。
+                    // 未读标记用WarningCard的红。读过之后宽度收起，标题顺势滑回最左。
                     AnimatedVisibility(
                         visible = !item.read,
                         enter = expandHorizontally(expandFrom = Alignment.Start),
@@ -493,7 +493,7 @@ private fun NotificationCard(
                             text = UnreadLabel,
                             fontSize = MiuixTheme.textStyles.headline1.fontSize,
                             fontWeight = FontWeight.Medium,
-                            color = errataContentColor(),
+                            color = warningCardContentColor(),
                             maxLines = 1,
                         )
                     }

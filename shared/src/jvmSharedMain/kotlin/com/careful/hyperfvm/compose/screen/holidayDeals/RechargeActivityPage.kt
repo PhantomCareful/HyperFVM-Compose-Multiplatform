@@ -40,8 +40,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.LineSectionTitle
 import com.careful.hyperfvm.compose.component.card.TipsCard
-import com.careful.hyperfvm.compose.component.card.errataCardColors
-import com.careful.hyperfvm.compose.component.card.importantCardColors
+import com.careful.hyperfvm.compose.component.card.accentCardColors
+import com.careful.hyperfvm.compose.component.card.warningCardColors
 import com.careful.hyperfvm.compose.component.image.ItemIcon
 import com.careful.hyperfvm.compose.component.itemQuery.ItemDetailCard
 import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
@@ -383,7 +383,7 @@ private fun RechargeGrid(
                 TipsCard(
                     tips = BoundTips,
                     outerPadding = PaddingValues(0.dp),
-                    colors = errataCardColors(),
+                    colors = warningCardColors(),
                 )
             }
             activity.tiers.forEach { tier ->
@@ -478,7 +478,7 @@ internal fun itemDisplayName(
  * 一张奖品卡：上面一张道具图，下面一行居中写数量（×1 也写）。
  *
  * 配色默认跟绑定与否走：绑定道具（isBind = 1）整卡换成勘误警告那套淡粉底 + 亮红字，
- * 不绑定的用 [importantCardColors]（与 TipsCard 同源），不再另画锁图标；
+ * 不绑定的用 [accentCardColors]（与 TipsCard 同源），不再另画锁图标；
  * [emphasized] 为 false 时改用常规 [CardDefaults.defaultColors]，与普通内容卡片一致。
  *
  * [sheetBackground] 为 true 时改用弹层卡底色（[sheetCardColor]），优先于 [emphasized]：
@@ -513,8 +513,8 @@ internal fun RechargeRewardCard(
         // 弹层里的卡跟其它弹层内容卡同底色，跟面板拉开层次。
         sheetBackground -> CardDefaults.defaultColors(color = sheetCardColor())
         !emphasized -> CardDefaults.defaultColors()
-        item.bound -> errataCardColors()
-        else -> importantCardColors()
+        item.bound -> warningCardColors()
+        else -> accentCardColors()
     }
     AppTooltipBox(
         text = displayName,

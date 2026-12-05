@@ -126,7 +126,7 @@ private val RatioStatus = Regex("""^(\d+)/(\d+)$""")
  * - [Neutral]：普通白底卡，绝大多数卡都是这种；
  * - [Green]：状态绿底卡 —— 全天双爆、今日开启的走马观花与甜蜜岛、可以领奖的每日签到；
  * - [GreenProgress]：白底，只有进度条与 X/Y 用绿 —— 声望翻倍开启的美食悬赏；
- * - [Red]：勘误卡同款的醒目红 —— 今日抢红包（恭喜发财）。
+ * - [Red]：WarningCard同款的醒目红 —— 今日抢红包（恭喜发财）。
  */
 enum class DashboardStyle { Neutral, Green, GreenProgress, Red }
 
@@ -211,6 +211,11 @@ data class DashboardSheet(
     val errata: String? = null,
     val times: List<DashboardTimeLine> = emptyList(),
     val timesLayout: DashboardTimesLayout = DashboardTimesLayout.Grid,
+    /**
+     * 时间概览卡正下方的站内入口按钮（美食大赛的「查看奖励与任务清单」）。
+     * 与底部 [entry] 分开：这个按钮要紧跟开始 / 结束日期，放在弹层最上面。
+     */
+    val timesEntry: DashboardSheetEntry? = null,
     val sectionTitle: String? = null,
     val cards: List<String> = emptyList(),
     /** 强化档位行（结晶强化打折）：每档一张卡，打折的档位换成强调色。 */
@@ -236,6 +241,13 @@ data class DashboardSheet(
      * 施肥这类只有一件道具、兑换清单固定按它筛的卡保持 false。
      */
     val fromExchanges: Boolean = false,
+    /**
+     * 美食大赛：弹层里的兑换清单与返场卡片名单都从兑换清单里推——限时兑换里需要
+     * 「食神券」「厨师券」与各种「XX美味券」的条目；名单取这些条目的奖励（卡片本体、
+     * 一转 / 二转套餐、技能书箱都算返场）。大赛无缝接下一轮时新旧两轮兑换同时在清单里，
+     * 只留结束时间更晚的那一轮。与 [itemIds] 互不依赖：这里按券名筛，不铺本期道具卡。
+     */
+    val foodContestExchanges: Boolean = false,
     val sessions: List<DashboardSession> = emptyList(),
     val sessionLayout: DashboardSessionLayout = DashboardSessionLayout.Grid,
     val note: String? = null,
@@ -248,6 +260,13 @@ data class DashboardSheet(
      */
     val todayTip: String? = null,
 )
+
+/**
+ * 弹层里的兑换清单要不要解一遍配置包：本期道具（[DashboardSheet.itemIds]）与
+ * 美食大赛的按券筛选（[DashboardSheet.foodContestExchanges]）都要读兑换清单。
+ */
+val DashboardSheet.needsExchanges: Boolean
+    get() = itemIds.isNotEmpty() || foodContestExchanges
 
 /**
  * 一张仪表盘卡片的展示数据。
@@ -309,6 +328,9 @@ data class DashboardSnapshot(
 /** 「没有的时候也展示」时，弹层顶部说明看到的是上一轮。 */
 internal const val DashboardPreviousRoundHint = "活动已结束，以下是上一轮的安排"
 
+/** 带卡表的活动统一用这个分组标题（三岛、美食大赛…）。 */
+internal const val DashboardCardsSection = "返场卡片名单"
+
 /**
  * 状态 + 详情一起拼成卡片数据。
  *
@@ -323,6 +345,7 @@ internal fun dashboardEntryWithSheet(
     style: DashboardStyle = DashboardStyle.Neutral,
     times: List<DashboardTimeLine> = emptyList(),
     timesLayout: DashboardTimesLayout = DashboardTimesLayout.Grid,
+    timesEntry: DashboardSheetEntry? = null,
     sectionTitle: String? = null,
     cards: List<String> = emptyList(),
     levels: List<DashboardLevelRow> = emptyList(),
@@ -331,6 +354,7 @@ internal fun dashboardEntryWithSheet(
     popularityRewards: Boolean = false,
     itemIds: List<String> = emptyList(),
     fromExchanges: Boolean = false,
+    foodContestExchanges: Boolean = false,
     sessions: List<DashboardSession> = emptyList(),
     sessionLayout: DashboardSessionLayout = DashboardSessionLayout.Grid,
     note: String? = null,
@@ -358,6 +382,7 @@ internal fun dashboardEntryWithSheet(
         errata = errata,
         times = times,
         timesLayout = timesLayout,
+        timesEntry = timesEntry,
         sectionTitle = sectionTitle,
         cards = cards,
         levels = levels,
@@ -366,6 +391,7 @@ internal fun dashboardEntryWithSheet(
         popularityRewards = popularityRewards,
         itemIds = itemIds,
         fromExchanges = fromExchanges,
+        foodContestExchanges = foodContestExchanges,
         sessions = sessions,
         sessionLayout = sessionLayout,
         note = note,

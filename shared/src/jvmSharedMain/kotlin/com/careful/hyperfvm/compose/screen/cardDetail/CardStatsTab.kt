@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.LineSectionTitle
-import com.careful.hyperfvm.compose.component.card.importantCardColors
+import com.careful.hyperfvm.compose.component.card.accentCardColors
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.data.cardDetail.AttackInputs
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
@@ -328,7 +328,7 @@ private fun StatTable(
     levelCell: @Composable (level: Int) -> Unit,
 ) {
     val normalColors = CardDefaults.defaultColors()
-    val amplifiedColors = importantCardColors()
+    val amplifiedColors = accentCardColors()
     if (useRowDirectionTable()) {
         // PAD 布局：整表转置——星级图横排成列头行，每条曲线各占一行、行首写数据名。
         // 行首一行写完整表头（「增幅攻击力（不转·水平）」）：宽屏横向管够，不必拆行。
@@ -659,7 +659,7 @@ private fun StatHeaderLine(
 }
 
 /**
- * 一个数据格：单独一张小卡，带 Sink 按压反馈；[colors] 传 Important 配色时
+ * 一个数据格：单独一张小卡，带 Sink 按压反馈；[colors] 传 强调Card 配色时
  * 表示这一列已经吃过增幅加成，底色跟着换成强调色。
  */
 @Composable
@@ -927,7 +927,7 @@ private fun SkillValueTable(
     // 冷却被减免、攻击间隔被攻速缩短时，数值列换成 Important 强调色：与星级表里吃过增幅的
     // 格子同一套语言，一眼看出这一列是按开关算过的结果；技能点列从未参与运算，始终用普通色。
     val adjusted = reduction > 0.0 || speeds.isNotEmpty()
-    val valueColors = if (adjusted) importantCardColors() else normalColors
+    val valueColors = if (adjusted) accentCardColors() else normalColors
     if (useRowDirectionTable()) {
         // PAD 布局：Lv0~Lv8 横排成列头行，技能数值与技能点各占一行。
         val rows = if (showCosts) listOf(values, costTexts) else listOf(values)

@@ -1,7 +1,7 @@
 package com.careful.hyperfvm.compose.component.bilibili
 
 /**
- * 登录态失效后，公告页与合集页顶部那张勘误卡的文案。
+ * 登录态失效后，公告页与合集页顶部那张WarningCard的文案。
  *
  * 登录过期只影响「以账号身份请求」这一件事：接口会自动回退到免登录方式，
  * 功能本身不受影响，所以只亮卡提醒，不弹窗打断阅读。

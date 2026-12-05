@@ -21,6 +21,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 桌面端放行内容后，顶栏的 nested scroll 连接要还给脚手架：调用方传
  * `attachScrollBehavior = isDesktopPlatform`，否则滚轮滚动列表时顶栏不再折叠。
  * 触摸平台仍由 PullToRefresh 统一编排顶栏（先展开大标题，剩余下拉量才驱动刷新）。
+ *
+ * [contentPadding] 要和内容自己的顶部留白一致（miuix demo 把同一份 padding 同时传给
+ * PullToRefresh 与列表）：miuix 把指示器画在这段 padding 的上缘，指示器正好落进列表
+ * 顶部的留白里；只传顶栏高度会让圆环紧贴顶栏底边，被顶栏的模糊带盖掉一截。
  */
 @Composable
 fun AppPullToRefresh(

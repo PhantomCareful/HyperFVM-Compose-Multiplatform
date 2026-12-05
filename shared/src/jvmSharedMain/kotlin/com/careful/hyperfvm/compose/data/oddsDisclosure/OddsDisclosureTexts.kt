@@ -1,7 +1,7 @@
 package com.careful.hyperfvm.compose.data.oddsDisclosure
 
 /**
- * 勘误提醒卡（ErrataCard）的默认文案：概率公示合集的所有页面共用这一段。
+ * 勘误提醒卡（WarningCard）的默认文案：概率公示合集的所有页面共用这一段。
  *
  * 宝箱与抽奖都可以通过各自的 `errata` 字段覆盖它（见 [OddsBox.errata] / [LotteryDraw.errata]），
  * 不填时就用这里这份；传空串则表示这一段暂时没有文案，卡片显示为空卡。

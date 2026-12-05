@@ -39,7 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.TipsCard
-import com.careful.hyperfvm.compose.component.card.importantCardColors
+import com.careful.hyperfvm.compose.component.card.accentCardColors
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierAdjustment
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
@@ -961,7 +961,7 @@ private fun AmplifierChip(
     modifier: Modifier = Modifier,
 ) {
     val colors = if (selected) {
-        importantCardColors()
+        accentCardColors()
     } else {
         CardDefaults.defaultColors(color = sheetCardColor())
     }

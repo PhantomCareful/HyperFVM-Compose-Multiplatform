@@ -1,6 +1,7 @@
 package com.careful.hyperfvm.compose.data.rechargeActivity
 
 import androidx.compose.runtime.Immutable
+import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -174,6 +175,9 @@ sealed interface ExchangeCost {
 /** 兑换清单的四个 Tab 标题，下标 0 对应配置里的 type 1。 */
 val ExchangeTypeTitles = listOf("节日兑换", "限时兑换", "长期兑换", "其他兑换")
 
+/** 「限时兑换」的 type 值：美食大赛的券兑换都挂在这一档下（见 [ExchangeTypeTitles]）。 */
+const val LimitedExchangeType = 2
+
 /** `exchangeTab` 的值 → 子版块名（取自配置注释，实际只出现 1~11）。 */
 val ExchangeTabTitles: Map<Int, String> = mapOf(
     1 to "每日累充",
@@ -188,6 +192,63 @@ val ExchangeTabTitles: Map<Int, String> = mapOf(
     10 to "四叶草",
     11 to "新手累充",
 )
+
+/**
+ * 美食大赛的兑换券：食神券、厨师券，以及历史上各种「XX美味券」（自助餐、时光机…）。
+ *
+ * 美味券的名字每轮都可能换，所以按「美味券」结尾判断，不写死道具 id。
+ */
+fun isFoodContestTicket(name: String): Boolean =
+    name == "食神券" || name == "厨师券" || name.endsWith("美味券")
+
+/**
+ * 美食大赛弹层里的兑换清单：限时兑换里需要 [isFoodContestTicket] 那些券的条目。
+ *
+ * 大赛无缝接下一轮时，新旧两轮的兑换会同时出现在清单里：只留结束时间最晚的那一轮，
+ * 老一轮整批隐藏。券名从配置包的道具表取（[RechargeConfig.itemNames]），
+ * 取不到名字的条目当不是券处理。
+ */
+fun foodContestExchanges(
+    exchanges: List<ExchangeEntry>,
+    nameOf: (String) -> String?,
+): List<ExchangeEntry> {
+    val matched = exchanges.filter { entry ->
+        entry.type == LimitedExchangeType && entry.costs.any { cost ->
+            nameOf(cost.itemId)?.let(::isFoodContestTicket) == true
+        }
+    }
+    val latestEnd = matched.maxOfOrNull { it.endEpochSecond } ?: return emptyList()
+    return matched.filter { it.endEpochSecond == latestEnd }
+}
+
+/** 套餐 / 技能书箱奖励的名字后缀：去掉后就是卡片名（可能比目录主名短）。 */
+private val PackageSuffixes = listOf("二转套餐", "一转套餐", "转职套餐", "技能书箱")
+
+/**
+ * 美食大赛的返场卡片名单：从本轮兑换的奖励里推卡片主名，按兑换顺序去重。
+ *
+ * 奖励的写法每张卡不一样：有的卡片本体直接能换（道具 id 就是卡图 id），有的只能换
+ * 一转 / 二转套餐或技能书箱（名字带后缀）——这些都算返场。宝箱、券之类的奖励
+ * 推不出卡片，自然被筛掉。[nameOf] 与 [foodContestExchanges] 用同一份名称来源。
+ */
+fun foodContestCardNames(
+    exchanges: List<ExchangeEntry>,
+    nameOf: (String) -> String?,
+): List<String> = exchanges.mapNotNull { entry -> awardCardName(entry.award, nameOf) }.distinct()
+
+/** 奖励 → 卡片主名：卡片本体按卡图 id 反查；套餐 / 技能书箱去掉后缀后按名字找卡。 */
+private fun awardCardName(award: RechargeItem, nameOf: (String) -> String?): String? {
+    // 卡片本体的奖励道具 id 就是卡图 id，直接反查出整张卡。
+    CardCatalog.cardOf(award.itemId)?.let { return it.primaryName }
+    val name = nameOf(award.itemId) ?: return null
+    val suffix = PackageSuffixes.firstOrNull(name::endsWith) ?: return null
+    val base = name.removeSuffix(suffix).trim()
+    if (base.isEmpty()) return null
+    // 先按形态名精确对；对不上再按主名后缀找——「水果塔」「时光机」「计时器」这类
+    // 套餐名比目录里的主名短（美味水果塔 / 13周年时光机 / 美味计时器）。
+    return CardCatalog.cardNamed(base)?.primaryName
+        ?: CardCatalog.cards.firstOrNull { it.primaryName.endsWith(base) }?.primaryName
+}
 
 /**
  * 一次取数的结果。

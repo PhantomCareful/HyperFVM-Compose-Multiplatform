@@ -50,7 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.TipsCard
-import com.careful.hyperfvm.compose.component.card.importantCardColors
+import com.careful.hyperfvm.compose.component.card.accentCardColors
 import com.careful.hyperfvm.compose.data.honorHall.HonorPlatform
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankEntry
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankKind
@@ -130,7 +130,7 @@ private fun honorPlatformTagColor(platform: HonorPlatform): Color = when (platfo
  * （[HonorPlatformServerTag]），角色名（公会榜为公会名）跟在后面占中间，
  * 名次放在行尾右上角、写作「No. XXX」。summary 按榜单字段顺序逐行展示。
  *
- * 整卡走 Sink 按压并保留触摸反馈；[emphasized] 为 true 时换成 Important 配色
+ * 整卡走 Sink 按压并保留触摸反馈；[emphasized] 为 true 时换成 强调Card 配色
  * （第一名，与 TipsCard 同一套强调色）。
  *
  * [rank] 是本次展示的名次：大总榜传合并名次，平台总榜传平台内名次，
@@ -145,7 +145,7 @@ fun HonorRankCard(
     modifier: Modifier = Modifier,
 ) {
     // 强调色整卡换底，标题与 summary 都跟着卡片配套色走（summary 取六成透明度）。
-    val colors = if (emphasized) importantCardColors() else CardDefaults.defaultColors()
+    val colors = if (emphasized) accentCardColors() else CardDefaults.defaultColors()
     AppCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = 20.dp,
@@ -243,7 +243,7 @@ internal fun honorRankServerRangeText(platform: HonorPlatform, maxServer4399: In
 /**
  * 筛选弹层：平台单选（可取消）+ 「是否查询具体区服榜单」开关 + 区服号码输入框。
  *
- * 平台三张卡与强卡成功率计算器的选择弹层同款：选中整卡换 Important 配色并带对勾，
+ * 平台三张卡与强卡成功率计算器的选择弹层同款：选中整卡换 强调Card 配色并带对勾，
  * 未选中用弹层内容卡底色；再点一次已选平台取消选择，列表回到大总榜。
  * 区服开关只在选了平台后出现：关闭显示所选平台总榜，开启后输入框出现，
  * 输入的号码由调用方做范围校验并实时切换列表。
@@ -372,7 +372,7 @@ fun HonorRankFilterSheet(
 /**
  * 平台单选卡：只有标题，没有 summary。
  *
- * 选中态整卡换成 Important 配色，标题用 contentColor；未选中用弹层内容卡底色，
+ * 选中态整卡换成 强调Card 配色，标题用 contentColor；未选中用弹层内容卡底色，
  * 与强卡成功率计算器的选择行是同一套视觉。
  */
 @Composable
@@ -381,7 +381,7 @@ private fun HonorPlatformCard(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val colors = if (selected) importantCardColors() else CardDefaults.defaultColors(color = sheetCardColor())
+    val colors = if (selected) accentCardColors() else CardDefaults.defaultColors(color = sheetCardColor())
     val titleFontSize = MiuixTheme.textStyles.headline1.fontSize
     val titleAutoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = titleFontSize, stepSize = 0.5.sp)
     AppCard(

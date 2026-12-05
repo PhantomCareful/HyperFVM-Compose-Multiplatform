@@ -26,7 +26,7 @@ internal object DashboardGitSource {
     private const val NetworkError = "网络异常"
 
     /** 带卡表的活动统一用这个分组标题。 */
-    private const val CardsSection = "返场卡片名单"
+    private const val CardsSection = DashboardCardsSection
 
     /** 福利打卡的新卡分组标题。 */
     private const val NewCardSection = "本期新卡"
@@ -59,11 +59,6 @@ internal object DashboardGitSource {
                 id = DashboardCardId.ThreeIslands,
                 item = item,
                 images = listOf("tiramisu_image_2_1"),
-            )
-            "美食大赛" -> DashboardCardId.FoodContest to cardListRatio(
-                id = DashboardCardId.FoodContest,
-                item = item,
-                images = listOf("tiramisu_image_2_3", "tiramisu_image_2_3_1"),
             )
             "福利打卡" -> DashboardCardId.BirthdayActivity to birthdayActivity(item)
             "助人为乐" -> DashboardCardId.CrossServerTeamUp to generic(DashboardCardId.CrossServerTeamUp, item)
@@ -165,7 +160,7 @@ internal object DashboardGitSource {
     }
 
     /**
-     * 三岛 / 美食大赛：带卡表、进度天数要减 1 的那一类。
+     * 三岛：带卡表、进度天数要减 1 的那一类。
      *
      * 「尚未开始」与通用活动的「即将开始」不同，是 Java 版原文如此。
      */
@@ -259,7 +254,7 @@ internal object DashboardGitSource {
     private fun networkError(): Map<DashboardCardId, DashboardEntry> = listOf(
         DashboardCardId.CrossServerTeamUp,
         DashboardCardId.ThreeIslands,
-        DashboardCardId.FoodContest,
+        // 美食大赛已经改为读游戏配置，Git 源失败不影响它。
         DashboardCardId.CampTask,
         DashboardCardId.BirthdayActivity,
         // Java 版网络失败时直接隐藏世界BOSS，这里保留它并给出同样的提示，

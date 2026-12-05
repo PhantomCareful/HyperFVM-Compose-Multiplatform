@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
-import com.careful.hyperfvm.compose.component.card.importantCardColors
+import com.careful.hyperfvm.compose.component.card.bubbleCardColors
 import com.careful.hyperfvm.compose.data.holidayDeals.HolidayDealsPreferences
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankKind
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankRepository
@@ -480,7 +480,7 @@ private fun BubbleFlowRow(bubbles: List<BubbleEntry>) {
 /**
  * 目录卡里的入口气泡：按文字宽度包住标题，[FlowRow] 里一行放多个、放不下自动换行。
  *
- * 用 [importantCardColors]（与 [TipsCard] 同款 Important 配色）加 12dp 圆角，
+ * 用气泡Card（[bubbleCardColors]）加 12dp 圆角，
  * 比整行的入口轻一档，把大卡的视觉重心留给顶部的标题与摘要。
  * 没有右侧箭头，可点性靠 Sink 按压反馈传达。
  */
@@ -489,7 +489,7 @@ private fun BubbleTag(
     title: String,
     onClick: () -> Unit,
 ) {
-    val colors = importantCardColors()
+    val colors = bubbleCardColors()
     AppCard(
         onClick = onClick,
         pressFeedbackType = PressFeedbackType.Sink,

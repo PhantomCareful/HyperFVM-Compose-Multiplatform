@@ -12,8 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.careful.hyperfvm.compose.component.card.ErrataCard
 import com.careful.hyperfvm.compose.component.card.TipsCard
+import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.component.image.prefetchItemImages
 import com.careful.hyperfvm.compose.data.oddsDisclosure.TurntableOddsRepository
 import com.careful.hyperfvm.compose.data.oddsDisclosure.oddsTextPrecision
@@ -25,8 +25,8 @@ import com.careful.hyperfvm.compose.screen.ScreenScaffold
  * 抽奖概率详情页，结构与 [OddsDisclosureInfoScreen] 同构：
  * 抽奖说明（TipsCard）+ 勘误提醒 + 逐条奖品概率。
  *
- * 说明卡与勘误卡：说明文案按抽奖取用（见 [TurntableOddsRepository] 里的 `DrawDescriptions`，
- * 四个抽奖各一段），没配文案的场次不显示说明卡；勘误卡默认用统一文案
+ * 说明卡与WarningCard：说明文案按抽奖取用（见 [TurntableOddsRepository] 里的 `DrawDescriptions`，
+ * 四个抽奖各一段），没配文案的场次不显示说明卡；WarningCard默认用统一文案
  * [com.careful.hyperfvm.compose.data.oddsDisclosure.OddsErrataTips]，抽奖数据里可以单独覆盖，
  * 配成 null 时整张卡不显示。两张卡都只展示文字，不挂外链：官方来源统一从目录页右上角的
  * 「官方公示合集」查看。
@@ -61,7 +61,7 @@ fun LotteryOddsInfoScreen(
     }
     // 说明卡：描述文字没有默认文案，null 表示这场不显示说明卡。
     val description = draw.description
-    // 勘误卡：null 不显示；空串用统一默认文案；非空为这场抽奖自己的文案。
+    // WarningCard：null 不显示；空串用统一默认文案；非空为这场抽奖自己的文案。
     val errata = draw.errata.resolvedErrata
 
     ScreenScaffold(
@@ -85,7 +85,7 @@ fun LotteryOddsInfoScreen(
             }
             if (errata != null) {
                 item(key = "errata") {
-                    ErrataCard(text = errata)
+                    WarningCard(text = errata)
                 }
             }
             itemsIndexed(

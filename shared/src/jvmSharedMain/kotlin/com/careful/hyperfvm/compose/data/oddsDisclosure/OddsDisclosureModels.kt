@@ -34,7 +34,7 @@ class OddsItem(
     val count: Int,
     /** 图标道具 id；为 null 表示这项没有图标。 */
     val image: String?,
-    /** 是否为重点关注项（转职凭证 / 武器等；幸运转转取「送幸运星」列），详情页用 Important 卡突出显示。 */
+    /** 是否为重点关注项（转职凭证 / 武器等；幸运转转取「送幸运星」列），详情页用 强调Card突出显示。 */
     val expected: Boolean,
     /** 概率，取值 0~1。 */
     val odds: Double,
@@ -77,10 +77,10 @@ class OddsBox(
     val name: String,
     /** 目录行左侧的 44dp 缩略图的道具 id，按 id 从图床加载。 */
     val image: String?,
-    /** 宝箱说明，展示在详情页第一张 Important 卡里；null 表示不显示这张说明卡。 */
+    /** 宝箱说明，展示在详情页第一张 强调Card里；null 表示不显示这张说明卡。 */
     val description: String? = null,
     val items: List<OddsItem>,
-    /** 详情页勘误卡的文案：null 不显示卡片；空串用默认文案 [OddsErrataTips]；非空则自定义。 */
+    /** 详情页WarningCard的文案：null 不显示卡片；空串用默认文案 [OddsErrataTips]；非空则自定义。 */
     val errata: String? = "",
 )
 
@@ -101,7 +101,7 @@ class LotteryDraw(
     val description: String? = null,
     /** 奖池条目，复用宝箱详情页的 [OddsItem]。 */
     val prizes: List<OddsItem>,
-    /** 详情页勘误卡的文案：null 不显示卡片；空串用默认文案 [OddsErrataTips]；非空则自定义。 */
+    /** 详情页WarningCard的文案：null 不显示卡片；空串用默认文案 [OddsErrataTips]；非空则自定义。 */
     val errata: String? = "",
 )
 
@@ -112,8 +112,8 @@ class LotteryCategory(
 )
 
 /**
- * 勘误卡最终要展示的文案：
- * null 表示这一项没有勘误卡，界面直接不渲染；空串回退到默认文案 [OddsErrataTips]；非空原样展示。
+ * WarningCard最终要展示的文案：
+ * null 表示这一项没有WarningCard，界面直接不渲染；空串回退到默认文案 [OddsErrataTips]；非空原样展示。
  */
 val String?.resolvedErrata: String?
     get() = this?.ifEmpty { OddsErrataTips }

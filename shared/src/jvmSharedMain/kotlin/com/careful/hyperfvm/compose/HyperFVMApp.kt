@@ -98,6 +98,7 @@ import com.careful.hyperfvm.compose.screen.dataCenter.honorHall.HonorRankScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.LotteryOddsInfoScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclosureIndexScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclosureInfoScreen
+import com.careful.hyperfvm.compose.screen.foodContest.FoodContestScreen
 import com.careful.hyperfvm.compose.screen.holidayDeals.DailyRechargeScreen
 import com.careful.hyperfvm.compose.screen.holidayDeals.ExchangeListScreen
 import com.careful.hyperfvm.compose.screen.holidayDeals.HolidayDealsScreen
@@ -419,11 +420,12 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
     }
     // 二级页的转场分两类，分类依据是**这次 push 的入口有没有挂 Modifier.navExpansionSource**：
     // - 有源的页面注册「一镜到底」（传 expansionTransition）：起点由入口卡片绑定。概率公示的
-    //   宝箱 / 抽奖详情、食神谱的详情都由各自的目录页卡片挂源，这些页必须传。
-    //   注意这次入栈没有源时（弹层里的跳转、外部入口直达、返回栈恢复）miuix 的 Expansion
-    //   预设会硬编码退回 NavTransitions.MiuixDefault，不跟随全局转场样式——这是 0.9.5-rc01
-    //   的内部行为，外部无法接管，所以这类页面只在有源时才是「一镜到底」。
-    // - 没有源的路由（内容直达目录里的全部子页——假期特惠三页、五个榜单、游戏小百科的七个
+    //   宝箱 / 抽奖详情、食神谱的详情都由各自的目录页卡片挂源，这些页必须传；日氪与百万消费
+    //   由仪表盘的直达卡挂源，同样注册。注意这次入栈没有源时（弹层里的跳转、内容直达的气泡
+    //   入口、外部入口直达、返回栈恢复）miuix 的 Expansion 预设会硬编码退回
+    //   NavTransitions.MiuixDefault，不跟随全局转场样式——这是 0.9.5-rc01 的内部行为，
+    //   外部无法接管，所以这类页面只在有源时才是「一镜到底」。
+    // - 没有源的路由（内容直达目录里的其余子页——假期特惠三页、五个榜单、游戏小百科的七个
     //   合集及其两个目录页、数据图的七个分类页，以及只从弹层 / 关于页进入的页面）不传 transition，
     //   直接继承 NavDisplay 的全局转场，设置里的「转场样式」才对它们生效。目录里的小气泡入口
     //   刻意不挂源：入口太轻，展开动画反而突兀（食神谱 / 概率公示目录页从数据中心搬进气泡后
@@ -609,7 +611,9 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                         WeeklyRechargeScreen(onBack = { navigator.pop() })
                     }
                     // 日氪数据：每天按当日累计充值领 5 档奖励，数据与周氪同源。
-                    entry<Route.DailyRecharge>(swipeDismiss = swipeBackDirection) {
+                    // 仪表盘的日氪卡挂了「一镜到底」的源，所以这里注册展开转场；
+                    // 从内容直达的日氪气泡进入时没有源，自动退回默认转场。
+                    entry<Route.DailyRecharge>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         DailyRechargeScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.SingleRecharge>(swipeDismiss = swipeBackDirection) {
@@ -621,11 +625,13 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     entry<Route.TotalPay>(swipeDismiss = swipeBackDirection) {
                         TotalPayScreen(onBack = { navigator.pop() })
                     }
-                    // 年活动的四个子页：与假期特惠的各二级页一样不挂转场源，继承全局转场样式。
+                    // 年活动的其余子页：与假期特惠的各二级页一样不挂转场源，继承全局转场样式。
                     entry<Route.PopularityReward>(swipeDismiss = swipeBackDirection) {
                         PopularityRewardScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.LimitedGift>(swipeDismiss = swipeBackDirection) {
+                    // 百万消费：仪表盘的百万消费卡挂了「一镜到底」的源，所以这里注册展开转场；
+                    // 从内容直达的百万消费气泡进入时没有源，自动退回默认转场。
+                    entry<Route.LimitedGift>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         LimitedGiftScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.LuckyDraw>(swipeDismiss = swipeBackDirection) {
@@ -633,6 +639,11 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     }
                     entry<Route.ExchangeShop>(swipeDismiss = swipeBackDirection) {
                         ExchangeShopScreen(onBack = { navigator.pop() })
+                    }
+                    // 美食大赛的奖励与任务清单：入口在仪表盘弹层的开始 / 结束日期卡下方，
+                    // 入口不挂转场源，继承全局转场样式。
+                    entry<Route.FoodContest>(swipeDismiss = swipeBackDirection) {
+                        FoodContestScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.IcuFraud>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
                         IcuFraudScreen(qq = route.qq, onBack = { navigator.pop() })

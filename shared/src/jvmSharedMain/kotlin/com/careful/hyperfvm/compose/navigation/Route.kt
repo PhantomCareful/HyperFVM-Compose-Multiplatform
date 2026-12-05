@@ -301,6 +301,15 @@ sealed interface Route : NavKey {
     data object ExchangeShop : Route
 
     /**
+     * 美食大赛的奖励与任务清单页：奖励 / 进阶挑战 / 第 1~4 周六个 Tab。
+     *
+     * 不带参数：数据来自配置包 `food_contest.xml`（见
+     * [com.careful.hyperfvm.compose.data.foodContest.FoodContestRepository]），
+     * 入口在仪表盘美食大赛弹层的开始 / 结束日期卡下方。
+     */
+    data object FoodContest : Route
+
+    /**
      * 更新公告页：在 App 内直接浏览云端仓库里那条 B 站图文公告。
      *
      * 不带参数：页面自己拉最新链接，同一期公告的正文与图片都有本地缓存。
@@ -401,6 +410,7 @@ sealed interface Route : NavKey {
             LimitedGift -> "limitedGift"
             LuckyDraw -> "luckyDraw"
             ExchangeShop -> "exchangeShop"
+            FoodContest -> "foodContest"
             is CardDetail -> repeatableId(pageId, instance)
             is CookeryDetail -> repeatableId(pageId, instance)
         }
@@ -534,6 +544,7 @@ sealed interface Route : NavKey {
                 "limitedGift" -> LimitedGift
                 "luckyDraw" -> LuckyDraw
                 "exchangeShop" -> ExchangeShop
+                "foodContest" -> FoodContest
                 else -> null
             }
         }

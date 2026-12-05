@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.careful.hyperfvm.compose.component.card.ErrataCard
+import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.component.honorHall.HonorRankAllLoadedRow
 import com.careful.hyperfvm.compose.component.honorHall.HonorRankCard
 import com.careful.hyperfvm.compose.component.honorHall.HonorRankFailed
@@ -316,8 +316,8 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
                         }
                         if (currentBoard.failedServers > 0) {
                             item(key = "failedServers") {
-                                // 部分区服没拿到数据用勘误卡提醒：淡红底 + 亮红字，与全站警示语义一致。
-                                ErrataCard(
+                                // 部分区服没拿到数据用WarningCard提醒：淡红底 + 亮红字，与全站警示语义一致。
+                                WarningCard(
                                     // 合服组只抓代表区服，失败时按 1 个目标计数。
                                     text = "有 ${currentBoard.failedServers} 个区服或合服组本次没有返回数据" +
                                         "（可能是新区服榜单尚未生成），已跳过。",

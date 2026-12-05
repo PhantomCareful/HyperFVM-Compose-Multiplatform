@@ -43,7 +43,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.careful.hyperfvm.compose.component.card.DefenseCardRow
-import com.careful.hyperfvm.compose.component.card.ErrataCard
+import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardCatalog.DefenseCard
@@ -161,7 +161,7 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
     val sections = remember(selectedKinds) { CardCatalog.sectionsOf(selectedKinds) }
     val labels = remember(sections) { sections.map { it.label } }
     // 每个分节的第一张卡在 LazyColumn 里的下标（分节标题已去掉，只剩卡片；
-    // 下标 0 是勘误卡、1 是概览行，所以卡片从 2 开始）。
+    // 下标 0 是WarningCard、1 是概览行，所以卡片从 2 开始）。
     val sectionItemIndices = remember(sections) {
         var index = 2
         sections.map { section -> index.also { index += section.cards.size } }
@@ -352,7 +352,7 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         item(key = "catalog-errata") {
-                            ErrataCard(
+                            WarningCard(
                                 text = CatalogErrataText,
                                 // 列表已自带左右内边距，卡片自身不再留边。
                                 outerPadding = PaddingValues(0.dp),

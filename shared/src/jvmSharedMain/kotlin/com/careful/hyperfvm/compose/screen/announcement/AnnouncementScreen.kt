@@ -39,8 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.careful.hyperfvm.compose.component.bilibili.BiliSessionExpiredTip
-import com.careful.hyperfvm.compose.component.card.ErrataCard
 import com.careful.hyperfvm.compose.component.card.TipsCard
+import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.component.dialog.UrlConfirmDialog
 import com.careful.hyperfvm.compose.component.dialog.UrlTarget
 import com.careful.hyperfvm.compose.component.dialog.openUrl
@@ -175,7 +175,7 @@ fun AnnouncementScreen(
         contentReady = true
     }
 
-    // 登录态随时可能在别处失效：进页面静默校验一次，失效就回退到免登录并在正文顶部亮勘误卡。
+    // 登录态随时可能在别处失效：进页面静默校验一次，失效就回退到免登录并在正文顶部亮WarningCard。
     LaunchedEffect(Unit) {
         if (BiliAccount.isLoggedIn &&
             BiliLoginApi.checkSession() == BiliLoginApi.SessionState.Expired
@@ -437,9 +437,9 @@ private fun AnnouncementContent(
                 bottom = padding.calculateBottomPadding() + 24.dp,
             ),
         ) {
-            // 会话过期时先在正文顶部亮勘误卡：本次请求已回退到免登录方式。
+            // 会话过期时先在正文顶部亮WarningCard：本次请求已回退到免登录方式。
             if (BiliAccount.sessionExpired) {
-                item(key = "loginExpired") { ErrataCard(text = BiliSessionExpiredTip) }
+                item(key = "loginExpired") { WarningCard(text = BiliSessionExpiredTip) }
             }
             item(key = "header") { AnnouncementHeader(announcement) }
             itemsIndexed(

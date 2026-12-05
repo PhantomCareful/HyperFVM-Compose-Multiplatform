@@ -47,7 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.bilibili.QrCodeImage
 import com.careful.hyperfvm.compose.component.card.TipsCard
-import com.careful.hyperfvm.compose.component.card.errataContentColor
+import com.careful.hyperfvm.compose.component.card.warningCardContentColor
 import com.careful.hyperfvm.compose.data.bilibili.BiliAccount
 import com.careful.hyperfvm.compose.data.bilibili.BiliAvatar
 import com.careful.hyperfvm.compose.data.bilibili.BiliLoginApi
@@ -142,7 +142,7 @@ fun BiliLoginScreen(onBack: () -> Unit) {
     // 进页面先确认一次登录态：账号在网页或别的设备上退出后，本地 Cookie 可能已经失效。
     LaunchedEffect(Unit) {
         if (BiliAccount.isLoggedIn && BiliLoginApi.checkSession() == BiliLoginApi.SessionState.Expired) {
-            // 标记成「刚过期」：回到公告页时顶部会亮勘误卡提醒重新登录。
+            // 标记成「刚过期」：回到公告页时顶部会亮WarningCard提醒重新登录。
             BiliAccount.markExpired()
             toaster.show("登录已失效，请重新扫码")
         }
@@ -294,7 +294,7 @@ fun BiliLoginScreen(onBack: () -> Unit) {
                                 // 左右跟卡片对齐（12dp）；底部留出与其它卡一致的 12dp，
                                 // 否则按钮会和下面的 Tips 卡贴在一起。
                                 .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-                            colors = ButtonDefaults.buttonColors(contentColor = errataContentColor()),
+                            colors = ButtonDefaults.buttonColors(contentColor = warningCardContentColor()),
                         ) {
                             Text(
                                 text = if (busy) "正在退出…" else "退出登录",

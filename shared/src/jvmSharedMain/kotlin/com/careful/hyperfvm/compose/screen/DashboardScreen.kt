@@ -442,13 +442,20 @@ fun DashboardScreen(outerPadding: PaddingValues) {
             }
         },
     ) { padding ->
+        // 顶栏到首张卡留 12dp，与设置页、工具页的首项间距一致（miuix 的 12dp 组间距）。
+        // 这份留白同时交给下拉刷新（与 miuix demo 一样两处共用同一个 padding）：miuix
+        // 把指示器画在 contentPadding 的上缘，指示器正好落进列表顶部的留白里；只按
+        // 顶栏高度传会让圆环紧贴顶栏底边，被顶栏的模糊带盖掉一截。
+        val listPadding = PaddingValues(
+            top = padding.calculateTopPadding() + 12.dp,
+            bottom = padding.calculateBottomPadding() + 12.dp,
+        )
         AppPullToRefresh(
             isRefreshing = refreshing,
             onRefresh = requestRefresh,
             modifier = Modifier.fillMaxSize(),
             topAppBarScrollBehavior = scrollBehavior,
-            // 指示器避开折叠顶栏：内容顶部内边距正好就是顶栏高度。
-            contentPadding = PaddingValues(top = padding.calculateTopPadding()),
+            contentPadding = listPadding,
             refreshTexts = listOf(
                 "下拉刷新仪表盘",
                 "松开立即刷新",
@@ -459,12 +466,7 @@ fun DashboardScreen(outerPadding: PaddingValues) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 state = lazyListState,
-                contentPadding = PaddingValues(
-                    // 顶栏到首张卡留 12dp，与设置页、工具页的首项间距一致（miuix 的 12dp 组间距）；
-                    // 下拉刷新指示器展开时自带高度，不需要再按卡片间距额外留白。
-                    top = padding.calculateTopPadding() + 12.dp,
-                    bottom = padding.calculateBottomPadding() + 12.dp,
-                ),
+                contentPadding = listPadding,
             ) {
                 // 数据索引重建中：最顶部挂一张进度卡（不参与拖动排序，也不进「卡片管理」），
                 // 解析完成自动收起；期间整页卡片的点击由 clickEnabled 锁掉。
@@ -787,12 +789,20 @@ private fun DashboardSlotRow(
                     )
                 }
             } else {
+                // 数据层给了 routeId 的卡（日氪 / 百万消费）直接进对应页面，不开弹层；
+                // 卡片同时作为「一镜到底」的起点：入栈有源时走展开转场，
+                // 内容直达里的气泡入口不挂源，miuix 会自动退回默认转场。
+                val targetRoute = entry.routeId?.let(Route::fromId)
                 DashboardStatusCard(
                     // 双爆用数据里的动态标题覆盖枚举里的固定名（全天双爆 / 限时双爆）。
                     title = entry.title ?: id.title,
                     entry = entry,
                     progressReveal = progressReveal,
-                    modifier = modifier,
+                    modifier = if (targetRoute != null) {
+                        modifier.navExpansionSource(targetRoute)
+                    } else {
+                        modifier
+                    },
                     onClick = click {
                         // 百万消费这类卡在数据层给了 routeId：直接进对应页面，不再开弹层。
                         val routeId = entry.routeId

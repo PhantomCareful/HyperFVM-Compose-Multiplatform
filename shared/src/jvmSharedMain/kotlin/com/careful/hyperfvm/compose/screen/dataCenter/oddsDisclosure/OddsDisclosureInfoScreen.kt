@@ -16,9 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.careful.hyperfvm.compose.component.card.ErrataCard
 import com.careful.hyperfvm.compose.component.card.TipsCard
-import com.careful.hyperfvm.compose.component.card.importantCardColors
+import com.careful.hyperfvm.compose.component.card.WarningCard
+import com.careful.hyperfvm.compose.component.card.accentCardColors
 import com.careful.hyperfvm.compose.component.image.RemoteItemImage
 import com.careful.hyperfvm.compose.component.image.prefetchItemImages
 import com.careful.hyperfvm.compose.data.oddsDisclosure.OddsDataRepository
@@ -35,7 +35,7 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * 宝箱概率公示详情页，对应 Java 版 `OddsDisclosureInfoActivity`：
- * 宝箱说明（Important 卡）+ 勘误提醒 + 逐条掉落物概率。
+ * 宝箱说明（强调Card）+ 勘误提醒 + 逐条掉落物概率。
  *
  * 数据不随导航参数传递，而是用类别下标 / 宝箱下标从 [OddsDataRepository]
  * （数据包内的 `odds_boxes.json`）里取，进程重建后恢复同一个 Route 也能拿到完全一样的内容。
@@ -62,7 +62,7 @@ fun OddsDisclosureInfoScreen(
     }
     // 说明卡：描述文字没有默认文案，null 表示这箱不显示说明卡。
     val description = box.description
-    // 勘误卡：null 不显示；空串用统一默认文案；非空为宝箱自己的文案。
+    // WarningCard：null 不显示；空串用统一默认文案；非空为宝箱自己的文案。
     val errata = box.errata.resolvedErrata
 
     ScreenScaffold(
@@ -85,7 +85,7 @@ fun OddsDisclosureInfoScreen(
             }
             if (errata != null) {
                 item(key = "errata") {
-                    ErrataCard(text = errata)
+                    WarningCard(text = errata)
                 }
             }
             itemsIndexed(
@@ -104,14 +104,14 @@ fun OddsDisclosureInfoScreen(
  * [OddsItem.image] 与 [OddsItem.remoteId] 都是道具 id，统一由 [RemoteItemImage] 从图床取图，
  * 不再读数据包；两者都为空时（如幸运转转）左侧图标位整个省掉，文字直接顶到卡片内边距。
  * 下载中或失败时留 44dp 空位，卡片高度不会因图片晚到而抖动。
- * 重点关注项（转职凭证 / 武器等）用 Important 卡突出，与 Java 版的
+ * 重点关注项（转职凭证 / 武器等）用 强调Card突出，与 Java 版的
  * `item_odds_item_expected` 一致；其余用普通内容卡。
  *
  * 抽奖详情页（[LotteryOddsInfoScreen]）的奖品列表复用同一张卡，保证两页排版一致。
  */
 @Composable
 internal fun OddsItemCard(item: OddsItem, precision: Int) {
-    val colors = if (item.expected) importantCardColors() else CardDefaults.defaultColors()
+    val colors = if (item.expected) accentCardColors() else CardDefaults.defaultColors()
     val imageId = item.remoteId ?: item.image
     AppCard(
         modifier = Modifier
@@ -154,7 +154,7 @@ internal fun OddsItemCard(item: OddsItem, precision: Int) {
             Text(
                 text = item.oddsText(precision),
                 // 普通卡的概率用 Java 版 colorOnSurfaceVariant 对应的次级文字色；
-                // Important 卡底色不是 surface，改用配套的 on*Container 才不糊。
+                // 强调Card底色不是 surface，改用配套的 on*Container 才不糊。
                 color = if (item.expected) {
                     colors.contentColor
                 } else {

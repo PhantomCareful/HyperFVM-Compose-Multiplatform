@@ -17,12 +17,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.painterResource
 import com.careful.hyperfvm.compose.component.card.statusCardAccentColor
-import com.careful.hyperfvm.compose.component.card.statusCardBackgroundColor
+import com.careful.hyperfvm.compose.component.card.statusCardColors
 import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
 import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalogDataVersion
 import com.careful.hyperfvm.compose.ui.AppCard
-import top.yukonga.miuix.kmp.basic.CardColors
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -45,7 +43,7 @@ private val OverviewTextPadding = 16.dp
 
 /**
  * 目录顶部的概览卡：左上「数据库版本：版本号」，下面一行「已收录 XX 张卡片」，
- * 右下角放一张卡片堆叠图标当水印，配色对齐 KernelSU 的运行状态卡。
+ * 右下角放一张卡片堆叠图标当水印，即特别StatusCard 样式（同 KernelSU 的运行状态卡）。
  *
  * 原先右侧四张分表小卡（普通 / 金 / 融合 / 生肖）已经撤掉，各类型的作用与计数
  * 改由顶栏的筛选菜单承担，概览卡因此占满一行，只保留整卡汇总。
@@ -107,12 +105,3 @@ internal fun CatalogOverview(modifier: Modifier = Modifier) {
         }
     }
 }
-
-/**
- * 概览卡配色：背景与正文色都用共享的状态卡取值（[statusCardBackgroundColor]），
- * 正文色沿用默认的 onSurfaceContainer，深浅色下都与底色成对。
- */
-@Composable
-private fun statusCardColors(): CardColors = CardDefaults.defaultColors(
-    color = statusCardBackgroundColor(),
-)
