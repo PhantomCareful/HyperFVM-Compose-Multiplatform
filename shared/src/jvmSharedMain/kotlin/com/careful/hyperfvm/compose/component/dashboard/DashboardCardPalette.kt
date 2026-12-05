@@ -6,6 +6,7 @@ import com.careful.hyperfvm.compose.component.card.strongAccentCardAccentColor
 import com.careful.hyperfvm.compose.component.card.strongAccentCardBackgroundColor
 import com.careful.hyperfvm.compose.component.card.strongAccentCardColors
 import com.careful.hyperfvm.compose.component.card.warningCardColors
+import com.careful.hyperfvm.compose.data.dashboard.DashboardStatus
 import com.careful.hyperfvm.compose.data.dashboard.DashboardStyle
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -39,21 +40,27 @@ internal data class DashboardCardPalette(
  *
  * | 外观 | 卡面 | 标题 | 右侧状态 | 进度条 |
  * |---|---|---|---|---|
- * | [DashboardStyle.Neutral] | 白 | 常规标题色 | 有进度用主题色，否则次要字色 | 主题色 × 15% |
- * | [DashboardStyle.Green] | 状态绿 | 内容色（同右侧状态） | 强调绿 | 内容色 × 15% |
- * | [DashboardStyle.GreenProgress] | 白 | 常规标题色 | 强调绿 | 状态绿（不透明） |
- * | [DashboardStyle.Red] | 勘误红 | 勘误红 | 勘误红 | 勘误红 × 15% |
+ * | [DashboardStyle.Neutral] | 白 | 常规标题色 | 有内容用主题色，暂无/请等待用次要字色 | 主题色 × 15% |
+ * | [DashboardStyle.Green] | 状态绿 | 内容色 | 有内容用强调绿，暂无/请等待用内容色 × 70% | 内容色 × 15% |
+ * | [DashboardStyle.GreenProgress] | 白 | 常规标题色 | 有内容用强调绿，暂无/请等待用次要字色 | 状态绿（不透明） |
+ * | [DashboardStyle.Red] | 勘误红 | 勘误红 | 有内容用勘误红，暂无/请等待用勘误红 × 70% | 勘误红 × 15% |
+ *
+ * 右侧状态只要不是「暂无」或「请等待…」（含「暂无配置」这类无内容状态）就用该套配色的强调色：
+ * 白卡主题色、绿卡强调绿、红卡勘误红；无内容状态退回该卡的 summary 副标题色。
+ * 状态文案因此和进度条、卡面同属一套配色，换一个说法（「已开启」「即将开始」）
+ * 就会跟着变色，卡片自己不用判断。
  *
  * 绿卡的标题与右侧状态同用卡面内容色：深色 Monet 下 tertiaryContainer 本身就是偏深的彩色，
  * 常规标题色压上去会发灰；两者统一成 onTertiaryContainer 后整卡才像一个整体。
  * 白卡仍用常规标题色，绿只出现在底色和右侧那句状态上。
  * 红色卡是例外：它是整卡醒目的提示，标题也跟着染红。
  *
- * [hasProgress] 只影响白卡：只有「12/21」这种进度状态才把右侧文字提到主题色。
+ * [status] 只用来区分两种状态色：「暂无」开头与 [DashboardStatus.Pending] 算无内容，其余都算有内容。
  */
 @Composable
-internal fun dashboardCardPalette(style: DashboardStyle, hasProgress: Boolean): DashboardCardPalette {
+internal fun dashboardCardPalette(style: DashboardStyle, status: String): DashboardCardPalette {
     val scheme = MiuixTheme.colorScheme
+    val hasContent = status != DashboardStatus.Pending && !status.startsWith(DashboardStatus.None)
     return when (style) {
         DashboardStyle.Neutral -> {
             val card = CardDefaults.defaultColors()
@@ -61,7 +68,7 @@ internal fun dashboardCardPalette(style: DashboardStyle, hasProgress: Boolean): 
                 card = card,
                 title = card.contentColor,
                 detail = scheme.onSurfaceContainerVariant,
-                status = if (hasProgress) scheme.primary else scheme.onSurfaceContainerVariant,
+                status = if (hasContent) scheme.primary else scheme.onSurfaceContainerVariant,
                 progress = scheme.primary.copy(alpha = ProgressAlpha),
             )
         }
@@ -75,7 +82,7 @@ internal fun dashboardCardPalette(style: DashboardStyle, hasProgress: Boolean): 
                 // 跟卡面配套，不会像常规标题色那样在彩色底上发灰。
                 title = card.contentColor,
                 detail = card.contentColor.copy(alpha = DetailAlpha),
-                status = strongAccentCardAccentColor(),
+                status = if (hasContent) strongAccentCardAccentColor() else card.contentColor.copy(alpha = DetailAlpha),
                 progress = card.contentColor.copy(alpha = ProgressAlpha),
             )
         }
@@ -87,7 +94,7 @@ internal fun dashboardCardPalette(style: DashboardStyle, hasProgress: Boolean): 
                 card = card,
                 title = card.contentColor,
                 detail = scheme.onSurfaceContainerVariant,
-                status = strongAccentCardAccentColor(),
+                status = if (hasContent) strongAccentCardAccentColor() else scheme.onSurfaceContainerVariant,
                 // 状态绿本身就很浅，再叠一层 alpha 就看不见了，这里直接不透明铺。
                 progress = strongAccentCardBackgroundColor(),
             )
@@ -99,7 +106,7 @@ internal fun dashboardCardPalette(style: DashboardStyle, hasProgress: Boolean): 
                 card = card,
                 title = card.contentColor,
                 detail = card.contentColor.copy(alpha = DetailAlpha),
-                status = card.contentColor,
+                status = if (hasContent) card.contentColor else card.contentColor.copy(alpha = DetailAlpha),
                 progress = card.contentColor.copy(alpha = ProgressAlpha),
             )
         }

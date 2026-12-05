@@ -187,7 +187,8 @@ internal fun DashboardEntryCards(
  * 仪表盘的一行状态卡：左侧标题（可带一行副标题），右侧状态。
  *
  * 状态是「12/21」这种进度时，卡片背景按比例铺一层底色；其余状态是纯色卡片。
- * 所有颜色都来自 [dashboardCardPalette]：这里只管排版，不判断场景。
+ * 所有颜色都来自 [dashboardCardPalette]：这里只管排版，不判断场景——
+ * 右侧文字只要不是「暂无」或「请等待…」就用该套配色的强调色，无内容状态退回 summary 色。
  * 卡片带按压反馈与水波纹，点击行为由 [onClick] 决定（弹详情，或抢红包的提示）；
  * 长按拖动排序仍由外层手柄接管。带进度底的卡由 [DashboardProgressStatusCard]
  * 负责分层，保证按压反馈盖在进度底上面。
@@ -205,7 +206,7 @@ internal fun DashboardStatusCard(
     onClick: () -> Unit = {},
 ) {
     val progress = entry.progress
-    val palette = dashboardCardPalette(style = entry.style, hasProgress = progress != null)
+    val palette = dashboardCardPalette(style = entry.style, status = entry.status)
     if (progress == null) {
         // 没有进度底，点击与按压反馈继续交给 miuix Card 自己处理。
         AppCard(

@@ -411,7 +411,8 @@ internal object DashboardGameSources {
             val discounted = rows.count { it.third }
             val entry = dashboardEntryWithSheet(
                 id = DashboardCardId.CryStoneDiscount,
-                status = if (discounted > 0) "${discounted}档" else DashboardStatus.None,
+                // 只要有档位在打折就写「已开启」，具体哪几档在弹层里突出显示。
+                status = if (discounted > 0) "已开启" else DashboardStatus.None,
                 levels = rows.map { (level, money, highlight) ->
                     DashboardLevelRow(
                         label = "${level}到${level + 1}",
