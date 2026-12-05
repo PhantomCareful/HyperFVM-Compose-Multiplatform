@@ -277,7 +277,7 @@ private data class ExchangeJump(val page: Int, val index: Int)
  *
  * 四个 Tab（节日 / 限时 / 长期 / 其他）与配置里的 type 1~4 一一对应，
  * 只展示当前在有效期内的条目，并按截止时间从早到晚排（与游戏内的展示顺序一致）；
- * 每条上方写截止时间，右上角写可兑换次数。
+ * 每条上方写截止时间与可兑换次数（窄屏左右分列，宽屏定宽卡片里竖排两行）。
  *
  * 条目内部按「需求 + 需求 + 需求 = 奖励」排：`<need>` 里的道具与货币各画一张小卡，
  * 之间补「+」，`<award>` 那唯一一件奖励前补「=」，兑现过程一眼能读出来。
@@ -882,6 +882,8 @@ private fun ExchangeGrid(
                                             itemNames = itemNames,
                                             onItemClick = onItemClick,
                                             modifier = Modifier.width(EntryCardNaturalWidth),
+                                            // 定宽后一行放不下「时间 + 次数」，竖排两行。
+                                            stackedHeader = true,
                                         )
                                     }
                                 }
@@ -938,13 +940,17 @@ private fun EmptyExchangeState(keyword: String) {
 }
 
 /**
- * 一条兑换项：上边一行写截止时间与兑换次数，下边一行是「需求 + 需求 = 奖励」。
+ * 一条兑换项：上边写截止时间与兑换次数，下边一行是「需求 + 需求 = 奖励」。
  *
  * 截止时间与次数都用 [SmallTitle]：它本来就是分节小标题的字号，信息层级比卡片正文高，
  * 又与页面其它小标题同一套字号，读起来不突兀。
  *
+ * 窄屏卡片铺满整行，两段文案左右分列（时间在左、次数在右）；宽屏按原始宽度
+ * [EntryCardNaturalWidth] 定宽后一行放不下两段，[stackedHeader] 传 true 改成
+ * 竖排两行：截止时间在上，可兑换次数在下。
+ *
  * 仪表盘的本期道具弹层也直接复用这张卡（施肥按肥料筛、欢乐假期按兑换货币筛），
- * 弹层在宽屏下同样按原始宽度折行。
+ * 弹层在宽屏下同样按原始宽度折行、竖排标题行。
  *
  * [modifier] 竖屏网格单元里传 animateItem（筛选条目的增删与换位过渡），
  * 宽屏折叠块里按原始宽度定宽（`width(EntryCardNaturalWidth)`）；
@@ -958,6 +964,7 @@ internal fun ExchangeEntryCard(
     onItemClick: (RechargeItem) -> Unit,
     modifier: Modifier = Modifier,
     colors: CardColors = CardDefaults.defaultColors(),
+    stackedHeader: Boolean = false,
 ) {
     AppCard(
         modifier = modifier.fillMaxWidth(),
@@ -965,21 +972,35 @@ internal fun ExchangeEntryCard(
         insideMargin = EntryCardInsideMargin,
         colors = colors,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // 截止时间靠左、兑换次数靠右：一眼能扫到这条还能不能换。
-            SmallTitle(
-                text = "截止时间：${rechargeDateTimeText(entry.endEpochSecond)}",
-                modifier = Modifier.weight(1f, fill = false),
-                insideMargin = PaddingValues(0.dp),
-            )
-            SmallTitle(
-                text = "可兑换 ${entry.count} 次",
-                insideMargin = PaddingValues(0.dp),
-            )
+        if (stackedHeader) {
+            // 宽屏定宽卡片：两段文案并排放不下，竖排两行，截止时间在上。
+            Column(modifier = Modifier.fillMaxWidth()) {
+                SmallTitle(
+                    text = "截止时间：${rechargeDateTimeText(entry.endEpochSecond)}",
+                    insideMargin = PaddingValues(0.dp),
+                )
+                SmallTitle(
+                    text = "可兑换 ${entry.count} 次",
+                    insideMargin = PaddingValues(0.dp),
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // 截止时间靠左、兑换次数靠右：一眼能扫到这条还能不能换。
+                SmallTitle(
+                    text = "截止时间：${rechargeDateTimeText(entry.endEpochSecond)}",
+                    modifier = Modifier.weight(1f, fill = false),
+                    insideMargin = PaddingValues(0.dp),
+                )
+                SmallTitle(
+                    text = "可兑换 ${entry.count} 次",
+                    insideMargin = PaddingValues(0.dp),
+                )
+            }
         }
         Row(
             modifier = Modifier

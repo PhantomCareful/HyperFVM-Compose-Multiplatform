@@ -1,9 +1,13 @@
 package com.careful.hyperfvm.compose.screen.holidayDeals
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -12,6 +16,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.dashboard.DashboardTimeGrid
@@ -19,25 +24,24 @@ import com.careful.hyperfvm.compose.data.dashboard.DashboardTimeLine
 import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
 import com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository
 import com.careful.hyperfvm.compose.data.rechargeActivity.DailyPayActivity
+import com.careful.hyperfvm.compose.data.rechargeActivity.ExchangeEntry
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityRepository
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityState
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
-import com.careful.hyperfvm.compose.navigation.LocalNavigator
-import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.newYear.NewYearDetailSheet
 import com.careful.hyperfvm.compose.screen.newYear.NewYearLoadingState
 import com.careful.hyperfvm.compose.screen.newYear.NewYearRewardList
+import com.careful.hyperfvm.compose.screen.newYear.NewYearSpacing
 import com.careful.hyperfvm.compose.screen.newYear.dailyPaySections
-import com.careful.hyperfvm.compose.ui.AppDialogButton
-import com.careful.hyperfvm.compose.ui.AppDialogButtonRole
 import com.careful.hyperfvm.compose.ui.isWideGridLayout
 import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
 import com.careful.hyperfvm.compose.ui.topItemPosition
 import kotlinx.coroutines.flow.collect
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import java.time.LocalDate
 
 /** 手势说明：与假期特惠的各二级页一致。 */
@@ -47,6 +51,12 @@ private const val PageSubtitle = "长按查看道具名称，点击查看详情"
 private const val DailyErrorTips = "获取日氪配置失败，请检查网络后重试。"
 
 /**
+ * 日氪相关兑换的货币取自这几档的道具：日氪道具在 3000 / 5000 / 10000 档出现，
+ * 金钥匙只在 10000 档。拿档位里的道具去对兑换清单里的消耗，不把活动名写死。
+ */
+private val DailyPayCurrencyTiers = setOf(3000, 5000, 10000)
+
+/**
  * 「钱花不完就看这里 · 日氪」页：每天按当日累计充值领取的 5 档奖励。
  *
  * 数据来自配置包 `rechargeActivity.xml` 的 `<daily_pay>`（见 [RechargeActivityRepository]）：
@@ -54,8 +64,9 @@ private const val DailyErrorTips = "获取日氪配置失败，请检查网络�
  * 的分节标题，标题下是这一档的全部道具。道具卡沿用声望奖励页的排法，
  * 点击叠开道具详情、长按看名称。
  *
- * 页首是活动期那两张开始 / 结束日期卡（从仪表盘弹层搬过来）；兑换清单入口收在
- * 五档奖励的下方。默认期没有起止日期，日期卡不显示。
+ * 页首是活动期那两张开始 / 结束日期卡（从仪表盘弹层搬过来）；页面底部是只属于日氪的
+ * 兑换清单：像施肥弹层那样筛出消耗日氪道具或金钥匙的兑换项，按兑换清单内的顺序
+ * （截止时间从早到晚）排，筛不到时整块不显示。默认期没有起止日期，日期卡不显示。
  *
  * 刷新不在这页：配置换新由主界面刷新带动，这里进入时内存里通常已有数据就直接渲染；
  * 进程被回收过才走磁盘缓存 / 联网兜底。
@@ -64,7 +75,6 @@ private const val DailyErrorTips = "获取日氪配置失败，请检查网络�
 fun DailyRechargeScreen(onBack: () -> Unit) {
     val env = LocalAppEnv.current
     val toaster = LocalToaster.current
-    val navigator = LocalNavigator.current
     val scrollBehavior = MiuixScrollBehavior()
     val listState = rememberLazyListState()
     val topBarSync = rememberTopBarScrollSync(
@@ -74,6 +84,13 @@ fun DailyRechargeScreen(onBack: () -> Unit) {
 
     // 内存里已有这份配置就先渲染；进程被回收过才重新读缓存 / 联网。
     var activity by remember { mutableStateOf(RechargeActivityRepository.cached()?.config?.dailyPay) }
+    // 兑换清单与名称补丁同属这份配置：底部的「兑换清单」小节按当前档位道具筛条目。
+    var exchanges by remember {
+        mutableStateOf(RechargeActivityRepository.cached()?.config?.exchanges.orEmpty())
+    }
+    var itemNames by remember {
+        mutableStateOf(RechargeActivityRepository.cached()?.config?.itemNames.orEmpty())
+    }
     var loading by remember { mutableStateOf(activity == null) }
     var error by remember { mutableStateOf<String?>(null) }
     // 失败页的「重新加载」要跳过磁盘缓存重新探测；首次进入则走 load 的缓存优先路径。
@@ -88,6 +105,8 @@ fun DailyRechargeScreen(onBack: () -> Unit) {
                 activity = picked
                 error = null
             }
+            ready?.config?.exchanges?.let { exchanges = it }
+            ready?.config?.itemNames?.let { itemNames = it }
         }
     }
 
@@ -102,6 +121,8 @@ fun DailyRechargeScreen(onBack: () -> Unit) {
         when (result) {
             is RechargeActivityState.Ready -> {
                 val picked = result.config.dailyPay
+                exchanges = result.config.exchanges
+                itemNames = result.config.itemNames
                 when {
                     picked != null -> {
                         activity = picked
@@ -139,6 +160,25 @@ fun DailyRechargeScreen(onBack: () -> Unit) {
 
     val sections = remember(activity) { activity?.let { dailyPaySections(it.tiers) }.orEmpty() }
     val wide = isWideGridLayout()
+
+    // 日氪相关兑换：货币是当前日氪档位里的道具（日氪道具在 3000/5000/10000 档，
+    // 金钥匙只在 10000 档）。按兑换清单内的顺序（截止时间从早到晚）排，与清单页一致。
+    val currencyIds = remember(activity) {
+        activity?.tiers.orEmpty()
+            .filter { it.rechargePoint in DailyPayCurrencyTiers }
+            .flatMap { tier -> tier.items.map { it.itemId } }
+            .toSet()
+    }
+    val dailyPayExchanges = remember(exchanges, currencyIds) {
+        if (currencyIds.isEmpty()) {
+            emptyList()
+        } else {
+            exchanges
+                .filter { entry -> entry.costs.any { it.itemId in currencyIds } }
+                .sortedBy { it.endEpochSecond }
+        }
+    }
+
     val retry: () -> Unit = {
         if (!loading) {
             loading = true
@@ -178,14 +218,23 @@ fun DailyRechargeScreen(onBack: () -> Unit) {
                     } else {
                         null
                     },
-                    // 兑换清单入口放在五档奖励的下方，与弹层原来的底部按钮同一动作。
-                    footer = {
-                        AppDialogButton(
-                            text = "兑换清单",
-                            onClick = { navigator.push(Route.ExchangeList) },
-                            modifier = Modifier.fillMaxWidth(),
-                            role = AppDialogButtonRole.Primary,
-                        )
+                    // 兑换清单小节放在五档奖励的下方：只列消耗日氪道具 / 金钥匙的条目，
+                    // 和施肥弹层一样，筛不到相关兑换时整块不显示。
+                    footer = if (dailyPayExchanges.isEmpty()) {
+                        null
+                    } else {
+                        {
+                            DailyPayExchangeSection(
+                                exchanges = dailyPayExchanges,
+                                itemsById = itemsById,
+                                itemNames = itemNames,
+                                wide = wide,
+                                onItemClick = { item ->
+                                    detailItem = item
+                                    showDetail = true
+                                },
+                            )
+                        }
                     },
                 )
 
@@ -205,6 +254,67 @@ fun DailyRechargeScreen(onBack: () -> Unit) {
                 onDismissRequest = { showDetail = false },
                 onDismissFinished = { detailItem = null },
             )
+        }
+    }
+}
+
+/**
+ * 日氪页底部的「兑换清单」小节：与施肥弹层同款——[SmallTitle] 做分节标题，
+ * 下面铺消耗日氪道具 / 金钥匙的兑换项，顺序就是兑换清单页的顺序。
+ * 标题用 [SmallTitle]：水平补 16dp（加上列表外层的 12dp 页边距共 28dp），
+ * 与设置页等页面的分节小标题一致。
+ *
+ * 宽屏下兑换卡按原始宽度 [EntryCardNaturalWidth] 折行、整行居中，标题行竖排两行；
+ * 手机竖屏一行一条。标题自带的下边距（8dp）就是它与第一张卡的间距，
+ * 不再叠加列间距；卡片之间仍按 [NewYearSpacing] 排。
+ */
+@Composable
+private fun DailyPayExchangeSection(
+    exchanges: List<ExchangeEntry>,
+    itemsById: Map<String, ItemEntry>,
+    itemNames: Map<String, String>,
+    wide: Boolean,
+    onItemClick: (RechargeItem) -> Unit,
+) {
+    Column {
+        // 列表外层已垫 12dp 页边距，这里补 16dp：标题距屏幕 28dp、卡片 12dp，
+        // 与设置页等页面的 SmallTitle 一致（标题相对卡片再缩 16dp）。
+        SmallTitle(
+            text = "兑换清单",
+            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        )
+        if (wide) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(
+                    space = NewYearSpacing,
+                    alignment = Alignment.CenterHorizontally,
+                ),
+                verticalArrangement = Arrangement.spacedBy(NewYearSpacing),
+            ) {
+                exchanges.forEach { entry ->
+                    ExchangeEntryCard(
+                        entry = entry,
+                        itemsById = itemsById,
+                        itemNames = itemNames,
+                        onItemClick = onItemClick,
+                        modifier = Modifier.width(EntryCardNaturalWidth),
+                        // 定宽后一行放不下「时间 + 次数」，竖排两行。
+                        stackedHeader = true,
+                    )
+                }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(NewYearSpacing)) {
+                exchanges.forEach { entry ->
+                    ExchangeEntryCard(
+                        entry = entry,
+                        itemsById = itemsById,
+                        itemNames = itemNames,
+                        onItemClick = onItemClick,
+                    )
+                }
+            }
         }
     }
 }

@@ -431,7 +431,7 @@ private fun DashboardDetailContent(
             if (sheetExchanges.isNotEmpty()) {
                 item(key = "sheet-exchanges-title") { SheetSectionTitle("兑换清单") }
                 // 宽屏下兑换卡按原始宽度折行，每行能放几张由弹层实际宽度决定、整行居中；
-                // 手机竖屏仍是一行一条、卡片铺满。
+                // 定宽卡片里的标题行竖排两行（时间在上、次数在下），手机竖屏仍是一行一条。
                 if (wide) {
                     item(key = "sheet-exchanges") {
                         FlowRow(
@@ -453,6 +453,8 @@ private fun DashboardDetailContent(
                                     modifier = Modifier.width(EntryCardNaturalWidth),
                                     // 弹层里其它内容卡都用弹层内容卡底色，兑换卡跟着用同一底色。
                                     colors = CardDefaults.defaultColors(color = sheetCardColor()),
+                                    // 定宽后一行放不下「时间 + 次数」，竖排两行。
+                                    stackedHeader = true,
                                 )
                             }
                         }
