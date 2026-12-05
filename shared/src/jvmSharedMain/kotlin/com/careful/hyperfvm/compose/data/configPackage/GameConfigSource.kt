@@ -46,6 +46,20 @@ object GameConfigSource {
     }
 
     /**
+     * 用调用方手里的包直接读一份正文，不联网。
+     *
+     * 启动预热（[com.careful.hyperfvm.compose.data.datapack.DataPackRepository]）本来就
+     * 拿着包状态，再走 [read] 只会多做一次内存命中判断；这里直接把包传进来。
+     */
+    fun read(state: ConfigPackageState.Ready, name: String): GameConfigText? {
+        val body = ConfigPackageRepository.entry(state, name) ?: return null
+        return GameConfigText(body, packageStamp(state))
+    }
+
+    /** 用调用方手里的包直接算来源标记，不联网；包里没有这个条目时返回 null。 */
+    fun stamp(state: ConfigPackageState.Ready, name: String): String? = stampOf(name, state)
+
+    /**
      * 同步版本：只用内存里的包，不联网。
      *
      * 启动阶段的 [com.careful.hyperfvm.compose.data.datapack.DataPackRepository.check]

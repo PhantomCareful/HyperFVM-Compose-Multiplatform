@@ -1,9 +1,14 @@
 package com.careful.hyperfvm.compose.data.luckyEgg
 
+import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRepository
+import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
 import com.careful.hyperfvm.compose.data.configPackage.GameConfigSource
 import com.careful.hyperfvm.compose.data.dashboard.XmlDom
+import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -14,6 +19,10 @@ import org.w3c.dom.Element
  * 配置只读官方包 `config.data`（与 card_desc.xml 同一来源、同一更新时间），
  * 不再打进 App 数据包；包不可用（首次启动没网、包还没下好）时返回
  * [LuckyEggState.Missing]，界面提示「暂无配置」。
+ *
+ * 解析结果按来源标记落盘（[LuckyEggCache]）：后续启动读盘命中，不再重新解析；
+ * 只有换包后的第一次真解析登记到 [DataIndexBuilding]，与道具表、合集共用
+ * 仪表盘顶部的「正在构建数据索引」卡。启动预热与主界面刷新都会调 [warmUp]。
  *
  * 一份配置里既有活动时间、活动说明，也有奖品清单与累计好礼的礼包 id：
  * 仪表盘的扭蛋卡、活动弹层、奖励清单与累计好礼都读同一个解析结果。
@@ -29,6 +38,9 @@ object LuckyEggRepository {
     /** 配置文件名（config.data 包内条目名）。 */
     private const val FileName = "active_egg.xml"
 
+    /** 重建台账里的任务 key（见 [DataIndexBuilding]）。 */
+    private const val IndexBuildTaskKey = "luckyEgg"
+
     /** 上一次读取的结果：仪表盘与二级页共用一份，来源变了重新读。 */
     @Volatile
     private var cache: LuckyEggState? = null
@@ -37,24 +49,84 @@ object LuckyEggRepository {
     @Volatile
     private var cacheStamp: String? = null
 
+    /** 预热与进页面并发要同一份配置时只解一次。 */
+    private val mutex = Mutex()
+
     fun cached(): LuckyEggState? = cache
 
     /**
      * 读并解析活动配置，结果同时写进 [cache]。
      *
-     * 配置只读 config.data 包；包不可用、读取失败或格式对不上都归到
+     * 先只算来源标记：包没换时直接返回上次的解析结果，不读正文；再依次看
+     * 磁盘缓存与真解析。包不可用、读取失败或格式对不上都归到
      * [LuckyEggState.Missing]：界面只区分「有配置」与「暂无配置」。
      */
     suspend fun load(env: AppEnv): LuckyEggState = withContext(Dispatchers.IO) {
-        val source = GameConfigSource.read(env, FileName)
-        val stamp = source?.stamp
-        cache?.let { if (cacheStamp == stamp) return@withContext it }
-        val state = source?.let { text -> parse(text.body)?.let(LuckyEggState::Ready) }
-            ?: LuckyEggState.Missing
-        cache = state
-        cacheStamp = stamp
-        state
+        val packageState = ConfigPackageRepository.load(env)
+        if (packageState !is ConfigPackageState.Ready) {
+            // 包里没有这条配置：按「暂无配置」缓存，离线时不必反复重试。
+            return@withContext LuckyEggState.Missing.also {
+                cache = it
+                cacheStamp = null
+            }
+        }
+        GameConfigSource.stamp(packageState, FileName)?.let { stamp ->
+            cache?.let { if (cacheStamp == stamp) return@withContext it }
+        }
+        resolve(env, packageState)
     }
+
+    /**
+     * 启动预热：按已就绪的包把配置解析好，进页面直接读内存。
+     *
+     * 数据包就绪后的后台准备与主界面刷新都会带上这一步；只读手里的包，不联网。
+     * 读盘命中（来源没换、磁盘缓存还能用）不算重建，不登记任务、不弹进度卡。
+     */
+    suspend fun warmUp(env: AppEnv, packageState: ConfigPackageState.Ready) {
+        withContext(Dispatchers.IO) {
+            GameConfigSource.stamp(packageState, FileName)?.let { stamp ->
+                cache?.let { if (cacheStamp == stamp) return@withContext }
+            }
+            resolve(env, packageState)
+        }
+    }
+
+    /**
+     * 用一份已就绪的包解析：内存 / 读盘命中直接返回，真解析才登记重建任务。
+     *
+     * 磁盘缓存按来源标记校验（[LuckyEggCache]）；只有解析成功才落盘，
+     * 失败（格式对不上）按来源标记缓存到内存，换包后才会重读。
+     */
+    private suspend fun resolve(env: AppEnv, packageState: ConfigPackageState.Ready): LuckyEggState =
+        mutex.withLock {
+            val stamp = GameConfigSource.stamp(packageState, FileName)
+                ?: return@withLock LuckyEggState.Missing.also {
+                    cache = it
+                    cacheStamp = null
+                }
+            cache?.let { if (cacheStamp == stamp) return@withLock it }
+            LuckyEggCache.read(env, stamp)?.let { activity ->
+                return@withLock LuckyEggState.Ready(activity).also {
+                    cache = it
+                    cacheStamp = stamp
+                }
+            }
+            val body = GameConfigSource.read(packageState, FileName)?.body
+                ?: return@withLock LuckyEggState.Missing
+            val build = DataIndexBuilding.start(IndexBuildTaskKey, DataIndexBuilding.weightOf(body.length))
+            val state = try {
+                build.progress(0.5f)
+                parse(body)?.let { activity ->
+                    LuckyEggCache.write(env, stamp, activity)
+                    LuckyEggState.Ready(activity)
+                } ?: LuckyEggState.Missing
+            } finally {
+                build.finish()
+            }
+            cache = state
+            cacheStamp = stamp
+            state
+        }
 
     /** 除换行外的其余 HTML 标签（如 `<font color=...>`），只保留里面的文字。 */
     private val HtmlTagRegex = Regex("</?[a-zA-Z][^<>]*>")

@@ -3,11 +3,15 @@ package com.careful.hyperfvm.compose.data.datapack
 import com.careful.hyperfvm.compose.data.catalog.CatalogKind
 import com.careful.hyperfvm.compose.data.catalog.CatalogRepository
 import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRepository
+import com.careful.hyperfvm.compose.data.foodContest.FoodContestRepository
 import com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository
+import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggRepository
+import com.careful.hyperfvm.compose.data.newYear.ExchangeShopRepository
 import com.careful.hyperfvm.compose.data.newYear.NewYearRepository
 import com.careful.hyperfvm.compose.data.oddsDisclosure.OddsDataRepository
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityRepository
 import com.careful.hyperfvm.compose.data.totalPay.TotalPayRepository
+import com.careful.hyperfvm.compose.data.wedding.WeddingRepository
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -259,18 +263,28 @@ object DataPackRepository {
     /**
      * 内容直达各功能的内存预热：拿磁盘 / 内存里的配置包，把还没解析过的几份先解析好。
      *
-     * 数据包就绪后由 [prepareInBackground] 调一次，进内容直达与三级页直接读内存，
-     * 不再等「正在获取配置」。它跟道具索引、合集素材一起在后台跑；第一步用 [peek]
-     * 拿不到包时什么也不做，等合集准备把包拉下来后再补一次。
+     * 数据包就绪后由 [prepareInBackground] 调一次，进内容直达、美食大赛与三级页直接
+     * 读内存，不再等「正在获取配置」。它跟道具索引、合集素材一起在后台跑；第一步用
+     * [ConfigPackageRepository.peek] 拿不到包时什么也不做，等合集准备把包拉下来后再补一次。
      * 只用 [ConfigPackageRepository.peek]（不联网）：首次使用还没下过配置包时跳过，
-     * 等页面自己 load 下载；主界面刷新确认换包后由各仓库的 syncPackage 跟进。
+     * 等页面自己 load 下载；主界面刷新确认换包后由各仓库的 syncPackage / warmUp 跟进。
+     *
+     * 各仓库都会先比对来源标记：包没换就走磁盘上的解析缓存，不重解析、不登记台账；
+     * 真需要解析时才出现在仪表盘顶部的「正在构建数据索引」卡上。
      */
     private suspend fun warmUpContentDirect(env: AppEnv) {
         val packageState = ConfigPackageRepository.peek(env) ?: return
         coroutineScope {
-            launch { RechargeActivityRepository.warmUp(packageState) }
-            launch { TotalPayRepository.warmUp(packageState) }
-            launch { NewYearRepository.warmUp(packageState) }
+            launch { RechargeActivityRepository.warmUp(env, packageState) }
+            launch { TotalPayRepository.warmUp(env, packageState) }
+            launch { NewYearRepository.warmUp(env, packageState) }
+            launch { ExchangeShopRepository.warmUp(env, packageState) }
+            // 扭蛋与婚礼都是单份 XML，但解析结果同样按包时间落盘，避免进页面再转圈。
+            launch { LuckyEggRepository.warmUp(env, packageState) }
+            launch { WeddingRepository.warmUp(env, packageState) }
+            // 美食大赛读同一份包的两份配置：预解析同样登记到重建台账，
+            // 仪表盘顶部的进度卡会把这一步算进去；读盘命中时不弹卡。
+            launch { FoodContestRepository.warmUp(env, packageState) }
         }
     }
 

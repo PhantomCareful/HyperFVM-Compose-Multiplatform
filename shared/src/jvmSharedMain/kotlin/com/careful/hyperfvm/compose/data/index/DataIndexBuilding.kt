@@ -10,17 +10,34 @@ data class DataIndexBuildState(val progress: Float)
 /**
  * 「正在重建数据索引」的进程级台账。
  *
- * 道具表索引（[com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository]）与
- * 四个合集条目（[com.careful.hyperfvm.compose.data.catalog.CatalogRepository]）都会解析
- * 五六 MB 的 card_desc / market_item；配置包更新后的第一次解析就发生在这两处。
+ * 所有「要等它解析完」的游戏配置都登记在这里：道具表与合集条目
+ * （[com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository]、
+ * [com.careful.hyperfvm.compose.data.catalog.CatalogRepository]）会解析五六 MB 的
+ * card_desc / market_item；内容直达的假期特惠、累计充值、年活动、兑换商店、
+ * 欢乐扭蛋、婚礼与美食大赛也在启动预热或换包后首次解析。
  * 解析期间仪表盘顶部要挂一张进度卡、并暂时锁住卡片点击（见 DashboardScreen），
- * 两处数据源各自把进度报到这里，仪表盘只看这一份汇总。
+ * 各数据源各自把进度报到这里，仪表盘只看这一份汇总。
  *
  * 进度取所有在跑任务的加权平均；任务通过 [start] 登记、[Session.finish] 注销，
  * 全部注销后状态回到 null，进度卡随之收起。读盘命中（来源没换、走磁盘缓存）不算重建，
  * 不登记任务，也就不弹卡。
  */
 object DataIndexBuilding {
+
+    /** 权重换算的比例：约 100 万字符的解析量算 1 份权重。 */
+    private const val CharsPerWeight = 1_000_000f
+
+    /** 再小的配置也要占一点权重，否则进度条对它完全无感。 */
+    private const val MinWeight = 0.02f
+
+    /**
+     * 按待解析正文的字符数换算任务权重。
+     *
+     * 各任务的权重不拍脑袋定常数，而是与真正读进来的数据量成正比：
+     * 5 MB 的道具表自然比十几 KB 的小配置占更多分量，进度条的推进速度
+     * 也就与实际解析工作量一致。
+     */
+    fun weightOf(chars: Int): Float = (chars.toFloat() / CharsPerWeight).coerceAtLeast(MinWeight)
 
     /** 一个在跑的任务：权重决定它在平均值里占多大分量。 */
     private class Task(val weight: Float) {

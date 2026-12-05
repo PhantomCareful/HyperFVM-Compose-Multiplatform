@@ -3,7 +3,9 @@ package com.careful.hyperfvm.compose.data.rechargeActivity
 import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRefreshResult
 import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRepository
 import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
+import com.careful.hyperfvm.compose.data.configPackage.GameConfigSource
 import com.careful.hyperfvm.compose.data.dashboard.XmlDom
+import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +30,11 @@ import java.time.ZoneId
  * 取数顺序：
  * 1. 内存缓存（同一次运行内只解析一次）；
  * 2. [ConfigPackageRepository.load]：新鲜包缓存 → 在线拉取 → 旧缓存兜底；
- * 3. 从包里取出 `rechargeActivity.xml` 解析，`card_desc.xml` 顺手抽活动引用道具的名称。
+ * 3. 按包时间校验的磁盘缓存（[RechargeActivityCache]）：包没换就只读盘；
+ * 4. 从包里取出 `rechargeActivity.xml` 解析，`card_desc.xml` 顺手抽活动引用道具的名称。
+ *
+ * 只有包更新后的第一次真解析登记到 [DataIndexBuilding]，与道具表、合集共用
+ * 仪表盘顶部那张「正在构建数据索引」卡；权重按两份正文的字符数折算。
  *
  * 主动刷新走 [refresh]：包的 HEAD 探测与条件下载都在 [ConfigPackageRepository]
  * 里完成；确认没变就只清掉「可能不是最新」的标记，换了包才重新解析。
@@ -50,6 +56,12 @@ object RechargeActivityRepository {
 
     /** 配置包里的道具表：补丁层的数据源，只抽活动引用到的那些名称。 */
     private const val CardDescEntryName = "card_desc.xml"
+
+    /** 重建台账里的任务 key（见 [DataIndexBuilding]）。 */
+    private const val IndexBuildTaskKey = "rechargeActivity"
+
+    /** 名称扫描的进度上报间隔（扫过的条目数）：5 MB 的表大约报几十次。 */
+    private const val ParseProgressInterval = 200
 
     /** 累计充值（周氪）那套活动的标签名。 */
     private const val WeeklyTag = "HolidayRechargeActivity"
@@ -122,7 +134,7 @@ object RechargeActivityRepository {
     suspend fun load(env: AppEnv): RechargeActivityState = withContext(Dispatchers.IO) {
         _state.value?.let { return@withContext it }
         when (val packageState = ConfigPackageRepository.load(env)) {
-            is ConfigPackageState.Ready -> resolveShared(packageState)
+            is ConfigPackageState.Ready -> resolveShared(env, packageState)
                 ?: RechargeActivityState.Failed(FailureMessage)
 
             is ConfigPackageState.Failed -> RechargeActivityState.Failed(packageState.message)
@@ -138,7 +150,7 @@ object RechargeActivityRepository {
     suspend fun refresh(env: AppEnv): RechargeRefreshResult = withContext(Dispatchers.IO) {
         when (val result = ConfigPackageRepository.refresh(env)) {
             is ConfigPackageRefreshResult.Unchanged -> {
-                val base = _state.value ?: resolveShared(result.state)
+                val base = _state.value ?: resolveShared(env, result.state)
                     ?: return@withContext RechargeRefreshResult.Failed(null)
                 val fresh = base.copy(
                     config = base.config.copy(updatedAtEpochSecond = result.state.updatedAtEpochSecond),
@@ -149,7 +161,7 @@ object RechargeActivityRepository {
             }
 
             is ConfigPackageRefreshResult.Updated -> {
-                val ready = resolveShared(result.state)
+                val ready = resolveShared(env, result.state)
                 if (ready != null) {
                     _state.value = ready
                     RechargeRefreshResult.Updated(ready)
@@ -170,14 +182,17 @@ object RechargeActivityRepository {
      * 这里只按已下好的包重新解析，不再发网络请求。还没解析过时直接跳过，
      * 等页面自己 [load]；解析失败时保留手里的旧数据。
      */
-    suspend fun syncPackage(packageState: ConfigPackageState.Ready) = withContext(Dispatchers.IO) {
+    suspend fun syncPackage(
+        env: AppEnv,
+        packageState: ConfigPackageState.Ready,
+    ) = withContext(Dispatchers.IO) {
         val current = _state.value ?: return@withContext
         if (current.config.updatedAtEpochSecond == packageState.updatedAtEpochSecond) {
             // 同一份包：只把「可能是旧缓存」的标记清掉。
             if (current.stale) _state.value = current.copy(stale = false)
             return@withContext
         }
-        val ready = resolveShared(packageState) ?: return@withContext
+        val ready = resolveShared(env, packageState) ?: return@withContext
         _state.value = ready
     }
 
@@ -188,10 +203,11 @@ object RechargeActivityRepository {
      * 完成前会带上这一步，三个版块从二级页进来就不再转「正在获取配置」的圈。
      * 只读已下好的包，不联网；包里没有这条配置时保留空态，等页面自己 [load]。
      */
-    suspend fun warmUp(packageState: ConfigPackageState.Ready): Unit = withContext(Dispatchers.IO) {
-        if (_state.value != null) return@withContext
-        resolveShared(packageState)
-    }
+    suspend fun warmUp(env: AppEnv, packageState: ConfigPackageState.Ready): Unit =
+        withContext(Dispatchers.IO) {
+            if (_state.value != null) return@withContext
+            resolveShared(env, packageState)
+        }
 
     /**
      * 日氪：今天该用哪一期，以及这一期的档位表。
@@ -236,13 +252,14 @@ object RechargeActivityRepository {
      * 不再重复扫 5 MB 的 `card_desc.xml`，也不重复解包。
      */
     private suspend fun resolveShared(
+        env: AppEnv,
         packageState: ConfigPackageState.Ready,
     ): RechargeActivityState.Ready? = resolveMutex.withLock {
         val cached = _state.value
         if (cached != null && cached.config.updatedAtEpochSecond == packageState.updatedAtEpochSecond) {
             cached
         } else {
-            resolve(packageState)?.also { _state.value = it }
+            resolve(env, packageState)?.also { _state.value = it }
         }
     }
 
@@ -253,22 +270,62 @@ object RechargeActivityRepository {
         return currentDailyPay(periods)
     }
 
-    /** 从包里取活动表并解析；`card_desc.xml` 顺手补上活动引用道具的名称。 */
-    private fun resolve(packageState: ConfigPackageState.Ready): RechargeActivityState.Ready? {
+    /**
+     * 从包里取活动表并解析；`card_desc.xml` 顺手补上活动引用道具的名称。
+     *
+     * 先按来源标记读磁盘缓存：包没换就只做一次读盘 + 重新挑期（[pick] 依赖当前时间），
+     * 不再解整份 XML，也不登记重建任务。真解析才登记 [DataIndexBuilding]：权重按两份
+     * 正文的字符数，进度按「活动表 → 名称扫描」两段折算；只有成功结果才落盘。
+     */
+    private fun resolve(
+        env: AppEnv,
+        packageState: ConfigPackageState.Ready,
+    ): RechargeActivityState.Ready? {
+        val stamp = packageStampOf(packageState) ?: return null
+        RechargeActivityCache.read(env, stamp)?.let { entry ->
+            val config = pick(entry.parsed) ?: return null
+            return readyOf(config.copy(itemNames = entry.itemNames), packageState)
+        }
         val xml = ConfigPackageRepository.entry(packageState, EntryName) ?: return null
-        val config = pick(parse(xml) ?: return null) ?: return null
-        val itemNames = parseItemNames(
-            ConfigPackageRepository.entry(packageState, CardDescEntryName),
-            collectItemIds(config),
+        val cardDesc = ConfigPackageRepository.entry(packageState, CardDescEntryName)
+        val total = xml.length + (cardDesc?.length ?: 0)
+        val build = DataIndexBuilding.start(
+            IndexBuildTaskKey,
+            DataIndexBuilding.weightOf(total),
         )
-        return RechargeActivityState.Ready(
-            config = config.copy(
-                itemNames = itemNames,
-                fetchedAtEpochSecond = packageState.fetchedAtEpochSecond,
-                updatedAtEpochSecond = packageState.updatedAtEpochSecond,
-            ),
-            stale = packageState.stale,
-        )
+        return try {
+            val parsed = parse(xml) ?: return null
+            // 活动表占的解析量按字符数折算，剩下的都归 5 MB 的名称扫描。
+            val parsedShare = if (cardDesc.isNullOrEmpty()) 1f else xml.length.toFloat() / total
+            build.progress(parsedShare)
+            val config = pick(parsed) ?: return null
+            val itemNames = parseItemNames(cardDesc, collectItemIds(parsed)) { fraction ->
+                build.progress(parsedShare + (1f - parsedShare) * fraction)
+            }
+            RechargeActivityCache.write(env, stamp, RechargeActivityCache.Entry(parsed, itemNames))
+            readyOf(config.copy(itemNames = itemNames), packageState)
+        } finally {
+            build.finish()
+        }
+    }
+
+    /** 把挑好的配置补上包时间与「可能是旧缓存」的标记。 */
+    private fun readyOf(
+        config: RechargeConfig,
+        packageState: ConfigPackageState.Ready,
+    ): RechargeActivityState.Ready = RechargeActivityState.Ready(
+        config = config.copy(
+            fetchedAtEpochSecond = packageState.fetchedAtEpochSecond,
+            updatedAtEpochSecond = packageState.updatedAtEpochSecond,
+        ),
+        stale = packageState.stale,
+    )
+
+    /** 组合来源标记：活动表固定有，名称补丁表可选（包里没有就退化成 `no-names`）。 */
+    private fun packageStampOf(packageState: ConfigPackageState.Ready): String? {
+        val activity = GameConfigSource.stamp(packageState, EntryName) ?: return null
+        val names = GameConfigSource.stamp(packageState, CardDescEntryName) ?: "no-names"
+        return "$activity|$names"
     }
 
     /**
@@ -486,16 +543,20 @@ object RechargeActivityRepository {
         return current ?: periods.firstOrNull { it.isDefault }
     }
 
-    /** 活动里引用到的全部道具 id：周氪与单笔的奖品、日氪各档、兑换的需求与奖励。 */
-    private fun collectItemIds(config: RechargeConfig): Set<String> = buildSet {
-        fun addTiers(tiers: List<RechargeTier>?) {
-            tiers?.forEach { tier -> tier.items.forEach { add(it.itemId) } }
+    /**
+     * 解析结果里引用到的全部道具 id：两套活动的全部历史期、日氪各档、兑换的需求与奖励。
+     *
+     * 按全量而不是本期收集：缓存会跨天 / 跨期复用，名称补丁一次扫够，
+     * 之后 [pick] 挑到哪一期都不缺名字。
+     */
+    private fun collectItemIds(parsed: ParsedActivities): Set<String> = buildSet {
+        fun addTiers(tiers: List<RechargeTier>) {
+            tiers.forEach { tier -> tier.items.forEach { add(it.itemId) } }
         }
-        fun addActivity(activity: RechargeActivity?) = addTiers(activity?.tiers)
-        addActivity(config.weekly)
-        addActivity(config.single)
-        addTiers(config.dailyPay?.tiers)
-        config.exchanges.forEach { entry ->
+        parsed.weekly.forEach { addTiers(it.tiers) }
+        parsed.single.forEach { addTiers(it.tiers) }
+        parsed.dailyPay.forEach { addTiers(it.tiers) }
+        parsed.exchanges.forEach { entry ->
             entry.costs.forEach { add(it.itemId) }
             add(entry.award.itemId)
         }
@@ -505,12 +566,21 @@ object RechargeActivityRepository {
      * 从配置包的 `card_desc.xml` 里抽出活动引用道具的名称。
      *
      * 名单在一万五千多条里只占一小撮，所以扫一遍全表、只留命中的那几条；
-     * 命中后就地取 name，不建结构、不在内存里留整表。
+     * 命中后就地取 name，不建结构、不在内存里留整表。每扫 [ParseProgressInterval]
+     * 条按字符偏移报一次进度：这张表五 MB，是这一步最耗时的地方。
      */
-    private fun parseItemNames(xml: String?, ids: Set<String>): Map<String, String> {
+    private fun parseItemNames(
+        xml: String?,
+        ids: Set<String>,
+        onProgress: (Float) -> Unit = {},
+    ): Map<String, String> {
         if (xml.isNullOrEmpty() || ids.isEmpty()) return emptyMap()
         val result = HashMap<String, String>(ids.size * 2)
+        var scanned = 0
         for (tag in CardDescItemRegex.findAll(xml)) {
+            if (++scanned % ParseProgressInterval == 0) {
+                onProgress(tag.range.first.toFloat() / xml.length)
+            }
             val text = tag.value
             val id = IdAttrRegex.find(text)?.groupValues?.get(1)?.let(::itemIdOf) ?: continue
             if (id !in ids) continue
@@ -519,6 +589,7 @@ object RechargeActivityRepository {
                 ?: continue
             result[id] = name
         }
+        onProgress(1f)
         return result
     }
 

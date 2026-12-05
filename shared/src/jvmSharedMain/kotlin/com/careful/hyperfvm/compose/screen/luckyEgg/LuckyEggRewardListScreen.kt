@@ -133,9 +133,7 @@ fun LuckyEggRewardListScreen(onBack: () -> Unit) {
     // 道具表读不到时降级为空表，提示里退回道具 id，不阻断整个页面。
     var itemsById by remember { mutableStateOf<Map<String, ItemEntry>>(emptyMap()) }
     LaunchedEffect(Unit) {
-        itemsById = runCatching {
-            ItemQueryRepository.indexById(ItemQueryRepository.ensureLoaded(env))
-        }.getOrDefault(emptyMap())
+        itemsById = runCatching { ItemQueryRepository.index(env) }.getOrDefault(emptyMap())
     }
 
     // 详情弹层：收起动画期间内容还得在，所以关闭分成「请求关闭」与「收尾清空」两步。

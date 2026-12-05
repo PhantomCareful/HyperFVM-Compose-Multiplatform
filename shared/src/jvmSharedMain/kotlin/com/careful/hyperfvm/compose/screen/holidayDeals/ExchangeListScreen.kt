@@ -349,9 +349,7 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
     // 道具表一次索引好：长按提示要名称，详情弹层要整条记录。
     var itemsById by remember { mutableStateOf<Map<String, ItemEntry>>(emptyMap()) }
     LaunchedEffect(Unit) {
-        itemsById = runCatching {
-            ItemQueryRepository.indexById(ItemQueryRepository.ensureLoaded(env))
-        }.getOrDefault(emptyMap())
+        itemsById = runCatching { ItemQueryRepository.index(env) }.getOrDefault(emptyMap())
     }
 
     // 失败页的「重新加载」：跳过磁盘缓存的保鲜期，重新核对一次服务器版本。

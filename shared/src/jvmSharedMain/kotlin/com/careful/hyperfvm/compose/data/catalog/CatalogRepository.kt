@@ -387,7 +387,11 @@ object CatalogRepository {
             ?: error("没有找到 market_item.xml，请检查网络后重试")
         // 解析两份大表是这个阶段最重的活：登记到重建台账，仪表盘顶部据此弹进度卡。
         // 被取消（Activity 重建 / 换包）时也必须注销，否则卡会一直挂在仪表盘上。
-        val build = DataIndexBuilding.start("$IndexBuildTaskPrefix${kind.name}")
+        // 权重按两份正文的字符数：每一类合集都要完整扫一遍这两张大表。
+        val build = DataIndexBuilding.start(
+            "$IndexBuildTaskPrefix${kind.name}",
+            DataIndexBuilding.weightOf(cardDesc.body.length + marketItem.body.length),
+        )
         try {
             val cardItems = parseCardItems(cardDesc.body) { build.progress(it * MarketParseStart) }
             val marketItems = parseMarketItems(marketItem.body) {

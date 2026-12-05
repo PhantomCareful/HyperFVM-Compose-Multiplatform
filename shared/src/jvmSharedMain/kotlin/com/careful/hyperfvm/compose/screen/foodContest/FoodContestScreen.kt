@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -56,6 +57,7 @@ import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.glass.GlassTabRowDefaults
+import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.overScrollHorizontal
@@ -109,6 +111,10 @@ private const val DefaultErrorTips = "获取美食大赛配置失败，请检查
  *
  * 数据源与假期特惠各页同口径：内存里已有配置就直接渲染，进程被回收过才重新
  * 读配置包（磁盘缓存 → 联网兜底）。失败时给说明卡与「重新加载」。
+ *
+ * 配置在转场期间就开读（IO 线程，不占主线程），但整页内容要等转场结束后的下一帧
+ * 才渲染，转场期间只显示加载指示器——奖励子页一上场就要组合几十张卡，
+ * 若在转场收尾时插进来会和转场动画抢同一帧预算。
  */
 @Composable
 internal fun FoodContestScreen(onBack: () -> Unit) {
@@ -121,19 +127,34 @@ internal fun FoodContestScreen(onBack: () -> Unit) {
     var loading by remember { mutableStateOf(state == null) }
     var reloadToken by remember { mutableIntStateOf(0) }
 
+    // 转场门禁只拦「这次真要读配置」的进入：缓存命中时内容第一帧就在，直接渲染，
+    // 不必先在转场里转一圈。没缓存时配置在转场期间就开读（IO 线程），但整页内容要等
+    // 转场结束后的下一帧才渲染，避免奖励子页一次性组合几十张卡与转场动画同帧抢帧。
+    // contentReady 一旦置 true 就不再回退：返回转场时内容不会突然消失。
+    val transitionRunning = LocalNavTransitionScope.current.isRunning
+    var contentReady by remember { mutableStateOf(state != null) }
+    LaunchedEffect(transitionRunning) {
+        if (transitionRunning || contentReady) return@LaunchedEffect
+        // 多等一帧：转场收尾那一帧仍在播旧内容，同帧重组会抢帧。
+        withFrameNanos { }
+        contentReady = true
+    }
+
     // Tab 数量随周数据走：任务文件没读到（或还在加载）时用默认四期兜底。
     val ready = state as? FoodContestState.Ready
     val weeks = ready?.config?.weeks.orEmpty()
-    val tabs = remember(weeks.size) { foodContestTabs(weeks) }
+    // 转场结束前按兜底周数渲染：Tab 条常驻顶栏，转场中途换列表也会多一次重组。
+    val tabs = remember(contentReady, weeks.size) {
+        foodContestTabs(if (contentReady) weeks else emptyList())
+    }
     val pagerState = rememberPagerState(pageCount = { tabs.size })
 
     // 道具表一次索引好：长按提示要名称，详情弹层要整条记录。
     // 数据包缺失时降级为空表，提示里退回道具 id，不阻断整个页面。
     var itemsById by remember { mutableStateOf<Map<String, ItemEntry>>(emptyMap()) }
     LaunchedEffect(Unit) {
-        itemsById = runCatching {
-            ItemQueryRepository.indexById(ItemQueryRepository.ensureLoaded(env))
-        }.getOrDefault(emptyMap())
+        // 索引在仓库里建一次、各页面共用：这里只取现成的那份，不再自己扫一遍整表。
+        itemsById = runCatching { ItemQueryRepository.index(env) }.getOrDefault(emptyMap())
     }
 
     // 失败页的「重新加载」：重新读一次配置包（读不到文件时不缓存，这里就能重试）。
@@ -180,6 +201,9 @@ internal fun FoodContestScreen(onBack: () -> Unit) {
         Box(modifier = Modifier.fillMaxSize()) {
             val failed = state as? FoodContestState.Failed
             when {
+                // 转场未结束前一律按加载中渲染：配置可能已经回来，整页内容要等页面静止再上场。
+                !contentReady -> FoodContestLoading(padding)
+
                 ready != null -> HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize(),

@@ -166,6 +166,9 @@ private const val CalendarNoteKey = "添加到系统日历"
  * 美食大赛不铺米鼠的图：时间读游戏配置，返场卡片名单与兑换清单一并从本轮兑换里推——
  * 按券名（食神券 / 厨师券 / 各种美味券）从兑换清单的限时兑换里筛，名单取这些兑换的
  * 奖励（卡片本体 / 一转二转套餐 / 技能书箱都算）；无缝接下一轮时只留结束时间更晚的那一轮。
+ *
+ * [resizeAnimated] 只在弹层确实可见时给 true：被二级页盖住时内容照样会到齐，
+ * 但长高动画会在转场窗口里逐帧测量整层内容，白白和转场抢主线程。
  */
 @Composable
 internal fun DashboardDetailSheet(
@@ -175,6 +178,7 @@ internal fun DashboardDetailSheet(
     onOpenImage: (DataImageViewerState) -> Unit,
     onLink: (DashboardLink) -> Unit,
     onOpenRoute: (String) -> Unit,
+    resizeAnimated: Boolean = true,
 ) {
     if (sheet == null) return
     val env = LocalAppEnv.current
@@ -215,9 +219,8 @@ internal fun DashboardDetailSheet(
         // 道具表一次索引好：没有就退回道具 id，不阻断列表。
         // 美食大赛没有本期道具，但兑换卡点开要看道具详情，也得先把道具表索引好。
         if (sheet.popularityRewards || sheet.needsExchanges) {
-            sheetItems = runCatching {
-                ItemQueryRepository.indexById(ItemQueryRepository.ensureLoaded(env))
-            }.getOrDefault(emptyMap())
+            // 索引在仓库里建一次、各页面共用：这里只取现成的那份，不再自己扫一遍整表。
+            sheetItems = runCatching { ItemQueryRepository.index(env) }.getOrDefault(emptyMap())
         }
         // 施肥 / 欢乐假期 / 美食大赛：内存里已有这份配置时 load 直接返回，不会重新解包；拿不到就不展示兑换清单。
         if (sheet.needsExchanges) {
@@ -251,6 +254,7 @@ internal fun DashboardDetailSheet(
                 exchanges = exchanges,
                 exchangeItemNames = exchangeItemNames,
                 exchangeLoading = exchangeLoading,
+                resizeAnimated = resizeAnimated,
                 onItemClick = { item ->
                     itemDetail = item
                     showItemDetail = true
@@ -284,6 +288,7 @@ private fun DashboardDetailContent(
     exchanges: List<ExchangeEntry>,
     exchangeItemNames: Map<String, String>,
     exchangeLoading: Boolean,
+    resizeAnimated: Boolean,
     onItemClick: (RechargeItem) -> Unit,
     onOpenImage: (DataImageViewerState) -> Unit,
     onLink: (DashboardLink) -> Unit,
@@ -358,6 +363,14 @@ private fun DashboardDetailContent(
     val sheetUsableWidth =
         (contentWidth - NewYearSpacing * 2).coerceAtLeast(RewardCardNaturalWidth)
 
+    // 弹层被二级页盖住时不播长高动画：首次进 App 兑换清单还在加载就点进二级页时，
+    // 动画会在转场窗口里逐帧测量整层内容，与转场抢主线程。内容照样会到齐，
+    // 只是高度直接跳到终值（此时弹层不可见，本来也看不到动画）。
+    val resizeModifier = if (resizeAnimated) {
+        Modifier.animateContentSize(animationSpec = SheetResizeSpec)
+    } else {
+        Modifier
+    }
     LazyColumn(
         modifier = Modifier
             .fillMaxWidth()
@@ -365,7 +378,7 @@ private fun DashboardDetailContent(
             // clipToBounds 必须写在 animateContentSize 之前（更外层）：动画期间新内容被
             // 裁在动画后的高度里，像从弹层底部「长」出来。
             .clipToBounds()
-            .animateContentSize(animationSpec = SheetResizeSpec),
+            .then(resizeModifier),
         contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp + navigationBarBottom),
     ) {
         // 错误色提示卡固定在最顶部。

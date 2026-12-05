@@ -1,10 +1,15 @@
 package com.careful.hyperfvm.compose.data.foodContest
 
+import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRepository
+import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
 import com.careful.hyperfvm.compose.data.configPackage.GameConfigSource
 import com.careful.hyperfvm.compose.data.dashboard.XmlDom
+import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -16,6 +21,11 @@ import org.w3c.dom.Element
  * 配置只读官方包 `config.data`；包不可用（首次启动没网、包还没下好）时返回
  * [FoodContestState.Failed]，界面给错误与重试入口。任务文件单独解析，读不到时
  * 奖励子页照常可用，只是任务子页空着。
+ *
+ * 启动预热与主界面刷新都会调 [warmUp]：包就绪后先在后台解析好，二级页直接读内存；
+ * 解析结果按来源标记落盘（[FoodContestCache]），后续启动读盘命中，不再反复解析。
+ * 只有包更新后的第一次解析登记到 [DataIndexBuilding]，与道具表、合集共用
+ * 仪表盘顶部那张「正在构建数据索引」卡。
  *
  * 解析口径：
  * - `<cooker>` 与 `<cookerGod>` 各是一组 `<level id exp><item …/></level>`，每级一件奖励；
@@ -35,6 +45,12 @@ object FoodContestRepository {
     /** 任务配置文件名。 */
     private const val TaskFileName = "newtask.xml"
 
+    /** 读不到配置时的兜底文案（正常异常里自带更具体的信息）。 */
+    private const val NoConfigMessage = "没有找到 food_contest.xml，请检查网络后重试"
+
+    /** 重建台账里的任务 key（见 [DataIndexBuilding]）。 */
+    private const val IndexBuildTaskKey = "foodContest"
+
     /** 版块名要去掉的周号后缀。 */
     private val WeekSuffix = Regex("第\\d+周")
 
@@ -46,34 +62,108 @@ object FoodContestRepository {
     @Volatile
     private var cacheStamp: String? = null
 
+    /** 预热与进页面并发要同一份配置时只解一次。 */
+    private val mutex = Mutex()
+
     fun cached(): FoodContestState? = cache
 
     /**
      * 读并解析美食大赛配置，结果同时写进 [cache]。
      *
+     * 先只算来源标记：包没换时直接返回上次的解析结果，不读两份 XML 正文。
      * 读不到文件（没网、包里没这条）不缓存：下次进页还能重试；
      * 解析失败按来源标记缓存，换包后才会重读。
      */
     suspend fun load(env: AppEnv): FoodContestState = withContext(Dispatchers.IO) {
-        val source = GameConfigSource.read(env, FileName)
-            ?: return@withContext FoodContestState.Failed("没有找到 food_contest.xml，请检查网络后重试")
-        // 任务配置是另一个文件：读不到时奖励照常展示，只是任务子页空着。
-        val taskSource = GameConfigSource.read(env, TaskFileName)
-        val stamp = source.stamp + "|" + (taskSource?.stamp ?: "no-tasks")
-        cache?.let { if (cacheStamp == stamp) return@withContext it }
-        val config = parse(source.body, taskSource?.body)
-        val state = if (config == null) {
-            FoodContestState.Failed("food_contest.xml 内容格式不对，请稍后重试")
-        } else {
-            FoodContestState.Ready(config)
+        val packageState = ConfigPackageRepository.load(env)
+        if (packageState !is ConfigPackageState.Ready) {
+            return@withContext FoodContestState.Failed(NoConfigMessage)
         }
-        cache = state
-        cacheStamp = stamp
-        state
+        // 快路径：来源标记只是两次 zip 条目名查找，命中就不必解压正文。
+        packageStampOf(packageState)?.let { stamp ->
+            cache?.let { if (cacheStamp == stamp) return@withContext it }
+        }
+        resolve(env, packageState)
+    }
+
+    /**
+     * 启动预热：按已就绪的包把配置解析好，进页面直接读内存。
+     *
+     * 数据包就绪后的后台准备与主界面刷新都会带上这一步；换包后也靠这里重建，
+     * 二级页不再先转一圈「正在获取美食大赛配置」。只读手里的包，不联网。
+     * 读盘命中（来源没换、磁盘缓存还能用）不算重建，不登记任务、不弹进度卡；
+     * 只有换包后的第一次真解析才登记到 [DataIndexBuilding]。
+     */
+    suspend fun warmUp(env: AppEnv, packageState: ConfigPackageState.Ready) {
+        withContext(Dispatchers.IO) {
+            // 快路径：包没换时只查两次条目名，不读正文；主界面每次刷新都会走到这里。
+            packageStampOf(packageState)?.let { stamp ->
+                cache?.let { if (cacheStamp == stamp) return@withContext }
+            }
+            resolve(env, packageState)
+        }
+    }
+
+    /**
+     * 用一份已就绪的包解析：内存 / 读盘命中直接返回，真解析才登记重建任务。
+     *
+     * 磁盘缓存按来源标记校验（[FoodContestCache]）：来源没换就是一次读盘，
+     * 启动时不会因为「每次都重新解析」而反复弹「正在构建数据索引」卡。
+     * 被取消（换包 / 退出）也要注销，否则进度卡会一直挂在仪表盘上。
+     */
+    private suspend fun resolve(env: AppEnv, packageState: ConfigPackageState.Ready): FoodContestState =
+        mutex.withLock {
+            val stamp = packageStampOf(packageState)
+                ?: return@withLock FoodContestState.Failed(NoConfigMessage)
+            cache?.let { if (cacheStamp == stamp) return@withLock it }
+            // 来源没换：上次解析的结果直接读回，跳过两份 XML 的解析。
+            FoodContestCache.read(env, stamp)?.let { config ->
+                val ready = FoodContestState.Ready(config)
+                cache = ready
+                cacheStamp = stamp
+                return@withLock ready
+            }
+            val award = GameConfigSource.read(packageState, FileName)
+                ?: return@withLock FoodContestState.Failed(NoConfigMessage)
+            // 任务配置是另一个文件：读不到时奖励照常展示，只是任务子页空着。
+            val task = GameConfigSource.read(packageState, TaskFileName)
+            val build = DataIndexBuilding.start(
+                IndexBuildTaskKey,
+                DataIndexBuilding.weightOf(award.body.length + (task?.body?.length ?: 0)),
+            )
+            val config = try {
+                parse(award.body, task?.body) { build.progress(it) }
+            } finally {
+                build.finish()
+            }
+            val state = if (config == null) {
+                FoodContestState.Failed("food_contest.xml 内容格式不对，请稍后重试")
+            } else {
+                FoodContestCache.write(env, stamp, config)
+                FoodContestState.Ready(config)
+            }
+            cache = state
+            cacheStamp = stamp
+            state
+        }
+
+    /** 组合来源标记（奖励 + 任务两份配置的包时间）。 */
+    private fun stampOf(awardStamp: String, taskStamp: String?): String =
+        awardStamp + "|" + (taskStamp ?: "no-tasks")
+
+    /** 用已就绪的包只算来源标记，不读正文；包里缺文件时返回 null。 */
+    private fun packageStampOf(packageState: ConfigPackageState.Ready): String? {
+        val award = GameConfigSource.stamp(packageState, FileName) ?: return null
+        return stampOf(award, GameConfigSource.stamp(packageState, TaskFileName))
     }
 
     /** 解析整份配置；两块奖励都缺失或等级编号对不上时返回 null。 */
-    internal fun parse(body: String, taskBody: String? = null): FoodContestConfig? {
+    internal fun parse(
+        body: String,
+        taskBody: String? = null,
+        onProgress: (Float) -> Unit = {},
+    ): FoodContestConfig? {
+        onProgress(0.1f)
         val document = XmlDom.parse(body) ?: return null
         val cookerAwards = parseAwards(document, "cooker")
         val cookerGodAwards = parseAwards(document, "cookerGod")
@@ -94,7 +184,9 @@ object FoodContestRepository {
         }
         val activePrice = XmlDom.elements(document, "cookerGodPrice").firstOrNull()
             ?.let { XmlDom.attr(it, "price")?.trim()?.toIntOrNull() }
+        onProgress(0.4f)
         val tasks = taskBody?.let { parseTasks(it) }
+        onProgress(0.9f)
         return FoodContestConfig(
             activePrice = activePrice,
             upgradeTotalPrice = prices.values.sum(),

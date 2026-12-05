@@ -26,6 +26,8 @@ import kotlinx.coroutines.yield
  *
  * 解析结果还会由 [ItemQueryCache] 落一份到磁盘：来源没换时下次启动直接读回，
  * 不再扫整份 XML；配置包更新后靠来源标记自动失效，下一次加载重建。
+ * 按 id 的整表索引（[index]）也缓存在进程内：一万五千条记录只建一次，
+ * 各页面共用同一份，不各自 associateBy 一遍。
  * 需要强制重建时调 [invalidate] 同时作废内存与磁盘缓存。
  *
  * 检索口径：只匹配道具名称（忽略大小写），结果保持源文件顺序；
@@ -144,6 +146,14 @@ object ItemQueryRepository {
     @Volatile
     private var loadedStamp: String? = null
 
+    /** 整表的 id → 条目索引：与 [entries] 一起缓存，各页面不再各自重建。 */
+    @Volatile
+    private var index: Map<String, ItemEntry>? = null
+
+    /** [index] 对应的来源标记：换包重解析后自动重建。 */
+    @Volatile
+    private var indexStamp: String? = null
+
     /**
      * 缓存代次：需要强制重建（[clear]）时 +1。
      *
@@ -207,7 +217,10 @@ object ItemQueryRepository {
             }
             // 真解析：登记到重建台账，仪表盘顶部据此弹进度卡并暂时锁住卡片点击。
             // 解析可能被取消（换包 / 退出），finish 必须放 finally，否则卡会一直挂着。
-            val build = DataIndexBuilding.start(IndexBuildTaskKey)
+            val build = DataIndexBuilding.start(
+                IndexBuildTaskKey,
+                DataIndexBuilding.weightOf(source.body.length),
+            )
             try {
                 val parsed = if (lowPriority) {
                     lowerCurrentThreadPriority()
@@ -240,11 +253,24 @@ object ItemQueryRepository {
     }
 
     /**
-     * 按 id 建一份索引，供「一屏要查很多道具」的页面（如充值活动奖品）一次扫完。
+     * 整表的 id → 条目索引，进程内只建一次。
      *
      * 键统一小写：配置里的 `itemID` 大小写不一定稳定，而条目 id 本身是小写十六进制。
+     * 一万五千条记录建一次索引不是免费的（每页各建一遍在转场里能看出掉帧），结果按
+     * [loadedStamp] 缓存：换包重新加载后自动重建，各页面共用同一份。
      */
-    fun indexById(all: List<ItemEntry>): Map<String, ItemEntry> = all.associateBy { it.id.lowercase() }
+    suspend fun index(env: AppEnv): Map<String, ItemEntry> = withContext(Dispatchers.Default) {
+        val all = ensureLoaded(env)
+        val stamp = loadedStamp
+        index?.let { if (indexStamp == stamp) return@withContext it }
+        val built = all.associateBy { it.id.lowercase() }
+        // 构建期间配置包被换掉（loadedStamp 变了）就不写回，下一次重新建。
+        if (loadedStamp == stamp) {
+            index = built
+            indexStamp = stamp
+        }
+        built
+    }
 
     /**
      * 只清内存里的那份：磁盘缓存仍然有效。
@@ -255,6 +281,8 @@ object ItemQueryRepository {
         cacheEpoch++
         entries = null
         loadedStamp = null
+        index = null
+        indexStamp = null
     }
 
     /** 强制重建：内存与磁盘缓存一起作废，下次加载重新解析（正常换包靠来源标记自动失效）。 */

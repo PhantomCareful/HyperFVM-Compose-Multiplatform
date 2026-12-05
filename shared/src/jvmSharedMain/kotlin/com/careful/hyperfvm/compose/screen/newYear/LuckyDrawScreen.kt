@@ -159,9 +159,7 @@ fun LuckyDrawScreen(onBack: () -> Unit) {
     // 道具表一次索引好：卡片要名称，详情弹层要整条记录。
     var itemsById by remember { mutableStateOf<Map<String, ItemEntry>>(emptyMap()) }
     LaunchedEffect(Unit) {
-        itemsById = runCatching {
-            ItemQueryRepository.indexById(ItemQueryRepository.ensureLoaded(env))
-        }.getOrDefault(emptyMap())
+        itemsById = runCatching { ItemQueryRepository.index(env) }.getOrDefault(emptyMap())
     }
 
     // 详情弹层：收起动画期间内容还得在，所以关闭分成「请求关闭」与「收尾清空」两步。

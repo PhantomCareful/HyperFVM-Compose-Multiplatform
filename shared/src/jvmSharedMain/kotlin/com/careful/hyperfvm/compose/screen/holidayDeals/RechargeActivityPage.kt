@@ -211,9 +211,7 @@ internal fun RechargeActivityPage(
     // 数据包缺失时降级为空表，提示里退回道具 id，不阻断整个页面。
     var itemsById by remember { mutableStateOf<Map<String, ItemEntry>>(emptyMap()) }
     LaunchedEffect(Unit) {
-        itemsById = runCatching {
-            ItemQueryRepository.indexById(ItemQueryRepository.ensureLoaded(env))
-        }.getOrDefault(emptyMap())
+        itemsById = runCatching { ItemQueryRepository.index(env) }.getOrDefault(emptyMap())
     }
 
     // 失败页的「重新加载」：跳过磁盘缓存的保鲜期，重新核对一次服务器版本。

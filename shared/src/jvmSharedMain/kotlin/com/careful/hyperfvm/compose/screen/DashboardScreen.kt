@@ -655,6 +655,9 @@ fun DashboardScreen(outerPadding: PaddingValues) {
         DashboardDetailSheet(
             sheet = detailSheet,
             show = showDetailSheet,
+            // 离开仪表盘（二级页盖住了本页）时不播弹层长高动画：首次进 App 兑换清单
+            // 还在转圈就点进二级页时，动画会在转场窗口里逐帧测量整层内容抢主线程。
+            resizeAnimated = atDashboard,
             // 收起只把 show 置 false：detailSheet 留着给退出动画渲染，
             // 提前清空会让弹层在半空变成空白再滑走。
             onDismissRequest = { showDetailSheet = false },

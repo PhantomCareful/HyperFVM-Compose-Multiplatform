@@ -3,13 +3,17 @@ package com.careful.hyperfvm.compose.data.newYear
 import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRefreshResult
 import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRepository
 import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
+import com.careful.hyperfvm.compose.data.configPackage.GameConfigSource
 import com.careful.hyperfvm.compose.data.dashboard.XmlDom
+import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.w3c.dom.Element
 
@@ -23,14 +27,19 @@ import org.w3c.dom.Element
  * - `<limit_reward>`：限时送礼（百万消费），`<award>` 是三个大档位、
  *   每个 `<step>` 是一小档。
  *
- * 取数顺序：内存（未过期）→ 配置包（新鲜缓存 / 在线 / 旧缓存）；只有连包都
+ * 取数顺序：内存（未过期）→ 配置包（新鲜缓存 / 在线 / 旧缓存）→ 按包时间校验的
+ * 磁盘缓存（[NewYearCache]）；包没换时下次启动直接读回解析结果。只有连包都
  * 拿不到且手里没有旧数据时才返回失败。配置换新由主界面刷新带动（[syncPackage]），
  * 这里只按已下好的包重新解析；[refresh] 只留给三级页的进程重建兜底。
+ * 换包后的第一次真解析登记到 [DataIndexBuilding]，与道具表、合集共用仪表盘的进度卡。
  */
 object NewYearRepository {
 
     /** 配置包里的目标条目。 */
     private const val EntryName = "new_year.xml"
+
+    /** 重建台账里的任务 key（见 [DataIndexBuilding]）。 */
+    private const val IndexBuildTaskKey = "newYear"
 
     /**
      * 与包层的保鲜期一致：超过这个时间的旧数据不主动拿来当新鲜结果。
@@ -49,12 +58,15 @@ object NewYearRepository {
 
     fun cached(): NewYearState.Ready? = _state.value
 
+    /** 预热与进页面并发要同一份配置时只解一次。 */
+    private val resolveMutex = Mutex()
+
     /** 首次取数：内存（未过期）→ 配置包。 */
     suspend fun load(env: AppEnv): NewYearState = withContext(Dispatchers.IO) {
         val memory = _state.value
         if (memory != null && !memory.expired()) return@withContext memory
         when (val packageState = ConfigPackageRepository.load(env)) {
-            is ConfigPackageState.Ready -> resolve(packageState)?.also { _state.value = it }
+            is ConfigPackageState.Ready -> resolve(env, packageState)?.also { _state.value = it }
                 ?: memory
                 ?: NewYearState.Failed(FailureMessage)
 
@@ -66,7 +78,7 @@ object NewYearRepository {
     suspend fun refresh(env: AppEnv): NewYearState = withContext(Dispatchers.IO) {
         when (val result = ConfigPackageRepository.refresh(env)) {
             is ConfigPackageRefreshResult.Unchanged -> {
-                val base = _state.value ?: resolve(result.state)
+                val base = _state.value ?: resolve(env, result.state)
                     ?: return@withContext NewYearState.Failed(FailureMessage)
                 val fresh = base.copy(
                     config = base.config.copy(updatedAtEpochSecond = result.state.updatedAtEpochSecond),
@@ -76,7 +88,7 @@ object NewYearRepository {
             }
 
             is ConfigPackageRefreshResult.Updated -> {
-                val ready = resolve(result.state)
+                val ready = resolve(env, result.state)
                 if (ready != null) {
                     _state.value = ready
                     ready
@@ -97,10 +109,13 @@ object NewYearRepository {
      * 这里只按已下好的包重新解析，不再发网络请求。还没解析过时直接跳过，
      * 等页面自己 [load]；解析失败时保留手里的旧数据。
      */
-    suspend fun syncPackage(packageState: ConfigPackageState.Ready) = withContext(Dispatchers.IO) {
+    suspend fun syncPackage(
+        env: AppEnv,
+        packageState: ConfigPackageState.Ready,
+    ) = withContext(Dispatchers.IO) {
         val current = _state.value ?: return@withContext
         if (current.config.updatedAtEpochSecond == packageState.updatedAtEpochSecond) return@withContext
-        val ready = resolve(packageState) ?: return@withContext
+        val ready = resolve(env, packageState) ?: return@withContext
         _state.value = ready
     }
 
@@ -111,26 +126,50 @@ object NewYearRepository {
      * 完成前会带上这一步，年活动的几个页面进来就不再转「正在获取配置」的圈。
      * 只读已下好的包，不联网；包里没有这条配置时保留空态，等页面自己 [load]。
      */
-    suspend fun warmUp(packageState: ConfigPackageState.Ready) = withContext(Dispatchers.IO) {
-        if (_state.value != null) return@withContext
-        resolve(packageState)?.let { _state.value = it }
-    }
+    suspend fun warmUp(env: AppEnv, packageState: ConfigPackageState.Ready) =
+        withContext(Dispatchers.IO) {
+            if (_state.value != null) return@withContext
+            resolve(env, packageState)?.let { _state.value = it }
+        }
 
     /** 缓存是否过了保鲜期；[NewYearState.Ready.config] 的时间戳是秒级。 */
     private fun NewYearState.Ready.expired(now: Long = System.currentTimeMillis() / 1000L): Boolean =
         now - config.fetchedAtEpochSecond >= CacheMaxAgeMs / 1000L
 
-    /** 从包里取 `new_year.xml` 并解析。 */
-    private fun resolve(packageState: ConfigPackageState.Ready): NewYearState.Ready? {
-        val xml = ConfigPackageRepository.entry(packageState, EntryName) ?: return null
-        val config = parse(xml) ?: return null
-        return NewYearState.Ready(
-            config.copy(
-                fetchedAtEpochSecond = packageState.fetchedAtEpochSecond,
-                updatedAtEpochSecond = packageState.updatedAtEpochSecond,
-            ),
-        )
+    /**
+     * 从包里取 `new_year.xml` 并解析。
+     *
+     * 先按包时间读磁盘缓存：包没换就只读盘，不解析、也不弹进度卡；真解析才登记
+     * [DataIndexBuilding]（权重按正文字符数）。只有成功结果才落盘，失败的下次重试。
+     */
+    private suspend fun resolve(
+        env: AppEnv,
+        packageState: ConfigPackageState.Ready,
+    ): NewYearState.Ready? = resolveMutex.withLock {
+        val stamp = GameConfigSource.stamp(packageState, EntryName) ?: return@withLock null
+        NewYearCache.read(env, stamp)?.let { config -> return@withLock readyOf(config, packageState) }
+        val xml = ConfigPackageRepository.entry(packageState, EntryName) ?: return@withLock null
+        val build = DataIndexBuilding.start(IndexBuildTaskKey, DataIndexBuilding.weightOf(xml.length))
+        try {
+            build.progress(0.05f)
+            val config = parse(xml) ?: return@withLock null
+            NewYearCache.write(env, stamp, config)
+            readyOf(config, packageState)
+        } finally {
+            build.finish()
+        }
     }
+
+    /** 把配置本体补上包时间后包成界面状态。 */
+    private fun readyOf(
+        config: NewYearConfig,
+        packageState: ConfigPackageState.Ready,
+    ): NewYearState.Ready = NewYearState.Ready(
+        config.copy(
+            fetchedAtEpochSecond = packageState.fetchedAtEpochSecond,
+            updatedAtEpochSecond = packageState.updatedAtEpochSecond,
+        ),
+    )
 
     /**
      * 解析整份配置：两块各解析各的，一块缺失不影响另一块；两块都解析不出来时返回 null。

@@ -130,9 +130,7 @@ fun WeddingScreen(onBack: () -> Unit) {
         if (state == null) loadConfig() else state = WeddingRepository.load(env)
     }
     LaunchedEffect(Unit) {
-        itemsById = runCatching {
-            ItemQueryRepository.indexById(ItemQueryRepository.ensureLoaded(env))
-        }.getOrDefault(emptyMap())
+        itemsById = runCatching { ItemQueryRepository.index(env) }.getOrDefault(emptyMap())
     }
 
     // 详情弹层的两段状态分开存：收起动画期间条目仍需有值，内容会先被清空。
