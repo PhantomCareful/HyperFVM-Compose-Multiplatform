@@ -124,6 +124,9 @@ private val ImageBlockCornerRadius = 16.dp
  */
 private const val MiniImageMaxWidth = 600
 
+/** 公告配图在查看器、保存 / 分享面板与系统看图程序里的标题（卡片们本身没有各自的名字）。 */
+private const val AnnouncementImageTitle = "公告配图"
+
 /**
  * 公告 / B 站图文动态阅读页：在 App 内直接看哔哩哔哩的图文内容。
  *
@@ -394,9 +397,10 @@ private fun AnnouncementContent(
     fun openViewer(index: Int) {
         val target = images[index]
         // Windows 端不打开应用内查看器：把点击的这张直接交给系统默认看图程序；
-        // 照片应用不按文件夹翻页，所以只传这一张。调不起系统查看器时回退到应用内。
+        // 照片应用不按文件夹翻页，所以只传这一张；窗口标题用「公告配图」，不暴露原始文件名。
+        // 调不起系统查看器时回退到应用内。
         val targetFile = files[target.url]
-        if (targetFile != null && env.openImageExternally(targetFile)) return
+        if (targetFile != null && env.openImageExternally(targetFile, AnnouncementImageTitle)) return
         // 查看器翻的是本地文件，整期的图到齐才放行；点得太早先提示一下。
         if (images.any { files[it.url] == null }) {
             toaster.show("公告配图还在加载，请稍候")
@@ -658,7 +662,7 @@ private fun imageKey(image: AnnouncementBlock.Image): String =
 
 /** 公告配图在查看器 / 保存分享面板里的条目：标题固定「公告配图」，文件名取 URL 里的哈希。 */
 private fun viewerItemOf(image: AnnouncementBlock.Image, file: File): DataImageViewerItem =
-    DataImageViewerItem(file = file, title = "公告配图", name = imageKey(image))
+    DataImageViewerItem(file = file, title = AnnouncementImageTitle, name = imageKey(image))
 
 /** 外链确认框的目标：标题太长，副标题用页面顶栏的短标题。 */
 private fun announcementUrlTarget(url: String, subtitle: String): UrlTarget = UrlTarget(

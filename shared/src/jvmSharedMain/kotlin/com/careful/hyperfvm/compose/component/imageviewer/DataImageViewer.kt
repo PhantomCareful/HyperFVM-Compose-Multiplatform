@@ -149,7 +149,7 @@ private const val ViewerPagerFadeEnd = 0.6f
  *
  * Windows 端不打开本查看器：三个入口（数据图合集、更新公告、仪表盘米鼠的图）
  * 都先把点击的那张交给系统默认看图程序
- * （[com.careful.hyperfvm.compose.platform.AppEnv.openImageExternally]），
+ * （[com.careful.hyperfvm.compose.platform.AppEnv.openImageExternally]，窗口标题用卡片标题），
  * 只有它调不起来时才回退到这里。
  *
  * 为什么从 mojito 迁过来：mojito 是 View 体系（ViewPager + SketchImageView），转场、

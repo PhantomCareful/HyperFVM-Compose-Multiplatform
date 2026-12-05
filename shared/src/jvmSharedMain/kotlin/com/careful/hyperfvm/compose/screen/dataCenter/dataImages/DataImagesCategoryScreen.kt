@@ -228,8 +228,9 @@ private fun DataImageCategoryPage(
                         val index = viewerIndexByName[name]
                         if (file == null || index == null) {
                             toaster.show("请先下载图片资源")
-                        } else if (!env.openImageExternally(file)) {
+                        } else if (!env.openImageExternally(file, entry.title)) {
                             // Android 端或 Windows 缺文件关联时才会走到这里：回退到应用内查看器。
+                            // 系统看图程序那边用卡片标题当文件名，不暴露原始文件名。
                             // 快照所有可见卡片的位置：翻页后退出时要飞回当前那张的位置。
                             val boundsByIndex = buildMap {
                                 previewBoundsByName.forEach { (cardName, rect) ->

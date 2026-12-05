@@ -971,14 +971,15 @@ private fun DashboardImageCards(
             image.viewerItemOrNull()?.let { image to it }
         }
         val index = viewable.indexOfFirst { it.first.entry.name == name }
-        val file = viewable.getOrNull(index)?.first?.file
-        if (index < 0 || file == null) {
+        val target = viewable.getOrNull(index)?.first
+        val file = target?.file
+        if (index < 0 || target == null || file == null) {
             toaster.show("请先下载图片资源")
             return
         }
-        // Windows 端不打开应用内查看器：把这张图交给系统默认看图程序，
+        // Windows 端不打开应用内查看器：把这张图交给系统默认看图程序（文件名用卡片标题），
         // 调不起系统查看器时回退到应用内。
-        if (env.openImageExternally(file)) return
+        if (env.openImageExternally(file, target.entry.title)) return
         onOpenImage(
             DataImageViewerState(
                 items = viewable.map { it.second },

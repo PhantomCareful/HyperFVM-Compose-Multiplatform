@@ -7,6 +7,7 @@ import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 import java.io.File
 import java.net.URI
+import java.nio.file.Files
 import java.util.Properties
 import javax.swing.filechooser.FileSystemView
 
@@ -179,19 +180,54 @@ class DesktopAppEnv : AppEnv {
      * 用系统默认图片查看器打开图片：走 Shell 的文件关联（通常是「照片」或用户自设的
      * 看图程序），不在应用内渲染。
      *
+     * [displayName] 非空时先按它在缓存里准备一份同内容的文件再打开：系统看图程序只把
+     * 文件名当窗口标题，这样用户看到的是卡片名称，而不是数据图的原始文件名。
+     *
      * 只传这一张：照片应用打开单文件时不加载同文件夹的其它图片，左右切换做不到。
      * 桌面集成不可用时退回 `rundll32` 的关联入口，与 [openUrl] 同一套兜底。
      */
-    override fun openImageExternally(file: File): Boolean = runCatching {
+    override fun openImageExternally(file: File, displayName: String?): Boolean = runCatching {
         if (!file.isFile) return false
+        // 显示名准备失败（满盘的边角情况）就退回原文件：至少图能打开。
+        val target = displayName?.takeIf { it.isNotBlank() }
+            ?.let { displayFileOf(file, it) }
+            ?: file
         if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
-            Desktop.getDesktop().open(file)
+            Desktop.getDesktop().open(target)
             true
         } else {
-            ProcessBuilder("rundll32", "url.dll,FileProtocolHandler", file.absolutePath).start()
+            ProcessBuilder("rundll32", "url.dll,FileProtocolHandler", target.absolutePath).start()
             true
         }
     }.getOrDefault(false)
+
+    /**
+     * 按显示名准备一份打开用的文件：系统看图程序把文件名当窗口标题，所以把原图
+     * 硬链接（失败时复制）成「卡片标题.扩展名」放进缓存，窗口里看不到原始文件名。
+     *
+     * 目录每次打开前整体清空：一份只服务一次打开，不会积累旧链接占住已删图片的数据。
+     */
+    private fun displayFileOf(file: File, displayName: String): File? = runCatching {
+        val dir = File(cacheDir, "image_view").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val target = File(dir, displayName.toDisplayFileName(file.extension))
+        // 清不掉（被看图程序占用）就不覆盖：目标可能是原图的硬链接，覆盖写会截断原图。
+        if (target.exists()) return null
+        val linked = runCatching { Files.createLink(target.toPath(), file.toPath()) }.isSuccess
+        if (linked || runCatching { file.copyTo(target, overwrite = false) }.isSuccess) target else null
+    }.getOrNull()
+
+    /** Windows 文件名清洗：非法字符换下划线，去掉结尾的句点/空格；限长避开 255 上限。 */
+    private fun String.toDisplayFileName(extension: String): String {
+        val safe = buildString {
+            for (char in this@toDisplayFileName) {
+                val legal = char.isLetterOrDigit() || char in " -_()[]{}#\$%&+,.;=@^`'!~·、，【】（）“”‘’"
+                append(if (legal) char else '_')
+            }
+        }.trim().trimEnd('.', ' ')
+        val base = safe.take(80).trimEnd('.', ' ').ifEmpty { "image" }
+        return if (extension.isEmpty()) base else "$base.$extension"
+    }
 
     /** 桌面端没有系统 Toast；界面上真正可见的提示走 [LocalToaster]（miuix Snackbar）。 */
     override fun showToast(message: String) {

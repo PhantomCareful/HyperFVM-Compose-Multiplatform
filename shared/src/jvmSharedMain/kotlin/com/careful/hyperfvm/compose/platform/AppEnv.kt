@@ -113,6 +113,10 @@ interface AppEnv {
      * 用系统默认的图片查看器打开一张本地图片（Windows 端即 Shell 关联的看图程序，
      * 通常是「照片」）。
      *
+     * [displayName] 是给用户看的名字（预览卡片的标题）：系统看图程序只把文件名当窗口
+     * 标题，桌面端会按它在缓存里准备一份同内容、以它命名的文件再打开，不会暴露数据图的
+     * 原始文件名；null 表示直接用原文件。
+     *
      * 只传这一张：Windows 11 的照片应用打开单文件时不加载同文件夹的其它图片，
      * 做不到版块内左右切换，不要再为此建临时目录或分组。
      *
@@ -121,7 +125,7 @@ interface AppEnv {
      *
      * @return 是否已经交给系统打开
      */
-    fun openImageExternally(file: File): Boolean = false
+    fun openImageExternally(file: File, displayName: String? = null): Boolean = false
 
     /**
      * 撤下后台任务留在通知栏的进度/结果通知。
