@@ -100,7 +100,7 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  * 内容直达的目录页（仪表盘入口原叫「假期特惠」）：六组入口。
  *
  * -「假期特惠」：周氪 / 单笔特惠 / 兑换清单，数据来自同一份 `rechargeActivity.xml`；
- * -「荣誉殿堂」：五个游戏内榜单，由本页预取（按换榜时间判定，最近一个 08:00 后首次进入才全量刷新）；
+ * -「荣誉殿堂」：六个游戏内榜单，由本页预取（按换榜时间判定，最近一个 08:00 后首次进入才全量刷新）；
  * -「游戏小百科」：VIP / 食神谱 / 套装 / 翅膀 / 成就徽章 / 项链和戒指 / 婚礼 / 概率公示
  *   八类合集（食神谱与概率公示从数据中心的「特色功能」搬来，VIP 读官方配置包的
  *   `activity_award.xml`），条目与预览图在数据包安装时已准备好，进页无需联网；
@@ -128,7 +128,7 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  * 配置包并让各功能重新解析，本页与三级页只读内存里的那份数据，不再各自探测服务器。
  * 本页因此没有「更新于 …」摘要，也不因核对锁住气泡。
  *
- * 内容直达目录里的所有子页（三个充值页、积分商城、五个榜单、八个合集、年活动的四个页面）
+ * 内容直达目录里的所有子页（三个充值页、积分商城、六个榜单、八个合集、年活动的四个页面）
  * 都不挂「一镜到底」的源：它们会继承设置里的「转场样式」。
  *
  * 查黑系统入口从数据中心的「特色功能」搬到本页顶栏右侧：数据中心整页改成内嵌网页后，
@@ -150,7 +150,7 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
     var honorRefreshing by remember { mutableStateOf(!HonorRankRepository.isFreshThisPeriod(env)) }
     var honorFailed by remember { mutableStateOf(false) }
     var honorUpdatedAt by remember { mutableStateOf(HonorRankRepository.lastUpdatedAt(env)) }
-    // 首装需要五个榜全量抓取，摘要显示「第几个榜」让用户知道没卡死。
+    // 首装需要六个榜全量抓取，摘要显示「第几个榜」让用户知道没卡死。
     var honorProgress by remember { mutableStateOf<HonorRankRepository.BatchProgress?>(null) }
 
     // 大卡标题按农历生肖算（「马年活动」），春节之后自动换成下一年。
@@ -161,7 +161,7 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
         if (!force && HonorRankRepository.isFreshThisPeriod(env)) return
         honorRefreshing = true
         try {
-            // 五个榜都只刷新本页的摘要：具体哪个榜抓失败了记下来，有旧数据的继续用。
+            // 六个榜都只刷新本页的摘要：具体哪个榜抓失败了记下来，有旧数据的继续用。
             val result = HonorRankRepository.refreshAll(env, force = force) { honorProgress = it }
             honorFailed = result.failedKinds.isNotEmpty()
             honorUpdatedAt = result.updatedAtEpochSecond

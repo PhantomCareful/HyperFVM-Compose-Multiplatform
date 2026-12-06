@@ -78,16 +78,20 @@ private const val RefreshFailedTips = "刷新失败，当前为上次加载的�
 private const val DefaultErrorTips = "榜单加载失败，请检查网络后重试。"
 
 /**
- * 单个榜单页：数据由「内容直达」二级页进入时统一预取（先 HEAD 比对代表区服文件的版本，
- * 没变就沿用缓存，变了才重新抓三个平台的全部区服）。这里进入时直接读预取结果：
+ * 单个榜单页：数据由「内容直达」二级页进入时统一预取（按 08:00 换榜周期判定，
+ * 本期还没刷过就沿用缓存，过了 08:00 才重新抓全部平台区服）。这里进入时直接读预取结果：
  * 内存里有就立即渲染，没有（首次或预取还没轮到这个榜）才等本榜抓完。
  * 平台 / 区服筛选与搜索都是即时生效的本地计算，不重新联网。
  *
- * 默认不选平台，展示大总榜（三个平台的全部区服一起排）；右上角的筛选按钮打开
+ * 默认不选平台，展示大总榜（五个平台的全部区服一起排）；右上角的筛选按钮打开
  * [HonorRankFilterSheet]，选中平台后出现区服开关：关闭看该平台总榜，开启并输入
  * 区服号码则看该服的原始排名；再点一次已选平台取消选择，回到大总榜。
  *
- * 平台 / 区服选择按榜单分别存在本地，五个榜单各记一套；抓取时仍然是全部平台区服。
+ * 图鉴榜只有 4399 的一份全服汇总榜，无法按区服拆分抓取：筛选弹层只保留平台单选，
+ * 不提供区服开关；列表按榜单名次展示，条目仍按 XML 的 plat / serverID 带上
+ * 平台区服标签，搜索照常可用。
+ *
+ * 平台 / 区服选择按榜单分别存在本地，六个榜单各记一套；抓取时仍然是全部平台区服。
  *
  * 列表每次最多 100 条，滑到接近底部自动追加；第一名（当前视图的第一）
  * 用 Important 强调色。页面不提供手动刷新：刷新与版本核对都在二级页，
@@ -106,7 +110,8 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
     // 上次的平台 / 区服选择按榜单分别跨启动保存；没存过时 platformId 为 null，即大总榜。
     val preferences = remember(env) { HonorRankPreferences(env) }
     val initialSelection = remember(preferences, kind) { preferences.readSelection(kind) }
-    // 平台为 null 表示大总榜：三个平台的全部区服一起排。
+    // 平台为 null 表示大总榜：五个平台的全部区服一起排；图鉴榜同样支持选平台，
+    // 只是没有区服维度（区分由 rankViewOf 一并忽略）。
     var platformId by rememberSaveable(kind) {
         // 存过但已不认识的平台 id 按大总榜处理，避免旧配置把页面锁进空列表。
         mutableStateOf(initialSelection.platformId?.takeIf { HonorPlatform.fromId(it) != null })
@@ -250,7 +255,8 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
                 AppTopBarIcon(
                     base = MiuixIcons.Filter,
                     glass = MiuixIcons.Glass.GlassFilter,
-                    contentDescription = "筛选平台区服",
+                    // 图鉴榜只能筛平台，文案跟着区分。
+                    contentDescription = if (kind.isGlobal) "筛选平台" else "筛选平台区服",
                 )
             }
         },
@@ -339,7 +345,12 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
 
                             view.entries.isEmpty() -> item(key = "empty") {
                                 HonorRankHint(
-                                    if (keyword.isEmpty()) "暂无榜单数据" else "没有找到匹配的${kind.searchLabel}",
+                                    when {
+                                        keyword.isNotEmpty() -> "没有找到匹配的${kind.searchLabel}"
+                                        // 图鉴榜选到没有玩家上榜的平台（如目前的 3366 / 7K7K）。
+                                        kind.isGlobal && view.platform != null -> "该平台暂无玩家上榜"
+                                        else -> "暂无榜单数据"
+                                    },
                                 )
                             }
 
@@ -373,7 +384,7 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
                     }
                 }
 
-                loading -> HonorRankLoading(padding = padding, progress = progress)
+                loading -> HonorRankLoading(padding = padding, progress = progress, global = kind.isGlobal)
 
                 else -> HonorRankFailed(
                     padding = padding,
@@ -383,12 +394,14 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
             }
 
             // 弹层必须放在 Scaffold 的 content 里：miuix 的弹窗宿主由 Scaffold 提供。
+            // 图鉴榜只有平台一个维度，弹层里的区服开关与输入框由 platformOnly 藏起来。
             HonorRankFilterSheet(
                 show = showFilter,
                 platform = platform,
                 serverMode = serverMode,
                 serverInput = serverInput,
                 maxServer4399 = maxServer4399,
+                platformOnly = kind.isGlobal,
                 onPlatformChange = { platformId = it?.id },
                 onServerModeChange = { enabled ->
                     serverMode = enabled
@@ -429,8 +442,9 @@ private data class RankView(
 
 /**
  * 按一套筛选参数算出榜单视图：
- * 大总榜 = 三个平台合并后的全量（已按数值降序）；平台总榜 = 该平台重新编号；
+ * 大总榜 = 五个平台合并后的全量（已按数值降序）；平台总榜 = 该平台重新编号；
  * 区服视图按该服的原始排名排（合服组共用一份）；keyword 非空只留名字匹配的条目。
+ * 图鉴榜只有平台一个维度：区服开关与号码一律忽略。
  */
 private fun rankViewOf(
     board: HonorRankBoard,
@@ -441,14 +455,16 @@ private fun rankViewOf(
     keyword: String,
     maxServer4399: Int?,
 ): RankView {
+    // 图鉴榜无法按区服拆分，偏好里即使残留了区服开关，也一律按关闭处理。
+    val serverFilter = serverMode && !kind.isGlobal
     val maxServer = platform?.let { honorRankMaxServer(it, maxServer4399) }
     val serverNumber = serverInput.toIntOrNull()
     // 只输数字：非空但解析不出来（超长数字）按越界处理；上限未知（4399 尚未探测）时不校验上限。
-    val serverOverRange = serverMode && serverInput.isNotEmpty() &&
+    val serverOverRange = serverFilter && serverInput.isNotEmpty() &&
         (serverNumber ?: Int.MAX_VALUE) > (maxServer ?: Int.MAX_VALUE)
     // 大总榜不看区服选择：只有选了平台，开关与号码才有意义。
     val targetServer = if (
-        platform != null && serverMode && serverNumber != null && serverNumber > 0 && !serverOverRange
+        platform != null && serverFilter && serverNumber != null && serverNumber > 0 && !serverOverRange
     ) {
         serverNumber
     } else {
@@ -469,7 +485,7 @@ private fun rankViewOf(
 
         platform != null -> all.filter { it.platform == platform }
             .mapIndexed { index, entry ->
-                // 合并名次只在三个平台混排时才有意义；平台总榜按本平台从 1 重排，
+                // 合并名次只在多个平台混排时才有意义；平台总榜按本平台从 1 重排，
                 // 强调色的第一名才能和「No. 1」对得上。
                 if (entry.rank == index + 1) entry else entry.copy(rank = index + 1)
             }
@@ -485,7 +501,10 @@ private fun rankViewOf(
         "「$keyword」· 共 ${filtered.size} 条"
     } else {
         buildString {
-            if (platform == null) {
+            if (kind.isGlobal) {
+                // 图鉴榜只有一份全服汇总榜：不选平台看大总榜，选了就是该平台的上榜名单。
+                append(platform?.title ?: "大总榜")
+            } else if (platform == null) {
                 append("全部平台 · 大总榜")
             } else {
                 append(platform.title)
@@ -503,7 +522,7 @@ private fun rankViewOf(
     }
     return RankView(
         platform = platform,
-        serverMode = serverMode,
+        serverMode = serverFilter,
         targetServer = targetServer,
         effectiveServer = effectiveServer,
         serverOverRange = serverOverRange,

@@ -1,4 +1,4 @@
-"""扫描三个平台各服榜单，生成合服表 merged_servers_table.json。
+"""扫描各平台榜单，生成合服表 merged_servers_table.json。
 
 合服 = 几个区服共用同一批玩家，榜单里是「同一批角色、数值略有差异」。因此不能
 直接比对 XML 内容或条目（同组内不同服的数值、个别名次会实时抖动），这里用相邻
@@ -6,14 +6,15 @@
 实测组与组之间重合度为 0（不同组的玩家完全不重合），分界非常干净。
 
 用法：
-    python tool/scan_merged_servers.py                     # 生成并写回 tool/merged_servers_table.json
+    python tool/scan_merged_servers.py                     # 全平台扫描并写回 tool/merged_servers_table.json
+    python tool/scan_merged_servers.py --platform qqGame --platform 7k7k   # 只扫指定平台，其余沿用旧表
     python tool/scan_merged_servers.py --kind wealth       # 换一个榜交叉验证
     python tool/scan_merged_servers.py --max4399 900       # 指定扫描上限
 
 产物格式（与 App 端 HonorMergedServers 的解析约定一致）：
     {
-      "version": 2026113001,
-      "platforms": { "hl4399": ["2-6", "129-192"], "qqZone": ["1-8"], "t3366": ["1-2"] }
+      "version": 2026120601,
+      "platforms": { "hl4399": ["2-6", "129-192"], "qqZone": ["1-8"], "qqGame": ["6-8"], "7k7k": ["1-21"] }
     }
 `version` 是「日期 + 当日序号」：同一天重复生成会递增，跨天从 01 重新开始；App 端拿
 内置表、本地表、云端表的 version 比大小，用最新的那份。
@@ -37,6 +38,8 @@ PLATFORMS = {
     "hl4399": ("https://q.ms.huanlecdn.com/4399/cdn.123u.com/rank/", 900),
     "qqZone": ("https://cdn-qq-ms.123u.com/cdn.qq.123u.com/rank/", 26),
     "t3366": ("https://cdn-qq-ms.123u.com/cdn.3366.123u.com/rank/", 6),
+    "qqGame": ("https://td-qqgame-ms.123u.com/rank/", 8),
+    "7k7k": ("https://q.ms.huanlecdn.com/7k7k/cdn.123u.com/rank/", 21),
 }
 
 # 榜单文件名与主体名属性：和 App 端 HonorRankKind 保持一致。
@@ -130,12 +133,28 @@ def main():
     parser.add_argument("--kind", default="experience", choices=sorted(KINDS))
     parser.add_argument("--threshold", type=float, default=0.9, help="相邻区服判为同一合服组的最低重合度")
     parser.add_argument("--max4399", type=int, default=None)
+    parser.add_argument(
+        "--platform",
+        action="append",
+        choices=sorted(PLATFORMS),
+        help="只扫描指定平台（可重复；缺省全部）。未扫描的平台沿用旧表里的区间",
+    )
     parser.add_argument("--out", default=str(ROOT / "tool/merged_servers_table.json"), help="写入 JSON 的路径")
     parser.add_argument("--version", type=int, default=None, help="版本代号；缺省按日期与上次产物递增")
     args = parser.parse_args()
 
-    platforms = {}
+    # 只扫部分平台时，没扫的平台沿用旧表里的区间，避免把其它平台的合服数据抹掉。
+    old_platforms = {}
+    try:
+        old_platforms = json.loads(pathlib.Path(args.out).read_text(encoding="utf-8")).get("platforms", {})
+    except Exception:
+        pass
+
+    selected = args.platform or list(PLATFORMS)
+    platforms = {platform_id: old_platforms[platform_id] for platform_id in old_platforms if platform_id not in selected}
     for platform_id, (_, default_max) in PLATFORMS.items():
+        if platform_id not in selected:
+            continue
         server_max = args.max4399 if platform_id == "hl4399" and args.max4399 else default_max
         names, missing = scan_platform(platform_id, args.kind, server_max)
         groups = group_servers(names, args.threshold)

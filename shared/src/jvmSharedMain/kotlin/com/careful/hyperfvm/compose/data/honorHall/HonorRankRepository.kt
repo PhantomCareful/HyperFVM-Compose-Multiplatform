@@ -23,7 +23,8 @@ import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * 荣誉殿堂的数据层：把三个平台所有区服的榜单 XML 拉下来，合并成一个总榜。
+ * 荣誉殿堂的数据层：把五个平台所有区服的榜单 XML 拉下来，合并成一个总榜。
+ * 图鉴榜（[HonorRankKind.Handbook]）是例外：4399 只给一份全服汇总文件，直接抓取即可。
  *
  * 数据量最大的是 4399：区服号持续增长（2026 年末已经到 835 服），单榜约 45 KB，
  * 八百多个区服全量约 40 MB；按合服表折叠后只剩几十份。因此：
@@ -79,7 +80,7 @@ object HonorRankRepository {
         val total: Int = 0,
     )
 
-    /** 五个榜单的刷新进度：正在处理第 [index] 个（0 起）[kind]，共 [total] 个。 */
+    /** 六个榜单的刷新进度：正在处理第 [index] 个（0 起）[kind]，共 [total] 个。 */
     data class BatchProgress(
         val index: Int,
         val total: Int,
@@ -103,8 +104,8 @@ object HonorRankRepository {
     /**
      * 本次进程里已经加载好的榜单。
      *
-     * 五个榜单都在二级页预取，常驻内存才能让进入榜单页时立刻有结果；
-     * 单榜约几 MB，五份合计十几 MB，比每次进页读盘（一两百毫秒）划算。
+     * 六个榜单都在二级页预取，常驻内存才能让进入榜单页时立刻有结果；
+     * 单榜约几 MB，六份合计十几 MB，比每次进页读盘（一两百毫秒）划算。
      */
     private val memoryBoards = HashMap<HonorRankKind, HonorRankBoard>()
 
@@ -150,7 +151,7 @@ object HonorRankRepository {
     }
 
     /**
-     * 一次性刷新五个榜单：本期（最近一个 08:00 后）还没成功刷过，或有榜没有缓存时才联网，
+     * 一次性刷新六个榜单：本期（最近一个 08:00 后）还没成功刷过，或有榜没有缓存时才联网，
      * 否则直接返回，一个请求都不发。
      *
      * 进入「内容直达」二级页时调用：等用户点进单个榜单时数据已经在手里，
@@ -231,6 +232,8 @@ object HonorRankRepository {
         period: String,
         onProgress: suspend (Progress) -> Unit,
     ): HonorRankBoard {
+        // 图鉴榜这类单文件榜没有平台与区服维度：不探测、不读合服表，直接抓一份。
+        kind.directUrl?.let { return fetchGlobalBoard(env, kind, period, it, onProgress) }
         reportProgress(onProgress, Progress(probing = true))
         val maxServer4399 = probeMaxServer4399(env, kind)
         // 上限探测结果先落盘（筛选弹层在数据加载前也要显示范围）；刷新时间沿用旧值，抓取成功才推进。
@@ -311,6 +314,89 @@ object HonorRankRepository {
         )
         synchronized(memoryLock) { memoryBoards[kind] = board }
         return board
+    }
+
+    /**
+     * 图鉴榜这类「全服单文件」榜：一份 XML 里混着各平台各区的玩家，
+     * 自带 `plat` / `serverID` 属性；按它们归好平台与区服后按收集点降序重排名次。
+     *
+     * 合服组的成员在榜单里可能报的是组内任意一个号码：统一折算到代表区服，
+     * 并把整组存进 [HonorRankBoard.mergedServerGroups]，标签与缓存都能还原整组范围。
+     */
+    private suspend fun fetchGlobalBoard(
+        env: AppEnv,
+        kind: HonorRankKind,
+        period: String,
+        url: String,
+        onProgress: suspend (Progress) -> Unit,
+    ): HonorRankBoard {
+        reportProgress(onProgress, Progress(probing = false, finished = 0, total = 1))
+        val parsed = try {
+            parseEntries(kind, fetchTextWithRetry(url)) { item ->
+                val platform = handbookPlatform(item.getAttribute("plat")) ?: return@parseEntries null
+                val server = item.getAttribute("serverID").toIntOrNull()?.takeIf { it > 0 }
+                    ?: return@parseEntries null
+                platform to server
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw IOException("榜单加载失败，请稍后重试", e)
+        }
+        if (parsed.isEmpty()) throw IOException("榜单没有返回数据，请稍后重试")
+
+        // 同组区服的数据互通：标签上统一显示整组范围，与其它榜的筛选口径一致。
+        val mergedGroups = HonorMergedServers.load(env)
+        val entries = parsed.map { entry ->
+            val group = mergedGroups.firstOrNull {
+                it.platform == entry.platform && entry.server in it.servers
+            }
+            if (group != null) entry.copy(server = group.servers.first(), mergedServers = group.servers) else entry
+        }
+        val sorted = entries.sortedWith(
+            compareByDescending<HonorRankEntry> { it.value }
+                .thenBy { it.platform.ordinal }
+                .thenBy { it.server }
+                .thenBy { it.serverRank },
+        )
+        // 区服上限探测与本榜无关：沿用 meta 里的旧值，筛选弹层在其它榜上仍要显示。
+        val maxServer4399 = HonorRankCache.readMeta(env)?.maxServer4399 ?: 0
+        val board = HonorRankBoard(
+            kind = kind,
+            periodKey = period,
+            maxServer4399 = maxServer4399,
+            failedServers = 0,
+            entries = sorted.mapIndexed { index, entry -> entry.copy(rank = index + 1) },
+            mergedServerGroups = mergedGroups,
+        )
+        HonorRankCache.write(env, board)
+        HonorRankCache.writeMeta(
+            env,
+            HonorRankCache.Meta(
+                periodKey = period,
+                maxServer4399 = maxServer4399,
+                updatedAtEpochSecond = System.currentTimeMillis() / 1000L,
+            ),
+        )
+        synchronized(memoryLock) { memoryBoards[kind] = board }
+        reportProgress(onProgress, Progress(probing = false, finished = 1, total = 1))
+        return board
+    }
+
+    /**
+     * 图鉴榜的 `plat` 属性 → 平台。
+     *
+     * 取值来自游戏 TDRankUI 的 `getPlat`（`a_2439.as`）：3 = 4399、4 = QQ空间、
+     * 5 = 3366、6 = 7K7K、11 = QQ游戏大厅；其余（如默认的 joyyou）本应用没有
+     * 对应数据源，返回 null，该条目跳过。
+     */
+    private fun handbookPlatform(plat: String): HonorPlatform? = when (plat.trim()) {
+        "3" -> HonorPlatform.Hl4399
+        "4" -> HonorPlatform.QQZone
+        "5" -> HonorPlatform.T3366
+        "6" -> HonorPlatform.K7K7
+        "11" -> HonorPlatform.QQGame
+        else -> null
     }
 
     /**
@@ -431,17 +517,22 @@ object HonorRankRepository {
         server: Int,
     ): List<HonorRankEntry> {
         val url = "${platform.baseUrl}$server/${kind.xmlFileName}"
+        return parseEntries(kind, fetchTextWithRetry(url)) { platform to server }
+    }
+
+    /** 抓一份榜单文件；网络错误再试一次，404（文件不存在）直接放弃。 */
+    private fun fetchTextWithRetry(url: String): String {
         var lastError: Exception? = null
         repeat(2) {
             try {
-                return parseEntries(kind, platform, server, fetchText(url))
+                return fetchText(url)
             } catch (e: ServerFileMissingException) {
                 throw e
             } catch (e: Exception) {
                 lastError = e
             }
         }
-        throw lastError ?: IOException("区服 $server 加载失败")
+        throw lastError ?: IOException("榜单加载失败")
     }
 
     private fun fetchText(url: String): String {
@@ -463,17 +554,19 @@ object HonorRankRepository {
     }
 
     /**
-     * 解析一个区服的榜单 XML。
+     * 解析一份榜单 XML。
      *
      * 普通榜的 `item` 直接挂在根节点下；公会榜的 `item` 分别在 `<point>` / `<score>` 块里。
      * 名字字段也不一样：普通榜取 `role_name`（附注是所属公会），公会榜取 `name`
      * （附注是会长 `role_name`）。
+     *
+     * 条目归属哪个平台与区服由 [locate] 决定：区服榜整个文件都属于同一个（平台, 区服），
+     * 图鉴榜则逐条读 `plat` / `serverID`；返回 null 的条目直接跳过。
      */
     private fun parseEntries(
         kind: HonorRankKind,
-        platform: HonorPlatform,
-        server: Int,
         xml: String,
+        locate: (Element) -> Pair<HonorPlatform, Int>?,
     ): List<HonorRankEntry> {
         val document = XmlDom.parse(xml) ?: return emptyList()
         val block = kind.blockTag?.let { tag -> document.getElementsByTagName(tag).item(0) as? Element }
@@ -481,6 +574,7 @@ object HonorRankRepository {
         val result = ArrayList<HonorRankEntry>(items.length)
         for (index in 0 until items.length) {
             val item = items.item(index) as? Element ?: continue
+            val (platform, server) = locate(item) ?: continue
             val name = if (kind.isConsortia) {
                 item.getAttribute("name")
             } else {

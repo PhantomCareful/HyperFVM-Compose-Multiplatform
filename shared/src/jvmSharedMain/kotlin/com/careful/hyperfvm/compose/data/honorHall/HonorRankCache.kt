@@ -22,8 +22,15 @@ internal object HonorRankCache {
     /** 文件头魔数（"HRK1"）：防止把别的缓存误当成榜单数据。 */
     private const val Magic = 0x48524B31
 
-    /** 序列化格式版本：字段增删或解析规则变化时 +1，旧缓存自动作废。 */
-    private const val FormatVersion = 4
+    /**
+     * 序列化格式版本：字段增删或解析规则变化时 +1，旧缓存自动作废。
+     *
+     * 版本 5：新增 QQ游戏大厅与 7K7K 两个平台，旧缓存里没有它们的数据，
+     * 作废后重抓一次，升级当期就能看到完整榜单，不用等到下一个 08:00。
+     * 版本 6：图鉴榜改按 XML 的 `plat` / `serverID` 落真实平台与区服（旧缓存
+     * 统一挂在 4399·0 服下，标签会全部错乱），同样作废重抓。
+     */
+    private const val FormatVersion = 6
 
     /** 条目数上限：文件损坏时不能按一个巨大的数字去预分配（满量约 4~5 万条）。 */
     private const val MaxEntries = 2_000_000

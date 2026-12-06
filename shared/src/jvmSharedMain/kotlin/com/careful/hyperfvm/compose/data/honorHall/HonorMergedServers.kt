@@ -27,7 +27,7 @@ import java.net.URI
  * 格式（`version` 是「日期 + 当日序号」，如 2026113001 表示 2026-11-30 的第 1 版；
  * 区间写 `a-b`，组与组不重叠，表里没有出现的区服就是独立服）：
  * ```
- * { "version": 2026113001, "platforms": { "hl4399": ["2-6", "129-192"], "qqZone": ["1-8"] } }
+ * { "version": 2026120601, "platforms": { "hl4399": ["2-6", "129-192"], "qqZone": ["1-8"], "7k7k": ["1-21"] } }
  * ```
  *
  * 生成与核对用 `tool/scan_merged_servers.py`（按相邻区服的角色重合度切组）。
@@ -158,7 +158,7 @@ object HonorMergedServers {
     /** 内置表：随包编译的只读兜底，内容与 `tool/merged_servers_table.json` 一致；发版前与云端表对齐版本号。 */
     private val BuiltinJson = """
         {
-         "version": 2026113001,
+         "version": 2026120601,
          "platforms": {
           "hl4399": [
            "2-6", "7-10", "11-14", "15-18", "19-22", "23-26", "27-30",
@@ -171,7 +171,9 @@ object HonorMergedServers {
            "785-800", "801-816"
           ],
           "qqZone": ["1-8", "9-12", "13-26"],
-          "t3366": ["1-3", "4-5"]
+          "t3366": ["1-3", "4-5"],
+          "qqGame": ["6-8"],
+          "7k7k": ["1-21"]
          }
         }
     """.trimIndent()

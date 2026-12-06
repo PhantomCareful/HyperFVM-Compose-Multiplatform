@@ -24,10 +24,12 @@ fun currentHonorRankPeriod(now: LocalDateTime = LocalDateTime.now()): String {
 }
 
 /**
- * 荣誉殿堂的五个排行榜。
+ * 荣誉殿堂的六个排行榜。
  *
  * 前三个来自各自独立的 XML（根节点分别是 `point_rank` / `consume` / `experiencepoint_rank`）；
- * 公会点榜与功勋榜共用 `sum_consortia_rank.xml`，数据分别在 `<point>` 与 `<score>` 两个块里。
+ * 公会点榜与功勋榜共用 `sum_consortia_rank.xml`，数据分别在 `<point>` 与 `<score>` 两个块里；
+ * 图鉴榜是 4399 的一份全服汇总榜（`handbook_rank.xml`）：条目自带 `plat` / `serverID`，
+ * 按它们归到各平台区服，但页面不提供平台区服筛选。
  *
  * 字段在各 XML 里并不统一（富豪榜的排名叫 `consume_rank`、经验榜的数值叫 `point`），
  * 这里把差异收进枚举参数，解析代码只写一份。
@@ -48,6 +50,11 @@ enum class HonorRankKind(
     val rankAttr: String,
     /** 数据所在的子块名；null 表示 `item` 直接挂在根节点下。 */
     val blockTag: String? = null,
+    /**
+     * 整份榜单的完整地址：图鉴榜只有一份全服大总榜，抓取时直接走这里，
+     * 不再拼「平台根地址 / 区服号 / 文件名」。
+     */
+    val directUrl: String? = null,
 ) {
     Experience(
         id = "experience",
@@ -96,10 +103,26 @@ enum class HonorRankKind(
         rankAttr = "rank",
         blockTag = "score",
     ),
+    Handbook(
+        id = "handbook",
+        title = "图鉴榜",
+        xmlFileName = "handbook_rank.xml",
+        searchLabel = "角色名",
+        valueLabel = "总收集点",
+        valueAttr = "collectPt",
+        rankAttr = "rank",
+        directUrl = "https://q.ms.huanlecdn.com/4399/cdn.123u.com/rank/handbook/handbook_rank.xml",
+    ),
     ;
 
     /** 公会榜的条目主体是公会，其余榜是角色。 */
     val isConsortia: Boolean get() = blockTag != null
+
+    /**
+     * 图鉴榜这类整份榜单只有一个文件：条目虽然带平台区服，但抓取时无法按区服拆分，
+     * 页面也不提供平台区服筛选。
+     */
+    val isGlobal: Boolean get() = directUrl != null
 
     companion object {
         fun fromId(id: String): HonorRankKind? = entries.firstOrNull { it.id == id }
@@ -110,7 +133,8 @@ enum class HonorRankKind(
  * 榜单所在的平台。
  *
  * 各平台的前置链接不同；4399 持续开新区服，区服上限不固定（[fixedMaxServer] 为 null，
- * 每次换榜周期探测一次），QQ空间与 3366 的区服是固定编号。
+ * 每次换榜周期探测一次），其余平台的区服是固定编号——QQ游戏大厅与 7K7K 的上限按
+ * 2026-12 的实际规模写死，开新服后要同步改这里并重新扫描合服表。
  */
 enum class HonorPlatform(
     val id: String,
@@ -138,6 +162,18 @@ enum class HonorPlatform(
         baseUrl = "https://cdn-qq-ms.123u.com/cdn.3366.123u.com/rank/",
         fixedMaxServer = 6,
     ),
+    QQGame(
+        id = "qqGame",
+        title = "QQ游戏大厅",
+        baseUrl = "https://td-qqgame-ms.123u.com/rank/",
+        fixedMaxServer = 8,
+    ),
+    K7K7(
+        id = "7k7k",
+        title = "7K7K",
+        baseUrl = "https://q.ms.huanlecdn.com/7k7k/cdn.123u.com/rank/",
+        fixedMaxServer = 21,
+    ),
     ;
 
     companion object {
@@ -160,7 +196,7 @@ data class HonorRankEntry(
     val server: Int,
     /** 该区服榜单里的原始排名。 */
     val serverRank: Int,
-    /** 三个平台合并后的总榜名次，从 1 开始；区服视图不展示它。 */
+    /** 全部平台合并后的总榜名次，从 1 开始；区服视图不展示它。 */
     val rank: Int,
     /** 排序与展示用的数值：经验 / 消费点券 / 竞技经验 / 公会点 / 功勋。 */
     val value: Long,
@@ -184,7 +220,7 @@ data class MergedServerGroup(
     val servers: List<Int>,
 )
 
-/** 一个榜单在某个更新周期内的完整数据：三个平台的全部区服合并后的总榜。 */
+/** 一个榜单在某个更新周期内的完整数据：全部平台的所有区服合并后的总榜。 */
 data class HonorRankBoard(
     val kind: HonorRankKind,
     /** 数据所属的更新周期，格式见 [currentHonorRankPeriod]；仅作记录，不参与刷新判定。 */

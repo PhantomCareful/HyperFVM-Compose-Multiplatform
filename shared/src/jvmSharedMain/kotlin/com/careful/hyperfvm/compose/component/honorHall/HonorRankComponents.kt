@@ -112,6 +112,8 @@ private val DigitsOnly = InputTransformation {
 private val PlatformTag4399 = Color(0xFFFA8335)
 private val PlatformTagQQZone = Color(0xFFFECB06)
 private val PlatformTag3366 = Color(0xFF77E710)
+private val PlatformTagQQGame = Color(0xFF1DBEE8)
+private val PlatformTag7k7k = Color(0xFFEC56DA)
 
 /** 固定底色上的文字统一用深色：黄绿底也能保证对比度，不跟主题走。 */
 private val PlatformTagContent = Color(0xFF1A1A1A)
@@ -121,6 +123,8 @@ private fun honorPlatformTagColor(platform: HonorPlatform): Color = when (platfo
     HonorPlatform.Hl4399 -> PlatformTag4399
     HonorPlatform.QQZone -> PlatformTagQQZone
     HonorPlatform.T3366 -> PlatformTag3366
+    HonorPlatform.QQGame -> PlatformTagQQGame
+    HonorPlatform.K7K7 -> PlatformTag7k7k
 }
 
 /**
@@ -159,6 +163,7 @@ fun HonorRankCard(
         BasicComponent {
             // 顶部对齐：名字折行时，平台标签与名次仍然贴在卡片左右上角。
             Row(verticalAlignment = Alignment.Top) {
+                // 图鉴榜的条目同样带平台区服（从 XML 的 plat / serverID 解析），照样显示标签。
                 HonorPlatformServerTag(
                     text = entry.serverLabel(),
                     background = honorPlatformTagColor(entry.platform),
@@ -192,7 +197,7 @@ fun HonorRankCard(
 
 /**
  * 平台-区服标签：与「人话解释」的 TagLabel 同一套形状与字号（小圆角、footnote1），
- * 底色换成三个平台的固定色，文字用深色保证对比度。
+ * 底色换成各平台的固定色，文字用深色保证对比度。
  */
 @Composable
 private fun HonorPlatformServerTag(text: String, background: Color) {
@@ -243,10 +248,13 @@ internal fun honorRankServerRangeText(platform: HonorPlatform, maxServer4399: In
 /**
  * 筛选弹层：平台单选（可取消）+ 「是否查询具体区服榜单」开关 + 区服号码输入框。
  *
- * 平台三张卡与强卡成功率计算器的选择弹层同款：选中整卡换 强调Card 配色并带对勾，
+ * 平台单选卡与强卡成功率计算器的选择弹层同款：选中整卡换 强调Card 配色并带对勾，
  * 未选中用弹层内容卡底色；再点一次已选平台取消选择，列表回到大总榜。
  * 区服开关只在选了平台后出现：关闭显示所选平台总榜，开启后输入框出现，
  * 输入的号码由调用方做范围校验并实时切换列表。
+ *
+ * [platformOnly] 为 true（图鉴榜）时只有平台一个维度：不渲染区服开关与输入框，
+ * 弹层标题也相应换成「筛选平台」。
  */
 @Composable
 fun HonorRankFilterSheet(
@@ -255,6 +263,7 @@ fun HonorRankFilterSheet(
     serverMode: Boolean,
     serverInput: String,
     maxServer4399: Int?,
+    platformOnly: Boolean = false,
     onPlatformChange: (HonorPlatform?) -> Unit,
     onServerModeChange: (Boolean) -> Unit,
     onServerInputChange: (String) -> Unit,
@@ -287,7 +296,7 @@ fun HonorRankFilterSheet(
 
     AppBottomSheet(
         show = show,
-        title = "筛选平台区服",
+        title = if (platformOnly) "筛选平台" else "筛选平台区服",
         onDismissRequest = onDismissRequest,
         // 内容不长，但键盘弹出后仍以滚动手势为准；下滑只拖输入区，不误关弹层。
         enableNestedScroll = false,
@@ -310,8 +319,9 @@ fun HonorRankFilterSheet(
                     )
                 }
             }
-            // 区服开关只在选了平台后才有意义：大总榜状态下整块隐藏。
-            AnimatedVisibility(visible = platform != null) {
+            // 区服开关只在选了平台后才有意义：大总榜状态下整块隐藏；
+            // 图鉴榜没有区服维度，根本不挂这块。
+            AnimatedVisibility(visible = platform != null && !platformOnly) {
                 if (shownPlatform != null) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Spacer(modifier = Modifier.size(PlatformCardGap))
@@ -473,15 +483,18 @@ fun HonorRankSearchBar(
 /**
  * 首次加载的加载态：无限指示器 + 进度文案。
  *
- * 首次进入要把三个平台的区服拉一遍（合服组只抓代表区服），进度按已完成区服数展示，
- * 4399 区服上限还在探测时给单独的文案。
+ * 分区服抓取的榜要把五个平台的区服拉一遍（合服组只抓代表区服），进度按已完成区服数展示，
+ * 4399 区服上限还在探测时给单独的文案；[global] 为 true（图鉴榜）时只有一份文件，
+ * 不展示区服进度。
  */
 @Composable
 fun HonorRankLoading(
     padding: PaddingValues,
     progress: HonorRankRepository.Progress?,
+    global: Boolean = false,
 ) {
     val text = when {
+        global -> "正在加载榜单"
         progress == null -> "正在加载榜单"
         progress.probing -> "正在探测 4399 区服范围"
         else -> "正在加载区服 ${progress.finished}/${progress.total}"
@@ -501,7 +514,11 @@ fun HonorRankLoading(
                 fontSize = MiuixTheme.textStyles.body2.fontSize,
             )
             Text(
-                text = "首次加载需要逐个抓取区服榜单，请稍候",
+                text = if (global) {
+                    "榜单只有一份全服数据，请稍候"
+                } else {
+                    "首次加载需要逐个抓取区服榜单，请稍候"
+                },
                 modifier = Modifier.padding(top = 6.dp),
                 color = MiuixTheme.colorScheme.onBackgroundVariant,
                 fontSize = MiuixTheme.textStyles.body2.fontSize,
