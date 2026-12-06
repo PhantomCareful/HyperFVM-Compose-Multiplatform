@@ -94,12 +94,6 @@ private const val PortraitColumns = 4
 private val RewardCardNaturalWidth = 64.dp
 
 /**
- * 活动配置里 `<type id="1">` 是武器宝石：这一区的道具图取 0x24 高清版。
- * 同 id 的 0x14 图分辨率偏低，放进大网格里发虚；0x24 版实测体积约为两倍。
- */
-private const val WeaponGemTypeId = 1
-
-/**
  * 欢乐扭蛋的奖励清单页：按活动配置 `<ShowList>` 的分组展示全部奖品。
  *
  * 配置只读官方包 config.data；包不可用（首次启动还没下好配置包）时整页落到空态，
@@ -112,7 +106,6 @@ private const val WeaponGemTypeId = 1
  * 「刚好放得下」的列数，余宽平分到两侧留白，图片不会被强行放大。
  * 右上角的目录按钮按版块标题跳转，手法与数据图合集页一致
  * （程序化滚动前先同步顶栏，落点再减掉顶栏高度）。
- * 武器宝石（配置 type 1）的道具图取 0x24 高清版，其余版块按默认取图顺序。
  */
 @Composable
 fun LuckyEggRewardListScreen(onBack: () -> Unit) {
@@ -310,8 +303,6 @@ private fun RewardGrid(
                     item(key = "reward/${section.typeId}/$index") {
                         RewardCard(
                             reward = reward,
-                            // 武器宝石区取 0x24 高清版，大网格里图标不发虚。
-                            preferHighRes = section.typeId == WeaponGemTypeId,
                             onClick = { onItemClick(reward) },
                             modifier = Modifier.padding(bottom = GridSpacing),
                         )
@@ -335,7 +326,6 @@ private fun RewardGrid(
 @Composable
 private fun RewardCard(
     reward: LuckyEggShowItem,
-    preferHighRes: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -362,7 +352,6 @@ private fun RewardCard(
                     modifier = Modifier.fillMaxSize(),
                     contentDescription = reward.name,
                     contentScale = ContentScale.Fit,
-                    preferHighRes = preferHighRes,
                 )
             }
         }

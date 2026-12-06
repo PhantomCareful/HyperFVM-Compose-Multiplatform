@@ -44,11 +44,10 @@ data class ItemBag(
  * [name] 是展示用的名字：保留原文的星数前缀（如 `0星`），只去掉漏写右括号的半截说明
  * 与末尾方括号备注，名字自带的 `(30天)` 这类后缀保留；
  * [quantity] 是 `xN` 里的 N，货币行（如 `10点券`）与无数量的行都是 null；
- * [itemId] 能在道具表里按名字找到时有值，用来出图；[isWeapon] 决定取 0x24 高清图。
+ * [itemId] 能在道具表里按名字找到时有值，用来出图。
  */
 data class BagEntry(
     val name: String,
     val quantity: String?,
     val itemId: String?,
-    val isWeapon: Boolean,
 )

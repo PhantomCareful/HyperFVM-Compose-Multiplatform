@@ -106,9 +106,10 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  *   进页无需联网；
  * -「数据图合集」：下载 / 删除 / 更新检查都收在这张卡上，下面的气泡按分类拆开
  *   （米鼠的图再拆氪金活动类与游戏资料类两组），每个气泡进一张只负责浏览的三级页；
- * -「钱花不完就看这里」：累计充值、日氪、欢乐扭蛋的奖励清单与累计好礼四个入口；
+ * -「钱花不完就看这里」：累计充值、日氪、积分商城、欢乐扭蛋的奖励清单与累计好礼五个入口；
  *   累计充值读配置包里的 `pay_award.xml`，日氪读同一份包里的 `rechargeActivity.xml`
- *   （`<daily_pay>`），奖励清单与累计好礼读同一份包里的 `active_egg.xml`；
+ *   （`<daily_pay>`），积分商城读同一份包里的 `scoreshop.xml`，
+ *   奖励清单与累计好礼读同一份包里的 `active_egg.xml`；
  * -「X年活动」：年度声望奖励、幸运转转（幸运转转 / 豪华转转）、幸运转转·兑换商店与百万消费；
  *   声望奖励与百万消费来自 `new_year.xml`、兑换商店来自 `animals_card.xml`，都在这份配置包里；
  *   幸运转转来自明文 `dog_card.xml`；
@@ -126,8 +127,8 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  * 配置包并让各功能重新解析，本页与三级页只读内存里的那份数据，不再各自探测服务器。
  * 本页因此没有「更新于 …」摘要，也不因核对锁住气泡。
  *
- * 内容直达目录里的所有子页（三个充值页、五个榜单、七个合集、年活动的四个页面）都不挂
- * 「一镜到底」的源：它们会继承设置里的「转场样式」。
+ * 内容直达目录里的所有子页（三个充值页、积分商城、五个榜单、七个合集、年活动的四个页面）
+ * 都不挂「一镜到底」的源：它们会继承设置里的「转场样式」。
  *
  * 查黑系统入口从数据中心的「特色功能」搬到本页顶栏右侧：数据中心整页改成内嵌网页后，
  * 这扇本地页面只在本页留一个入口。
@@ -238,13 +239,17 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
         }
     }
     // 累计充值：欢乐扭蛋的奖励清单 / 累计好礼读配置包里的 active_egg.xml；
-    // 日氪读同一份 rechargeActivity.xml 的 daily_pay，只做导航入口。
+    // 日氪读同一份 rechargeActivity.xml 的 daily_pay，积分商城读 scoreshop.xml，
+    // 都只做导航入口。
     val totalPayBubbles = listOf(
         BubbleEntry(title = "累计充值") {
             navigator.push(Route.TotalPay)
         },
         BubbleEntry(title = "日氪") {
             navigator.push(Route.DailyRecharge)
+        },
+        BubbleEntry(title = "积分商城") {
+            navigator.push(Route.ScoreShop)
         },
         BubbleEntry(title = "欢乐扭蛋·奖励清单") {
             navigator.push(Route.LuckyEggRewards)
@@ -411,7 +416,7 @@ private fun EncyclopediaCard(
     }
 }
 
-/** 「钱花不完就看这里」大卡：累计充值、日氪、欢乐扭蛋奖励清单与累计好礼四个入口。 */
+/** 「钱花不完就看这里」大卡：累计充值、日氪、积分商城与欢乐扭蛋奖励清单、累计好礼五个入口。 */
 @Composable
 private fun TotalPayCard(
     modifier: Modifier,

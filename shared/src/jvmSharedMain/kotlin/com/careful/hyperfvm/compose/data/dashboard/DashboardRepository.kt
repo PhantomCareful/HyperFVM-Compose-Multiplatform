@@ -12,6 +12,7 @@ import com.careful.hyperfvm.compose.data.meishi.text
 import com.careful.hyperfvm.compose.data.newYear.ExchangeShopRepository
 import com.careful.hyperfvm.compose.data.newYear.NewYearRepository
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityRepository
+import com.careful.hyperfvm.compose.data.scoreShop.ScoreShopRepository
 import com.careful.hyperfvm.compose.data.totalPay.TotalPayRepository
 import com.careful.hyperfvm.compose.data.wedding.WeddingRepository
 import com.careful.hyperfvm.compose.platform.AppEnv
@@ -44,7 +45,7 @@ import java.time.LocalDate
  *
  * 内容直达各页不再自己刷新：这里确认完包后，顺手把已经解析过的那几份配置
  * （假期特惠 / 累计充值 / 年活动 / 兑换商店）带着重新解析，二级页与三级页读到的
- * 都是这份新数据。美食大赛、欢乐扭蛋与婚礼也在这里跟进：已解析过就按新包重建，
+ * 都是这份新数据。美食大赛、欢乐扭蛋、婚礼与积分商城也在这里跟进：已解析过就按新包重建，
  * 没解析过就顺手预热（与道具表、合集共用仪表盘顶部那张「正在构建数据索引」进度卡）。
  */
 object DashboardRepository {
@@ -83,11 +84,12 @@ object DashboardRepository {
                     TotalPayRepository.syncPackage(env, ready)
                     NewYearRepository.syncPackage(env, ready)
                     ExchangeShopRepository.syncPackage(env, ready)
-                    // 美食大赛 / 扭蛋 / 婚礼不单独做 sync：warmUp 自身按来源标记判断，
+                    // 美食大赛 / 扭蛋 / 婚礼 / 积分商城不单独做 sync：warmUp 自身按来源标记判断，
                     // 换包就重建、没解析过就预热，两种入口行为一致。
                     FoodContestRepository.warmUp(env, ready)
                     LuckyEggRepository.warmUp(env, ready)
                     WeddingRepository.warmUp(env, ready)
+                    ScoreShopRepository.warmUp(env, ready)
                 }
             }
             // 各请求互相独立，并行发出去。全部在 Dispatchers.IO 上跑，

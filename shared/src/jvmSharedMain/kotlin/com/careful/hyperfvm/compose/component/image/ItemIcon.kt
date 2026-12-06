@@ -14,8 +14,9 @@ import com.careful.hyperfvm.compose.data.datapack.PackImages
  * 道具查询、欢乐扭蛋的奖励清单与累计好礼共用这一份取图顺序，
  * 同一个道具在不同页面不会一半读包、一半走图床。
  *
- * [preferHighRes] 为 true（武器类与武器宝石）时先取 0x24 高清版；普通道具则是 0x14
- * 缺图（404）时自动退到 0x24。
+ * 0x14 开头的道具（武器宝石 / 徽章 / 饰品 / 皮肤等）几乎都有 0x24 高清版：
+ * 取图策略统一在 [com.careful.hyperfvm.compose.data.catalog.CatalogRepository] 里，
+ * 一律先取高清，缺图（404）时自动退到 0x14；其它前缀直接取自身。
  *
  * [onIntrinsicSize] 把实际出图的像素尺寸报给调用方（两路加载方式都支持），
  * 叠加角标时按图片绘制后的矩形定位。
@@ -26,7 +27,6 @@ fun ItemIcon(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     contentScale: ContentScale = ContentScale.Fit,
-    preferHighRes: Boolean = false,
     onIntrinsicSize: ((IntSize) -> Unit)? = null,
 ) {
     val inPack = remember(id) { id != null && PackImages.file(id) != null }
@@ -44,7 +44,6 @@ fun ItemIcon(
             modifier = modifier,
             contentDescription = contentDescription,
             contentScale = contentScale,
-            preferHighRes = preferHighRes,
             onIntrinsicSize = onIntrinsicSize,
         )
     }

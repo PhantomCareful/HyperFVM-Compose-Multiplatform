@@ -120,6 +120,14 @@ object CatalogRepository {
     /** 条目缓存的 JSON 结构版本：字段有增减时加一，读到版本不符的旧缓存会重新解析重建。 */
     private const val CatalogCacheVersion = 1
 
+    /**
+     * 取图策略版本：0x14 道具改为统一先取 0x24 高清后 +1。
+     *
+     * 拼进就绪标记：旧版装好的合集已经算「就绪」，升版后标记对不上，
+     * 下次启动会重新走一遍补图，把还没有的高清图补下来。
+     */
+    private const val ImagePolicyVersion = 2
+
     /** 条目解析的进度分段：道具表 0 → [MarketParseStart]，续费表到 [BuildStart]，合成到 1。 */
     private const val MarketParseStart = 0.55f
     private const val BuildStart = 0.95f
@@ -153,18 +161,25 @@ object CatalogRepository {
     private fun mutexOf(kind: CatalogKind): Mutex =
         mutexes.computeIfAbsent(kind) { Mutex() }
 
-    /** 预览图落盘路径：`filesDir/catalog/images/x14d00120.png`；高清版另存 `…/images/hd/`。 */
-    fun imageFile(env: AppEnv, id: String, highRes: Boolean = false): File =
-        File(if (highRes) highResImageDir(env) else imageDir(env), "$id.png")
+    /**
+     * 预览图落盘路径。
+     *
+     * 0x14 开头的道具（武器宝石 / 徽章 / 饰品吊坠项链 / 各种皮肤等）在 CDN 上几乎都有
+     * 0x24 高清版，统一落 `…/images/hd/`；其余道具没有高清档，落 `…/images/`。
+     */
+    fun imageFile(env: AppEnv, id: String): File =
+        File(if (isHighResId(id)) highResImageDir(env) else imageDir(env), "$id.png")
+
+    /** 0x14 开头的道具才有一套 0x24 高清图；其它前缀（功能道具、卡牌等）没有。 */
+    private fun isHighResId(id: String): Boolean = id.startsWith("x14") && id.length > 3
 
     private fun imageDir(env: AppEnv): File = File(env.filesDir, "catalog/images")
 
     /**
      * 0x24 高清图的独立缓存目录。
      *
-     * 同一个 id 可能已经按低清 0x14 落过盘（普通场景先取 0x14）：两者分开放，
-     * 高清图请求才不会因为「文件已存在」被误判为已下载，武器宝石这类需要
-     * 0x24 的场景才能真的拿到清晰度更高的那一版。
+     * 与普通图分开放：同一个 id 历史上可能按低清 0x14 落过盘，两者不互相顶替，
+     * 高清请求才不会因为「文件已存在」被误判为已下载。
      */
     private fun highResImageDir(env: AppEnv): File = File(imageDir(env), "hd")
 
@@ -172,18 +187,14 @@ object CatalogRepository {
      * 按需确保一张预览图落盘（概率公示页的服装 / 翅膀奖品用）。
      *
      * 本地已有就直接返回；下载失败不抛异常——界面按没有图标展示，不弹错误。
-     *
-     * 0x14 开头的道具图在 CDN 上有两套资源：个别 0x14 条目缺图，但同 id 的 0x24 版在；
-     * 个别 0x14 图分辨率偏低。候选顺序由 [imageIdCandidates] 给出，逐个试到成功为止。
-     * [preferHighRes] 为 true 时落盘到高清目录，不与低清缓存互相顶替。
+     * 0x14 开头的道具统一先取 0x24 高清版，缺图时再回退 0x14；
+     * 候选顺序由 [imageIdCandidates] 给出，逐个试到成功为止。
      */
-    suspend fun ensureImage(env: AppEnv, id: String, preferHighRes: Boolean = false) {
-        val target = imageFile(env, id, highRes = preferHighRes)
+    suspend fun ensureImage(env: AppEnv, id: String) {
+        val target = imageFile(env, id)
         if (target.exists()) return
-        val candidates = imageIdCandidates(id, preferHighRes)
-        // 高清与普通各排各的队：同一个 id 的两档可能被不同页面同时请求。
-        val jobKey = if (preferHighRes) "$id#hd" else id
-        pendingImageJobs.computeIfAbsent(jobKey) { key ->
+        val candidates = imageIdCandidates(id)
+        pendingImageJobs.computeIfAbsent(id) { key ->
             imageScope.async {
                 try {
                     for (candidate in candidates) {
@@ -200,13 +211,13 @@ object CatalogRepository {
     /**
      * 一张道具图的候选 id：0x14 与 0x24 是同一批图的低清 / 高清两套资源。
      *
-     * 普通道具先试 0x14，缺图（404）时再退 0x24；武器类要求高清，顺序反过来，
-     * 0x24 也失败时再退 0x14。其它前缀没有 0x24 对应资源，原样返回。
+     * 0x14 开头的道具（武器宝石 / 徽章 / 饰品吊坠项链 / 各种皮肤等）几乎都有 0x24 高清版，
+     * 一律先试高清，缺图（404）时再退 0x14。其它前缀没有 0x24 对应资源，原样返回。
      */
-    private fun imageIdCandidates(id: String, preferHighRes: Boolean): List<String> {
-        if (!id.startsWith("x14") || id.length <= 3) return listOf(id)
+    private fun imageIdCandidates(id: String): List<String> {
+        if (!isHighResId(id)) return listOf(id)
         val highRes = "x24" + id.substring(3)
-        return if (preferHighRes) listOf(highRes, id) else listOf(id, highRes)
+        return listOf(highRes, id)
     }
 
     /**
@@ -308,11 +319,11 @@ object CatalogRepository {
     private fun readyFile(env: AppEnv, kind: CatalogKind): File =
         File(env.filesDir, "catalog/${cacheName(kind)}.ready")
 
-    /** 就绪标记的内容：配置来源 + 缓存结构版本；包不可用时永远对不上。 */
+    /** 就绪标记的内容：配置来源 + 缓存结构版本 + 取图策略版本；包不可用时永远对不上。 */
     private fun preparedStamp(env: AppEnv): String {
         val cardDesc = GameConfigSource.peekStamp(env, CardDescFileName) ?: return "missing"
         val marketItem = GameConfigSource.peekStamp(env, MarketItemFileName) ?: return "missing"
-        return "$cardDesc|$marketItem:$CatalogCacheVersion"
+        return "$cardDesc|$marketItem:$CatalogCacheVersion:$ImagePolicyVersion"
     }
 
     /** 写就绪标记；写失败只影响下次启动的快速判断，不影响本次展示。 */
@@ -644,7 +655,9 @@ object CatalogRepository {
     /**
      * 并发下载一批预览图，返回失败张数。已存在的文件直接跳过。
      *
-     * 单张失败只计一次，不抛异常：缺图的卡片先显示占位，下次更新会再补。
+     * 单张图同样按 [imageIdCandidates] 的候选顺序取（0x14 道具先高清），
+     * 且落到 [imageFile] 给出的目录；单张失败只计一次，不抛异常：
+     * 缺图的卡片先显示占位，下次更新会再补。
      */
     private suspend fun downloadImages(
         env: AppEnv,
@@ -652,19 +665,20 @@ object CatalogRepository {
         onProgress: (Int) -> Unit,
     ): Int = withContext(Dispatchers.IO) {
         if (items.isEmpty()) return@withContext 0
-        val dir = imageDir(env).apply { mkdirs() }
+        imageDir(env).mkdirs()
         val done = AtomicInteger(0)
         val failed = AtomicInteger(0)
         coroutineScope {
             items.forEach { item ->
                 launch(ImageDispatcher) {
-                    val target = File(dir, "${item.id}.png")
+                    val target = imageFile(env, item.id)
                     if (!target.exists()) {
-                        try {
-                            downloadToFile(imageUrl(item.id), target)
-                        } catch (_: Exception) {
-                            failed.incrementAndGet()
+                        var saved = false
+                        for (candidate in imageIdCandidates(item.id)) {
+                            if (saved) break
+                            saved = runCatching { downloadToFile(imageUrl(candidate), target) }.isSuccess
                         }
+                        if (!saved) failed.incrementAndGet()
                     }
                     onProgress(done.incrementAndGet())
                 }

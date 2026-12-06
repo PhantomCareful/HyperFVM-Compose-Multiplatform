@@ -79,8 +79,6 @@ fun ItemDetailCard(entry: ItemEntry) {
             Spacer(modifier = Modifier.width(12.dp))
             ItemIcon(
                 id = entry.id,
-                // 武器类（主武器 / 副武器 / 超级武器）取 0x24 高清图，其余按默认策略。
-                preferHighRes = entry.type.contains("武器"),
                 modifier = Modifier.size(ItemIconSize),
             )
         }
@@ -114,7 +112,7 @@ fun ItemDetailCard(entry: ItemEntry) {
 
 /**
  * 徽章详情卡：与成就徽章合集的详情弹层同款——名字与类型 / 等级气泡、右上角徽章图，
- * 加成逐行排列。徽章图只在 0x24 档上架，取图直接优先高清版。
+ * 加成逐行排列。徽章图只在 0x24 档上架，取图由仓储层统一优先高清版。
  */
 @Composable
 private fun BadgeItemDetailCard(entry: ItemEntry) {
@@ -151,8 +149,6 @@ private fun BadgeItemDetailCard(entry: ItemEntry) {
             Spacer(modifier = Modifier.width(12.dp))
             ItemIcon(
                 id = entry.id,
-                // 徽章图只在 0x24 高清档上架，优先直接取高清版。
-                preferHighRes = true,
                 modifier = Modifier.size(ItemIconSize),
             )
         }
@@ -262,7 +258,6 @@ private fun BagRow(entry: BagEntry) {
         if (itemId != null) {
             ItemIcon(
                 id = itemId,
-                preferHighRes = entry.isWeapon,
                 modifier = Modifier.size(BagIconSize),
             )
         } else {

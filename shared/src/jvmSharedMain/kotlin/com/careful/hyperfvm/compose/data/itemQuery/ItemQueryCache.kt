@@ -29,8 +29,9 @@ internal object ItemQueryCache {
      *
      * 4：体力属性从源数据的整句「体力+30」剥成纯数字，旧缓存里的原始值不能再凑合用。
      * 5：数据源改为 config.data 包优先，文件头改记来源标记。
+     * 6：礼包行去掉 isWeapon（取图策略统一到 CatalogRepository）。
      */
-    private const val FormatVersion = 5
+    private const val FormatVersion = 6
 
     /** 条数上限：文件损坏时不能按一个巨大的数字去预分配。 */
     private const val MaxEntries = 200_000
@@ -114,7 +115,6 @@ internal object ItemQueryCache {
                 output.writeString(row.name)
                 output.writeNullableString(row.quantity)
                 output.writeNullableString(row.itemId)
-                output.writeBoolean(row.isWeapon)
             }
         }
     }
@@ -137,7 +137,6 @@ internal object ItemQueryCache {
                     name = input.readString(),
                     quantity = input.readNullableString(),
                     itemId = input.readNullableString(),
-                    isWeapon = input.readBoolean(),
                 )
             }
             ItemBag(header = header, note = note, entries = rows)

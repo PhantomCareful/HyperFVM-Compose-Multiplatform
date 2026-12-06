@@ -249,6 +249,16 @@ sealed interface Route : NavKey {
     data object DailyRecharge : Route
 
     /**
+     * 积分商城页：神秘商人 / 黑市商人两个分页，两个商人都按组每周四 11:00 轮换。
+     *
+     * 不带参数：数据来自游戏配置 `scoreshop.xml`（见
+     * [com.careful.hyperfvm.compose.data.scoreShop.ScoreShopRepository]），
+     * 当前在售的组由配置里的 group 数与锚点推算（游戏里这一项由服务器下发）；
+     * 进程重建后自己重新加载一份。
+     */
+    data object ScoreShop : Route
+
+    /**
      * 兑换清单页：按节日 / 限时 / 长期 / 其他四个 Tab 展示有效期内的兑换项。
      *
      * 不带参数：数据与周氪、单笔同源（同一份 `rechargeActivity.xml`），
@@ -404,6 +414,7 @@ sealed interface Route : NavKey {
             WeeklyRecharge -> "weeklyRecharge"
             SingleRecharge -> "singleRecharge"
             DailyRecharge -> "dailyRecharge"
+            ScoreShop -> "scoreShop"
             ExchangeList -> "exchangeList"
             TotalPay -> "totalPay"
             PopularityReward -> "popularityReward"
@@ -538,6 +549,7 @@ sealed interface Route : NavKey {
                 "weeklyRecharge" -> WeeklyRecharge
                 "singleRecharge" -> SingleRecharge
                 "dailyRecharge" -> DailyRecharge
+                "scoreShop" -> ScoreShop
                 "exchangeList" -> ExchangeList
                 "totalPay" -> TotalPay
                 "popularityReward" -> PopularityReward

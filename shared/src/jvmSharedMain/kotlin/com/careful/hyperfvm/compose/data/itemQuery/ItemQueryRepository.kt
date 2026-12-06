@@ -536,7 +536,6 @@ object ItemQueryRepository {
             name = bagDisplayName(rawName),
             quantity = quantity?.groupValues?.get(2),
             itemId = item?.id,
-            isWeapon = item?.type?.contains("武器") == true,
         )
     }
 

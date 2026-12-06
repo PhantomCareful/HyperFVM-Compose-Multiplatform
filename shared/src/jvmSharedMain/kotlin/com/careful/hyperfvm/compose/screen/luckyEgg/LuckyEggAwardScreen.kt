@@ -287,7 +287,6 @@ private fun AwardItemCard(
                     id = entry.itemId,
                     modifier = Modifier.size(AwardIconSize),
                     contentDescription = entry.name,
-                    preferHighRes = entry.isWeapon,
                 )
             },
         )

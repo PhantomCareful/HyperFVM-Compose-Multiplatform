@@ -112,6 +112,7 @@ import com.careful.hyperfvm.compose.screen.newYear.LimitedGiftScreen
 import com.careful.hyperfvm.compose.screen.newYear.LuckyDrawScreen
 import com.careful.hyperfvm.compose.screen.newYear.PopularityRewardScreen
 import com.careful.hyperfvm.compose.screen.notification.NotificationInboxScreen
+import com.careful.hyperfvm.compose.screen.scoreShop.ScoreShopScreen
 import com.careful.hyperfvm.compose.screen.totalPay.TotalPayScreen
 import com.careful.hyperfvm.compose.ui.AppBottomBar
 import com.careful.hyperfvm.compose.ui.AppBottomBarItem
@@ -624,6 +625,11 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     }
                     entry<Route.TotalPay>(swipeDismiss = swipeBackDirection) {
                         TotalPayScreen(onBack = { navigator.pop() })
+                    }
+                    // 积分商城：神秘商人 / 黑市商人是同一扇窗的两个页签，不挂转场源，
+                    // 继承全局转场样式。
+                    entry<Route.ScoreShop>(swipeDismiss = swipeBackDirection) {
+                        ScoreShopScreen(onBack = { navigator.pop() })
                     }
                     // 年活动的其余子页：与假期特惠的各二级页一样不挂转场源，继承全局转场样式。
                     entry<Route.PopularityReward>(swipeDismiss = swipeBackDirection) {
