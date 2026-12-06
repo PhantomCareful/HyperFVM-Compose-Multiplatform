@@ -13,6 +13,7 @@ import com.careful.hyperfvm.compose.data.oddsDisclosure.OddsDataRepository
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityRepository
 import com.careful.hyperfvm.compose.data.scoreShop.ScoreShopRepository
 import com.careful.hyperfvm.compose.data.totalPay.TotalPayRepository
+import com.careful.hyperfvm.compose.data.vip.VipRepository
 import com.careful.hyperfvm.compose.data.wedding.WeddingRepository
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.CancellationException
@@ -281,12 +282,13 @@ object DataPackRepository {
             launch { TotalPayRepository.warmUp(env, packageState) }
             launch { NewYearRepository.warmUp(env, packageState) }
             launch { ExchangeShopRepository.warmUp(env, packageState) }
-            // 扭蛋 / 婚礼 / 商城抢购 / 积分商城都是单份 XML，但解析结果同样按包时间落盘，
+            // 扭蛋 / 婚礼 / 商城抢购 / 积分商城 / VIP 都是单份 XML，但解析结果同样按包时间落盘，
             // 避免进页面再转圈。
             launch { LuckyEggRepository.warmUp(env, packageState) }
             launch { WeddingRepository.warmUp(env, packageState) }
             launch { LimitShopRepository.warmUp(env, packageState) }
             launch { ScoreShopRepository.warmUp(env, packageState) }
+            launch { VipRepository.warmUp(env, packageState) }
             // 美食大赛读同一份包的两份配置：预解析同样登记到重建台账，
             // 仪表盘顶部的进度卡会把这一步算进去；读盘命中时不弹卡。
             launch { FoodContestRepository.warmUp(env, packageState) }

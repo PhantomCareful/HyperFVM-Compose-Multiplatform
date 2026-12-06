@@ -173,6 +173,15 @@ sealed interface Route : NavKey {
      */
     data object Wedding : Route
 
+    /**
+     * VIP 等级福利页：按等级分 VIP1 ~ VIPMAX（当前 VIP16）若干个横向滑动的子页。
+     *
+     * 不带参数：数据来自官方配置包 `activity_award.xml` 的 `<vip_award>`
+     * （见 [com.careful.hyperfvm.compose.data.vip.VipRepository]），等级数跟着配置走、
+     * 追加新等级不用改代码；进程重建后自己重新加载一份。
+     */
+    data object Vip : Route
+
     /** 食神谱合集目录页：按上等佳肴 / 秘制佳肴 / 极品佳肴分组列出全部食神谱。 */
     data object CookeryIndex : Route
 
@@ -415,6 +424,7 @@ sealed interface Route : NavKey {
             BadgeCollection -> "badgeCollection"
             NecklaceRingCollection -> "necklaceRingCollection"
             Wedding -> "wedding"
+            Vip -> "vip"
             CookeryIndex -> "cookeryIndex"
             is IcuFraud -> "icuFraud/$qq"
             FraudList -> "fraudList"
@@ -553,6 +563,7 @@ sealed interface Route : NavKey {
                 "badgeCollection" -> BadgeCollection
                 "necklaceRingCollection" -> NecklaceRingCollection
                 "wedding" -> Wedding
+                "vip" -> Vip
                 "cookeryIndex" -> CookeryIndex
                 "fraudList" -> FraudList
                 "dataStation" -> DataStation

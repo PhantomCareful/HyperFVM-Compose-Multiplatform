@@ -115,6 +115,7 @@ import com.careful.hyperfvm.compose.screen.newYear.PopularityRewardScreen
 import com.careful.hyperfvm.compose.screen.notification.NotificationInboxScreen
 import com.careful.hyperfvm.compose.screen.scoreShop.ScoreShopScreen
 import com.careful.hyperfvm.compose.screen.totalPay.TotalPayScreen
+import com.careful.hyperfvm.compose.screen.vip.VipScreen
 import com.careful.hyperfvm.compose.ui.AppBottomBar
 import com.careful.hyperfvm.compose.ui.AppBottomBarItem
 import com.careful.hyperfvm.compose.ui.LocalBackStackDepth
@@ -581,6 +582,10 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     // 婚礼页：从游戏小百科的「婚礼」气泡进入（入口不挂源），继承全局转场样式。
                     entry<Route.Wedding>(swipeDismiss = swipeBackDirection) {
                         WeddingScreen(onBack = { navigator.pop() })
+                    }
+                    // VIP 等级页：从游戏小百科的「VIP」气泡进入（入口不挂源），继承全局转场样式。
+                    entry<Route.Vip>(swipeDismiss = swipeBackDirection) {
+                        VipScreen(onBack = { navigator.pop() })
                     }
                     // 目录页从游戏小百科气泡进入（入口不挂源），不传 transition，继承全局转场样式。
                     entry<Route.CookeryIndex>(swipeDismiss = swipeBackDirection) {

@@ -101,9 +101,9 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  *
  * -「假期特惠」：周氪 / 单笔特惠 / 兑换清单，数据来自同一份 `rechargeActivity.xml`；
  * -「荣誉殿堂」：五个游戏内榜单，由本页预取（按换榜时间判定，最近一个 08:00 后首次进入才全量刷新）；
- * -「游戏小百科」：食神谱 / 概率公示 / 套装 / 翅膀 / 成就徽章 / 项链和戒指 / 婚礼七类合集
- *   （食神谱与概率公示从数据中心的「特色功能」搬来），条目与预览图在数据包安装时已准备好，
- *   进页无需联网；
+ * -「游戏小百科」：VIP / 食神谱 / 套装 / 翅膀 / 成就徽章 / 项链和戒指 / 婚礼 / 概率公示
+ *   八类合集（食神谱与概率公示从数据中心的「特色功能」搬来，VIP 读官方配置包的
+ *   `activity_award.xml`），条目与预览图在数据包安装时已准备好，进页无需联网；
  * -「数据图合集」：下载 / 删除 / 更新检查都收在这张卡上，下面的气泡按分类拆开
  *   （米鼠的图再拆氪金活动类与游戏资料类两组），每个气泡进一张只负责浏览的三级页；
  * -「圈钱专区」：累计充值、日氪、商城抢购、积分商城、欢乐扭蛋的奖励清单与累计好礼六个入口；
@@ -128,7 +128,7 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  * 配置包并让各功能重新解析，本页与三级页只读内存里的那份数据，不再各自探测服务器。
  * 本页因此没有「更新于 …」摘要，也不因核对锁住气泡。
  *
- * 内容直达目录里的所有子页（三个充值页、积分商城、五个榜单、七个合集、年活动的四个页面）
+ * 内容直达目录里的所有子页（三个充值页、积分商城、五个榜单、八个合集、年活动的四个页面）
  * 都不挂「一镜到底」的源：它们会继承设置里的「转场样式」。
  *
  * 查黑系统入口从数据中心的「特色功能」搬到本页顶栏右侧：数据中心整页改成内嵌网页后，
@@ -210,11 +210,11 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
         }
     }
     val encyclopediaBubbles = listOf(
+        BubbleEntry(title = "VIP") {
+            navigator.push(Route.Vip)
+        },
         BubbleEntry(title = "食神谱") {
             navigator.push(Route.CookeryIndex)
-        },
-        BubbleEntry(title = "概率公示") {
-            navigator.push(Route.OddsDisclosure)
         },
         BubbleEntry(title = "套装") {
             navigator.push(Route.ClothingCollection)
@@ -230,6 +230,9 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
         },
         BubbleEntry(title = "婚礼") {
             navigator.push(Route.Wedding)
+        },
+        BubbleEntry(title = "概率公示") {
+            navigator.push(Route.OddsDisclosure)
         },
     )
     // 数据图合集：入口按分类拆开（米鼠的图再分氪金活动类 / 游戏资料类），

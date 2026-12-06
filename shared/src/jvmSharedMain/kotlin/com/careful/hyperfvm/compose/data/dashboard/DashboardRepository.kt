@@ -15,6 +15,7 @@ import com.careful.hyperfvm.compose.data.newYear.NewYearRepository
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityRepository
 import com.careful.hyperfvm.compose.data.scoreShop.ScoreShopRepository
 import com.careful.hyperfvm.compose.data.totalPay.TotalPayRepository
+import com.careful.hyperfvm.compose.data.vip.VipRepository
 import com.careful.hyperfvm.compose.data.wedding.WeddingRepository
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.Dispatchers
@@ -85,13 +86,14 @@ object DashboardRepository {
                     TotalPayRepository.syncPackage(env, ready)
                     NewYearRepository.syncPackage(env, ready)
                     ExchangeShopRepository.syncPackage(env, ready)
-                    // 美食大赛 / 扭蛋 / 婚礼 / 商城抢购 / 积分商城不单独做 sync：warmUp 自身按来源标记判断，
+                    // 美食大赛 / 扭蛋 / 婚礼 / 商城抢购 / 积分商城 / VIP 不单独做 sync：warmUp 自身按来源标记判断，
                     // 换包就重建、没解析过就预热，两种入口行为一致。
                     FoodContestRepository.warmUp(env, ready)
                     LuckyEggRepository.warmUp(env, ready)
                     WeddingRepository.warmUp(env, ready)
                     LimitShopRepository.warmUp(env, ready)
                     ScoreShopRepository.warmUp(env, ready)
+                    VipRepository.warmUp(env, ready)
                 }
             }
             // 各请求互相独立，并行发出去。全部在 Dispatchers.IO 上跑，
