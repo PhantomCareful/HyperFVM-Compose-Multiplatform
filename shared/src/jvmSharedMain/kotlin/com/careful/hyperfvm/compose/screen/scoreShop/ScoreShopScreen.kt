@@ -31,7 +31,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.TipsCard
-import com.careful.hyperfvm.compose.component.card.regularAccentCardColors
 import com.careful.hyperfvm.compose.component.image.ItemIcon
 import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
 import com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository
@@ -50,9 +49,9 @@ import com.careful.hyperfvm.compose.screen.newYear.NewYearTabRow
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
+import com.careful.hyperfvm.compose.ui.TagLabel
 import com.careful.hyperfvm.compose.ui.rememberLazyGridStates
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Text
@@ -83,6 +82,12 @@ private val ShopIconGap = 12.dp
 private val ShopCardCornerRadius = 16.dp
 private val ShopCardInsideMargin = PaddingValues(12.dp)
 
+/** 打折气泡距卡片右上角的内缩：与卡内留白同一档，和左侧道具图对齐。 */
+private val ShopDiscountBadgeInset = 12.dp
+
+/** 打折气泡占用的横向宽度：气泡本体约 34dp，再给名称留 6dp 间隙。 */
+private val ShopDiscountBadgeGap = 40.dp
+
 /** 网格单元的最小宽度：手机竖屏因此是一列，横屏、平板与桌面自动扩到两列、三列。 */
 private val ShopItemMinWidth = 320.dp
 
@@ -99,7 +104,7 @@ private val ShopItemMinWidth = 320.dp
  * 右上角的周次菜单可实时推算并切换未来 8 周（含当前周）的货架；
  * 列表头部的说明卡是配置里的兑换规则。卡片左侧是道具图，
  * 名称下方写实付积分（`num * discount / 10`，与游戏的折扣价一致），
- * 打折时再补原价；与幸运转转兑换商店不同的是卡片右侧不放货币图。
+ * 打折商品在卡片右上角挂「X折」气泡；与幸运转转兑换商店不同的是卡片右侧不放货币图。
  *
  * 刷新不在这页：配置换新由主界面刷新带动，这里进入时内存里通常已有数据
  * 就直接渲染；进程被回收过才走磁盘缓存 / 联网兜底。
@@ -341,8 +346,8 @@ private fun EmptyGroupState() {
  * 一条商品行：左边道具图标，中间名称与所需积分（右侧不放任何图片）。
  *
  * 名称直接用配置里的名字（已带「(30天)」这类有效期后缀）；积分按
- * `num * discount / 10` 算，打折时再补一句折扣与原价。
- * 打折商品用常规强调Card 配色：只把底色换成强调底，文字保持常规内容色。
+ * `num * discount / 10` 算，价格行只写实付积分，原价不再展示。
+ * 打折商品在卡片右上角挂 [TagLabel] 气泡「X折」，位置与游戏列表的折扣角标一致。
  * 图标取图策略由仓储层统一：0x14 道具先取 0x24 高清版，缺图再退低清。
  */
 @Composable
@@ -351,51 +356,59 @@ private fun ScoreShopCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    AppCard(
-        modifier = modifier.fillMaxWidth(),
-        cornerRadius = ShopCardCornerRadius,
-        insideMargin = ShopCardInsideMargin,
-        colors = if (item.discounted) regularAccentCardColors() else CardDefaults.defaultColors(),
-        pressFeedbackType = PressFeedbackType.Sink,
-        showIndication = true,
-        onClick = onClick,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ItemIcon(
-                id = item.itemId,
-                modifier = Modifier.size(ShopIconSize),
-                contentDescription = item.name,
-                contentScale = ContentScale.Fit,
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = ShopIconGap),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = item.name,
-                    style = MiuixTheme.textStyles.body1,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+    Box(modifier = modifier.fillMaxWidth()) {
+        AppCard(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = ShopCardCornerRadius,
+            insideMargin = ShopCardInsideMargin,
+            pressFeedbackType = PressFeedbackType.Sink,
+            showIndication = true,
+            onClick = onClick,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ItemIcon(
+                    id = item.itemId,
+                    modifier = Modifier.size(ShopIconSize),
+                    contentDescription = item.name,
+                    contentScale = ContentScale.Fit,
                 )
-                Text(
-                    text = priceText(item),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onBackgroundVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = ShopIconGap),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = item.name,
+                        // 气泡只压第一行：名称右侧让出气泡宽度，价格行仍用满宽。
+                        modifier = Modifier.padding(
+                            end = if (item.discounted) ShopDiscountBadgeGap else 0.dp,
+                        ),
+                        style = MiuixTheme.textStyles.body1,
+                        color = MiuixTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = priceText(item),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onBackgroundVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
+        }
+        if (item.discounted) {
+            TagLabel(
+                text = "${item.discount}折",
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = ShopDiscountBadgeInset, end = ShopDiscountBadgeInset),
+            )
         }
     }
 }
 
-/** 「需要 XX 积分」；打折时补一句折扣与原价，与游戏的折扣角标同一口径。 */
-private fun priceText(item: ScoreShopItem): String =
-    if (item.discounted) {
-        "需要 ${item.actualPrice} 积分（${item.discount} 折，原价 ${item.price} 积分）"
-    } else {
-        "需要 ${item.actualPrice} 积分"
-    }
+/** 「需要 XX 积分」：折扣只体现在右上角的角标里，不再重复原价。 */
+private fun priceText(item: ScoreShopItem): String = "需要 ${item.actualPrice} 积分"
