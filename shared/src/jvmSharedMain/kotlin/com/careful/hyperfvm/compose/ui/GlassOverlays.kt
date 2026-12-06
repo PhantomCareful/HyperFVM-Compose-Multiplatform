@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -77,6 +79,15 @@ private fun pageSheetBackdrop(): Backdrop? {
 }
 
 /**
+ * 当前组合是否位于弹层 / 对话框的面板里，由 [AppBottomSheet] / [AppDialog] 提供。
+ *
+ * 轻透磨砂的面板底色是 background，静态色板下与常规 Card 的 surfaceContainer 完全相同
+ * （浅色都是纯白、深色都是 #242424），面板里的内容卡会糊进去看不出边界。
+ * 组件（如 `TipsCard`）据此自动换用 [sheetCardColor]，不必每个调用点自己判断。
+ */
+val LocalInOverlayPanel = staticCompositionLocalOf { false }
+
+/**
  * 全站统一的底部弹层：柔光玻璃下换成 OS4 Glass 面板，轻透磨砂下保持原生
  * [OverlayBottomSheet]。
  *
@@ -142,6 +153,11 @@ fun AppBottomSheet(
             }
         }
     }
+    // 面板底色与常规 Card 同为 background / surfaceContainer：标记一下“在面板里”，
+    // 面板内的 TipsCard 等内容会换成 sheetCardColor，不再和面板糊成一色。
+    val panelContent: @Composable () -> Unit = {
+        CompositionLocalProvider(LocalInOverlayPanel provides true) { sheetContent() }
+    }
     if (settings.isGlassStyle) {
         GlassBottomSheet(
             onDismissRequest = onDismissRequest,
@@ -156,7 +172,7 @@ fun AppBottomSheet(
             // 标题栏视觉，与上游 main 随后把默认值改回 false 的方向一致。
             progressiveBlur = false,
             insideMargin = insideMargin,
-            content = { sheetContent() },
+            content = { panelContent() },
         )
         return
     }
@@ -168,7 +184,7 @@ fun AppBottomSheet(
         enableNestedScroll = enableNestedScroll,
         renderInRootScaffold = hostInRootScaffold,
         insideMargin = insideMargin,
-        content = sheetContent,
+        content = panelContent,
     )
 }
 
@@ -195,6 +211,10 @@ fun AppDialog(
     // 与 AppBottomSheet 同一套返回兜底，见 OverlayBackFallback。
     OverlayBackFallbackEffect(show = show, onDismissRequest = onDismissRequest)
     val settings = LocalAppSettings.current
+    // 对话框面板同样是 background 底色：标记“在面板里”，内容卡自动适配。
+    val panelContent: @Composable () -> Unit = {
+        CompositionLocalProvider(LocalInOverlayPanel provides true) { content() }
+    }
     if (settings.isGlassStyle) {
         GlassDialog(
             onDismissRequest = onDismissRequest,
@@ -203,7 +223,7 @@ fun AppDialog(
             title = title,
             summary = summary,
             onDismissFinished = onDismissFinished,
-            content = content,
+            content = { panelContent() },
         )
         return
     }
@@ -213,7 +233,7 @@ fun AppDialog(
         summary = summary,
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
-        content = content,
+        content = panelContent,
     )
 }
 
@@ -297,6 +317,8 @@ fun glassFillColor(): Color {
  * 轻透磨砂的弹层面板与 Card 默认的 surface 同色，用 secondaryContainer 才能分辨卡片边界；
  * 柔光玻璃下换成 [glassFillColor] 的半透明填充——不透明的 surfaceContainer（纯白 / 纯黑）
  * 叠在玻璃面板上会把面板压成一块实色板，发闷。
+ *
+ * 弹层面板内的组件由 [LocalInOverlayPanel] 自动切到这一档（如 `TipsCard`）。
  */
 @Composable
 fun sheetCardColor(): Color = if (LocalAppSettings.current.isGlassStyle) {

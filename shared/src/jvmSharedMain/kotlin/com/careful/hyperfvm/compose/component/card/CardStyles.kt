@@ -2,6 +2,8 @@ package com.careful.hyperfvm.compose.component.card
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import com.careful.hyperfvm.compose.ui.LocalInOverlayPanel
+import com.careful.hyperfvm.compose.ui.sheetCardColor
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_DARK
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_SYSTEM
 import com.careful.hyperfvm.compose.ui.theme.LocalColorMode
@@ -16,7 +18,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * | 样式 | 底色 | 内容色（文字/水波纹） | 典型用途 |
  * |---|---|---|---|
- * | TipsCard | 常规 Card 底（surfaceContainer） | onSurfaceVariantSummary | 页面顶部的轻量提示 |
+ * | TipsCard | 常规 Card 底（surfaceContainer；弹层内自动换 sheetCardColor） | onSurfaceVariantSummary | 页面顶部的轻量提示 |
  * | WarningCard | 淡粉 / 深色暗红（#F8E2E2 / #310808） | 亮红 #F72727 | 勘误警告、错误提示 |
  * | 特别StatusCard | 动态 secondaryContainer / 静态状态绿（#DFFAE4 / #1A3825） | 默认 onSurfaceContainer | KernelSU 式运行状态卡（温馨礼包、数据库版本） |
  * | 常规StatusCard | 同常规 Card | 同常规 Card | 仪表盘入口卡（更新公告、道具查询、内容直达） |
@@ -32,6 +34,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * 例外的容器适配色：弹层里的内容卡用 [com.careful.hyperfvm.compose.ui.sheetCardColor]，
  * 它跟着弹层面板（轻透磨砂 / 柔光玻璃）走，不属于上面 10 种语义样式。
+ * TipsCard 落在弹层 / 对话框面板里时也自动切到这一档（见 [LocalInOverlayPanel]）。
  *
  * 静态 = miuix 自带的非 Monet 色板（[MiuixTheme.isDynamicColor] 为 false）。
  */
@@ -48,9 +51,17 @@ private val isMonet: Boolean
  *
  * 底就是常规 Card（surfaceContainer），正文用次要文字色 onSurfaceVariantSummary，
  * 提示卡不抢内容卡的视觉。文字字号 13sp 由 `TipsCard` 组件负责，配色只取这一处。
+ *
+ * 落在弹层 / 对话框里时，面板底色与常规 Card 恰好相同（静态色板下背景与
+ * surfaceContainer 同色），底色自动换成 [sheetCardColor]，卡片边界不会糊进面板。
  */
 @Composable
 fun tipsCardColors(): CardColors = CardDefaults.defaultColors(
+    color = if (LocalInOverlayPanel.current) {
+        sheetCardColor()
+    } else {
+        MiuixTheme.colorScheme.surfaceContainer
+    },
     contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
 )
 

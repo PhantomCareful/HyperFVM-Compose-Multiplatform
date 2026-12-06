@@ -23,6 +23,8 @@ val TipsCardOuterPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12
  * `PaddingValues(0.dp)` 即可，避免双重缩进。
  * [colors] 默认是 [tipsCardColors]；个别页面需要别的语义色（如查黑「没有记录」用状态卡绿）
  * 时传入自定义 [CardColors]，正文色跟随 `contentColor`。
+ * 落在 [com.careful.hyperfvm.compose.ui.AppBottomSheet] / [com.careful.hyperfvm.compose.ui.AppDialog]
+ * 的面板里时，底色自动换成 `sheetCardColor()`，不会和与常规 Card 同色的面板糊成一片。
  */
 @Composable
 fun TipsCard(
