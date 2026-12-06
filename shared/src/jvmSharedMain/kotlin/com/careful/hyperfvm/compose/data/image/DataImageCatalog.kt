@@ -10,7 +10,7 @@ package com.careful.hyperfvm.compose.data.image
 data class DataImageEntry(
     val name: String,
     val title: String,
-    /** 卡片副标题：米鼠的图是 Q 群指令，其他数据图是作者署名。 */
+    /** 卡片副标题：作者署名或图表说明。 */
     val summary: String? = null,
     /** 分类内的分组标题；同组连续的图片共享一个标题，null 表示不分组。 */
     val group: String? = null,
@@ -28,46 +28,11 @@ data class DataImageCategory(
     val images: List<DataImageEntry>,
 )
 
-/** 米鼠的图：Q 群机器人叫不出来时的兜底查看入口。 */
-private const val TiramisuTip =
-    "设置这个版块的目的是当米鼠有时候叫不出来时，您仍然可以在这里查看部分数据图。\n" +
-        "图片更新可能不及时，当这里的图片和米鼠不一致时，请以米鼠提供的为准。"
-
 private const val MouseHpTip = "数据图中的体力均为标准值，实际关卡内可能会修改百分比。"
 
 private const val OthersTip =
     "这些数据图的作者仅代表开发者本人第一次在哪里看到这些数据。部分数据图经过开发者重新制作，" +
         "支持在App开启深色模式时展示深色版本的图片。"
-
-/** 米鼠的图：一条 Q 群指令对应的副标题。 */
-private fun tiramisuTip(command: String) = "Q群获取指令：@提拉米鼠 $command"
-
-private val TiramisuImages = listOf(
-    DataImageEntry("tiramisu_image_1_1", "周氪图", tiramisuTip("/周氪"), "氪金活动类"),
-    DataImageEntry("tiramisu_image_1_2", "日氪图", tiramisuTip("/日氪"), "氪金活动类"),
-    DataImageEntry("tiramisu_image_1_3_1", "消费图(0–100W)", tiramisuTip("/消费-1"), "氪金活动类"),
-    DataImageEntry("tiramisu_image_1_3_2", "消费图(100–200W)", tiramisuTip("/消费-2"), "氪金活动类"),
-    DataImageEntry("tiramisu_image_1_3_3", "消费图(200–300W)", tiramisuTip("/消费-3"), "氪金活动类"),
-    DataImageEntry("tiramisu_image_1_4", "积分兑换图", tiramisuTip("/积分"), "氪金活动类"),
-    DataImageEntry("tiramisu_image_1_5", "商城抢购图", tiramisuTip("/商城"), "氪金活动类"),
-    DataImageEntry("tiramisu_image_1_6", "婚礼服装图", tiramisuTip("/婚礼"), "氪金活动类"),
-    DataImageEntry("tiramisu_image_1_7", "假期兑换图", tiramisuTip("/假期"), "氪金活动类"),
-    DataImageEntry("tiramisu_image_2_1", "三岛兑换图", tiramisuTip("/三岛"), "游戏资料类"),
-    DataImageEntry("tiramisu_image_2_6", "施肥兑换图", tiramisuTip("/施肥"), "游戏资料类"),
-    DataImageEntry("tiramisu_image_2_2", "悬赏声望图", tiramisuTip("/声望"), "游戏资料类"),
-    DataImageEntry("tiramisu_image_2_3", "大赛奖励图", tiramisuTip("/大赛"), "游戏资料类"),
-    // 云端大赛任务图还有 2–4 号，那三张只给 Java 版的旧入口用；Compose 版只挂 1 号，
-    // 指令统一用 /大赛-X 指代整组。
-    DataImageEntry("tiramisu_image_2_3_1", "大赛任务图", tiramisuTip("/大赛-X"), "游戏资料类"),
-    DataImageEntry("tiramisu_image_2_5", "营地任务解谜图", tiramisuTip("/营地"), "游戏资料类"),
-) + (1..16).map { level ->
-    DataImageEntry(
-        name = "tiramisu_image_2_4_$level",
-        title = "VIP${level}权益图",
-        summary = tiramisuTip("/VIP $level"),
-        group = "游戏资料类",
-    )
-}
 
 private val CardImages = listOf(
     DataImageEntry("data_image_card_0_1", "新卡速递", "看看最近出了哪些卡片"),
@@ -143,19 +108,25 @@ private val OthersImages = listOf(
 )
 
 /**
+ * 仪表盘活动详情专用的两张米鼠图：三岛兑换图与营地任务解谜图。
+ *
+ * 这两张图只在仪表盘的「三岛」「营地任务」弹层里展示，不进数据图合集的目录与气泡；
+ * 为保证时效性，它们也不参与数据图合集的整包更新，而是每次仪表盘刷新时
+ * 按云端清单单独增量下载，见 [DashboardDataImageSync]。
+ */
+val DashboardDataImages: List<DataImageEntry> = listOf(
+    DataImageEntry("tiramisu_image_1", "三岛兑换图"),
+    DataImageEntry("tiramisu_image_2", "营地任务解谜图"),
+)
+
+/**
  * 数据图全目录，顺序与 Java 版 `activity_data_image_index.xml` 的卡片顺序一致。
  *
- * 云端清单（`DataImagesUrl.m3u`）与 Java 版共用，里面的每一张图都能在这里找到基础名：
- * 89 张基础图，加上「其他数据图」6 张图的深浅色变体。只给 Java 版旧入口的几张
- * （如大赛任务图 2–4 号）不在目录里，拉取清单时会被过滤掉。
+ * 云端清单（`DataImagesUrl.m3u`）与 Java 版共用，凡是在这里登记过的图都参与整包更新；
+ * 只给 Java 版旧入口的几张（如大赛任务图 2–4 号）、已下架的米鼠图，以及
+ * [DashboardDataImages] 里单独维护的两张图都不在目录里，拉取清单时会被过滤掉。
  */
 val DataImageCategories: List<DataImageCategory> = listOf(
-    DataImageCategory(
-        id = "tiramisu",
-        title = "米鼠的图",
-        tips = TiramisuTip,
-        images = TiramisuImages,
-    ),
     DataImageCategory(
         id = "card",
         title = "防御卡数据图",
@@ -190,10 +161,10 @@ val DataImageCategories: List<DataImageCategory> = listOf(
 )
 
 /**
- * 内容直达里的一个入口：一个分类，或分类内的一个分组（目前只有米鼠的图分两类）。
+ * 内容直达里的一个入口：一个分类，或分类内的一个分组。
  *
  * [group] 为 null 表示整个分类；否则只取该分类里 [DataImageEntry.group] 相同的图。
- * 气泡标题在分类名后接分组名（「米鼠的图·氪金活动类」），三级页顶栏也用同一个标题。
+ * 气泡标题在分类名后接分组名（「分类名·分组名」），三级页顶栏也用同一个标题。
  */
 data class DataImageCollection(
     val category: DataImageCategory,
@@ -209,7 +180,7 @@ data class DataImageCollection(
 /**
  * 内容直达「数据图合集」大卡下的全部气泡入口，顺序与 [DataImageCategories] 一致。
  *
- * 分类里声明过分组的（米鼠的图）按分组拆成多个入口，其余分类各一个入口。
+ * 分类里声明过分组的按分组拆成多个入口，其余分类各一个入口。
  */
 val DataImageCollections: List<DataImageCollection> = buildList {
     DataImageCategories.forEach { category ->
@@ -226,5 +197,13 @@ val DataImageCollections: List<DataImageCollection> = buildList {
 fun dataImageCollection(categoryId: String, group: String?): DataImageCollection? =
     DataImageCollections.firstOrNull { it.category.id == categoryId && it.group == group }
 
-/** 全部基础图，按目录顺序展开。 */
+/**
+ * 数据图合集参与整包更新的全部基础图，按目录顺序展开。
+ *
+ * 不含 [DashboardDataImages]：那两张图由仪表盘刷新单独同步，不混进整包版本号。
+ */
 val AllDataImages: List<DataImageEntry> = DataImageCategories.flatMap { it.images }
+
+/** 按基础名找一张图的元数据：先查数据图目录，再查仪表盘专用的两张图。 */
+fun dataImageByName(name: String): DataImageEntry? =
+    AllDataImages.firstOrNull { it.name == name } ?: DashboardDataImages.firstOrNull { it.name == name }

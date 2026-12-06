@@ -45,11 +45,14 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 
 /**
- * 瀑布流里的一张数据图卡片：顶部是图片预览，下面是标题与副标题。
+ * 瀑布流里的一张数据图卡片：默认顶部是图片预览，下面是标题与副标题。
  *
  * [ratio] 是原图的宽高比（宽/高）。预览高度按列宽换算后夹在 140..280dp：
  * 数据图普遍极长，不夹的话一张卡就能占满整屏；夹住以后不同长宽比的图会有自然的高低差，
  * 瀑布流才有意义。未下载时用 0.5 的默认比例占个位。
+ *
+ * [showCaption] 为 false 时去掉标题与副标题，整张卡就是一整块图片（仪表盘里
+ * 已经带着章节标题的两张米鼠图用它，避免卡片里再重复一遍名字）。
  *
  * [onClick] 的回调参数是**预览区**的窗口矩形，而不是整张卡的：查看器拿它当转场起点，
  * 用整卡矩形会让动画凭空多出下面标题那半截。
@@ -78,6 +81,8 @@ fun DataImageCard(
     file: File?,
     ratio: Float,
     fileRevision: Long = 0L,
+    /** 是否在预览图下方展示标题与副标题；false 时整卡只有图片。 */
+    showCaption: Boolean = true,
     cornerRadius: Dp = 16.dp,
     colors: CardColors = CardDefaults.defaultColors(),
     onPreviewBounds: (String, Rect?) -> Unit = { _, _ -> },
@@ -134,27 +139,29 @@ fun DataImageCard(
                     DataImageMissingPreview(height = previewHeight)
                 }
             }
-            Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                Text(
-                    text = entry.title,
-                    color = MiuixTheme.colorScheme.onBackground,
-                    fontSize = MiuixTheme.textStyles.body1.fontSize,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                val summary = entry.summary
-                if (!summary.isNullOrEmpty()) {
+            if (showCaption) {
+                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
                     Text(
-                        text = summary,
-                        modifier = Modifier.padding(top = 2.dp),
-                        // 摘要色同 miuix 的 BasicComponent：两处都写成同一个色，
-                        // 卡片跟着容器换底色时（如仪表盘弹层）也不会偏色。
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        text = entry.title,
+                        color = MiuixTheme.colorScheme.onBackground,
+                        fontSize = MiuixTheme.textStyles.body1.fontSize,
+                        fontWeight = FontWeight.Medium,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    val summary = entry.summary
+                    if (!summary.isNullOrEmpty()) {
+                        Text(
+                            text = summary,
+                            modifier = Modifier.padding(top = 2.dp),
+                            // 摘要色同 miuix 的 BasicComponent：两处都写成同一个色，
+                            // 卡片跟着容器换底色时（如仪表盘弹层）也不会偏色。
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            fontSize = MiuixTheme.textStyles.body2.fontSize,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }

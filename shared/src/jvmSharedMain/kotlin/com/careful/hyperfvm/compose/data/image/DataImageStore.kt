@@ -113,8 +113,11 @@ object DataImageStore {
 
     /**
      * 拉取云端清单。网络异常、JSON 结构异常都会抛出来，由调用方展示错误态。
+     *
+     * [filterToCatalog] 为 true 时只留数据图目录里登记过的条目，供整包更新使用；
+     * 仪表盘专用的两张图不在目录里，它们自己拉全量清单做增量同步，传 false 即可。
      */
-    fun fetchRemoteList(): List<DataImageRemoteInfo> {
+    fun fetchRemoteList(filterToCatalog: Boolean = true): List<DataImageRemoteInfo> {
         val connection = URI.create(RemoteListUrl).toURL().openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = ConnectTimeoutMs
@@ -141,6 +144,7 @@ object DataImageStore {
             }
             // 清单与 Java 版共用，其中有几张只给旧版入口（如大赛任务图 2–4 号）。
             // 目录里没有的图不下载、也不计入「需要更新」，免得白占一份空间。
+            if (!filterToCatalog) return entries
             return entries.filter { info -> AllDataImages.any { matchesBase(info.fileName, it.name) } }
         } finally {
             connection.disconnect()

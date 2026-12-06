@@ -58,7 +58,7 @@ internal object DashboardGitSource {
             "三岛" -> DashboardCardId.ThreeIslands to cardListRatio(
                 id = DashboardCardId.ThreeIslands,
                 item = item,
-                images = listOf("tiramisu_image_2_1"),
+                images = listOf("tiramisu_image_1"),
             )
             "福利打卡" -> DashboardCardId.BirthdayActivity to birthdayActivity(item)
             "助人为乐" -> DashboardCardId.CrossServerTeamUp to generic(DashboardCardId.CrossServerTeamUp, item)
@@ -110,7 +110,7 @@ internal object DashboardGitSource {
             id = DashboardCardId.CampTask,
             status = status,
             times = timesOf(start, end),
-            images = listOf("tiramisu_image_2_5"),
+            images = listOf("tiramisu_image_2"),
             links = links,
         )
     }

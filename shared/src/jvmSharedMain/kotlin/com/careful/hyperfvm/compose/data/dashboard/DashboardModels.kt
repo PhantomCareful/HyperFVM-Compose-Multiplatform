@@ -222,7 +222,7 @@ data class DashboardSheet(
     val levels: List<DashboardLevelRow> = emptyList(),
     /** 本地卡片目录版本不够时的提示卡文案，与 Java 版逐字一致。 */
     val tips: String? = null,
-    /** 这张卡相关的「米鼠的图」，存数据图目录里的文件名，界面直接铺预览卡。 */
+    /** 这张卡相关的「米鼠的图」，存数据图基础名（目录或仪表盘专用图），界面直接铺预览卡。 */
     val images: List<String> = emptyList(),
     /**
      * 弹层里直接铺声望奖励档位（美食悬赏用）：米鼠的图就是这张奖励表，不再重复放图。

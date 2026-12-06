@@ -56,7 +56,7 @@ import com.careful.hyperfvm.compose.data.dashboard.DashboardSheet
 import com.careful.hyperfvm.compose.data.dashboard.DashboardTimeLine
 import com.careful.hyperfvm.compose.data.dashboard.DashboardTimesLayout
 import com.careful.hyperfvm.compose.data.dashboard.needsExchanges
-import com.careful.hyperfvm.compose.data.image.AllDataImages
+import com.careful.hyperfvm.compose.data.image.dataImageByName
 import com.careful.hyperfvm.compose.data.image.DataImageEntry
 import com.careful.hyperfvm.compose.data.image.DataImageStore
 import com.careful.hyperfvm.compose.data.image.DataImageThumbnails
@@ -925,7 +925,8 @@ private data class DashboardImage(
 
 /**
  * 「米鼠的图」预览卡：直接复用数据图合集页的 [DataImageCard]，
- * 标题、副标题、未下载占位与查看器预热都与那一页完全一致。
+ * 未下载占位与查看器预热都与那一页完全一致；区别是不再重复卡片里的标题，
+ * 整张卡就是一整块图片（弹层里已经有章节标题与按钮文案说明这是哪张图）。
  *
  * 排布：单图整行铺满；多图按两列瀑布流铺开（按序号交替分列，
  * 卡片高度由各自的宽高比决定，自然形成高低错落），点开直接进数据图查看器；
@@ -950,7 +951,7 @@ private fun DashboardImageCards(
     ) {
         value = withContext(Dispatchers.IO) {
             names.mapNotNull { name ->
-                val entry = AllDataImages.firstOrNull { it.name == name } ?: return@mapNotNull null
+                val entry = dataImageByName(name) ?: return@mapNotNull null
                 val file = DataImageStore.resolveFile(env, name, dark)
                 DashboardImage(
                     entry = entry,
@@ -1004,6 +1005,8 @@ private fun DashboardImageCards(
             file = image.file,
             ratio = image.ratio,
             fileRevision = revision,
+            // 整卡只显示图片：名字已在弹层的章节标题里，不在卡片里再写一遍。
+            showCaption = false,
             cornerRadius = SheetCardCornerRadius,
             // 弹层里其它内容卡都用弹层内容卡底色：预览卡跟着用同一底色，
             // 否则默认的 surfaceContainer 在磨砂弹层背景上会是一块颜色发灰的卡。

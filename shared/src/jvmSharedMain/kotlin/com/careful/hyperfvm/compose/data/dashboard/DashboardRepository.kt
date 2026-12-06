@@ -4,6 +4,7 @@ import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRefreshResul
 import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRepository
 import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
 import com.careful.hyperfvm.compose.data.foodContest.FoodContestRepository
+import com.careful.hyperfvm.compose.data.image.DashboardDataImageSync
 import com.careful.hyperfvm.compose.data.limitShop.LimitShopRepository
 import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggRepository
 import com.careful.hyperfvm.compose.data.meishi.MeishiAccounts
@@ -67,6 +68,8 @@ object DashboardRepository {
      * 每次进页面的自动刷新手动刷新都会顺手把礼包领了。
      */
     suspend fun refresh(env: AppEnv): DashboardSnapshot = withContext(Dispatchers.IO) {
+        // 三岛兑换图与营地任务解谜图对时效性要求高，不走数据图整包更新，每次刷新顺手后台同步。
+        DashboardDataImageSync.requestSync(env)
         val backup = DashboardBackup(env)
         // 游戏配置统一读官方包：与内容直达各页共用一次下载与同一条刷新基线。
         val packageState = when (val result = ConfigPackageRepository.refresh(env)) {
