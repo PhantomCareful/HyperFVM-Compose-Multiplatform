@@ -25,6 +25,7 @@ import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.glass.GlassTabRowDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollHorizontal
+import kotlin.math.roundToInt
 
 /** [AppScrollableTabRow] 的默认尺寸。 */
 object AppScrollableTabRowDefaults {
@@ -63,6 +64,9 @@ private val GlassShadowBleed = 12.dp
  * 自己不会滚，装不下时整条交给外层容器滚。
  * 轻透磨砂：miuix 的 [TabRow] 没有 contentPadding，装不下时只能把它定宽成内容宽、
  * 让它自己的 LazyRow 无路可滚，同样交给外层容器——留白才能跟着内容滑走。
+ * 定宽必须按 miuix 内部的整数像素口径复算（见 [miuixTabWidthPx]）：它把每个 Tab 的宽
+ * 和间距都取整到整数像素，按 dp 估出的行宽会差出几个像素，内部 LazyRow 残留一小段
+ * 可滚动范围后会把横向拖动截走——整条滑不动，留白也就永远滑不出屏幕。
  *
  * @param minTabWidth 单个 Tab 的最小宽度：放不下时整条变成可横向滚动的行。
  */
@@ -93,16 +97,42 @@ internal fun AppScrollableTabRow(
         val tabGap = if (glassStyle) GlassTabRowDefaults.TabGap else FrostedTabGap
         val sideInset = AppScrollableTabRowDefaults.SideInset
         BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-            val rowWidth = maxOf(
-                maxWidth - sideInset * 2,
-                minTabWidth * tabs.size + tabGap * (tabs.size - 1),
-            )
-            val scrollState = rememberScrollState()
             val density = LocalDensity.current
             val insetPx = with(density) { sideInset.toPx() }
-            val stepPx = with(density) { (minTabWidth + tabGap).toPx() }
-            val tabPx = with(density) { minTabWidth.toPx() }
             val viewportPx = with(density) { maxWidth.toPx() }
+            // 磨砂分支的行内几何按 miuix 的整数像素口径复算：它把每个 Tab 的宽和间距都
+            // 取整到整数像素，行宽也必须用同一口径拼出来，整行内容才会正好等于行宽，
+            // 内部 LazyRow 才无路可滚、不跟外层容器抢横向拖动。
+            val frostedGeometry = !glassStyle && tabs.isNotEmpty()
+            val frostedGapPx = with(density) { tabGap.roundToPx() }
+            val frostedTabPx = if (frostedGeometry) {
+                miuixTabWidthPx(
+                    tabCount = tabs.size,
+                    minWidthPx = with(density) { minTabWidth.toPx() },
+                    maxWidthPx = with(density) { TabRowDefaults.TabRowMaxWidth.toPx() },
+                    gapPx = with(density) { tabGap.toPx() },
+                    availableWidthPx = (viewportPx - insetPx * 2).coerceAtLeast(0f),
+                )
+            } else {
+                0
+            }
+            val rowWidth: Dp = if (frostedGeometry) {
+                with(density) { (frostedTabPx * tabs.size + frostedGapPx * (tabs.size - 1)).toDp() }
+            } else {
+                maxOf(maxWidth - sideInset * 2, minTabWidth * tabs.size + tabGap * (tabs.size - 1))
+            }
+            val scrollState = rememberScrollState()
+            // 翻页居中用的 Tab 步长：磨砂分支用 miuix 真实使用的整数像素宽，估算才不偏。
+            val stepPx = if (frostedGeometry) {
+                (frostedTabPx + frostedGapPx).toFloat()
+            } else {
+                with(density) { (minTabWidth + tabGap).toPx() }
+            }
+            val tabPx = if (frostedGeometry) {
+                frostedTabPx.toFloat()
+            } else {
+                with(density) { minTabWidth.toPx() }
+            }
             val maxScrollPx = with(density) {
                 (rowWidth + sideInset * 2 - maxWidth).toPx()
             }.coerceAtLeast(0f)
@@ -149,8 +179,8 @@ internal fun AppScrollableTabRow(
                                 MiuixTheme.colorScheme.surface
                             },
                         )
-                        // 定宽成内容宽：宽度刚好等于整行 Tab，miuix 内部的 LazyRow 无路可滚，
-                        // 横向滑动全部交给外层容器，左右留白才会跟着一起滑走。
+                        // 定宽成整数像素拼出的内容宽：宽度正好等于整行 Tab，miuix 内部的
+                        // LazyRow 无路可滚，横向滑动全部交给外层容器，左右留白才会跟着滑走。
                         TabRow(
                             tabs = tabs,
                             selectedTabIndex = selected,
@@ -158,6 +188,8 @@ internal fun AppScrollableTabRow(
                             modifier = Modifier.width(rowWidth),
                             colors = colors,
                             minWidth = minTabWidth,
+                            // 行宽按这个上限复算，与 miuix 内部保持一致。
+                            maxWidth = TabRowDefaults.TabRowMaxWidth,
                             itemSpacing = tabGap,
                         )
                     }
@@ -165,4 +197,32 @@ internal fun AppScrollableTabRow(
             }
         }
     }
+}
+
+/**
+ * 复刻 miuix [TabRow] 内部的 Tab 宽分配：可用宽度扣掉间距后按 Tab 数均分，再夹在
+ * min / max 之间，最后取整到整数像素（对应 miuix 0.9.5-rc01 的 `TabRowConfig.tabWidth()`）。
+ * 入参全部用像素口径，结果就是 miuix 实际落在每个 Tab 上的宽度；行宽用
+ * 「Tab 数 × 该宽 + 间距的整数像素和」拼出来后，miuix 行内内容宽与行宽分毫不差。
+ */
+private fun miuixTabWidthPx(
+    tabCount: Int,
+    minWidthPx: Float,
+    maxWidthPx: Float,
+    gapPx: Float,
+    availableWidthPx: Float,
+): Int {
+    if (tabCount == 0) return minWidthPx.roundToInt()
+
+    val totalSpacing = if (tabCount > 1) (tabCount - 1) * gapPx else 0f
+    val contentWidth = availableWidthPx - totalSpacing
+    val idealWidth = if (contentWidth <= 0f) minWidthPx else contentWidth / tabCount
+
+    val tabWidth = when {
+        contentWidth <= 0f || idealWidth < minWidthPx -> minWidthPx
+        idealWidth > maxWidthPx ->
+            if (maxWidthPx * tabCount + totalSpacing < availableWidthPx) idealWidth else maxWidthPx
+        else -> idealWidth
+    }
+    return tabWidth.roundToInt()
 }
