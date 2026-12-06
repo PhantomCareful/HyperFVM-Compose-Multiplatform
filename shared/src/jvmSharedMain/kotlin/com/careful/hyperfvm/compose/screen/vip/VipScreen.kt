@@ -67,6 +67,15 @@ import top.yukonga.miuix.kmp.utils.springAnimateToPage
  */
 private val VipTabMinWidth = 76.dp
 
+/**
+ * 读不到 VIP 配置时兜底的等级 Tab：与当前活动的 16 级一致。
+ *
+ * 顶栏下方的 TabRow 必须从第一帧起就常驻（美食大赛、兑换商店都是这么做的）：
+ * 轻透磨砂的顶栏模糊层按顶栏实际高度取样，bottomContent 先空后有时，
+ * 模糊层要在加载完成那一帧突然变高，TabRow 下沿会与模糊区错位。
+ */
+private val DefaultVipTabs = List(16) { "VIP${it + 1}" }
+
 /** 卡片与屏幕左右边缘的距离，与假期特惠各页一致。 */
 private val VipPageSpacing = 12.dp
 
@@ -125,8 +134,11 @@ fun VipScreen(onBack: () -> Unit) {
     }
 
     val levels = state?.config?.levels.orEmpty()
-    // Tab 标题跟着等级走：配置追加新等级后不用改代码。
-    val tabs = remember(levels) { levels.map { "VIP${it.level}" } }
+    // Tab 标题跟着等级走：配置追加新等级后不用改代码；配置还没读到时退回兜底 16 级，
+    // 让 TabRow 始终有内容，磨砂顶栏的模糊层不必等加载完成再变高。
+    val tabs = remember(levels) {
+        if (levels.isEmpty()) DefaultVipTabs else levels.map { "VIP${it.level}" }
+    }
     val pagerState = rememberPagerState(pageCount = { tabs.size })
 
     // 道具表一次索引好：两节资料卡要整条记录。数据包缺失时降级为空表，
@@ -166,25 +178,26 @@ fun VipScreen(onBack: () -> Unit) {
                 }
             }
         },
-        bottomContent = if (tabs.isEmpty()) {
-            null
-        } else {
-            {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = AppScrollableTabRowDefaults.VerticalPadding),
-                ) {
-                    AppScrollableTabRow(
-                        tabs = tabs,
-                        // 选中态跟 targetPage 而不是 currentPage：弹簧动画跨页时 currentPage 会
-                        // 途经中间页，targetPage 在动画启动时就是终点。
-                        selected = pagerState.targetPage.coerceIn(tabs.indices),
-                        // 点 Tab 用弹簧动画翻页，左右滑动时选中态也同步。
-                        onSelect = { index -> scope.launch { pagerState.springAnimateToPage(index) } },
-                        minTabWidth = VipTabMinWidth,
-                    )
+        // 与美食大赛详情页、兑换商店同一套写法：顶栏下方常驻 TabRow，
+        // 加载中 / 失败页也有兜底 Tab，bottomContent 从不为 null。
+        bottomContent = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = AppScrollableTabRowDefaults.VerticalPadding),
+            ) {
+                // 点 Tab 用弹簧动画翻页，左右滑动时选中态也同步。
+                val onTabSelected: (Int) -> Unit = { index ->
+                    scope.launch { pagerState.springAnimateToPage(index) }
                 }
+                AppScrollableTabRow(
+                    tabs = tabs,
+                    // 选中态跟 targetPage 而不是 currentPage：弹簧动画跨页时 currentPage 会
+                    // 途经中间页，targetPage 在动画启动时就是终点。
+                    selected = pagerState.targetPage.coerceIn(tabs.indices),
+                    onSelect = onTabSelected,
+                    minTabWidth = VipTabMinWidth,
+                )
             }
         },
     ) { padding ->
