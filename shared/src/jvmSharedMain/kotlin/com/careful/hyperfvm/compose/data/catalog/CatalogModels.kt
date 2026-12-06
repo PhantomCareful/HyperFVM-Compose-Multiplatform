@@ -81,3 +81,16 @@ enum class CatalogKind(
     /** 条目是否分男女两档：决定顶栏要不要出现性别筛选。 */
     val splitsBySex: Boolean get() = maleLabel.isNotEmpty()
 }
+
+/**
+ * 商城类页面用：道具 id 属于哪套分性别的合集——套装（14d 段）或翅膀（14b 段）。
+ *
+ * 积分商城 / 商城抢购里售卖的服饰与翅膀走合集详情弹层（见
+ * [CatalogRepository.cachedOutfitItem]），省得回到合集里才看得到预览图、体力和续费；
+ * 其它道具（包括同在这些商城里的徽章、饰品）返回 null，走通用道具详情。
+ */
+fun outfitKindOf(itemId: String): CatalogKind? = when {
+    itemId.startsWith("x14d") -> CatalogKind.Clothing
+    itemId.startsWith("x14b") -> CatalogKind.Wing
+    else -> null
+}

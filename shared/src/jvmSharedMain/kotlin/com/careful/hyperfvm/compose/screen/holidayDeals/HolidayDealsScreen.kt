@@ -106,9 +106,10 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  *   进页无需联网；
  * -「数据图合集」：下载 / 删除 / 更新检查都收在这张卡上，下面的气泡按分类拆开
  *   （米鼠的图再拆氪金活动类与游戏资料类两组），每个气泡进一张只负责浏览的三级页；
- * -「钱花不完就看这里」：累计充值、日氪、积分商城、欢乐扭蛋的奖励清单与累计好礼五个入口；
+ * -「圈钱专区」：累计充值、日氪、商城抢购、积分商城、欢乐扭蛋的奖励清单与累计好礼六个入口；
  *   累计充值读配置包里的 `pay_award.xml`，日氪读同一份包里的 `rechargeActivity.xml`
- *   （`<daily_pay>`），积分商城读同一份包里的 `scoreshop.xml`，
+ *   （`<daily_pay>`），商城抢购读同一份包里的 `limit_shop.xml`（只展示当前日期段），
+ *   积分商城读同一份包里的 `scoreshop.xml`，
  *   奖励清单与累计好礼读同一份包里的 `active_egg.xml`；
  * -「X年活动」：年度声望奖励、幸运转转（幸运转转 / 豪华转转）、幸运转转·兑换商店与百万消费；
  *   声望奖励与百万消费来自 `new_year.xml`、兑换商店来自 `animals_card.xml`，都在这份配置包里；
@@ -119,7 +120,7 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  * 游戏小百科带固定摘要），下面的入口排成一排按文字宽度自适应的气泡（[BubbleTag]，
  * FlowRow 自动换行），形态比整行的设置项更轻，视线不会和标题抢。
  * 六张大卡支持长按拖动排序（reorderable 库），顺序按 id 存在本地，
- * 默认顺序是数据图合集 / 假期特惠 / 荣誉殿堂 / X年活动 / 游戏小百科 / 钱花不完就看这里，
+ * 默认顺序是数据图合集 / 假期特惠 / 荣誉殿堂 / X年活动 / 游戏小百科 / 圈钱专区，
  * 新增卡片按默认顺序接在末尾。
  *
  * 只有「数据图合集」与「荣誉殿堂」在自己卡上刷新：前者管下载与更新检查，
@@ -239,14 +240,17 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
         }
     }
     // 累计充值：欢乐扭蛋的奖励清单 / 累计好礼读配置包里的 active_egg.xml；
-    // 日氪读同一份 rechargeActivity.xml 的 daily_pay，积分商城读 scoreshop.xml，
-    // 都只做导航入口。
+    // 日氪读同一份 rechargeActivity.xml 的 daily_pay，商城抢购读 limit_shop.xml
+    // （只展示当前日期段），积分商城读 scoreshop.xml，都只做导航入口。
     val totalPayBubbles = listOf(
         BubbleEntry(title = "累计充值") {
             navigator.push(Route.TotalPay)
         },
         BubbleEntry(title = "日氪") {
             navigator.push(Route.DailyRecharge)
+        },
+        BubbleEntry(title = "商城抢购") {
+            navigator.push(Route.LimitShop)
         },
         BubbleEntry(title = "积分商城") {
             navigator.push(Route.ScoreShop)
@@ -416,7 +420,11 @@ private fun EncyclopediaCard(
     }
 }
 
-/** 「钱花不完就看这里」大卡：累计充值、日氪、积分商城与欢乐扭蛋奖励清单、累计好礼五个入口。 */
+/**
+ * 「圈钱专区」大卡：累计充值、日氪、商城抢购、积分商城与欢乐扭蛋奖励清单、累计好礼六个入口。
+ *
+ * 大卡标题把「圈钱」换成两个 💸（钱飞走），只有这一处是展示口径；代码与注释里仍称「圈钱专区」。
+ */
 @Composable
 private fun TotalPayCard(
     modifier: Modifier,
@@ -424,7 +432,7 @@ private fun TotalPayCard(
 ) {
     AboutContentCard(modifier = modifier) {
         BasicComponent(
-            title = "钱花不完就看这里",
+            title = "💸💸专区",
             summary = "跟随主界面下拉刷新操作同步更新内容"
         )
         BubbleFlowRow(bubbles = bubbles)

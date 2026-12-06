@@ -104,6 +104,7 @@ import com.careful.hyperfvm.compose.screen.holidayDeals.ExchangeListScreen
 import com.careful.hyperfvm.compose.screen.holidayDeals.HolidayDealsScreen
 import com.careful.hyperfvm.compose.screen.holidayDeals.SingleRechargeScreen
 import com.careful.hyperfvm.compose.screen.holidayDeals.WeeklyRechargeScreen
+import com.careful.hyperfvm.compose.screen.limitShop.LimitShopScreen
 import com.careful.hyperfvm.compose.screen.luckyEgg.LuckyEggAwardScreen
 import com.careful.hyperfvm.compose.screen.luckyEgg.LuckyEggRewardListScreen
 import com.careful.hyperfvm.compose.screen.meishi.MeishiWechatScreen
@@ -630,6 +631,10 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     // 继承全局转场样式。
                     entry<Route.ScoreShop>(swipeDismiss = swipeBackDirection) {
                         ScoreShopScreen(onBack = { navigator.pop() })
+                    }
+                    // 商城抢购：限量 / 限时两页签，只展示当前日期段；不挂转场源，继承全局转场样式。
+                    entry<Route.LimitShop>(swipeDismiss = swipeBackDirection) {
+                        LimitShopScreen(onBack = { navigator.pop() })
                     }
                     // 年活动的其余子页：与假期特惠的各二级页一样不挂转场源，继承全局转场样式。
                     entry<Route.PopularityReward>(swipeDismiss = swipeBackDirection) {

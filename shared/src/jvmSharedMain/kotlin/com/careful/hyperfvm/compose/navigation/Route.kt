@@ -212,7 +212,7 @@ sealed interface Route : NavKey {
 
     /**
      * 内容直达的目录页（仪表盘入口原叫「假期特惠」）：假期特惠、荣誉殿堂、游戏小百科、
-     * 数据图合集、钱花不完就看这里五组入口。
+     * 数据图合集、圈钱专区五组入口。
      *
      * 不带参数：五组入口的卡片直接由榜单枚举、固定列表与数据图目录生成。
      * 每次进入都会核对假期特惠配置与五个榜单的文件版本（HEAD 比对，没变不下载正文），
@@ -257,6 +257,16 @@ sealed interface Route : NavKey {
      * 进程重建后自己重新加载一份。
      */
     data object ScoreShop : Route
+
+    /**
+     * 商城抢购页：限量抢购 / 限时抢购两个分页，只展示当前日期段。
+     *
+     * 不带参数：数据来自游戏配置 `limit_shop.xml`（见
+     * [com.careful.hyperfvm.compose.data.limitShop.LimitShopRepository]），
+     * 配置里的多个日期段按「今天」（北京时间）挑出正在进行的那一期；
+     * 进程重建后自己重新加载一份。
+     */
+    data object LimitShop : Route
 
     /**
      * 兑换清单页：按节日 / 限时 / 长期 / 其他四个 Tab 展示有效期内的兑换项。
@@ -415,6 +425,7 @@ sealed interface Route : NavKey {
             SingleRecharge -> "singleRecharge"
             DailyRecharge -> "dailyRecharge"
             ScoreShop -> "scoreShop"
+            LimitShop -> "limitShop"
             ExchangeList -> "exchangeList"
             TotalPay -> "totalPay"
             PopularityReward -> "popularityReward"
@@ -550,6 +561,7 @@ sealed interface Route : NavKey {
                 "singleRecharge" -> SingleRecharge
                 "dailyRecharge" -> DailyRecharge
                 "scoreShop" -> ScoreShop
+                "limitShop" -> LimitShop
                 "exchangeList" -> ExchangeList
                 "totalPay" -> TotalPay
                 "popularityReward" -> PopularityReward

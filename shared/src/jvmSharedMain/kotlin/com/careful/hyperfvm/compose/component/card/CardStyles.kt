@@ -69,9 +69,17 @@ private val WarningCardContent = Color(0xFFF72727)
  */
 @Composable
 fun warningCardColors(): CardColors = CardDefaults.defaultColors(
-    color = if (isInDarkTheme()) WarningCardContainerDark else WarningCardContainerLight,
+    color = warningCardBackgroundColor(),
     contentColor = WarningCardContent,
 )
+
+/**
+ * WarningCard 的底色，单独暴露给需要警告底色但自定义内容色的场景
+ * （如商城抢购「已绑定」气泡沿用 [warningCardContentColor] 的红字）。
+ */
+@Composable
+fun warningCardBackgroundColor(): Color =
+    if (isInDarkTheme()) WarningCardContainerDark else WarningCardContainerLight
 
 /**
  * WarningCard 的强调红，单独给需要「警告」语义的地方复用（如弹层里的「删除账号」按钮）。

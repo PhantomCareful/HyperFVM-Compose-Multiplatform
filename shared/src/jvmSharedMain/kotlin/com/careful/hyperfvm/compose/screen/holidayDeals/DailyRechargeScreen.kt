@@ -57,7 +57,7 @@ private const val DailyErrorTips = "获取日氪配置失败，请检查网络�
 private val DailyPayCurrencyTiers = setOf(3000, 5000, 10000)
 
 /**
- * 「钱花不完就看这里 · 日氪」页：每天按当日累计充值领取的 5 档奖励。
+ * 「圈钱专区 · 日氪」页：每天按当日累计充值领取的 5 档奖励。
  *
  * 数据来自配置包 `rechargeActivity.xml` 的 `<daily_pay>`（见 [RechargeActivityRepository]）：
  * 节日期间挑落在今天的那一期，其余日子用 0/0 的默认期；每档一个「累计充值N点券」

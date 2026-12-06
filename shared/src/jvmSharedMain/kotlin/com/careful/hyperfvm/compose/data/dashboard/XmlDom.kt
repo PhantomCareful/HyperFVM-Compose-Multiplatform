@@ -35,4 +35,17 @@ internal object XmlDom {
     /** 取属性值；空串按「没有这个属性」处理，调用方就不必再判空串。 */
     fun attr(element: Element, name: String): String? =
         element.getAttribute(name).takeIf { it.isNotEmpty() }
+
+    /**
+     * 配置里的道具 id（`0x14e00230`）统一成数据包与图床用的 `x14e00230`。
+     *
+     * 小写、把 `0x` 前缀换成 `x`；已经是 `x…` 写法的原样返回。
+     */
+    fun itemIdOf(raw: String?): String? {
+        val id = raw?.trim()?.lowercase() ?: return null
+        if (id.isEmpty()) return null
+        if (id.startsWith('x')) return id
+        val hex = id.removePrefix("0x")
+        return if (hex.isEmpty()) null else "x$hex"
+    }
 }

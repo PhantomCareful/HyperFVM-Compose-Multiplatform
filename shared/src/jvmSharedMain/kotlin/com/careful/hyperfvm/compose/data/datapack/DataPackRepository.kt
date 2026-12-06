@@ -5,6 +5,7 @@ import com.careful.hyperfvm.compose.data.catalog.CatalogRepository
 import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRepository
 import com.careful.hyperfvm.compose.data.foodContest.FoodContestRepository
 import com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository
+import com.careful.hyperfvm.compose.data.limitShop.LimitShopRepository
 import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggRepository
 import com.careful.hyperfvm.compose.data.newYear.ExchangeShopRepository
 import com.careful.hyperfvm.compose.data.newYear.NewYearRepository
@@ -280,10 +281,11 @@ object DataPackRepository {
             launch { TotalPayRepository.warmUp(env, packageState) }
             launch { NewYearRepository.warmUp(env, packageState) }
             launch { ExchangeShopRepository.warmUp(env, packageState) }
-            // 扭蛋 / 婚礼 / 积分商城都是单份 XML，但解析结果同样按包时间落盘，
+            // 扭蛋 / 婚礼 / 商城抢购 / 积分商城都是单份 XML，但解析结果同样按包时间落盘，
             // 避免进页面再转圈。
             launch { LuckyEggRepository.warmUp(env, packageState) }
             launch { WeddingRepository.warmUp(env, packageState) }
+            launch { LimitShopRepository.warmUp(env, packageState) }
             launch { ScoreShopRepository.warmUp(env, packageState) }
             // 美食大赛读同一份包的两份配置：预解析同样登记到重建台账，
             // 仪表盘顶部的进度卡会把这一步算进去；读盘命中时不弹卡。

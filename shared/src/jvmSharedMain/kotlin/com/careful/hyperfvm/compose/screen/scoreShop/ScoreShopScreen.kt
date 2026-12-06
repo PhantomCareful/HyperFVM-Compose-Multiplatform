@@ -31,7 +31,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.TipsCard
+import com.careful.hyperfvm.compose.component.catalog.CatalogDetailSheet
 import com.careful.hyperfvm.compose.component.image.ItemIcon
+import com.careful.hyperfvm.compose.data.catalog.CatalogItem
+import com.careful.hyperfvm.compose.data.catalog.CatalogKind
+import com.careful.hyperfvm.compose.data.catalog.CatalogRepository
+import com.careful.hyperfvm.compose.data.catalog.outfitKindOf
 import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
 import com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
@@ -105,6 +110,7 @@ private val ShopItemMinWidth = 320.dp
  * 列表头部的说明卡是配置里的兑换规则。卡片左侧是道具图，
  * 名称下方写实付积分（`num * discount / 10`，与游戏的折扣价一致），
  * 打折商品在卡片右上角挂「X折」气泡；与幸运转转兑换商店不同的是卡片右侧不放货币图。
+ * 点卡片看详情：服装 / 翅膀直接复用套装 / 翅膀合集的详情弹层，其余道具走通用道具详情。
  *
  * 刷新不在这页：配置换新由主界面刷新带动，这里进入时内存里通常已有数据
  * 就直接渲染；进程被回收过才走磁盘缓存 / 联网兜底。
@@ -143,6 +149,11 @@ fun ScoreShopScreen(onBack: () -> Unit) {
     // 详情弹层：收起动画期间内容还得在，所以关闭分成「请求关闭」与「收尾清空」两步。
     var detailItem by remember { mutableStateOf<RechargeItem?>(null) }
     var showDetail by remember { mutableStateOf(false) }
+
+    // 服装 / 翅膀的详情复用合集详情弹层；合集条目还没准备时退回通用道具详情。
+    var outfitKind by remember { mutableStateOf<CatalogKind?>(null) }
+    var outfitItem by remember { mutableStateOf<CatalogItem?>(null) }
+    var showOutfitDetail by remember { mutableStateOf(false) }
 
     // 周次：进页面时算一次「当前周 + 之后 7 周」，页面挂着跨过轮换点的极端情况不追。
     // 默认看当前这一周；从右上角菜单选了别的周就只换数据，不回退。
@@ -238,8 +249,24 @@ fun ScoreShopScreen(onBack: () -> Unit) {
                             gridState = gridStates[page],
                             padding = padding,
                             onItemClick = { item ->
-                                detailItem = RechargeItem(itemId = item.itemId, bound = item.bound)
-                                showDetail = true
+                                val kind = outfitKindOf(item.itemId)
+                                if (kind == null) {
+                                    detailItem = RechargeItem(itemId = item.itemId, bound = item.bound)
+                                    showDetail = true
+                                } else {
+                                    scope.launch {
+                                        val outfit = CatalogRepository.cachedOutfitItem(env, item.itemId)
+                                        if (outfit != null) {
+                                            outfitKind = kind
+                                            outfitItem = outfit
+                                            showOutfitDetail = true
+                                        } else {
+                                            detailItem =
+                                                RechargeItem(itemId = item.itemId, bound = item.bound)
+                                            showDetail = true
+                                        }
+                                    }
+                                }
                             },
                         )
                     }
@@ -260,6 +287,15 @@ fun ScoreShopScreen(onBack: () -> Unit) {
                 itemsById = itemsById,
                 onDismissRequest = { showDetail = false },
                 onDismissFinished = { detailItem = null },
+            )
+
+            // 服装 / 翅膀：合集详情弹层，内容与套装 / 翅膀合集页完全一致。
+            CatalogDetailSheet(
+                item = outfitItem,
+                show = showOutfitDetail,
+                onDismissRequest = { showOutfitDetail = false },
+                noun = outfitKind?.noun.orEmpty(),
+                detailTitle = outfitKind?.detailTitle ?: "${outfitKind?.noun.orEmpty()}详情",
             )
         }
     }

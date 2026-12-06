@@ -37,7 +37,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * 0x14 开头的道具（武器宝石 / 徽章 / 饰品 / 皮肤等）几乎都有 0x24 高清版：
  * 取图时统一先试高清，缺图（404）时再退 0x14；高清图落 `catalog/images/hd/`，
- * 同一 id 历史缓存过的低清图不会把它顶掉。其它前缀的道具没有高清档，直接取自身。
+ * 同一 id 历史缓存过的低清图不会把它顶掉。套装（14d）与翅膀（14b）的 0x24 反而更糊，
+ * 仍取 0x14。其它前缀的道具没有高清档，直接取自身。
  * @param onIntrinsicSize 把位图像素尺寸报给调用方，用途同 [PackImage]。
  */
 @Composable

@@ -117,16 +117,20 @@ object CatalogRepository {
         "16周年活动",
     )
 
-    /** 条目缓存的 JSON 结构版本：字段有增减时加一，读到版本不符的旧缓存会重新解析重建。 */
-    private const val CatalogCacheVersion = 1
+    /**
+     * 条目缓存的 JSON 结构版本：字段有增减、或解析规则变化时加一，
+     * 读到版本不符的旧缓存重新解析重建（如 sex=通用的漏标男款修复）。
+     */
+    private const val CatalogCacheVersion = 2
 
     /**
-     * 取图策略版本：0x14 道具改为统一先取 0x24 高清后 +1。
+     * 取图策略版本：0x14 道具改为统一先取 0x24 高清后 +1；套装（14d）与翅膀（14b）
+     * 退回 0x14 低清后再 +1。
      *
      * 拼进就绪标记：旧版装好的合集已经算「就绪」，升版后标记对不上，
-     * 下次启动会重新走一遍补图，把还没有的高清图补下来。
+     * 下次启动会重新走一遍补图，把还没有的图补下来。
      */
-    private const val ImagePolicyVersion = 2
+    private const val ImagePolicyVersion = 3
 
     /** 条目解析的进度分段：道具表 0 → [MarketParseStart]，续费表到 [BuildStart]，合成到 1。 */
     private const val MarketParseStart = 0.55f
@@ -165,13 +169,21 @@ object CatalogRepository {
      * 预览图落盘路径。
      *
      * 0x14 开头的道具（武器宝石 / 徽章 / 饰品吊坠项链 / 各种皮肤等）在 CDN 上几乎都有
-     * 0x24 高清版，统一落 `…/images/hd/`；其余道具没有高清档，落 `…/images/`。
+     * 0x24 高清版，统一落 `…/images/hd/`；套装（14d）与翅膀（14b）的 0x24 反而更糊，
+     * 继续用 0x14，落 `…/images/`；其余道具没有高清档，也落 `…/images/`。
      */
     fun imageFile(env: AppEnv, id: String): File =
         File(if (isHighResId(id)) highResImageDir(env) else imageDir(env), "$id.png")
 
-    /** 0x14 开头的道具才有一套 0x24 高清图；其它前缀（功能道具、卡牌等）没有。 */
-    private fun isHighResId(id: String): Boolean = id.startsWith("x14") && id.length > 3
+    /**
+     * 0x14 开头的道具才有一套 0x24 高清图；其它前缀（功能道具、卡牌等）没有。
+     *
+     * 套装（14d）与翅膀（14b）例外：这两类的 0x24 档是小尺寸缩略图，清晰度反而不如
+     * 0x14 原图，仍按低清档取。
+     */
+    private fun isHighResId(id: String): Boolean =
+        id.startsWith("x14") && id.length > 3 &&
+            !id.startsWith("x14b") && !id.startsWith("x14d")
 
     private fun imageDir(env: AppEnv): File = File(env.filesDir, "catalog/images")
 
@@ -187,7 +199,7 @@ object CatalogRepository {
      * 按需确保一张预览图落盘（概率公示页的服装 / 翅膀奖品用）。
      *
      * 本地已有就直接返回；下载失败不抛异常——界面按没有图标展示，不弹错误。
-     * 0x14 开头的道具统一先取 0x24 高清版，缺图时再回退 0x14；
+     * 0x14 开头的道具先取 0x24 高清版（套装 / 翅膀除外），缺图时再回退 0x14；
      * 候选顺序由 [imageIdCandidates] 给出，逐个试到成功为止。
      */
     suspend fun ensureImage(env: AppEnv, id: String) {
@@ -212,12 +224,34 @@ object CatalogRepository {
      * 一张道具图的候选 id：0x14 与 0x24 是同一批图的低清 / 高清两套资源。
      *
      * 0x14 开头的道具（武器宝石 / 徽章 / 饰品吊坠项链 / 各种皮肤等）几乎都有 0x24 高清版，
-     * 一律先试高清，缺图（404）时再退 0x14。其它前缀没有 0x24 对应资源，原样返回。
+     * 一律先试高清，缺图（404）时再退 0x14。套装（14d）与翅膀（14b）的 0x24 反而更糊，
+     * 直接取 0x14。其它前缀没有 0x24 对应资源，原样返回。
      */
     private fun imageIdCandidates(id: String): List<String> {
         if (!isHighResId(id)) return listOf(id)
         val highRes = "x24" + id.substring(3)
         return listOf(highRes, id)
+    }
+
+    /**
+     * 按道具 id 查套装 / 翅膀的合集条目：积分商城、商城抢购这类售卖服饰的页面
+     * 用它复用合集详情弹层（见 [outfitKindOf]）。
+     *
+     * 优先用内存里已就绪的合集；否则读磁盘缓存（来源标记对不上就不信任）。
+     * 这里不触发合集加载：详情弹层不该顺带下载几百张预览图；查不到时调用方
+     * 退回通用道具详情即可。
+     */
+    suspend fun cachedOutfitItem(env: AppEnv, id: String): CatalogItem? {
+        val key = id.lowercase()
+        val kind = outfitKindOf(key) ?: return null
+        val ready = flowOf(kind).value
+        val items = if (ready is CatalogLoadState.Ready) {
+            ready.items
+        } else {
+            val stamp = sourceStamp(env) ?: return null
+            withContext(Dispatchers.IO) { readCachedItems(env, kind, stamp) } ?: return null
+        }
+        return items.firstOrNull { it.id == key }
     }
 
     /**
@@ -481,7 +515,14 @@ object CatalogRepository {
         else -> buildOutfitItems(kind, cardItems, marketItems)
     }
 
-    /** 套装 / 翅膀：按 id 前缀区分，男女款都要，服装只要体力大于 20 的套装。 */
+    /**
+     * 套装 / 翅膀：按 id 前缀区分，男女款都要，服装只要体力大于 20 的套装。
+     *
+     * sex 写成「通用」的是源数据漏标的男款（女款另有同名条目）：先记下来，
+     * 扫完按名字对照——同名存在女款才收成男款，否则维持不收。
+     * 全表 sex=通用 的三件（孟兰鬼衣、天师道袍、迁跃飞行器）都是这个情况；
+     * 前两件在 0x146 段，不属于任何分性别合集，实际只有翅膀合集的迁跃飞行器用得上。
+     */
     private fun buildOutfitItems(
         kind: CatalogKind,
         cardItems: Map<String, Map<String, String>>,
@@ -489,6 +530,7 @@ object CatalogRepository {
     ): List<CatalogItem> {
         val prefix = "0x${kind.idPrefix}"
         val items = mutableListOf<CatalogItem>()
+        val universal = mutableListOf<Pair<String, Map<String, String>>>()
         for ((rawId, attrs) in cardItems) {
             val id = rawId.lowercase()
             if (!id.startsWith(prefix) || id in KnownBrokenIds) continue
@@ -496,21 +538,41 @@ object CatalogRepository {
             val sex = when (attrs["sex"]) {
                 "男" -> CatalogSex.Male
                 "女" -> CatalogSex.Female
+                "通用" -> {
+                    universal += id to attrs
+                    continue
+                }
                 else -> continue
             }
-            val hp = HpRegex.find(attrs["hp"].orEmpty())?.groupValues?.get(1)?.toIntOrNull() ?: 0
-            if (kind == CatalogKind.Clothing && hp <= 20) continue
-            items += CatalogItem(
-                id = "x" + id.removePrefix("0x"),
-                name = attrs["name"].orEmpty(),
-                sex = sex,
-                hp = hp,
-                description = attrs["desc"]?.trim()?.takeIf { it.isNotEmpty() },
-                renewals = buildRenewals(marketItems[id]),
-            )
+            outfitItemOf(kind, id, attrs, marketItems, sex)?.let(items::add)
+        }
+        val femaleNames = items.filter { it.sex == CatalogSex.Female }.map { it.name }.toHashSet()
+        for ((id, attrs) in universal) {
+            if (attrs["name"].orEmpty() !in femaleNames) continue
+            outfitItemOf(kind, id, attrs, marketItems, CatalogSex.Male)?.let(items::add)
         }
         items.sortBy { it.id }
         return applyVariantSuffix(items)
+    }
+
+    /** 一条套装 / 翅膀条目；[CatalogKind.Clothing] 只要体力大于 20 的套装。 */
+    private fun outfitItemOf(
+        kind: CatalogKind,
+        id: String,
+        attrs: Map<String, String>,
+        marketItems: Map<String, List<Map<String, String>>>,
+        sex: CatalogSex,
+    ): CatalogItem? {
+        val hp = HpRegex.find(attrs["hp"].orEmpty())?.groupValues?.get(1)?.toIntOrNull() ?: 0
+        if (kind == CatalogKind.Clothing && hp <= 20) return null
+        return CatalogItem(
+            id = "x" + id.removePrefix("0x"),
+            name = attrs["name"].orEmpty(),
+            sex = sex,
+            hp = hp,
+            description = attrs["desc"]?.trim()?.takeIf { it.isNotEmpty() },
+            renewals = buildRenewals(marketItems[id]),
+        )
     }
 
     /**
