@@ -1,6 +1,7 @@
 package com.careful.hyperfvm.compose.component.itemQuery
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -35,9 +36,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
@@ -50,6 +53,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
@@ -66,6 +70,12 @@ private const val CardEnterDurationMillis = 220
 
 /** 相邻两张卡片的入场动画错开间隔，同一页内依次淡入。 */
 private const val CardEnterStaggerMillis = 25
+
+/**
+ * 出结果时列表高度变化的弹簧：从一张提示卡长到一屏结果，弹层跟着一起长高，
+ * 而不是瞬间撑开；规格与仪表盘详情弹层、数据图合集的摘要展开一致。
+ */
+private val ResultResizeSpec = folmeSpring<IntSize>(damping = 1.0f, response = 0.35f)
 
 /** 距列表底部还剩几条时开始追加，与 miuix Overscroll + Load More 示例同款。 */
 private const val LoadMoreThreshold = 3
@@ -200,7 +210,12 @@ fun ItemQuerySheet(show: Boolean, onDismissRequest: () -> Unit) {
                 state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = false),
+                    .weight(1f, fill = false)
+                    // 出结果时列表从一张提示卡长到一屏结果：高度变化走弹簧，弹层跟着一起
+                    // 长高。clipToBounds 必须写在 animateContentSize 之前（更外层）：动画
+                    // 期间新内容被裁在动画后的高度里，像从弹层底部「长」出来。
+                    .clipToBounds()
+                    .animateContentSize(animationSpec = ResultResizeSpec),
                 contentPadding = PaddingValues(bottom = 16.dp + navigationBarBottom),
                 verticalArrangement = Arrangement.spacedBy(SheetCardGap),
             ) {

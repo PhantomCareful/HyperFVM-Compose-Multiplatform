@@ -1,5 +1,6 @@
 package com.careful.hyperfvm.compose.component.vip
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,10 +27,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.card.accentCardContentColor
@@ -42,6 +45,7 @@ import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.sheetCardColor
 import com.careful.hyperfvm.compose.ui.sheetTextFieldColors
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -53,6 +57,12 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /** 弹层内卡片之间的标准间距，与道具查询弹层一致。 */
 private val GrowthCardGap = 10.dp
+
+/**
+ * 算出结果时列表高度变化的弹簧：从一张提示卡长到一屏结果，弹层跟着一起长高，
+ * 而不是瞬间撑开；规格与道具查询弹层一致。
+ */
+private val ResultResizeSpec = folmeSpring<IntSize>(damping = 1.0f, response = 0.35f)
 
 /**
  * 计算按钮的内边距：上下跟 TextField 的默认 insideMargin 对齐（各 16dp），
@@ -131,7 +141,12 @@ fun VipGrowthSheet(
                 state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = false),
+                    .weight(1f, fill = false)
+                    // 算出结果时列表从一张提示卡长到一屏结果：高度变化走弹簧，弹层跟着一起
+                    // 长高。clipToBounds 必须写在 animateContentSize 之前（更外层）：动画
+                    // 期间新内容被裁在动画后的高度里，像从弹层底部「长」出来。
+                    .clipToBounds()
+                    .animateContentSize(animationSpec = ResultResizeSpec),
                 contentPadding = PaddingValues(bottom = 16.dp + navigationBarBottom),
                 verticalArrangement = Arrangement.spacedBy(GrowthCardGap),
             ) {
