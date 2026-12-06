@@ -30,8 +30,9 @@ internal object ItemQueryCache {
      * 4：体力属性从源数据的整句「体力+30」剥成纯数字，旧缓存里的原始值不能再凑合用。
      * 5：数据源改为 config.data 包优先，文件头改记来源标记。
      * 6：礼包行去掉 isWeapon（取图策略统一到 CatalogRepository）。
+     * 7：礼包补充单行顿号清单与单件礼包的拆法，并用 market_goods.xml 修正描述里认不出的条目。
      */
-    private const val FormatVersion = 6
+    private const val FormatVersion = 7
 
     /** 条数上限：文件损坏时不能按一个巨大的数字去预分配。 */
     private const val MaxEntries = 200_000

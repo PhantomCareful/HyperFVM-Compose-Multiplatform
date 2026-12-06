@@ -37,10 +37,15 @@ import kotlinx.coroutines.yield
  * 「随机开出以下物品之一:」）在解析时拆成 [ItemBag]，子项按名字反查道具表拿到图片 id，
  * 界面就能按「图标 + 名字 + 数量」逐行展示；行首的「0星」这类星级标记只在反查道具时剥掉，
  * 展示时保留原文。
- * 子项默认一行一个，少数礼包把整串子项写在同一行、用顿号隔开（如「雅典娜守护宝藏A」）。
+ * 子项默认一行一个，少数礼包把整串子项写在同一行、用顿号隔开（如「雅典娜守护宝藏A」），
+ * 早先 VIP1~12 的升级礼包就是这种一行顿号的写法。
  *
  * 还有一类礼包根本不写「获得 / 开出」的说明，描述里直接就是内容清单（如「壮壮牛技能书箱」
- * 的四行「壮壮牛-初级技能书X1」），靠「连续多行都像道具」识别，见 [parseFixedBag]。
+ * 的四行「壮壮牛-初级技能书X1」），靠「连续多行都像道具」识别，见 [parseFixedBag]；
+ * 清单只有一件道具（VIP12 的「威望币(10000)x1」）也照拆。
+ *
+ * card_desc 的描述偶尔和实际发放对不上（「礼券550」实为「礼券(500D)」+「礼券(50D)」），
+ * 这时用发放端的 `market_goods.xml` 做定点修正，见 [MarketGoods] 与 [repairBag]。
  *
  * 整表解析只在一处发生，预热与首次查询共用一把锁：预热会延迟 2 s 并降到后台线程优先级，
  * 避免启动首帧与解析抢 CPU。
@@ -48,6 +53,9 @@ import kotlinx.coroutines.yield
 object ItemQueryRepository {
 
     private const val CardDescFileName = "card_desc.xml"
+
+    /** 发放端的礼包内容表：card_desc 描述认不出的子项靠它修正。 */
+    private const val MarketGoodsFileName = "market_goods.xml"
 
     /** 一条 `<item ... />`，与 [com.careful.hyperfvm.compose.data.catalog.CatalogRepository] 的解析口径一致。 */
     private val ItemTagRegex = Regex("<item\\s[^>]*/>")
@@ -215,22 +223,25 @@ object ItemQueryRepository {
                 }
                 return@withLock cached
             }
+            // 礼包内容修正用发放端的 market_goods.xml：只在真要解析时读一次，
+            // 命中磁盘缓存就完全不碰这份 12 MB 的配置。
+            val market = GameConfigSource.read(env, MarketGoodsFileName)
             // 真解析：登记到重建台账，仪表盘顶部据此弹进度卡并暂时锁住卡片点击。
             // 解析可能被取消（换包 / 退出），finish 必须放 finally，否则卡会一直挂着。
             val build = DataIndexBuilding.start(
                 IndexBuildTaskKey,
-                DataIndexBuilding.weightOf(source.body.length),
+                DataIndexBuilding.weightOf(source.body.length + (market?.body?.length ?: 0)),
             )
             try {
                 val parsed = if (lowPriority) {
                     lowerCurrentThreadPriority()
                     try {
-                        parse(source.body) { build.progress(it) }
+                        parse(source.body, market?.body) { build.progress(it) }
                     } finally {
                         restoreThreadPriority()
                     }
                 } else {
-                    parse(source.body) { build.progress(it) }
+                    parse(source.body, market?.body) { build.progress(it) }
                 }
                 // 解析期间配置包被换掉（刷新完成 / clear），这份结果作废，也不写回缓存。
                 if (epoch == cacheEpoch) {
@@ -320,11 +331,18 @@ object ItemQueryRepository {
     /**
      * 解析整份道具表。
      *
+     * [marketXml] 是 `market_goods.xml` 的正文，给礼包内容做定点修正（见 [repairBag]）；
+     * 包里没有这份配置时传 null，礼包只按描述拆。
+     *
      * [onProgress] 分两段报进度（0..1）：标签扫描占前七成，礼包反查占后三成——
      * 后者要对一万五千余条描述逐条跑正则并反查名称索引，不比重扫描轻多少。
      * 两条路径都按 [ParseProgressInterval] 条节流一次，不逐行推状态。
      */
-    private suspend fun parse(xml: String, onProgress: (Float) -> Unit = {}): List<ItemEntry> {
+    private suspend fun parse(
+        xml: String,
+        marketXml: String? = null,
+        onProgress: (Float) -> Unit = {},
+    ): List<ItemEntry> {
         val result = ArrayList<ItemEntry>(EstimateCount)
         val length = xml.length.coerceAtLeast(1)
         var index = 0
@@ -354,13 +372,18 @@ object ItemQueryRepository {
         // 礼包子项要按名字反查图片 id，先建一份名称索引（同名条目取先出现的那个）。
         val byName = HashMap<String, ItemEntry>(result.size)
         for (entry in result) byName.putIfAbsent(entry.name, entry)
+        // 发放端的礼包内容：按 id 索引，只给描述里认不出的子项做修正。
+        val marketBags = marketXml?.let {
+            MarketGoods.parse(it, result.associateBy { entry -> entry.id.lowercase() })
+        }
         onProgress(ItemIndexShare)
         val size = result.size.coerceAtLeast(1)
         return result.mapIndexed { position, entry ->
             if (position % ParseProgressInterval == 0) {
                 onProgress(ItemIndexShare + position.toFloat() / size * (1f - ItemIndexShare))
             }
-            entry.copy(bag = parseBag(entry.description, byName))
+            val bag = repairBag(parseBag(entry.description, byName), marketBags?.get(entry.id.lowercase()))
+            entry.copy(bag = bag)
         }
     }
 
@@ -382,6 +405,7 @@ object ItemQueryRepository {
      *   交给 [parseFixedBag]。
      *
      * 一行道具都认不出来时返回 null，界面按普通描述展示。
+     * 单行描述也照拆：VIP1~12 的升级礼包把整份清单写在一行、用顿号隔开。
      */
     private fun parseBag(description: String?, itemsByName: Map<String, ItemEntry>): ItemBag? {
         if (description == null) return null
@@ -390,7 +414,7 @@ object ItemQueryRepository {
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .toList()
-        if (lines.size < 2) return null
+        if (lines.isEmpty()) return null
         return if (isBagHeader(lines.first())) {
             parseAnnouncedBag(lines, itemsByName)
         } else {
@@ -430,22 +454,25 @@ object ItemQueryRepository {
      * 「壮壮牛-初级技能书X1 / 壮壮牛-高级技能书X1 / …」。
      *
      * 取最长的一段连续候选行：前面可能是「拥有该卡牌夹的人可消灭鼠军:…」这类说明，
-     * 后面可能是「【总价值800点券】」「道具不绑定」这类附注。拆出来至少要有两个候选，
-     * 否则不做拆分（单独一件道具的说明更像普通描述）——一行里用顿号列好几件的
-     * 「二哈汪(一转凭证A)x1、二哈汪(一转凭证B)x1」也算数。
+     * 后面可能是「【总价值800点券】」「道具不绑定」这类附注。每行先按顿号拆开再判断
+     * （VIP1~12 的升级礼包整份清单就一行）；单行描述只列一件道具（VIP12 的
+     * 「威望币(10000)x1」）也算礼包，多行描述不行——武器描述末尾的「爆炸范围3x3」
+     * 也长得像道具，不能当礼包拆。单件且认不出是什么、又没有 market 内容可修正时，
+     * 由 [repairBag] 放弃拆分。
      */
     private fun parseFixedBag(lines: List<String>, itemsByName: Map<String, ItemEntry>): ItemBag? {
         var bestStart = -1
         var bestEnd = -1
         var index = 0
         while (index < lines.size) {
-            if (!looksLikeFixedItem(lines[index], itemsByName)) {
+            if (!isFixedItemLine(lines[index], itemsByName)) {
                 index++
                 continue
             }
             var end = index
-            while (end + 1 < lines.size && looksLikeFixedItem(lines[end + 1], itemsByName)) end++
-            if (end - index > bestEnd - bestStart) {
+            while (end + 1 < lines.size && isFixedItemLine(lines[end + 1], itemsByName)) end++
+            // 初值是 -1：第一段候选（哪怕只有一行）必须能选进来。
+            if (bestStart < 0 || end - index > bestEnd - bestStart) {
                 bestStart = index
                 bestEnd = end
             }
@@ -453,7 +480,9 @@ object ItemQueryRepository {
         }
         if (bestStart < 0) return null
         val entries = (bestStart..bestEnd).flatMap { parseBagEntries(lines[it], itemsByName) }
-        if (entries.size < 2) return null
+        if (entries.isEmpty()) return null
+        // 单件礼包只收单行描述，见上方注释（多行描述里的单行候选多是武器数值）。
+        if (entries.size < 2 && lines.size > 1) return null
         return ItemBag(
             // 清单前面的说明当首行（如「拥有该卡牌夹的人可消灭鼠军:」），后面的当附注。
             header = lines.subList(0, bestStart).joinToString("").takeIf { it.isNotEmpty() },
@@ -461,6 +490,46 @@ object ItemQueryRepository {
             entries = entries,
         )
     }
+
+    /** 固定礼包的一行候选：按顿号拆开后每一段都像道具（拆不开时就是整行）。 */
+    private fun isFixedItemLine(line: String, itemsByName: Map<String, ItemEntry>): Boolean {
+        val parts = splitBagLine(line, itemsByName)
+        return parts.isNotEmpty() && parts.all { looksLikeFixedItem(it, itemsByName) }
+    }
+
+    /**
+     * 用发放端配置修正礼包内容（[MarketGoods]）。
+     *
+     * 描述拆出来的子项里有认不出的（不在道具表、也不是货币行）才动手：
+     * - 全部认不出：整份内容换成 market 的（「每日工资VIP13」的「礼券550」实为
+     *   「礼券(500D)」+「礼券(50D)」，再加上「2小时双倍经验卡」）；
+     * - 条数一致：只按位置替换认不出的行，认得出的保留原文（星级、「(30天)」这类
+     *   描述里才有的信息 market 没有）；
+     * - 条数对不上：不动，宁可留着原文也不拼出一份错位的内容。
+     *
+     * market 里没有这份礼包时，只处理「单行单件又认不出」这种弱证据的拆分：
+     * 丢掉，按普通描述展示（如「打开可获得玛奇朵之星x1」这种整句描述）。
+     */
+    private fun repairBag(bag: ItemBag?, market: List<BagEntry>?): ItemBag? {
+        if (bag == null) return null
+        val unresolved = bag.entries.map { isUnresolvedEntry(it) }
+        if (unresolved.none { it }) return bag
+        val replacement = market.orEmpty()
+        if (replacement.isEmpty()) {
+            val looseSingle = bag.entries.size == 1 && bag.header == null && bag.note == null
+            return if (looseSingle && unresolved.first()) null else bag
+        }
+        if (unresolved.all { it }) return bag.copy(entries = replacement)
+        if (replacement.size != bag.entries.size) return bag
+        val merged = bag.entries.mapIndexed { position, entry ->
+            if (unresolved[position]) replacement[position] else entry
+        }
+        return bag.copy(entries = merged)
+    }
+
+    /** 认得出来的子项：反查到了道具 id，或者是「5000金币」这种货币行。 */
+    private fun isUnresolvedEntry(entry: BagEntry): Boolean =
+        entry.itemId == null && !BagCurrencyRegex.matches(entry.name)
 
     /** 首行是不是礼包说明：提到「获得 / 开出」并以冒号结尾，且不超过长度上限。 */
     private fun isBagHeader(line: String): Boolean =
