@@ -6,13 +6,15 @@ package com.careful.hyperfvm.compose.data.cardDetail
  * 品阶从 I 到 XVIII：`star_fusion_1..16` 对应 I~XVI，`star_fusion_M` / `star_fusion_U`
  * 对应 XVII / XVIII——这两个等级还没有卡片开放，CSV 里也全是空值，所以每列只存前 16 级。
  * CSV 的「附加倍率总和」是初级 + 灵魂相加的结果（Java 版没写计算才手动补的），
- * 不单独迁移，界面上按当前开关与品阶现算。
+ * 不单独迁移，界面上按当前开关与品阶现算；葡萄味软糖的「木盘总附加 / 棉花总附加」同理。
  *
  * 每张融合卡的品阶表都由若干 [FusionSeries] 组成：行数、大标题与数值单位各卡不同
- * （刺梨烧烤盘是附加倍率与深度寒气，雪芭煮蛋器是定身概率 / 定身时间 / 毒气伤害 / 附加攻击力）。
+ * （刺梨烧烤盘是附加倍率与深度寒气，雪芭煮蛋器是定身概率 / 定身时间 / 毒气伤害 / 附加攻击力，
+ * 葡萄味软糖是泡泡时间与深度融合 / 灵魂融合两段体力附加）。
  * 其中带 [FusionEffect] 的几行参与「售后服务」里的计算：初级 / 灵魂附加倍率按开关与滑杆
  * 选出这一档后相加，加在星级数据的增幅倍率表上；灵魂融合的附加攻击力进攻击力公式的
- * 「品阶附加攻击力」；其余行（深度寒气、定身、毒气伤害）只展示，不参与任何运算。
+ * 「品阶附加攻击力」；深度融合 / 灵魂融合的附加体力按 [FusionHealthKind] 加在星级表的体力列上；
+ * 其余行（深度寒气、定身、毒气伤害、泡泡时间）只展示，不参与任何运算。
  */
 internal class CardFusion(
     /** 品阶表的各行数据，顺序即页面上的展示顺序。 */
@@ -48,11 +50,25 @@ internal class CardFusion(
     private val primaryAmplify: List<Double>? = series.numbersOf(FusionEffect.PrimaryAmplify)
     private val soulAmplify: List<Double>? = series.numbersOf(FusionEffect.SoulAmplify)
     private val soulAttack: List<Double>? = series.numbersOf(FusionEffect.SoulAttack)
+    private val deepPlateHealth: List<Double>? = series.numbersOf(FusionEffect.DeepPlateHealth)
+    private val deepCottonHealth: List<Double>? = series.numbersOf(FusionEffect.DeepCottonHealth)
+    private val soulPlateHealth: List<Double>? = series.numbersOf(FusionEffect.SoulPlateHealth)
+    private val soulCottonHealth: List<Double>? = series.numbersOf(FusionEffect.SoulCottonHealth)
 
     /** 品阶表里有没有初级 / 灵魂附加倍率：决定「售后服务」里出哪几个开关。 */
     val hasPrimaryAmplify: Boolean get() = primaryAmplify != null
     val hasSoulAmplify: Boolean get() = soulAmplify != null
     val hasSoulAttack: Boolean get() = soulAttack != null
+
+    /** 品阶表里有没有深度融合 / 灵魂融合的体力附加（两路任一路有就算有）。 */
+    val hasDeepHealth: Boolean get() = deepPlateHealth != null || deepCottonHealth != null
+    val hasSoulHealth: Boolean get() = soulPlateHealth != null || soulCottonHealth != null
+
+    /** 品阶表里有附加体力的那几路体力：状态行按它逐路列附加量。 */
+    val healthKinds: Set<FusionHealthKind> = buildSet {
+        if (deepPlateHealth != null || soulPlateHealth != null) add(FusionHealthKind.Plate)
+        if (deepCottonHealth != null || soulCottonHealth != null) add(FusionHealthKind.Cotton)
+    }
 
     /** 当前选择下实际生效的附加倍率：初级没开是 0，灵魂没开只算初级那一段。 */
     fun amplifyAt(selection: FusionSelection): Double {
@@ -73,6 +89,29 @@ internal class CardFusion(
         if (!selection.soulEnabled) return 0.0
         val index = (selection.level - 1).coerceIn(0, maxLevel - 1)
         return attack[index]
+    }
+
+    /**
+     * 当前选择下某一路体力的品阶附加（实际数值）：没开对应开关、或品阶表里没有这一栏时是 0。
+     *
+     * 深度融合那一段由 [FusionSelection.primaryEnabled] 管，灵魂融合那一段由
+     * [FusionSelection.soulEnabled] 管（灵魂开关要求先开深度融合，所以两段会一起加起来）。
+     * 棉花类的「万」单位在录入品阶数据时已换成实际数值，这里不再做单位换算。
+     */
+    fun healthAt(selection: FusionSelection, kind: FusionHealthKind): Double {
+        val index = (selection.level - 1).coerceIn(0, maxLevel - 1)
+        val deep = when (kind) {
+            FusionHealthKind.Plate -> deepPlateHealth
+            FusionHealthKind.Cotton -> deepCottonHealth
+        }
+        val soul = when (kind) {
+            FusionHealthKind.Plate -> soulPlateHealth
+            FusionHealthKind.Cotton -> soulCottonHealth
+        }
+        var total = 0.0
+        if (selection.primaryEnabled) total += deep?.getOrNull(index) ?: 0.0
+        if (selection.soulEnabled) total += soul?.getOrNull(index) ?: 0.0
+        return total
     }
 }
 
@@ -95,7 +134,7 @@ internal class FusionSeries(
     val effect: FusionEffect? = null,
 )
 
-/** 品阶数据参与「售后服务」计算的几段：两个附加倍率与灵魂融合的附加攻击力。 */
+/** 品阶数据参与「售后服务」计算的几段：两个附加倍率、灵魂融合的附加攻击力与两路体力附加。 */
 internal enum class FusionEffect {
     /** 初级融合附加倍率：叠到星级表的增幅倍率上。 */
     PrimaryAmplify,
@@ -105,6 +144,31 @@ internal enum class FusionEffect {
 
     /** 灵魂融合附加攻击力：进攻击力公式的「品阶附加攻击力」。 */
     SoulAttack,
+
+    /** 深度融合的木盘体力附加：加在星级表的木盘体力列上。 */
+    DeepPlateHealth,
+
+    /** 深度融合的棉花体力附加：加在星级表的棉花体力列上。 */
+    DeepCottonHealth,
+
+    /** 灵魂融合的木盘体力附加：与深度融合那一段一起加在木盘体力列上。 */
+    SoulPlateHealth,
+
+    /** 灵魂融合的棉花体力附加：与深度融合那一段一起加在棉花体力列上。 */
+    SoulCottonHealth,
+}
+
+/**
+ * 承载类融合卡的两路体力：木盘（直接承载卡片）与棉花（在空中变成棉花糖）。
+ *
+ * 两路数据录入时都已经换成实际数值（棉花类的「万」已展开），不再区分单位。
+ */
+internal enum class FusionHealthKind(val label: String) {
+    /** 木盘类体力：作为盘子承载卡片时的体力。 */
+    Plate("木盘"),
+
+    /** 棉花类体力：作为棉花糖承载卡片时的体力。 */
+    Cotton("棉花"),
 }
 
 /** 品阶表的数字行：逐级数值直接按数字展示。 */
@@ -121,11 +185,13 @@ private fun List<FusionSeries>.numbersOf(effect: FusionEffect): List<Double>? =
 /**
  * 「售后服务」品阶小节的开关与滑杆状态。
  *
- * 默认两个开关全关；打开初级融合后灵魂开关与滑杆才出现，滑杆默认停在 I 级。
- * 没有初级附加倍率的卡（雪芭煮蛋器）由灵魂开关直接当闸门，打开后才出滑杆。
+ * 默认两个开关全关；打开第一段（初级融合 / 深度融合）后灵魂开关与滑杆才出现，滑杆默认停在 I 级。
+ * 没有第一段的卡（雪芭煮蛋器）由灵魂开关直接当闸门，打开后才出滑杆。
+ * 葡萄味软糖的第一段是深度融合（只给体力附加），与刺梨烧烤盘的初级融合同构。
  * 关掉闸门时整段收起并回到默认值，再次打开仍从 I 级开始。
  */
 internal data class FusionSelection(
+    /** 第一段（初级融合附加倍率 / 深度融合附加体力）是否启用。 */
     val primaryEnabled: Boolean = false,
     val soulEnabled: Boolean = false,
     /** 滑杆位置：1 对应品阶 I，16 对应品阶 XVI。 */

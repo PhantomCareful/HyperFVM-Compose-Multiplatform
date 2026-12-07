@@ -410,6 +410,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                     inputs = attackInputs,
                     // 产火增幅列：火苗产量加成、真爱结晶、金卡援护与炎焱兔。
                     productionInputs = productionInputs,
+                    // 融合卡的体力附加：深度融合 / 灵魂融合选中的档位叠在星级表体力列上。
+                    fusionSelection = fusionSelection,
                 )
             }
         }

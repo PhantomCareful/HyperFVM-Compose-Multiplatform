@@ -41,8 +41,11 @@ import com.careful.hyperfvm.compose.component.card.accentCardColors
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.data.cardDetail.AttackInputs
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
+import com.careful.hyperfvm.compose.data.cardDetail.CottonLifetimeMinutes
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
+import com.careful.hyperfvm.compose.data.cardDetail.FusionHealthKind
+import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.ProductionInputs
 import com.careful.hyperfvm.compose.data.cardDetail.StarLevel
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
@@ -64,6 +67,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.overScrollHorizontal
+import kotlin.math.round
 
 /** 内容区的左右边距：与「基本资料」版块、页面其它卡片一致。 */
 private val StatsSidePadding = 12.dp
@@ -85,6 +89,9 @@ private val StatTableHeaderHeight = 40.dp
 
 /** 表头分两行时的高度：放得下 18sp 的数据名与 14sp 的限定说明。 */
 private val StatTableHeaderTwoLineHeight = 52.dp
+
+/** 表头分三行时的高度：数据名、限定说明、单位说明各一行（承载卡的「承受时长」）。 */
+private val StatTableHeaderThreeLineHeight = 68.dp
 
 /** 表头缩字的下限：数据名那一行不低于 12sp，第二行的限定说明不低于 10sp。 */
 private val StatHeaderMinFontSize = 12.sp
@@ -132,8 +139,8 @@ private val SkillRowHeight = DecomposeImageSize + BasicComponentInsideMargin * 2
 /**
  * 「各种数据」版块：星级数据 → 品阶数据 → 技能数据 → 分解兑换。
  *
- * 各节按数据有无自动显隐：品阶数据只有融合卡的 `star_fusion` 才有（目前是刺梨烧烤盘与雪芭煮蛋器）；
- * 不支持技能的卡保留技能节，只换成一句说明。
+ * 各节按数据有无自动显隐：品阶数据只有融合卡的 `star_fusion` 才有（目前是刺梨烧烤盘、
+ * 雪芭煮蛋器与葡萄味软糖）；不支持技能的卡保留技能节，只换成一句说明。
  *
  * 星级 / 品阶是同一套结构（[StatBlock]），共用 [StatTable]；有攻击路线的卡在星级表里
  * 直接接上「增幅攻击力」列（多路时分方向），不再另开攻击力版块；
@@ -151,6 +158,8 @@ private val SkillRowHeight = DecomposeImageSize + BasicComponentInsideMargin * 2
  *
  * [inputs] 是攻击力列的全部输入：食神谱 / 图鉴、真爱结晶、金卡援护与拐卡数值。
  * [productionInputs] 是产火增幅列的全部输入：火苗产量加成、真爱结晶、金卡援护与炎焱兔倍率。
+ * [fusionSelection] 是品阶小节当前的开关与档位：葡萄味软糖的星级表体力列靠它
+ * 叠上深度融合 / 灵魂融合选出来的附加体力。
  */
 @Composable
 internal fun CardStatsTab(
@@ -159,6 +168,7 @@ internal fun CardStatsTab(
     amplifyBonus: Double,
     inputs: AttackInputs,
     productionInputs: ProductionInputs,
+    fusionSelection: FusionSelection,
 ) {
     LazyColumn(
         // 铺满内容区：内容不满一屏时空白处的手势也能进列表，折叠与回弹才会响应。
@@ -170,7 +180,7 @@ internal fun CardStatsTab(
         ),
     ) {
         if (card.blocks.isNotEmpty()) {
-            item(key = "starSection") { StarSection(card, amplifyBonus, inputs) }
+            item(key = "starSection") { StarSection(card, amplifyBonus, inputs, fusionSelection) }
         }
         if (card.tiers.isNotEmpty()) {
             item(key = "tierSection") { TierSection(card.tiers) }
@@ -225,17 +235,26 @@ private fun StatSectionTitle(text: String) {
  * 或这一路自己的名单类 / 子弹类增幅）就换强调色——平射增幅只点亮「水平」那一路，
  * 其余方向保持常规色。
  *
+ * 融合卡的品阶体力附加也在这里叠：葡萄味软糖的两列体力各自按 [fusionSelection]
+ * 选中的深度 / 灵魂档位加上附加体力，没开开关时与普通曲线一样。
+ *
  * 攻击力列的表头分两行写：第一行固定「增幅攻击力」，第二行列宽只按较长的
  * 一行（「不转·水平」）量，不会被整串长标题把整列撑得很宽。
  */
 @Composable
-private fun StarSection(card: DefenseCard, amplifyBonus: Double, inputs: AttackInputs) {
+private fun StarSection(
+    card: DefenseCard,
+    amplifyBonus: Double,
+    inputs: AttackInputs,
+    fusionSelection: FusionSelection,
+) {
     StatSectionTitle("星级数据")
     val blocks = card.blocks
+    val fusion = card.fusion
     val levels = remember(blocks) { visibleLevels(blocks, StarLevel.Count) }
     // 攻击力列每格都按星级下标排满 19 格，缺数据的星级在这里补成「—」。
     val attacks = remember(card, inputs) { card.attackSeries(inputs) }
-    val columns = remember(blocks, levels, amplifyBonus, inputs, attacks) {
+    val columns = remember(blocks, levels, amplifyBonus, inputs, attacks, fusion, fusionSelection) {
         buildColumns(
             blocks = blocks,
             levels = levels,
@@ -243,6 +262,8 @@ private fun StarSection(card: DefenseCard, amplifyBonus: Double, inputs: AttackI
             healthScale = inputs.bonus.healthScale,
             // 太阳饼的「生产时间减少2秒」直接减在产火间隔行上。
             fireRateReduction = inputs.bonus.fireRateReduction,
+            // 品阶选中的附加体力：只有标了 fusionHealth 的体力块会用到。
+            fusionHealthBonus = { kind -> fusion?.healthAt(fusionSelection, kind) ?: 0.0 },
         ) +
             attacks.map { series ->
                 StatColumn(
@@ -367,15 +388,16 @@ private fun StatTable(
         )
         return
     }
-    // 有分两行写的表头（攻击力列与带形态小标题的列）时整张表一起加高：各行行首才能与右侧逐行对齐。
-    val headerHeight = if (columns.any { it.detail.isNotEmpty() }) {
-        StatTableHeaderTwoLineHeight
-    } else {
-        StatTableHeaderHeight
+    // 表头有三行（带单位说明）时最高、两行（攻击力列与带形态小标题的列）次之，否则单行；
+    // 整张表一起统一高度，各行行首才能与右侧逐行对齐。
+    val headerHeight = when {
+        columns.any { it.unit.isNotEmpty() } -> StatTableHeaderThreeLineHeight
+        columns.any { it.detail.isNotEmpty() } -> StatTableHeaderTwoLineHeight
+        else -> StatTableHeaderHeight
     }
-    // 列宽按表头的每一行分别量：两行各放各的，不把两段拼起来算成一串长文。
+    // 列宽按表头的每一行分别量：三行各放各的，不把几段拼起来算成一串长文。
     val cellWidth = rememberStatCellWidth(
-        labels = columns.flatMap { listOf(it.title, it.detail) }.filter { it.isNotEmpty() },
+        labels = columns.flatMap { listOf(it.title, it.detail, it.unit) }.filter { it.isNotEmpty() },
         values = columns.flatMap { it.values },
     )
     val scrollState = rememberScrollState()
@@ -418,6 +440,7 @@ private fun StatTable(
                             modifier = Modifier.fillMaxWidth(),
                             height = headerHeight,
                             detail = column.detail,
+                            unit = column.unit,
                         )
                         column.values.forEach { text ->
                             StatValueCell(
@@ -543,53 +566,90 @@ private fun StatHorizontalScroll(
 /**
  * 摊平后的一列：表头文字、逐星级的格子文字，以及这一列是否吃过增幅或体力倍率。
  *
- * 表头拆成 [title] 与 [detail] 两段：普通列只有 [title]；攻击力列（「攻击力」+「紫红子弹」）
- * 与只写形态（「不转」「初级融合」）的列带 [detail] 作小标题——手机竖屏分两行写，
- * [oneLineLabel] 再供 PAD 拼回一行。
+ * 表头拆成 [title]、[detail]、[unit] 三段：普通列只有 [title]；攻击力列（「攻击力」+「紫红子弹」）
+ * 与只写形态（「不转」「初级融合」）的列带 [detail] 作小标题；承载卡的「承受时长」列
+ * 再带 [unit]（「单位为分钟」）作第三行——手机竖屏分三行写，[oneLineLabel] 再供 PAD 拼回一行。
  */
 private class StatColumn(
     val title: String,
     val values: List<String>,
     val amplified: Boolean,
     val detail: String = "",
+    val unit: String = "",
 ) {
-    /** PAD 布局一行放下的写法：「增幅攻击力（不转·水平）」；没有第二段时只写标题。 */
-    val oneLineLabel: String get() = if (detail.isEmpty()) title else "$title（$detail）"
+    /** PAD 布局一行放下的写法：「承受时长（不转·岩浆/海底，单位为分钟）」；没有后两段时只写标题。 */
+    val oneLineLabel: String
+        get() = when {
+            detail.isEmpty() && unit.isEmpty() -> title
+            unit.isEmpty() -> "$title（$detail）"
+            detail.isEmpty() -> "$title（$unit）"
+            else -> "$title（$detail，$unit）"
+        }
 }
 
-/** 把各 Block 的行按顺序摊平成列；增幅加成只作用在增幅倍率行，体力倍率只作用在体力行。 */
+/**
+ * 把各 Block 的行按顺序摊平成列；增幅加成只作用在增幅倍率行，体力倍率只作用在体力行。
+ *
+ * [fusionHealthBonus] 按路取产品阶选中的体力附加：[StatRow.fusionHealth] 非空的体力行
+ * 把它加在每一格上（先加附加、再乘食神谱的体力倍率）；标了 [StatRow.healthDrainPerSecond]
+ * 的承受时长行再按棉花体力折算（体力 ÷ 每秒伤害，上限 [CottonLifetimeMinutes] 分钟）。
+ */
 private fun buildColumns(
     blocks: List<StatBlock>,
     levels: List<Int>,
     amplifyBonus: Double,
     healthScale: Double,
     fireRateReduction: Double = 0.0,
-): List<StatColumn> = blocks.flatMap { block ->
-    val bonus = if (block.kind == StatKind.Amplify) amplifyBonus else 0.0
-    val scale = if (block.kind == StatKind.Health) healthScale else 1.0
-    // 太阳饼的「生产时间减少N秒」只作用在产火间隔行上，与冷却时间的直接减秒分开。
-    val reduction = if (block.kind == StatKind.FireRate) fireRateReduction else 0.0
-    block.rows.map { row ->
-        val (title, detail) = columnHeader(block, row)
-        StatColumn(
-            title = title,
-            values = levels.map { level ->
-                val value = row.values.getOrNull(level) ?: StatValue.Missing
-                if (reduction > 0.0 && value is StatValue.Num) {
-                    formatStatNumber((value.value - reduction).coerceAtLeast(0.0))
+    fusionHealthBonus: (FusionHealthKind) -> Double = { 0.0 },
+): List<StatColumn> = run {
+    // 承受时长由棉花体力折算：先找同一张卡里标了棉花的那一行当底稿。
+    val cottonRow = blocks.firstNotNullOfOrNull { block ->
+        block.rows.firstOrNull { it.fusionHealth == FusionHealthKind.Cotton }
+    }
+    val cottonBonus = cottonRow?.fusionHealth?.let(fusionHealthBonus) ?: 0.0
+    blocks.flatMap { block ->
+        val bonus = if (block.kind == StatKind.Amplify) amplifyBonus else 0.0
+        val scale = if (block.kind == StatKind.Health) healthScale else 1.0
+        // 太阳饼的「生产时间减少N秒」只作用在产火间隔行上，与冷却时间的直接减秒分开。
+        val reduction = if (block.kind == StatKind.FireRate) fireRateReduction else 0.0
+        block.rows.map { row ->
+            val (title, detail) = columnHeader(block, row)
+            // 只有产品阶体力附加的行才加这一项：同一块表里的盘子 / 棉花行各算各的。
+            val healthBonus = row.fusionHealth?.let(fusionHealthBonus) ?: 0.0
+            val drain = row.healthDrainPerSecond
+            StatColumn(
+                title = title,
+                values = levels.map { level ->
+                    val value = row.values.getOrNull(level) ?: StatValue.Missing
+                    val cotton = cottonRow?.values?.getOrNull(level)
+                    if (drain != null && cotton is StatValue.Num) {
+                        // 承受时长 = 最终棉花体力 ÷ 每秒伤害，最多撑到棉花自动销毁的 20 分钟；
+                        // 口径与体力列一致（先加附加、再乘食神谱的体力倍率），保留两位小数展示。
+                        val minutes = (cotton.value + cottonBonus) * healthScale / drain / 60.0
+                        formatStatNumber(round(minutes.coerceAtMost(CottonLifetimeMinutes) * 100) / 100)
+                    } else if (reduction > 0.0 && value is StatValue.Num) {
+                        formatStatNumber((value.value - reduction).coerceAtLeast(0.0))
+                    } else {
+                        statText(
+                            value = value,
+                            amplifyBonus = bonus,
+                            copies = row.copies,
+                            cap = row.cap,
+                            healthScale = scale,
+                            healthBonus = healthBonus,
+                        )
+                    }
+                },
+                // 折算列跟着体力列一起标强调色：附加体力或食神谱倍率改变了时长。
+                amplified = if (drain != null) {
+                    cottonBonus != 0.0 || healthScale != 1.0
                 } else {
-                    statText(
-                        value = value,
-                        amplifyBonus = bonus,
-                        copies = row.copies,
-                        cap = row.cap,
-                        healthScale = scale,
-                    )
-                }
-            },
-            amplified = bonus != 0.0 || scale != 1.0 || reduction > 0.0,
-            detail = detail,
-        )
+                    bonus != 0.0 || scale != 1.0 || reduction > 0.0 || healthBonus != 0.0
+                },
+                detail = detail,
+                unit = block.unit,
+            )
+        }
     }
 }
 
@@ -617,7 +677,9 @@ private fun rememberStatCellWidth(labels: List<String>, values: List<String>): D
  * 裸表头：数据名直接画在页面底色上，不包 Card，与下方数据格同宽对齐。
  *
  * [detail] 是第二行的限定说明：攻击力列写形态 / 方向（「不转·水平」），
- * 只写形态的数据列写「初级融合」这类小标题，其余列留空、保持单行。两行都不换行，放不下时各自按阶梯字号缩字；
+ * 只写形态的数据列写「初级融合」这类小标题，其余列留空、保持单行。
+ * [unit] 是第三行的单位说明（承载卡的「承受时长」写「单位为分钟」），空着不占行。
+ * 三行都不换行，放不下时各自按阶梯字号缩字；
  * [height] 要和同一张表的其它表头一致，否则列头高度不同、右侧逐行就不齐了；
  * 转置表里行首的数据名也用它画，传数据行高才能与右侧数值格逐行对齐。
  */
@@ -627,12 +689,13 @@ private fun StatHeaderText(
     modifier: Modifier = Modifier,
     height: Dp = StatTableHeaderHeight,
     detail: String = "",
+    unit: String = "",
 ) {
     Box(
         modifier = modifier.height(height),
         contentAlignment = Alignment.Center,
     ) {
-        if (detail.isEmpty()) {
+        if (detail.isEmpty() && unit.isEmpty()) {
             StatHeaderLine(
                 text = text,
                 fontSize = MiuixTheme.textStyles.title4.fontSize,
@@ -640,7 +703,7 @@ private fun StatHeaderText(
                 minFontSize = StatHeaderMinFontSize,
             )
         } else {
-            // 两行：上行是数据名，下行小一号、常规字重，写限定范围（形态 / 方向）。
+            // 两 / 三行：上行是数据名，下面小一号、常规字重，写限定范围（形态 / 方向）与单位。
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 StatHeaderLine(
                     text = text,
@@ -648,12 +711,22 @@ private fun StatHeaderText(
                     fontWeight = FontWeight.Medium,
                     minFontSize = StatHeaderMinFontSize,
                 )
-                StatHeaderLine(
-                    text = detail,
-                    fontSize = MiuixTheme.textStyles.body2.fontSize,
-                    fontWeight = FontWeight.Normal,
-                    minFontSize = StatHeaderDetailMinFontSize,
-                )
+                if (detail.isNotEmpty()) {
+                    StatHeaderLine(
+                        text = detail,
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        fontWeight = FontWeight.Normal,
+                        minFontSize = StatHeaderDetailMinFontSize,
+                    )
+                }
+                if (unit.isNotEmpty()) {
+                    StatHeaderLine(
+                        text = unit,
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        fontWeight = FontWeight.Normal,
+                        minFontSize = StatHeaderDetailMinFontSize,
+                    )
+                }
             }
         }
     }
@@ -791,18 +864,21 @@ private fun StatLabelCell(
  * 行标签能拆的再拆两段——大标题写属性名，小标题写形态 / 方向 / 子弹类型，
  * 手机竖屏分两行、PAD 拼回一行「攻击力（不转）」。
  *
- * 拆法按行标签的形态分三种：
- * 1. 纯形态名（「不转」「初级融合」），或形态 + 属性词（「不转攻击力」「不转倍率」「二转体力」）：
+ * 拆法按行标签的形态分四种：
+ * 1. 块带单位说明（[StatBlock.unit] 非空，「承受时长」写「单位为分钟」）：直接拿块名当大标题，
+ *    行标签本身就是完整的限定说明（「不转·岩浆/海底」），单位由 [StatColumn.unit] 管；
+ * 2. 纯形态名（「不转」「初级融合」），或形态 + 属性词（「不转攻击力」「不转倍率」「二转体力」）：
  *    去掉形态后留下的属性名当大标题；
- * 2. 攻击力块与增幅块里没有固定词尾的行（「紫红子弹」「其他方向」「终转×1.4」「终转叠加两次」）：
+ * 3. 攻击力块与增幅块里没有固定词尾的行（「紫红子弹」「其他方向」「终转×1.4」「终转叠加两次」）：
  *    大标题直接写块名，整段行标签进小标题；
- * 3. 其余块（「体力」「定身概率」这类行标签本身就能看懂）保持单行。
+ * 4. 其余块（「体力」「定身概率」这类行标签本身就能看懂）保持单行。
  *
  * 否则能量喵的平射与投手两张表都会只剩「不转 / 二转」，分不清是哪一项；
  * 雪芭煮蛋器的品阶表则会丢掉「定身概率」这类大标题。
  */
 private fun columnHeader(block: StatBlock, row: StatRow): Pair<String, String> {
     val title = block.title.substringBefore('(')
+    if (block.unit.isNotEmpty()) return title to row.label
     if (row.label == title) return title to ""
     if (row.label in FormOnlyLabels) return title.removeSuffix("倍率") to row.label
     val suffix = StatRowLabelSuffixes.firstOrNull { row.label.endsWith(it) && row.label.length > it.length }
@@ -1220,7 +1296,9 @@ private fun StatRow.hasValueAt(index: Int): Boolean {
  * [cap] 是这一行的强制归零上限，加成后超过上限的格子按 0 展示
  * （火盆 3.2 / 3.52、金牛座 6 / 7.2001）。
  *
- * [healthScale] 是体力行专用的倍率（食神谱「体力提升40%」→ 1.4），其余行传入 1.0。
+ * [healthScale] 是体力行专用的倍率（食神谱「体力提升40%」→ 1.4），其余行传入 1.0；
+ * [healthBonus] 是品阶选出来的固定体力附加（葡萄味软糖的深度融合 / 灵魂融合），
+ * 先加上它、再乘体力倍率——附加的那部分体力同样吃食神谱的加成。
  */
 private fun statText(
     value: StatValue,
@@ -1228,8 +1306,11 @@ private fun statText(
     copies: Int = 1,
     cap: Double? = null,
     healthScale: Double = 1.0,
+    healthBonus: Double = 0.0,
 ): String = when (value) {
-    is StatValue.Num -> formatStatNumber(amplified(value.value, amplifyBonus * copies, cap) * healthScale)
+    is StatValue.Num -> formatStatNumber(
+        (amplified(value.value, amplifyBonus * copies, cap) + healthBonus) * healthScale,
+    )
     is StatValue.Text -> value.text
     StatValue.Missing -> "—"
 }

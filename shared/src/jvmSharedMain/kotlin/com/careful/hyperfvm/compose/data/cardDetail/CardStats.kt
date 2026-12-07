@@ -62,6 +62,14 @@ internal sealed interface StatValue {
 }
 
 /**
+ * 棉花糖在场上的最长存活时间（分钟）：「承受时长」折算结果的上限。
+ *
+ * 承载卡的附加说明写「作为棉花糖使用时，在场上 20 分钟后自动销毁」，
+ * 所以体力堆得再高，承受时长也只显示到 20 分钟。
+ */
+internal const val CottonLifetimeMinutes = 20.0
+
+/**
  * 属性行：一整条星级曲线。
  *
  * [label] 只用于展示（如「不转攻击力」），[kind] 才决定参与哪种运算。
@@ -92,6 +100,22 @@ internal class StatRow(
      * 相当于「先把每份的增幅算完，再相加」：[copies] 用来补这个差额。
      */
     val copies: Int = 1,
+    /**
+     * 这一行体力吃产品阶里哪一路附加（木盘 / 棉花），null 表示不吃。
+     *
+     * 目前只有承载类融合卡「葡萄味软糖」用得上：它的品阶表分深度融合、灵魂融合
+     * 各给一次木盘体力与棉花体力附加，选中的档位在星级表的对应体力行上现算
+     * （[CardFusion.healthAt]）。同一块「体力」表里的两行各标各的路，互不影响。
+     */
+    val fusionHealth: FusionHealthKind? = null,
+    /**
+     * 把棉花体力折算成承受时长时每秒消耗的体力（岩浆 / 海底 10、毒气 100），null 表示这行不做折算。
+     *
+     * 承载卡的「承受时长」本来就是从棉花体力算出来的（体力 ÷ 每秒伤害，上限
+     * [CottonLifetimeMinutes] 分钟），葡萄味软糖的品阶附加把棉花体力抬高后，时长跟着现算；
+     * [values] 里保留 CSV 原值当底稿。
+     */
+    val healthDrainPerSecond: Double? = null,
 ) {
     init {
         require(values.isNotEmpty()) { "「$label」至少要有 1 格数据" }
@@ -119,6 +143,13 @@ internal class StatBlock(
      * 这时留 null：该块照常展示，但不进攻击力计算。
      */
     val amplifierCategory: AmplifierCategory? = null,
+    /**
+     * 表头的第三行：单位说明（承载卡的「承受时长」写「单位为分钟」）。
+     *
+     * 为空时表头照旧一两行；非空时整张表加高到三行，PAD 布局拼成
+     * 「承受时长（不转·岩浆/海底，单位为分钟）」一行。
+     */
+    val unit: String = "",
 )
 
 /** 星级表构造辅助：只写有值的格子，剩余自动补 [StatValue.Missing]。 */

@@ -105,7 +105,7 @@ private const val MonthEndText = "月末了，请注意清空积分和金券"
 
 /** 数据索引重建卡的文案。 */
 private const val IndexBuildingTitle = "正在构建数据索引"
-private const val IndexBuildingSummary = "游戏数据更新后，App需要重新构建数据索引以保证各项功能正常使用\n构建过程中仪表盘各功能暂停使用，App可能会出现卡顿，请您耐心等待"
+private const val IndexBuildingSummary = "游戏数据更新后，App需要重新构建数据索引以保证各项功能正常使用\n构建过程中，主页各功能暂停使用，App可能会出现卡顿，请您耐心等待"
 
 /** 重建卡进度条与上方文字的间距。 */
 private val IndexBuildingBarGap = 10.dp

@@ -590,8 +590,9 @@ private fun LazyListScope.calculationGroup(
  *
  * 刺梨烧烤盘有初级 / 灵魂两段附加倍率：先开初级，灵魂开关、状态行与滑杆才出现。
  * 雪芭煮蛋器只有灵魂融合的附加攻击力：灵魂开关直接当闸门，打开后才出滑杆。
+ * 葡萄味软糖有两段体力附加（深度融合 / 灵魂融合），第一段是深度融合。
  * 初始全部关、滑杆停在 I 级；关掉闸门时滑杆一起收起，选择回到默认值。
- * 状态行只写这次真的开了的几段（「总附加倍率：X」「附加攻击力：Y」）。
+ * 状态行只写这次真的开了的几段（「总附加倍率：X」「附加攻击力：Y」「木盘体力附加：Z」）。
  */
 @Composable
 private fun FusionCard(
@@ -599,6 +600,8 @@ private fun FusionCard(
     selection: FusionSelection,
     onSelectionChange: (FusionSelection) -> Unit,
 ) {
+    // 第一段：初级融合附加倍率（刺梨烧烤盘）或深度融合附加体力（葡萄味软糖）。
+    val hasFirstStage = fusion.hasPrimaryAmplify || fusion.hasDeepHealth
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -607,9 +610,9 @@ private fun FusionCard(
         cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(color = sheetCardColor()),
     ) {
-        if (fusion.hasPrimaryAmplify) {
+        if (hasFirstStage) {
             SwitchPreference(
-                title = "启用初级融合附加倍率",
+                title = fusionStageTitle(fusion, firstStage = true),
                 summary = "将自动计算出启用后的数据",
                 checked = selection.primaryEnabled,
                 onCheckedChange = { checked ->
@@ -617,11 +620,11 @@ private fun FusionCard(
                 },
             )
         }
-        if (fusion.hasSoulAmplify || fusion.hasSoulAttack) {
-            // 有初级附加倍率的卡先开初级才轮到灵魂开关；只有灵魂附加攻击力的卡直接出开关。
-            AnimatedVisibility(visible = !fusion.hasPrimaryAmplify || selection.primaryEnabled) {
+        if (fusion.hasSoulAmplify || fusion.hasSoulAttack || fusion.hasSoulHealth) {
+            // 有第一段的卡先开第一段才轮到灵魂开关；只有灵魂段的卡直接出开关。
+            AnimatedVisibility(visible = !hasFirstStage || selection.primaryEnabled) {
                 SwitchPreference(
-                    title = if (fusion.hasSoulAmplify) "启用灵魂融合附加倍率" else "启用灵魂融合附加攻击力",
+                    title = fusionStageTitle(fusion, firstStage = false),
                     summary = "将自动计算出启用后的数据",
                     checked = selection.soulEnabled,
                     onCheckedChange = { checked -> onSelectionChange(selection.copy(soulEnabled = checked)) },
@@ -645,11 +648,32 @@ private fun FusionCard(
     }
 }
 
+/**
+ * 品阶开关的标题：「启用」后面接这张卡在这一段真的有的几项。
+ *
+ * 第一段是初级融合附加倍率 / 深度融合附加体力，第二段是灵魂融合的附加倍率 / 附加攻击力 / 附加体力；
+ * 一张卡同时有好几项时用「与」拼起来（「启用灵魂融合附加倍率与附加体力」）。
+ */
+private fun fusionStageTitle(fusion: CardFusion, firstStage: Boolean): String = "启用" + buildList {
+    if (firstStage) {
+        if (fusion.hasPrimaryAmplify) add("初级融合附加倍率")
+        if (fusion.hasDeepHealth) add("深度融合附加体力")
+    } else {
+        if (fusion.hasSoulAmplify) add("灵魂融合附加倍率")
+        if (fusion.hasSoulAttack) add("灵魂融合附加攻击力")
+        if (fusion.hasSoulHealth) add("灵魂融合附加体力")
+    }
+}.joinToString("与")
+
 /** 品阶状态行里当前生效的几段数值：只列这次真的开了的。 */
 private fun fusionActiveText(fusion: CardFusion, selection: FusionSelection): String = buildList {
     if (fusion.hasPrimaryAmplify) add("总附加倍率：${formatStatNumber(fusion.amplifyAt(selection))}")
     if (fusion.hasSoulAttack && selection.soulEnabled) {
         add("附加攻击力：${formatStatNumber(fusion.attackAt(selection))}")
+    }
+    // 体力附加按路逐条列当前档位的合计：深度融合与灵魂融合两段会在同一个数里加起来。
+    fusion.healthKinds.forEach { kind ->
+        add("${kind.label}体力附加：${formatStatNumber(fusion.healthAt(selection, kind))}")
     }
 }.joinToString("，")
 
