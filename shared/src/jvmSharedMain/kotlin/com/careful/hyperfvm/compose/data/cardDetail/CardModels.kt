@@ -147,22 +147,57 @@ internal class CardCookery(
 )
 
 /**
+ * 技能表的一行：一个提升对象与 Lv0~Lv8 的数值。
+ *
+ * 多数卡的技能只提升一项（冷却时间、攻击力……），单行就够；产能卡一次列出
+ * 「不转一轮 / 二转一轮」等多行，用 [CardSkill.series] 逐行排开。
+ */
+internal class SkillSeries(
+    /** 这一行提升的对象，如「不转一轮」「二转一轮(大)」。 */
+    val label: String,
+    /** Lv0 ~ Lv8 共 9 格技能数值。 */
+    val values: List<StatValue>,
+    /**
+     * 这一行是「一轮产量」时每轮产出的火苗朵数；null 表示这一行不参与产火增幅计算
+     * （准备时间这类只作展示的行）。
+     *
+     * 产火单值由「一轮产量 ÷ 朵数」反推，所以产量行必须写朵数；同一张卡不同形态的
+     * 朵数不同（小火炉 1/1/2），逐行写各自的朵数即可。
+     */
+    val productionCopies: Int? = null,
+) {
+    init {
+        require(values.size == CardSkill.LevelCount) {
+            "技能数值必须正好 ${CardSkill.LevelCount} 格，实际 ${values.size} 格"
+        }
+    }
+}
+
+/**
  * 技能数据：技能提升的对象与 Lv0~Lv8 的数值，外加升到下一级所需的技能点。
  *
  * CSV 的 `skill` 写「该防御卡不支持技能」时用 [Unsupported]；[supported] 为 false，
  * 「技能数据」版块整块不出现。
+ *
+ * 单行技能填 [values]；产能卡这类一表多行的技能填 [series]，两者不能同时填写。
  */
 internal class CardSkill(
     /** 技能提升的对象，如「冷却时间」「持续时间」。 */
     val title: String,
     /** 表头的第二行，如「攻击间隔」；CSV 没写时与 [title] 相同。 */
     val detail: String,
-    /** Lv0 ~ Lv8 共 9 格技能数值；不支持技能时为空。 */
+    /** Lv0 ~ Lv8 共 9 格技能数值；不支持技能、或改用 [series] 的多行技能时为空。 */
     val values: List<StatValue>,
     /** Lv1 ~ Lv8 升到下一级所需的技能点，共 8 格。 */
     val costs: List<Int>,
     /** 技能书图 id（CSV 的 `skill_image_id_1..4`），与技能点的四段一一对应。 */
     val costImages: List<String> = emptyList(),
+    /**
+     * 多行技能数值（产能卡这类一张表列多行的卡）：每行一个提升对象，行的顺序即表格的列顺序。
+     *
+     * 单行技能把它留空、照旧填 [values]；两者不能同时填写。
+     */
+    val series: List<SkillSeries> = emptyList(),
 ) {
     init {
         require(values.isEmpty() || values.size == LevelCount) {
@@ -171,9 +206,24 @@ internal class CardSkill(
         require(costs.isEmpty() || costs.size == LevelCount - 1) {
             "技能点必须正好 ${LevelCount - 1} 格，实际 ${costs.size} 格"
         }
+        require(values.isEmpty() || series.isEmpty()) {
+            "单行技能数值 values 与多行技能数值 series 不能同时填写"
+        }
     }
 
-    val supported: Boolean get() = values.isNotEmpty()
+    val supported: Boolean get() = values.isNotEmpty() || series.isNotEmpty()
+
+    /**
+     * 技能表的全部行：单行技能退化成一行（行名用技能名），多行技能原样返回。
+     *
+     * 表头与数值列都按行排：单行卡只有一列数值；产能卡铺「不转一轮 / 二转一轮 / …」多列。
+     */
+    val rows: List<SkillSeries>
+        get() = when {
+            series.isNotEmpty() -> series
+            values.isNotEmpty() -> listOf(SkillSeries(label = title, values = values))
+            else -> emptyList()
+        }
 
     /** 从 Lv0 升到 Lv8 一共要多少技能点。 */
     val totalCost: Int get() = costs.sum()
@@ -266,10 +316,11 @@ internal class CardCrossRowBoost(
  * 人话解释的一条。
  *
  * 详情页把 [title] 做成带底色的标签（与卡片属性的标题同一枚），[content] 排在右侧；
- * 整句没有冒号时只有正文。
+ * 整句没有冒号时只有正文。CSV 里「X转后，……」这类按转职阶段解锁的说明，
+ * 把阶段（「一转」「二转」）放进 [title]，剩余部分作正文。
  */
 internal class CardTrait(
-    /** 冒号前的标题（如「体力」）；整句没有冒号时为 null。 */
+    /** 标题（如「体力」、转职阶段「一转」）；整句没有可提炼的标题时为 null。 */
     val title: String?,
     val content: String,
 ) {
@@ -403,6 +454,15 @@ internal interface DefenseCard {
     val notes: String
 
     /**
+     * 劝退提示：CSV `transfer_change` 里明确不建议使用这张卡的提醒，纯文本，不按 Markdown 写。
+     *
+     * 详情页放在「基本资料」最顶部，用警告卡（淡粉底 + 亮红字）展示：
+     * 「劝退提示」固定作标题，这里的内容作摘要；空串表示这张卡没有劝退提示。
+     * 它不混进 [notes]，免得用户只看小贴士时漏掉。
+     */
+    val warning: String get() = ""
+
+    /**
      * 相关卡片：合成关系的两个方向。
      *
      * 金卡页列出两张原材料（默认二转名 + 二转卡图，少数金卡按 CSV 锁的是一转，如忒提丝神使）；
@@ -414,6 +474,15 @@ internal interface DefenseCard {
      * 覆盖时必须写成 getter：金卡与原材料互相引用，写成初始化值会在 object 初始化时互相触发。
      */
     val relatedCards: List<RelatedCard> get() = emptyList()
+
+    /**
+     * 固定单朵火苗产量（储能产火卡专属，目前只有烈火虎）：35 这类不随星级变化的单值。
+     *
+     * 常规产火卡的单值由技能表「一轮产量 ÷ 朵数」反推，不需要这个字段；
+     * 储能产火卡没有产量技能行，人话解释里的「单朵XX」靠它参与产火增幅计算
+     * （[amplifiedSingleValue]）。null 表示这张卡没有固定单朵值。
+     */
+    val productionSingle: Double? get() = null
 
     /** 可用增幅来源，一行 = 一个互斥类别。 */
     val amplifierSlots: List<AmplifierSlot>

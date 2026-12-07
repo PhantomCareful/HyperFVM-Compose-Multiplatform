@@ -26,6 +26,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * 星级表只有一条附加伤害曲线（固定加值，落在攻击力公式外层的「反弹」一项）。
  * `transfer_certificate_info` 是「无」，没有转职凭证；也没有 `decompose_*` 列，分解兑换不展示。
  * 技能是冷却时间（16 秒 → 7 秒），技能书图 id 取自 `skill_image_id_*`。
+ * 劝退提示单独放在基本资料顶部的警告卡，附加伤害公式留在小贴士。
  */
 internal object MugwortCakeCard : DefenseCard {
 
@@ -98,9 +99,10 @@ internal object MugwortCakeCard : DefenseCard {
 
     override val attributes: List<CardAttribute> = emptyList()
 
+    // 劝退提示：CSV transfer_change 里的提醒，纯文本，进基本资料顶部警告卡的摘要。
+    override val warning: String = "艾草粑粑的增伤数值较为感人，并且冷却方面依赖技能，故不推荐使用"
+
     override val notes: String = """
-        ## 劝退提示
-        - 艾草粑粑的增伤数值较为感人，并且冷却方面依赖技能，故不推荐使用
         ## 附加伤害说明
         - 无论是先过火还是先反弹，总伤害皆为：**(子弹原攻击力+反弹附伤)×火盆倍率**
         """.trimIndent()

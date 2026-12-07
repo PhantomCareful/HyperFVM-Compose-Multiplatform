@@ -54,6 +54,17 @@ internal class CardCrystal(
         return valueAt(selection.level)
     }
 
+    /**
+     * 当前选择下实际生效的火苗产量加值：没启用、或不是生产型结晶时为 0。
+     *
+     * 产火类结晶是直接加固定值（0~16 级 +1~+15），不加百分比，也不参与攻击力公式：
+     * 它加在火苗单值上，再乘食谱与炎焱兔倍率（见 [amplifiedProduction]）。
+     */
+    fun productionBonusAt(selection: CrystalSelection): Double {
+        if (!selection.enabled || kind != CrystalKind.Production) return 0.0
+        return valueAt(selection.level)
+    }
+
     companion object {
         /** 结晶等级数：0 ~ 16。 */
         const val LevelCount = 17

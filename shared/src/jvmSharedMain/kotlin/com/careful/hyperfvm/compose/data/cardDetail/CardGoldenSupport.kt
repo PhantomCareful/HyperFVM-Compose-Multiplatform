@@ -9,8 +9,8 @@ package com.careful.hyperfvm.compose.data.cardDetail
  * 售后服务里只放两把滑杆（横轴 / 纵轴各一把）与当前加值，表格本身不给用户看；
  * 这里保持解析后的原样，取值由 [valueAt] 负责。
  *
- * 援护加值在游戏里直接加在总攻击力上（[AttackFactors.goldenSupport]），
- * 两把滑杆选完就并入攻击力计算。
+ * 援护加值在攻击卡上直接加在总攻击力上（[AttackFactors.goldenSupport]），
+ * 在产火卡（阿波罗神使）上加在火苗单值上；两把滑杆选完就并入对应的计算。
  */
 internal class CardGoldenSupport(
     /** 两条轴说明，如「横轴为天秤座技能等级」。 */

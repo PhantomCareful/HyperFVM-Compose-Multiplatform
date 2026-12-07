@@ -2,6 +2,7 @@ package com.careful.hyperfvm.compose.data.cardDetail
 
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonWhiskerNoodleCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FreyrEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThaliaEnvoyCard
@@ -174,14 +175,26 @@ internal fun List<AmplifierSlot>.inFormulaOrder(): List<AmplifierSlot> =
     }
 
 /**
- * 这张卡的售后服务是否涉及攻击力计算：自己走攻击路线（或挂了拐槽），或会作为拐参与别人的计算。
+ * 这张卡的售后服务是否涉及攻击力计算：自己走攻击路线（或挂了攻击类拐槽），或会作为攻击拐参与别人的计算。
  *
  * 涉及的卡在售后服务弹层最顶上挂一张攻击力公式 TipsCard；纯辅助卡（减速、产火这类）
- * 两层身份都没有，不挂。
+ * 两层身份都没有，不挂。产能槽（炎焱兔）单独走 [affectsProductionCalculation]：
+ * 它改的是火苗产量，不是攻击力，不能因为挂着槽位就误挂攻击力小抄。
  */
 internal val DefenseCard.affectsAttackCalculation: Boolean
-    get() = attackRoutes.isNotEmpty() || amplifierSlots.isNotEmpty() ||
-        AmplifierCards.all.any { it === this }
+    get() = attackRoutes.isNotEmpty() ||
+        amplifierSlots.any { it.category != AmplifierCategory.Production } ||
+        (AmplifierCards.all.any { it === this } && AmplifierCards.production.none { it === this })
+
+/**
+ * 这张卡的售后服务是否涉及产能（火苗产量）计算：挂着产能增幅槽的产火卡，
+ * 或作为产能增幅卡本身（炎焱兔）。
+ *
+ * 涉及的卡在售后服务弹层最顶上挂一张产火公式 TipsCard。
+ */
+internal val DefenseCard.affectsProductionCalculation: Boolean
+    get() = amplifierSlots.any { it.category == AmplifierCategory.Production } ||
+        AmplifierCards.production.any { it === this }
 
 /**
  * 这张卡的售后服务是否涉及攻速计算：食神谱 / 图鉴的原文里有「攻速提升X%」。
@@ -343,4 +356,17 @@ internal fun reboundSlot(): AmplifierSlot = AmplifierSlot(
 internal fun universalSlot(): AmplifierSlot = AmplifierSlot(
     category = AmplifierCategory.Universal,
     candidates = listOf(AmplifierRef(WarBannerHorseCard.id, AmplifierCategory.Universal)),
+)
+
+/**
+ * 产能增幅槽：只放炎焱兔。
+ *
+ * 产火卡的「火苗产量」吃产能增幅：炎焱兔按倍率乘在火苗单值上（向下取整，再乘朵数），
+ * 与攻击力公式不是同一套口径，由 [ProductionInputs] 单独结算。
+ * 储能产火里的烈火虎也挂这个槽位，但只用于人话解释的「单朵XX」增幅（不算一轮总产量）；
+ * 特殊型（地心火栗 / 花火龙这类）产量记在星级上，只展示原始数据，不挂槽位。
+ */
+internal fun productionSlot(): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.Production,
+    candidates = AmplifierCards.production.map { AmplifierRef(it.id, AmplifierCategory.Production) },
 )

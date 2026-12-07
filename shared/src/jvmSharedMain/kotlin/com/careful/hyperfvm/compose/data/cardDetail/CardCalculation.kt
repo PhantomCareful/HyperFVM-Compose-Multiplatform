@@ -55,6 +55,21 @@ private val AttackScalePattern = Regex("""攻击力提升(\d+(?:\.\d+)?)%""")
 private val AttackSpeedPattern = Regex("""攻速提升(\d+(?:\.\d+)?)%""")
 
 /**
+ * 「火苗产量提升30%」：目前只出现在产火卡的太阳饼食神谱上。
+ *
+ * 数值是百分比，乘在产火单值上：先加真爱结晶与金卡援护的固定加值，再乘这一项
+ * （见 [ProductionInputs]）。
+ */
+private val ProductionScalePattern = Regex("""火苗产量提升(\d+(?:\.\d+)?)%""")
+
+/**
+ * 「生产时间减少2秒」：同样是太阳饼的产火加成。
+ *
+ * 产火卡的「生产时间」就是星级表的产火间隔，按秒直接减；与攻速按帧折算不是一回事。
+ */
+private val FireRateReductionPattern = Regex("""生产时间减少(\d+(?:\.\d+)?)秒""")
+
+/**
  * 这张卡「参与计算」的全部条目：食神谱一条一项，图鉴一行一项。
  *
  * 顺序与基础资料版块一致：先食神谱，后图鉴。
@@ -88,10 +103,11 @@ internal fun DefenseCard.calculationSources(): List<CalculationSource> = buildLi
 /**
  * 「参与计算」里勾选出来的加成。
  *
- * 能落到界面上的有六类：体力倍率（基础资料的属性卡与星级表的体力行）、冷却时间减免
+ * 能落到界面上的有八类：体力倍率（基础资料的属性卡与星级表的体力行）、冷却时间减免
  * （基础资料的属性卡与技能表）、增幅倍率加值（「各种数据」的倍率表）、两段攻击力倍率
- * （食神谱一段、图鉴一段，乘在「各种数据」里新加的攻击力计算表上），以及攻速加成
- * （「各种数据」技能表里的攻击间隔列，按帧折算）。
+ * （食神谱一段、图鉴一段，乘在「各种数据」里新加的攻击力计算表上）、攻速加成
+ * （「各种数据」技能表里的攻击间隔列，按帧折算）、以及两段产火加成（火苗产量倍率乘在
+ * 产火单值上、生产时间减免直接减星级表的产火间隔行）。
  *
  * 两段攻击力倍率必须分开存：游戏内的公式是先乘食神谱再乘图鉴，每一步都向下取整，
  * 合并成一个倍率会差出几点。攻速同理：每条来源单独取整（见 [attackInterval]）。
@@ -115,11 +131,16 @@ internal class CalculationBonus(
      * 合并成 1.9 则缩减 1 帧）。
      */
     val attackSpeeds: List<Double> = emptyList(),
+    /** 产火单值倍率：「火苗产量提升25%」→ 1.25，乘在加了结晶 / 援护的单值上。 */
+    val productionScale: Double = 1.0,
+    /** 产火间隔减免秒数：「生产时间减少2秒」→ 2.0，从星级表的产火间隔行减去。 */
+    val fireRateReduction: Double = 0.0,
 ) {
     /** 没有任何加成时不必重算，界面直接展示原文。 */
     val active: Boolean
         get() = healthScale != 1.0 || cooldownReduction != 0.0 || amplify != 0.0 ||
-            cookeryAttack != 1.0 || collectionAttack != 1.0 || attackSpeeds.isNotEmpty()
+            cookeryAttack != 1.0 || collectionAttack != 1.0 || attackSpeeds.isNotEmpty() ||
+            productionScale != 1.0 || fireRateReduction != 0.0
 
     /**
      * 把一条加成原文里的效果叠进来；这句解析不出相关效果时原样返回。
@@ -133,7 +154,11 @@ internal class CalculationBonus(
         val amplify = AmplifyBonusPattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
         val attack = AttackScalePattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
         val speed = AttackSpeedPattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
-        if (health == null && cooldown == null && amplify == null && attack == null && speed == null) {
+        val production = ProductionScalePattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
+        val fireRate = FireRateReductionPattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
+        if (health == null && cooldown == null && amplify == null && attack == null && speed == null &&
+            production == null && fireRate == null
+        ) {
             return this
         }
         val attackScale = 1.0 + (attack ?: 0.0) / 100.0
@@ -146,6 +171,9 @@ internal class CalculationBonus(
             cookeryAttack = if (group == CookerySourceGroup) cookeryAttack * attackScale else cookeryAttack,
             collectionAttack = if (group == CollectionSourceGroup) collectionAttack * attackScale else collectionAttack,
             attackSpeeds = if (speed == null) attackSpeeds else attackSpeeds + speed / 100.0,
+            // 火苗产量是产火卡自己的口径：多条「火苗产量提升」按叠乘处理，与体力同一套口径。
+            productionScale = productionScale * (1.0 + (production ?: 0.0) / 100.0),
+            fireRateReduction = fireRateReduction + (fireRate ?: 0.0),
         )
     }
 }

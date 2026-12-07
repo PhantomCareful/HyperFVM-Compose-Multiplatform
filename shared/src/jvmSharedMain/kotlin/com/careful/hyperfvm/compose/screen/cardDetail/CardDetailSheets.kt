@@ -179,6 +179,19 @@ private const val AttackSpeedTips = "攻速计算机制：\n" +
     "2.通过“帧数的缩减量”来衡量各种加成对攻速提升的效果。" +
     "由于目前没有任何可供参考的计算公式，因此计算结果可能和实际表现不同，仅供参考。"
 
+/**
+ * 产火公式小抄：涉及产能计算的卡（产火卡与炎焱兔），售后服务最顶上挂这一张。
+ *
+ * 与攻击力公式分开：火苗产量是固定加值（结晶 / 援护）先加、百分比（食谱）再乘、
+ * 最后乘增幅倍率（炎焱兔），每一步向下取整，与攻击力的内部四段不是同一套链条。
+ * 储能卡（烈火虎）没有一轮产量技能行，第 1 步直接用固定单朵值。
+ */
+private const val ProductionFormulaTips = "产火计算公式：\n" +
+    "1.火苗单值 = 一轮产量 / 产火朵数（固定产量的储能卡直接用单朵值）。\n" +
+    "2.增幅后火苗单值 = (火苗单值 + 真爱结晶附加 + 金卡援护附加) × 食神谱产量加成 × 炎焱兔增幅倍率。" +
+    "每一步乘法运算都需要对结果向下取整。\n" +
+    "3.增幅后一轮产量 = 增幅后火苗单值 × 产火朵数。"
+
 /** 图鉴标识图（数据包里的 handbook）：114×55 的横幅，按图片原始像素尺寸显示。 */
 private const val HandbookImageId = "handbook"
 private val HandbookBadgeWidth = 114.dp
@@ -197,10 +210,12 @@ private val HandbookBadgeHeight = 55.dp
  * 有真爱结晶的卡在食神谱之后单列一节（同样叠到倍率表上）；
  * 有独立规则开关的卡（阿斯特神使的「四转攻击力提升」）排在最后。
  *
- * 与攻击力计算有关的卡（自己走攻击路线，或会作为拐参与别人的计算）在最顶上多一张
+ * 与攻击力计算有关的卡（自己走攻击路线，或会作为攻击拐参与别人的计算）在最顶上多一张
  * 攻击力公式 TipsCard（[AttackFormulaTips]）；纯辅助卡不挂。售后服务里挂着攻速加成的卡
  * 再跟一张攻速计算机制 TipsCard（[AttackSpeedTips]）：攻速按帧算，与攻击力公式不是同一套口径，
  * 叠加后的实际结果没有可靠公式，提示里只说明换帧口径并注明仅供参考。
+ * 涉及产火计算的卡（产火卡与炎焱兔）另挂一张产火公式 TipsCard（[ProductionFormulaTips]），
+ * 它走的是「固定加值 → 食谱百分比 → 增幅倍率」另一条链条。
  *
  * 攻击卡（管线类的 8 张）在金卡援护之后按增幅类别逐节列出：这张卡能吃的每一类增幅
  * （平射 / 五向 / 全能 / 反弹）各一个小标题、一个槽位，按公式顺序排（名单类 → 反弹 → 子弹类 → 全能）；
@@ -241,6 +256,8 @@ internal fun CardCalculationSheet(
     show: Boolean,
     showAttackFormula: Boolean,
     showAttackSpeedFormula: Boolean,
+    /** 涉及产火计算的卡（产火卡与炎焱兔）挂一张产火公式小抄。 */
+    showProductionFormula: Boolean = false,
     sources: List<CalculationSource>,
     enabled: Set<String>,
     /**
@@ -305,9 +322,9 @@ internal fun CardCalculationSheet(
         // 左右留白交给各小节自己补：横滑的 chip 行要铺到面板两侧，只有 insideMargin 归零才做得到。
         insideMargin = DpSize(0.dp, 0.dp),
     ) {
-        if (!showAttackFormula && !showAttackSpeedFormula && groups.isEmpty() && fusion == null &&
-            crystal == null && amplifyToggle == null && crossRowBoost == null && goldenSupport == null &&
-            carry == null && amplifierSlots.isEmpty()
+        if (!showAttackFormula && !showAttackSpeedFormula && !showProductionFormula && groups.isEmpty() &&
+            fusion == null && crystal == null && amplifyToggle == null && crossRowBoost == null &&
+            goldenSupport == null && carry == null && amplifierSlots.isEmpty()
         ) {
             // 能量喵这类没有食神谱、没有图鉴也没有结晶的卡：说明为什么这里是空的。
             Text(
@@ -347,6 +364,19 @@ internal fun CardCalculationSheet(
                 item(key = "attackSpeedFormula") {
                     TipsCard(
                         tips = AttackSpeedTips,
+                        outerPadding = PaddingValues(
+                            start = SheetContentInset,
+                            end = SheetContentInset,
+                            bottom = SheetCardBottomPadding,
+                        ),
+                    )
+                }
+            }
+            // 产火走「固定加值 → 食谱百分比 → 增幅倍率」另一条链条，再单列一张小抄。
+            if (showProductionFormula) {
+                item(key = "productionFormula") {
+                    TipsCard(
+                        tips = ProductionFormulaTips,
                         outerPadding = PaddingValues(
                             start = SheetContentInset,
                             end = SheetContentInset,
@@ -407,6 +437,12 @@ internal fun CardCalculationSheet(
                 item(key = "goldenSupportCard") {
                     GoldenSupportCard(
                         goldenSupport = goldenSupport,
+                        // 产能卡的援护加在火苗单值上，其余卡加在总攻击力上。
+                        amountTitle = if (amplifierSlots.any { it.category == AmplifierCategory.Production }) {
+                            "火苗单值提升"
+                        } else {
+                            "攻击力提升"
+                        },
                         selection = goldenSupportSelection,
                         onSelectionChange = onGoldenSupportSelectionChange,
                     )
@@ -1025,15 +1061,17 @@ private const val NoAmplifierSummary = "不计入"
 /**
  * 金卡援护卡：当前援护加值 + 两把技能等级滑杆。
  *
- * 援护加值由两张原材料卡的技能等级共同决定，第一行直接写「攻击力提升：XX」；
+ * 援护加值由两张原材料卡的技能等级共同决定，第一行直接写「[amountTitle]：XX」——
+ * 产能卡写「火苗单值提升」，攻击卡写「攻击力提升」；
  * 完整的数据表（CSV 的 `support_2` 是 9×9 的表）不铺给用户看，滑杆拖到几级就看几级的加值。
  *
- * 两把滑杆的标题取 `support_1` 的两条轴说明（如「天秤座技能等级」），拖动即改攻击力公式里
+ * 两把滑杆的标题取 `support_1` 的两条轴说明（如「天秤座技能等级」），拖动即改公式里
  * 金卡援护那一段的固定加值。
  */
 @Composable
 private fun GoldenSupportCard(
     goldenSupport: CardGoldenSupport,
+    amountTitle: String,
     selection: GoldenSupportSelection,
     onSelectionChange: (GoldenSupportSelection) -> Unit,
 ) {
@@ -1052,7 +1090,7 @@ private fun GoldenSupportCard(
                 interactionSource = null,
                 indication = LocalIndication.current,
             ),
-            title = "攻击力提升：${formatStatNumber(value)}",
+            title = "$amountTitle：${formatStatNumber(value)}",
         )
         GoldenSupportSlider(
             label = goldenSupport.horizontalLabel,
@@ -1173,6 +1211,9 @@ private fun CarryCard(
     }
 }
 
+private fun unselectedAmplifierText(slot: AmplifierSlot): String =
+    if (slot.category == AmplifierCategory.Production) "未选拐卡，不计入火苗产量" else "未选拐卡，不计入攻击力"
+
 /**
  * 槽位状态行：没选、这一形态没有这一项、这一档不生效、倍率 / 增伤 / 全能各一句。
  *
@@ -1185,9 +1226,9 @@ private fun amplifierStateText(
     bonus: Double,
     current: Double?,
 ): String {
-    if (pick.cardId == null) return "未选拐卡，不计入攻击力"
-    val ref = slot.selectedRef(pick) ?: return "未选拐卡，不计入攻击力"
-    val card = CardLibrary.cardOf(ref.cardId) ?: return "未选拐卡，不计入攻击力"
+    if (pick.cardId == null) return unselectedAmplifierText(slot)
+    val ref = slot.selectedRef(pick) ?: return unselectedAmplifierText(slot)
+    val card = CardLibrary.cardOf(ref.cardId) ?: return unselectedAmplifierText(slot)
     val form = card.formOf(pick)
     // 金卡拐卡的 Max / Ultra 直接写档位名，其余写「Lv16」这种。
     val head = "${StarLevel.of(pick.star).starText}·${form.stage.label}"

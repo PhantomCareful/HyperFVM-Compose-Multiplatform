@@ -7,6 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.ui.AppCard
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentColors
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -45,9 +48,48 @@ fun WarningCard(
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(16.dp),
+            // 内容边距与 BasicComponent 对齐：四边 16dp。
+            modifier = Modifier.padding(BasicComponentDefaults.InsideMargin),
             color = colors.contentColor,
             fontSize = MiuixTheme.textStyles.body2.fontSize,
+        )
+    }
+}
+
+/**
+ * 警告卡的标题 + 摘要版本：标题用 headline1 Medium、摘要用 body2，两行都染警告红。
+ *
+ * 详情页「基本资料」顶部的劝退提示用它：「劝退提示」固定作标题，CSV 里的提醒原文作摘要，
+ * 不按 Markdown 渲染；版心交给 [BasicComponent]（四边 16dp），与页面里其它卡片对齐。
+ * 卡片没有跳转目标，只保留按压反馈。
+ */
+@Composable
+fun WarningCard(
+    title: String,
+    summary: String,
+    modifier: Modifier = Modifier,
+    outerPadding: PaddingValues = WarningCardOuterPadding,
+) {
+    val colors = warningCardColors()
+    // 标题与摘要都跟随警告色；禁用态用同一色（这张卡不会被禁用）。
+    val contentColors = BasicComponentColors(colors.contentColor, colors.contentColor)
+    AppCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(outerPadding),
+        pressFeedbackType = PressFeedbackType.Sink,
+        showIndication = true,
+        // 与 WarningCard(text) 一致：给一个空动作，才能让 Card 显示点击时的视觉反馈效果
+        onClick = {},
+        cornerRadius = 20.dp,
+        colors = colors,
+    ) {
+        // 不传 onClick：点击域与按压反馈留在整卡上，BasicComponent 只负责版心与排版。
+        BasicComponent(
+            title = title,
+            titleColor = contentColors,
+            summary = summary,
+            summaryColor = contentColors,
         )
     }
 }

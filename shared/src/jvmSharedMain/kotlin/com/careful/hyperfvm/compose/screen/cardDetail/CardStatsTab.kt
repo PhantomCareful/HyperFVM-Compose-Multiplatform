@@ -43,12 +43,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.AttackInputs
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
+import com.careful.hyperfvm.compose.data.cardDetail.ProductionInputs
 import com.careful.hyperfvm.compose.data.cardDetail.StarLevel
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.StatValue
 import com.careful.hyperfvm.compose.data.cardDetail.amplified
+import com.careful.hyperfvm.compose.data.cardDetail.amplifiedProductionAt
 import com.careful.hyperfvm.compose.data.cardDetail.attackInterval
 import com.careful.hyperfvm.compose.data.cardDetail.attackSeries
 import com.careful.hyperfvm.compose.data.cardDetail.formatStatNumber
@@ -148,6 +150,7 @@ private val SkillRowHeight = DecomposeImageSize + BasicComponentInsideMargin * 2
  * 品阶表展示的是这张卡自己的原始曲线，不重复叠加。
  *
  * [inputs] 是攻击力列的全部输入：食神谱 / 图鉴、真爱结晶、金卡援护与拐卡数值。
+ * [productionInputs] 是产火增幅列的全部输入：火苗产量加成、真爱结晶、金卡援护与炎焱兔倍率。
  */
 @Composable
 internal fun CardStatsTab(
@@ -155,6 +158,7 @@ internal fun CardStatsTab(
     padding: PaddingValues,
     amplifyBonus: Double,
     inputs: AttackInputs,
+    productionInputs: ProductionInputs,
 ) {
     LazyColumn(
         // 铺满内容区：内容不满一屏时空白处的手势也能进列表，折叠与回弹才会响应。
@@ -176,8 +180,10 @@ internal fun CardStatsTab(
             SkillSection(
                 skill = card.skill,
                 cooldownReduction = inputs.bonus.cooldownReduction,
-                // 图鉴的「攻速提升」只作用在技能表的攻击间隔列上。
+                // 图鉴的「攻速提升」只作用在技能表的攻击间隔行上。
                 attackSpeeds = inputs.bonus.attackSpeeds,
+                // 产能卡的产量行后面再跟一列增幅后的火苗产量。
+                productionInputs = productionInputs,
             )
         }
         if (card.decompose != null) {
@@ -230,7 +236,14 @@ private fun StarSection(card: DefenseCard, amplifyBonus: Double, inputs: AttackI
     // 攻击力列每格都按星级下标排满 19 格，缺数据的星级在这里补成「—」。
     val attacks = remember(card, inputs) { card.attackSeries(inputs) }
     val columns = remember(blocks, levels, amplifyBonus, inputs, attacks) {
-        buildColumns(blocks, levels, amplifyBonus, inputs.bonus.healthScale) +
+        buildColumns(
+            blocks = blocks,
+            levels = levels,
+            amplifyBonus = amplifyBonus,
+            healthScale = inputs.bonus.healthScale,
+            // 太阳饼的「生产时间减少2秒」直接减在产火间隔行上。
+            fireRateReduction = inputs.bonus.fireRateReduction,
+        ) +
             attacks.map { series ->
                 StatColumn(
                     title = series.title,
@@ -550,23 +563,31 @@ private fun buildColumns(
     levels: List<Int>,
     amplifyBonus: Double,
     healthScale: Double,
+    fireRateReduction: Double = 0.0,
 ): List<StatColumn> = blocks.flatMap { block ->
     val bonus = if (block.kind == StatKind.Amplify) amplifyBonus else 0.0
     val scale = if (block.kind == StatKind.Health) healthScale else 1.0
+    // 太阳饼的「生产时间减少N秒」只作用在产火间隔行上，与冷却时间的直接减秒分开。
+    val reduction = if (block.kind == StatKind.FireRate) fireRateReduction else 0.0
     block.rows.map { row ->
         val (title, detail) = columnHeader(block, row)
         StatColumn(
             title = title,
             values = levels.map { level ->
-                statText(
-                    value = row.values.getOrNull(level) ?: StatValue.Missing,
-                    amplifyBonus = bonus,
-                    copies = row.copies,
-                    cap = row.cap,
-                    healthScale = scale,
-                )
+                val value = row.values.getOrNull(level) ?: StatValue.Missing
+                if (reduction > 0.0 && value is StatValue.Num) {
+                    formatStatNumber((value.value - reduction).coerceAtLeast(0.0))
+                } else {
+                    statText(
+                        value = value,
+                        amplifyBonus = bonus,
+                        copies = row.copies,
+                        cap = row.cap,
+                        healthScale = scale,
+                    )
+                }
             },
-            amplified = bonus != 0.0 || scale != 1.0,
+            amplified = bonus != 0.0 || scale != 1.0 || reduction > 0.0,
             detail = detail,
         )
     }
@@ -817,7 +838,7 @@ private const val CooldownSkillTitle = "冷却时间"
 private const val AttackIntervalSkillTitle = "攻击间隔"
 
 /**
- * 技能数据一节：等级做左侧固定列，右侧是技能数值与技能点两列，
+ * 技能数据一节：等级做左侧固定列，右侧按行排开技能数值、产火增幅列与技能点，
  * 与星级表同一套单元格语言；技能点数据完整时，表下方再补一张总计卡。
  *
  * 表头直接用技能名（如「冷却时间」），不再另起「技能提升：xxx」一行——
@@ -826,6 +847,11 @@ private const val AttackIntervalSkillTitle = "攻击间隔"
  * 冷却时间列叠食神谱的减免，攻击间隔列叠图鉴的攻速（按帧折算，[attackInterval]）；
  * 两列各管各的，不会串到对方的数值上。
  *
+ * 产能卡的多行技能逐行各占一列：一轮产量行的表头拆成两段——
+ * 第一行写产量类型（「一轮产量」），第二行只写形态（「不转 / 二转……」，
+ * 大小火苗也放在第二行，写作「不转·大」），
+ * 该行后面再跟一列「增幅产量」（[amplifiedProductionAt]）；火苗单值行不再单独成列。
+ *
  * 不支持技能的卡也保留这一节：标题照旧，内容换成一张提示卡（[SkillUnsupportedCard]）。
  */
 @Composable
@@ -833,6 +859,7 @@ private fun SkillSection(
     skill: CardSkill,
     cooldownReduction: Double,
     attackSpeeds: List<Double>,
+    productionInputs: ProductionInputs,
 ) {
     StatSectionTitle("技能数据")
     if (!skill.supported) {
@@ -846,10 +873,12 @@ private fun SkillSection(
         showCosts = hasCosts,
         cooldownReduction = cooldownReduction,
         attackSpeeds = attackSpeeds,
+        productionInputs = productionInputs,
     )
     // 糖人马、星穹马这类一个技能提升两项，`skill_detail` 里逐行列出；
-    // 表头只放得下一个名字，多出来的说明补在表尾。
-    if (skill.detail != skill.title) {
+    // 表头只放得下一个名字，多出来的说明补在表尾。产能卡的多行名已经在列头里，
+    // 这里只跟一句取整方式之类的补充说明。
+    if (skill.detail.isNotEmpty() && skill.detail != skill.title) {
         Text(
             text = skill.detail,
             modifier = Modifier
@@ -882,20 +911,135 @@ private fun SkillUnsupportedCard() {
 }
 
 /**
- * 技能数值表：Lv0~Lv8 从上到下一行一级，右侧依次是技能数值与技能点两列。
+ * 技能表的一列：表头两段与 Lv0~Lv8 的文字。
+ *
+ * [detail] 是第二行的限定说明（增幅列写它对应的一轮产量行名）；其余列留空。
+ */
+private class SkillColumn(
+    val title: String,
+    val detail: String,
+    val values: List<String>,
+    val amplified: Boolean,
+) {
+    /** PAD 布局一行放下的写法：「增幅产量（不转）」；没有第二段时只写标题。 */
+    val oneLineLabel: String get() = if (detail.isEmpty()) title else "$title（$detail）"
+}
+
+/** 增幅产量列的表头第一行；第二行写它对应的一轮产量行形态。 */
+private const val AmplifiedProductionHeader = "增幅产量"
+
+/** 产能技能行的产量类型词：行名里跟在形态后面的「一轮」。 */
+private const val ProductionRoundMark = "一轮"
+
+/** 产能技能行第一行的产量类型标题。 */
+private const val ProductionRoundHeader = "一轮产量"
+
+/** 火苗单值行只当数据底稿：产量行已经能反推出单值，表格里不再单独成列。 */
+private const val SingleValueRowMark = "单值"
+
+/** 产能技能行拆出来的两段表头：第一行是产量类型，第二行是形态。 */
+private class ProductionSkillHeader(val type: String, val form: String)
+
+/** 产能技能的形态前缀；「终转首轮」放在「终转」前面，否则会被抢先匹配。 */
+private val SkillFormPrefixes = listOf("终转首轮", "不转", "一转", "二转", "三转", "四转", "终转")
+
+/**
+ * 把「不转一轮」「二转一轮(大)」「终转首轮」这类行名拆成 [ProductionSkillHeader]：
+ * 第一行统一写「一轮产量」；形态给第二行，大小火苗也并进第二行写成「不转·大」。
+ * 行名不是产能格式时返回 null，照旧按原标签单行显示。
+ */
+private fun productionSkillHeader(label: String): ProductionSkillHeader? {
+    val form = SkillFormPrefixes.firstOrNull { label.startsWith(it) } ?: return null
+    val rest = label.removePrefix(form)
+    if (rest.isNotEmpty() && !rest.startsWith(ProductionRoundMark)) return null
+    // 「一轮(大)」的大小火苗并到第二行：「不转(大)」→「不转·大」。
+    val size = rest.removePrefix(ProductionRoundMark).removeSurrounding("(", ")").takeIf { it.isNotEmpty() }
+    return ProductionSkillHeader(
+        type = ProductionRoundHeader,
+        form = if (size != null) "$form·$size" else form,
+    )
+}
+
+/**
+ * 技能表的全部列：每行技能数值一列（冷却时间叠减免、攻击间隔叠攻速），
+ * 一轮产量行后面紧跟一列增幅后的火苗产量，最后是技能点列。
+ */
+private fun skillColumns(
+    skill: CardSkill,
+    showCosts: Boolean,
+    cooldownReduction: Double,
+    attackSpeeds: List<Double>,
+    productionInputs: ProductionInputs,
+): List<SkillColumn> = buildList {
+    skill.rows.forEach { row ->
+        // 火苗单值行只当数据底稿，不再单独成列。
+        if (row.label.contains(SingleValueRowMark)) return@forEach
+        // 食神谱的「冷却时间减少N秒」只作用在冷却时间这一行上，减到 0 就停住。
+        val reduction = if (row.label.contains(CooldownSkillTitle)) cooldownReduction else 0.0
+        // 图鉴的「攻速提升X%」只作用在攻击间隔这一行上：它按帧算，与冷却的直接减秒不是一回事。
+        val speeds = if (row.label.contains(AttackIntervalSkillTitle)) attackSpeeds else emptyList()
+        // 一轮产量行：第一行写产量类型，第二行只写形态。
+        val productionHeader = productionSkillHeader(row.label)
+        add(
+            SkillColumn(
+                title = productionHeader?.type ?: row.label,
+                detail = productionHeader?.form.orEmpty(),
+                values = row.values.map { value ->
+                    when {
+                        speeds.isNotEmpty() && value is StatValue.Num ->
+                            formatStatNumber(attackInterval(value.value, speeds))
+                        reduction > 0.0 && value is StatValue.Num ->
+                            formatStatNumber((value.value - reduction).coerceAtLeast(0.0))
+                        else -> statText(value)
+                    }
+                },
+                amplified = reduction > 0.0 || speeds.isNotEmpty(),
+            ),
+        )
+        // 一轮产量行后面紧跟增幅列：单值加结晶 / 援护、乘食谱与炎焱兔倍率后的一轮产量。
+        if (row.productionCopies != null) {
+            add(
+                SkillColumn(
+                    title = AmplifiedProductionHeader,
+                    detail = productionHeader?.form ?: row.label,
+                    values = row.values.indices.map { level ->
+                        amplifiedProductionAt(row, level, productionInputs)?.toString()
+                            ?: MissingCellText
+                    },
+                    amplified = productionInputs.hasBoost,
+                ),
+            )
+        }
+    }
+    // Lv0~Lv7 是「升到下一级」的消耗，最后一行满级没有下一级。
+    if (showCosts) {
+        add(
+            SkillColumn(
+                title = SkillCostHeader,
+                detail = "",
+                values = skill.costs.map { it.toString() } + MissingCellText,
+                amplified = false,
+            ),
+        )
+    }
+}
+
+/**
+ * 技能数值表：Lv0~Lv8 从上到下一行一级，右侧按列排开每一行技能数值、产火增幅列与技能点。
  * 与星级表一致：等级列卡片与右侧第一列数据卡之间留一个 8dp 的格子缝。
  *
  * 等级格里带着这一级升级用的技能书（Lv0 是起始等级、没有书，只写文字）；
  * 技能点格是「从这一级升到下一级」的消耗，Lv8 已经满级，画「—」。
  *
  * 行高跟分解兑换表一致（[SkillRowHeight] = 40dp 图 + 上下 16dp）：
- * 等级列里的技能书不贴卡片上下缘，三列格子逐行齐平。
+ * 等级列里的技能书不贴卡片上下缘，各列格子逐行齐平。
  *
- * 两列数据共用同一个宽度（按整表最长内容定宽），与星级表的列宽口径一致，
- * 不出现一列长一列短；冷却时间被减免、攻击间隔被攻速缩短时，数值列换成 Important 强调色。
+ * 所有数据列共用同一个宽度（按整表最长内容定宽），与星级表的列宽口径一致，
+ * 不出现一列长一列短；冷却时间被减免、攻击间隔被攻速缩短、产火产量被增幅时，
+ * 对应列换成 Important 强调色。
  *
  * PAD 布局上整张表转置（见 [TransposedStatTable]）：Lv0~Lv8 横排成列头行，
- * 技能数值与技能点各占一行、行首写行名。
+ * 每一列技能数据各占一行、行首写行名。
  */
 @Composable
 private fun SkillValueTable(
@@ -903,35 +1047,16 @@ private fun SkillValueTable(
     showCosts: Boolean,
     cooldownReduction: Double,
     attackSpeeds: List<Double>,
+    productionInputs: ProductionInputs,
 ) {
-    // 食神谱的「冷却时间减少N秒」只作用在冷却时间这一列上，减到 0 就停住。
-    val reduction = if (skill.title.contains(CooldownSkillTitle)) cooldownReduction else 0.0
-    // 图鉴的「攻速提升X%」只作用在攻击间隔这一列上：它按帧算，与冷却的直接减秒不是一回事。
-    val speeds = if (skill.title.contains(AttackIntervalSkillTitle)) attackSpeeds else emptyList()
-    val values = remember(skill, reduction, speeds) {
-        skill.values.map { value ->
-            when {
-                speeds.isNotEmpty() && value is StatValue.Num ->
-                    formatStatNumber(attackInterval(value.value, speeds))
-                reduction > 0.0 && value is StatValue.Num ->
-                    formatStatNumber((value.value - reduction).coerceAtLeast(0.0))
-                else -> statText(value)
-            }
-        }
-    }
-    // Lv0~Lv7 是「升到下一级」的消耗，最后一行满级没有下一级。
-    val costTexts = remember(skill, showCosts) {
-        if (showCosts) skill.costs.map { it.toString() } + MissingCellText else emptyList()
+    val columns = remember(skill, showCosts, cooldownReduction, attackSpeeds, productionInputs) {
+        skillColumns(skill, showCosts, cooldownReduction, attackSpeeds, productionInputs)
     }
     val normalColors = CardDefaults.defaultColors()
-    // 冷却被减免、攻击间隔被攻速缩短时，数值列换成 Important 强调色：与星级表里吃过增幅的
-    // 格子同一套语言，一眼看出这一列是按开关算过的结果；技能点列从未参与运算，始终用普通色。
-    val adjusted = reduction > 0.0 || speeds.isNotEmpty()
-    val valueColors = if (adjusted) accentCardColors() else normalColors
+    val amplifiedColors = accentCardColors()
     if (useRowDirectionTable()) {
-        // PAD 布局：Lv0~Lv8 横排成列头行，技能数值与技能点各占一行。
-        val rows = if (showCosts) listOf(values, costTexts) else listOf(values)
-        val rowLabels = if (showCosts) listOf(skill.title, SkillCostHeader) else listOf(skill.title)
+        // PAD 布局：Lv0~Lv8 横排成列头行，每一列技能数据各占一行。
+        val rowLabels = columns.map { it.oneLineLabel }
         TransposedStatTable(
             rowLabels = rowLabels,
             cornerTitle = SkillLevelHeader,
@@ -947,19 +1072,25 @@ private fun SkillValueTable(
             },
             dataCell = { row, level ->
                 StatValueCell(
-                    text = rows[row][level],
+                    text = columns[row].values[level],
                     modifier = Modifier.fillMaxWidth(),
-                    // 第 0 行是技能数值（冷却时间这一列按开关算过），第 1 行是技能点。
-                    colors = if (row == 0) valueColors else normalColors,
+                    // 冷却减免 / 攻速 / 产火增幅列按开关算过，用强调色；技能点列始终普通色。
+                    colors = if (columns[row].amplified) amplifiedColors else normalColors,
                 )
             },
         )
         return
     }
-    // 两列共用同一个宽度：与星级表一致，整表按最长的那一格定宽，不出现长的长短的短。
+    // 有分两行写的表头（增幅列）时整张表一起加高：各列逐行对齐。
+    val headerHeight = if (columns.any { it.detail.isNotEmpty() }) {
+        StatTableHeaderTwoLineHeight
+    } else {
+        StatTableHeaderHeight
+    }
+    // 所有列共用同一个宽度：与星级表一致，整表按最长的那一格定宽，不出现长的长短的短。
     val cellWidth = rememberStatCellWidth(
-        labels = listOf(skill.title, SkillCostHeader),
-        values = values + costTexts,
+        labels = columns.flatMap { listOf(it.title, it.detail) }.filter { it.isNotEmpty() },
+        values = columns.flatMap { it.values },
     )
     val scrollState = rememberScrollState()
     BoxWithConstraints(
@@ -975,8 +1106,12 @@ private fun SkillValueTable(
                 modifier = Modifier.width(SkillLevelWidth),
                 verticalArrangement = Arrangement.spacedBy(StatCellGap),
             ) {
-                // 首列表头写「技能等级」；数值列的表头仍是技能名。
-                StatHeaderText(text = SkillLevelHeader, modifier = Modifier.fillMaxWidth())
+                // 首列表头写「技能等级」；数值列的表头是各行的技能名。
+                StatHeaderText(
+                    text = SkillLevelHeader,
+                    modifier = Modifier.fillMaxWidth(),
+                    height = headerHeight,
+                )
                 repeat(CardSkill.LevelCount) { level ->
                     StatLabelCell(modifier = Modifier.fillMaxWidth(), height = SkillRowHeight) {
                         SkillLevelCell(level = level, image = skillBookImageOf(skill, level))
@@ -987,31 +1122,22 @@ private fun SkillValueTable(
                 scrollState = scrollState,
                 modifier = Modifier.width(dataWidth),
             ) {
-                Column(
-                    modifier = Modifier.width(cellWidth),
-                    verticalArrangement = Arrangement.spacedBy(StatCellGap),
-                ) {
-                    StatHeaderText(text = skill.title, modifier = Modifier.fillMaxWidth())
-                    values.forEach { text ->
-                        StatValueCell(
-                            text = text,
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = valueColors,
-                            height = SkillRowHeight,
-                        )
-                    }
-                }
-                if (showCosts) {
+                columns.forEach { column ->
                     Column(
                         modifier = Modifier.width(cellWidth),
                         verticalArrangement = Arrangement.spacedBy(StatCellGap),
                     ) {
-                        StatHeaderText(text = SkillCostHeader, modifier = Modifier.fillMaxWidth())
-                        costTexts.forEach { text ->
+                        StatHeaderText(
+                            text = column.title,
+                            modifier = Modifier.fillMaxWidth(),
+                            height = headerHeight,
+                            detail = column.detail,
+                        )
+                        column.values.forEach { text ->
                             StatValueCell(
                                 text = text,
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = normalColors,
+                                colors = if (column.amplified) amplifiedColors else normalColors,
                                 height = SkillRowHeight,
                             )
                         }

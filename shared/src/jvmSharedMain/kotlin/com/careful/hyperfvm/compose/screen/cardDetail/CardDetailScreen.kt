@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.component.card.regularStrongAccentCardColors
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierAdjustment
@@ -63,11 +64,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
 import com.careful.hyperfvm.compose.data.cardDetail.CrystalSelection
 import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.GoldenSupportSelection
+import com.careful.hyperfvm.compose.data.cardDetail.ProductionInputs
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.affectsAttackCalculation
 import com.careful.hyperfvm.compose.data.cardDetail.affectsAttackSpeedCalculation
+import com.careful.hyperfvm.compose.data.cardDetail.affectsProductionCalculation
 import com.careful.hyperfvm.compose.data.cardDetail.applyCooldownReduction
 import com.careful.hyperfvm.compose.data.cardDetail.applyHealthScale
+import com.careful.hyperfvm.compose.data.cardDetail.amplifiedSingleValue
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierValues
 import com.careful.hyperfvm.compose.data.cardDetail.calculationBonus
 import com.careful.hyperfvm.compose.data.cardDetail.calculationSources
@@ -300,6 +304,26 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
         )
     }
 
+    // 技能表里产火增幅列的全部输入：火苗产量加成、真爱结晶、金卡援护与炎焱兔倍率。
+    // 结晶只对生产型生效（固定加值），炎焱兔从拐槽里取，没挂时为 1。
+    val productionInputs = remember(
+        bonus,
+        card,
+        crystalSelection,
+        goldenSupportSelection,
+        amplifiers,
+    ) {
+        ProductionInputs(
+            bonus = bonus,
+            crystal = card?.crystal?.productionBonusAt(crystalSelection) ?: 0.0,
+            goldenSupport = card?.goldenSupport?.valueAt(
+                goldenSupportSelection.horizontal,
+                goldenSupportSelection.vertical,
+            ) ?: 0.0,
+            amplifier = amplifiers[AmplifierCategory.Production] ?: 1.0,
+        )
+    }
+
     // 售后服务里至少要有一项能调，右上角入口才有意义：食神谱 / 图鉴、品阶、结晶、独立开关、
     // 金卡援护、承载、拐。一项都没有的卡（如能量喵）不显示按钮，否则点开只剩一句空态。
     val hasCalculationItems = calculationSources.isNotEmpty() ||
@@ -372,6 +396,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                     padding = padding,
                     // 食神谱开关的体力 / 冷却时间加成直接改这两张卡里的数值。
                     bonus = bonus,
+                    // 人话解释里的「单朵XX」按产火公式换成增幅后的单值（储能卡专属）。
+                    productionInputs = productionInputs,
                     onOpenAttributes = { showAttributes = true },
                     onOpenNotes = { showNotes = true },
                 )
@@ -382,6 +408,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                     amplifyBonus = amplifyBonus,
                     // 攻击力列：食神谱 / 图鉴、真爱结晶、金卡援护与拐卡都在这里面。
                     inputs = attackInputs,
+                    // 产火增幅列：火苗产量加成、真爱结晶、金卡援护与炎焱兔。
+                    productionInputs = productionInputs,
                 )
             }
         }
@@ -407,6 +435,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             showAttackFormula = card.affectsAttackCalculation,
             // 售后服务里有攻速加成的卡（图鉴的「攻速提升」），再跟一张攻速计算机制小抄。
             showAttackSpeedFormula = card.affectsAttackSpeedCalculation,
+            // 涉及产能计算的卡（产火卡与炎焱兔）再挂一张产火公式小抄。
+            showProductionFormula = card.affectsProductionCalculation,
             sources = calculationSources,
             enabled = enabledSources,
             fusion = card.fusion,
@@ -588,8 +618,14 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
 }
 
 /**
- * 「基本资料」版块：大图墙 → 基础信息（各形态 + 耗能）→ 转职凭证 → 固定属性 → 人话解释
+ * 「基本资料」版块：劝退提示（若有）→ 大图墙 → 基础信息（各形态 + 耗能）→ 转职凭证 → 固定属性 → 人话解释
  * → 相关卡片 → 附加说明（查看卡片属性、小贴士两张入口卡）。
+ *
+ * 劝退提示放在最顶部（[WarningCard] 的标题 + 摘要版本）：「劝退提示」作标题，CSV 原文作摘要，
+ * 淡粉底 + 亮红字比小贴士里的正文显眼，用户一进页面就能看到。
+ *
+ * 人话解释里的「单朵35」这类固定产火数字由 [productionInputs] 换成增幅后的单值
+ * （储能产火卡专属，结晶 / 食神谱 / 炎焱兔都参与）。
  *
  * 食神谱的开关项已搬到「售后服务」弹层（与图鉴、品阶放在一起按来源分组），
  * 这里不再铺食神谱卡；卡片属性（减速、穿透这类）与小贴士都收进「附加说明」小节的
@@ -605,6 +641,7 @@ private fun CardBaseInfoTab(
     card: DefenseCard,
     padding: PaddingValues,
     bonus: CalculationBonus,
+    productionInputs: ProductionInputs,
     onOpenAttributes: () -> Unit,
     onOpenNotes: () -> Unit,
 ) {
@@ -618,6 +655,9 @@ private fun CardBaseInfoTab(
             bottom = padding.calculateBottomPadding() + 12.dp,
         ),
     ) {
+        if (card.warning.isNotBlank()) {
+            item(key = "warning") { WarningCard(title = "劝退提示", summary = card.warning) }
+        }
         item(key = "gallery") { FormGallery(card.forms) }
         item(key = "baseInfoTitle") { SmallTitle("基础信息") }
         item(key = "baseInfo") { FormListCard(card.forms, card.profile) }
@@ -628,7 +668,11 @@ private fun CardBaseInfoTab(
         if (card.traits.isNotEmpty()) {
             item(key = "traitsTitle") { SmallTitle("人话解释") }
             items(card.traits, key = { "trait-${it.fullText}" }) { trait ->
-                TraitCard(trait)
+                TraitCard(
+                    trait = trait,
+                    productionInputs = productionInputs,
+                    productionSingle = card.productionSingle,
+                )
             }
         }
         if (card.relatedCards.isNotEmpty()) {
@@ -1058,6 +1102,9 @@ private fun ProfileCard(entry: ProfileEntry, modifier: Modifier = Modifier) {
     }
 }
 
+/** 人话解释里的固定单朵产量标记（「单朵35」）：储能产火卡按产火公式替换。 */
+private val TraitSingleValuePattern = Regex("""单朵\d+(?:\.\d+)?""")
+
 /**
  * 人话解释：每一条一张卡，冒号前的标题做成与卡片属性同一枚标签（[TagLabel]），
  * 正文排在标签右侧；标签在整行里垂直居中，与卡片属性弹层同一套对齐，
@@ -1067,9 +1114,24 @@ private fun ProfileCard(entry: ProfileEntry, modifier: Modifier = Modifier) {
  * 由 [CardTrait] 拆成标题与正文；没有冒号的条目（如整句说明）只排正文。
  * 文案里的 `[寒气间隔]` 与 `**重点**` 是强调标记，
  * 由 [emphasizedText] 去掉标记、换成强调色。
+ *
+ * [productionSingle] 非空时（储能产火卡），正文里的「单朵XX」按产火公式
+ * （[amplifiedSingleValue]）换成增幅后的单值；结晶 / 食神谱 / 炎焱兔都参与，
+ * 没开任何加成时与原值相同。常规产火卡没有这个字段，正文原样展示。
  */
 @Composable
-private fun TraitCard(trait: CardTrait) {
+private fun TraitCard(
+    trait: CardTrait,
+    productionInputs: ProductionInputs,
+    productionSingle: Double?,
+) {
+    val content = if (productionSingle != null) {
+        trait.content.replace(TraitSingleValuePattern) {
+            "单朵" + amplifiedSingleValue(productionSingle, productionInputs)
+        }
+    } else {
+        trait.content
+    }
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -1094,7 +1156,7 @@ private fun TraitCard(trait: CardTrait) {
                         Spacer(modifier = Modifier.width(10.dp))
                     }
                     Text(
-                        text = emphasizedText(trait.content),
+                        text = emphasizedText(content),
                         modifier = Modifier.weight(1f),
                         fontSize = MiuixTheme.textStyles.headline1.fontSize,
                         fontWeight = FontWeight.Medium,
