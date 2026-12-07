@@ -1,11 +1,6 @@
 package com.careful.hyperfvm.compose.screen.settings
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +40,6 @@ import com.careful.hyperfvm.compose.data.settings.isLiquidGlassBar
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppDropdownPreference
-import com.careful.hyperfvm.compose.ui.isWideLayout
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_DARK
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_LIGHT
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_DARK
@@ -84,12 +78,6 @@ private val FloatingBarStyleValuesBlurred =
 private val FloatingBarStyleNamesGlass = listOf("默认", "液态玻璃（常规）", "液态玻璃（Q弹）")
 private val FloatingBarStyleValuesGlass =
     listOf(FloatingBarStyle.Default, FloatingBarStyle.LiquidGlass, FloatingBarStyle.BouncyGlass)
-
-/** 底栏设置行出现的时长：切回轻透磨砂时展开。 */
-private const val ThemeRowRevealMillis = 240
-
-/** 底栏设置行消失的时长：切到柔光玻璃时收起，略快一点，免得顶栏已经换完样式这行还在往下坠。 */
-private const val ThemeRowHideMillis = 180
 
 /** 预览卡总宽上限：宽屏下两张卡收到这个宽度居中，插图不跟着页面一起铺满。 */
 private val PreviewPairMaxWidth = 640.dp
@@ -132,7 +120,6 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
     val settings = LocalAppSettings.current
     val update = LocalUpdateSettings.current
     val shaderSupported = isRuntimeShaderSupported()
-    val isWide = isWideLayout()
     val dark = isInDarkTheme()
     val followSystem = isFollowSystem(settings.colorMode)
     val monet = isMonetColor(settings.colorMode)
@@ -253,48 +240,39 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
                 }
             }
 
-            // 宽屏用左侧 NavigationRail，没有可调项，整组连标题一起收起。
+            // 宽屏主界面走左侧 NavigationRail，但防御卡数据详情页在任何布局下都用底栏
+            // （AppBottomBar），所以这组在宽屏也要能调。
             // 柔光玻璃固定用悬浮胶囊，也要展示悬浮底栏开关（只读）与样式下拉。
             item(key = "bottomBar") {
-                AnimatedVisibility(
-                    visible = !isWide,
-                    enter = expandVertically(animationSpec = tween(ThemeRowRevealMillis)) +
-                        fadeIn(animationSpec = tween(ThemeRowRevealMillis)),
-                    exit = shrinkVertically(animationSpec = tween(ThemeRowHideMillis)) +
-                        fadeOut(animationSpec = tween(ThemeRowHideMillis)),
-                ) {
-                    Column {
-                        SmallTitle("底栏样式")
-                        AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                            // 玻璃路线与悬浮底栏都固定用胶囊，不看「底栏样式」（图标与文字那档）。
-                            val floating = glassStyle || settings.useFloatingNavigationBar
-                            AnimatedVisibility(visible = !floating) {
-                                AppDropdownPreference(
-                                    title = "底栏样式",
-                                    items = NavigationBarModeOptions,
-                                    selectedIndex = settings.navigationBarMode,
-                                    onSelectedIndexChange = { index -> update { it.copy(navigationBarMode = index) } },
-                                )
-                            }
-                            SwitchPreference(
-                                title = "悬浮底栏",
-                                // 柔光玻璃固定使用 OS4 悬浮胶囊，这一行只展示状态、不给点。
-                                summary = if (glassStyle) "柔光玻璃固定使用悬浮底栏" else null,
-                                checked = floating,
-                                enabled = !glassStyle,
-                                onCheckedChange = { enabled -> update { it.copy(useFloatingNavigationBar = enabled) } },
-                            )
-                            AnimatedVisibility(visible = floating) {
-                                AppDropdownPreference(
-                                    title = "悬浮样式",
-                                    items = barStyleNames,
-                                    selectedIndex = barStyleIndex,
-                                    onSelectedIndexChange = { index ->
-                                        update { it.copy(floatingNavigationBarStyle = barStyleValues[index]) }
-                                    },
-                                )
-                            }
-                        }
+                SmallTitle("底栏样式")
+                AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    // 玻璃路线与悬浮底栏都固定用胶囊，不看「底栏样式」（图标与文字那档）。
+                    val floating = glassStyle || settings.useFloatingNavigationBar
+                    AnimatedVisibility(visible = !floating) {
+                        AppDropdownPreference(
+                            title = "底栏样式",
+                            items = NavigationBarModeOptions,
+                            selectedIndex = settings.navigationBarMode,
+                            onSelectedIndexChange = { index -> update { it.copy(navigationBarMode = index) } },
+                        )
+                    }
+                    SwitchPreference(
+                        title = "悬浮底栏",
+                        // 柔光玻璃固定使用 OS4 悬浮胶囊，这一行只展示状态、不给点。
+                        summary = if (glassStyle) "柔光玻璃固定使用悬浮底栏" else null,
+                        checked = floating,
+                        enabled = !glassStyle,
+                        onCheckedChange = { enabled -> update { it.copy(useFloatingNavigationBar = enabled) } },
+                    )
+                    AnimatedVisibility(visible = floating) {
+                        AppDropdownPreference(
+                            title = "悬浮样式",
+                            items = barStyleNames,
+                            selectedIndex = barStyleIndex,
+                            onSelectedIndexChange = { index ->
+                                update { it.copy(floatingNavigationBarStyle = barStyleValues[index]) }
+                            },
+                        )
                     }
                 }
             }
