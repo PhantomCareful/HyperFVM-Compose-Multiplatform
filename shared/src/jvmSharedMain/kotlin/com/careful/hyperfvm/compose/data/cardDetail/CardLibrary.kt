@@ -3,6 +3,7 @@ package com.careful.hyperfvm.compose.data.cardDetail
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary11BoxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary7CandleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary8CakeCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.AntiAirCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ApolloEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AresEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AsterEnvoyCard
@@ -68,12 +69,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.GuguChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GunTowerCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GyroCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HadesEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.HerculesEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HuntingDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HuskyDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCreamThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceEggBoilerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JellyCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JuicerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.JumpingChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.KingXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LibraElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LokiEnvoyCard
@@ -121,6 +124,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.StinkyTofuThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StoneMillSoyMilkCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StrongOxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SugarRoastedChestnutCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.TanghuluCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TaurusElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThaliaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThalassaEnvoyCard
@@ -196,6 +200,14 @@ internal object CardLibrary {
      * 「竞技类」的 6 张卡（3 张普通卡鲈鱼 / 烧鸡 / 牛角面包 + 3 张生肖卡便便汪 /
      * 饼干汪 / 盾盾汪）：直接打对方区域或钻地挡子弹，自己不发子弹，不挂拐卡槽位；
      * 烧鸡是例外：食神谱「劲爆鸡米花」有攻击力提升，攻击力表照常出列（竞技类直接攻击路线）。
+     * 「专业防空/纯对空类」的 4 张卡（3 张突破卡糖葫芦炮弹 / 跳跳鸡 / 防空喵 + 金卡赫丘利神使）：
+     * 炮弹自动索敌、只打空中鼠军，CSV 的拐卡名单都是「无」，三张突破卡走纯对空路线
+     * （[AttackRoutes.AntiAir]），吃不到名单类 / 子弹类增幅；赫丘利神使的子弹追踪，
+     * 走 [AttackRoutes.AntiAirTracking]，只有终转形态在名单里，星级表因此补了
+     * 「终转攻击力」一行，只有这一列的增幅乘塔利亚神使四转 / 终转的倍率
+     * （[antiAirTrackingSlot] 限定候选形态），不转 / 三转的增幅列不受影响。
+     * 冰糖葫芦食神谱同时增幅赫丘利神使与糖葫芦炮弹的攻击力 +15%。
+     * 纯对空类不支持反弹，四张卡都只挂全能槽。
      * 「产能类」的 16 张卡（排在防御卡之后）分三组：
      * 主职产火·常规型 9 张（小火炉 / 大火炉 / 酒杯灯 / 7周年蜡烛 / 阿波罗神使 /
      * 双子座精灵 / 咕咕鸡 / 暖暖鸡 / 火焰牛）：技能是「火苗产量」，
@@ -324,6 +336,12 @@ internal object CardLibrary {
         PooDogCard, // 便便汪
         CookieDogCard, // 饼干汪
         ShieldDogCard, // 盾盾汪
+        // 专业防空/纯对空类：炮弹自动索敌、只打空中鼠军，CSV 的拐卡名单都是「无」；
+        // 三张突破卡吃不到任何名单类 / 子弹类增幅，金卡赫丘利神使只吃塔利亚四转 / 终转的追踪增幅。
+        TanghuluCannonCard, // 糖葫芦炮弹
+        HerculesEnvoyCard, // 赫丘利神使
+        JumpingChickenCard, // 跳跳鸡
+        AntiAirCatCard, // 防空喵
         // 增幅类
         FirePotCard, // 火盆
         CactusGrillCard, // 刺梨烧烤盘

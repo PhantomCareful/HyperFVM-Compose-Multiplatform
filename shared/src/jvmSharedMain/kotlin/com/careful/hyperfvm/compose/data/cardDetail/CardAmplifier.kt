@@ -27,9 +27,10 @@ internal data class AmplifierPick(
     /** 选中的星级：0~16；金卡拐卡多出 Max / Ultra 两档（17、18），普通卡 [starLevelCount] 停 17 档。 */
     val star: Int = 0,
     /**
-     * 档位增幅是否计入倍率（欧若拉神使的跨行增幅、弗雷神使的叠加增幅）。
+     * 档位增幅是否计入倍率（欧若拉神使的跨行增幅、弗雷神使与塔利亚神使的叠加增幅）。
      *
-     * 打开用星级表的叠满行（「终转×1.4」「终转叠加两次」），关闭退回「四转倍率」；
+     * 打开用星级表的叠满行（「终转×1.4」「终转叠加两次」「终转叠加一次」），关闭退回
+     * 底倍率行（「四转倍率」；塔利亚是三转倍率，四转沿用三转）；
      * 选中的不是终转形态时这一位不起作用。默认关——跨行 / 叠加都要场上真有
      * 多张同类卡才叠得满。
      */
@@ -124,7 +125,7 @@ internal fun AmplifierRef.allowedFormIndices(card: DefenseCard): List<Int> =
  * 已按星级、形态、拐卡自身加成与强制归零上限处理过。
  * 倍率行按所选形态向下对应（[rowAtStage]）；星级默认由滑杆停在 0。
  * 形态本身没有这一项（樱桃布丁的反弹增伤只有二转）时同样返回 null，按不生效处理。
- * 带档位增幅开关的拐卡（欧若拉神使 / 弗雷神使终转）按 [AmplifierPick.crossRowBoost]
+ * 带档位增幅开关的拐卡（欧若拉神使 / 弗雷神使 / 塔利亚神使终转）按 [AmplifierPick.crossRowBoost]
  * 在两行倍率之间选。
  *
  * [bonus] 是这张拐卡自己的售后服务算出来的倍率加值，按行内叠加份数逐份加
@@ -139,8 +140,9 @@ internal fun amplifierValue(ref: AmplifierRef, pick: AmplifierPick, bonus: Doubl
     // 槽位限定了形态的拐卡（丰饶神三转起才能增幅多向类卡）：更早的形态这一路不生效。
     if ((pick.formIndex ?: card.forms.lastIndex) !in ref.allowedFormIndices(card)) return null
     val form = card.formOf(pick)
-    // 欧若拉神使（跨行加成叠满 1.4 倍）与弗雷神使（叠加两次、三份相加）的终转加成
-    // 在星级表里各自单独占一行，开关在「叠满行」与「四转倍率」之间切换；
+    // 欧若拉神使（跨行加成叠满 1.4 倍）、弗雷神使（叠加两次、三份相加）与塔利亚神使
+    // （叠加一次、两份相加）的终转加成在星级表里各自单独占一行，开关在「叠满行」与
+    // 底倍率行之间切换（塔利亚的底倍率是三转倍率，四转沿用三转）；
     // 其它卡、其它形态照常按形态向下对应。攻击卡自己的叠加增幅（里格神使）
     // 没有 boostedRow，不进这条拐卡路径。
     val crossRow = card.crossRowBoost?.takeIf { it.stage == form.stage && it.boostedRow != null }
@@ -259,6 +261,37 @@ internal fun trackingSlot(): AmplifierSlot = AmplifierSlot(
     candidates = listOf(
         AmplifierRef(ThaliaEnvoyCard.id, AmplifierCategory.Tracking),
         AmplifierRef(SpiritDragonCard.id, AmplifierCategory.Tracking),
+    ),
+)
+
+/**
+ * 塔利亚神使能增幅专业防空卡的形态下标：四转（宴飨女神·塔利亚）与终转（至尊宴飨女神）。
+ *
+ * 不转 / 三转形态不生效：赫丘利神使的终转能力写的是「可被宴飨女神加成」，
+ * 名单就限定在四转与终转这两个形态上。
+ */
+private val ThaliaAntiAirForms: List<Int> =
+    ThaliaEnvoyCard.forms.indices.filter { ThaliaEnvoyCard.forms[it].stage.ordinal >= CardStage.Fourth.ordinal }
+
+/**
+ * 纯对空追踪增幅槽：只放塔利亚神使，并且只有四转 / 终转形态能增幅。
+ *
+ * 赫丘利神使的 CSV 拐卡名单只有「宴飨女神·塔利亚」一位——精灵龙不增幅专业防空卡，
+ * 所以不能直接用 [trackingSlot]（那张表是马卡龙烤箱的双候选）。塔利亚的四转 / 终转
+ * 形态用 [AmplifierRef.forms] 限定，不转 / 三转形态在界面上不会出现。
+ * 赫丘利神使自己也只有终转形态的子弹吃这一路：[AttackRoutes.AntiAirTracking]
+ * 只有「终转攻击力」一行带追踪增幅，不转 / 三转 / 四转的增幅列不乘这里的倍率。
+ * 塔利亚的终转形态另有「叠加增幅」开关（[ThaliaEnvoyCard.crossRowBoost]）：
+ * 场上有另一张同类卡可叠时打开，倍率按两份相加（「终转叠加一次」行）。
+ */
+internal fun antiAirTrackingSlot(): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.Tracking,
+    candidates = listOf(
+        AmplifierRef(
+            cardId = ThaliaEnvoyCard.id,
+            category = AmplifierCategory.Tracking,
+            forms = ThaliaAntiAirForms,
+        ),
     ),
 )
 

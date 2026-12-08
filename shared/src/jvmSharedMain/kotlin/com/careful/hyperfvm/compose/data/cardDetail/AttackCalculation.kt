@@ -15,8 +15,8 @@ internal class AttackRoute(
     /**
      * 这一路只作用于标签命中的攻击力 [StatRow]；空集合表示作用于所有行。
      *
-     * 猪猪料理机是唯一分行配路的卡：其他方向与背向各有一行自己的攻击力曲线，
-     * 两行对应两条路线，命中后每行只出自己那一路的增幅攻击力，不会出现错配的交叉列。
+     * 猪猪料理机与赫丘利神使是分行配路的卡（方向两行 / 形态三行）：每行有自己的
+     * 攻击力曲线与路线，命中后每行只出自己那一路的增幅攻击力，不会出现错配的交叉列。
      * 不要和「空集合 = 所有行」的路线混用在同一张卡上，否则该行会被算两次。
      */
     val rows: Set<String> = emptySet(),
@@ -223,6 +223,36 @@ internal object AttackRoutes {
      */
     val FixedPath: List<AttackRoute> = listOf(
         AttackRoute(label = "", categories = setOf(AmplifierCategory.FixedPath)),
+    )
+
+    /**
+     * 纯对空炮弹（专业防空/纯对空类）：炮弹自动索敌、只打空中鼠军。
+     *
+     * 糖葫芦炮弹 / 跳跳鸡 / 防空喵的炮弹不在任何子弹类或名单类增幅的名单里
+     * （CSV 拐卡名单全是「无」），这一路吃不到任何外部倍率；食神谱（冰糖葫芦
+     * 攻击力提升15%）、图鉴（跳跳鸡5%）、真爱结晶与全能增幅照常生效。
+     * 纯对空类不支持反弹，卡数据里不挂反弹槽。
+     */
+    val AntiAir: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = emptySet()),
+    )
+
+    /**
+     * 纯对空追踪弹（赫丘利神使）：子弹追踪空中鼠军，吃追踪增幅（名单类）。
+     *
+     * 名单里只有宴飨女神（塔利亚神使的四转 / 终转形态，见 `antiAirTrackingSlot`），
+     * 精灵龙不增幅专业防空卡；赫丘利神使自己也只有终转形态的子弹在名单里。
+     * 三条攻击力行各配一路：不转（四转沿用三转单发）与三转走无外部倍率的纯对空路线，
+     * 只有「终转攻击力」一行带追踪增幅——塔利亚的倍率不会乘进不转 / 三转的增幅列。
+     */
+    val AntiAirTracking: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = emptySet(), rows = setOf("不转攻击力")),
+        AttackRoute(label = "", categories = emptySet(), rows = setOf("三转攻击力")),
+        AttackRoute(
+            label = "",
+            categories = setOf(AmplifierCategory.Tracking),
+            rows = setOf("终转攻击力"),
+        ),
     )
 
     /**

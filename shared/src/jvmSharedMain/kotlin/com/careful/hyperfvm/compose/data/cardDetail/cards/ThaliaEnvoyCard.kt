@@ -5,6 +5,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrossRowBoost
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -252,6 +253,19 @@ internal object ThaliaEnvoyCard : DefenseCard {
     override val attributes: List<CardAttribute> = emptyList()
 
     override val notes: String = ""
+
+    // 终转的叠加加成（可与自身叠加一次、两份倍率直接相加）在星级表里单独列成
+    // 「终转叠加一次」一行；作为拐卡被别家售后服务长按终转形态打开时，
+    // 用这个开关在「终转叠加一次」与「三转倍率」两行之间切换：
+    // 开启代表场上真有另一张同类卡可叠，算出的倍率按 2 份加值处理（行内 copies = 2）。
+    override val crossRowBoost: CardCrossRowBoost = CardCrossRowBoost(
+        section = "叠加增幅",
+        title = "增幅倍率×2",
+        summary = "将自动计算出启用后的数据",
+        stage = CardStage.Final,
+        boostedRow = "终转叠加一次",
+        baseRow = "三转倍率",
+    )
 
     // 相关卡片：CSV 的 corresponding_golden_card_name 指到这张金卡的两张原材料卡（二转形态）；
     // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
