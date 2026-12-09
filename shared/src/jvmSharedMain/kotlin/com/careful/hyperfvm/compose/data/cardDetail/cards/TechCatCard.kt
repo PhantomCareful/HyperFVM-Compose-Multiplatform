@@ -34,7 +34,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * （对空 / 对地，对空在前）；`star_M` / `star_U` 没有数据。
  * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
  * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空（CSV 的 price 原文是「255(关卡内225)」，
- * 耗能按标准价格 255 记）。
+ * 耗能照原文记成「255（关卡内225）」。
  * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；本卡部分兑换项需要宝珠
  * （不转卡 30、技能书 15/30/60/120、凭证 45/60），照 CSV 记在 exchange 列。
  * 真爱结晶按 `card_desc.xml` 的「科技喵结晶」补成攻击型。
@@ -74,7 +74,7 @@ internal object TechCatCard : DefenseCard {
         health = "50",
         cooldown = "7",
         category = "专业防空/陆空兼备类/C.直线对地，全屏追踪对空，优先对空，对地可过火",
-        energy = "255",
+        energy = "255（关卡内225）",
         subCard = "好卡😀",
     )
 
