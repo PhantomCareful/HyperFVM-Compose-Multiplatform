@@ -13,8 +13,9 @@ package com.careful.hyperfvm.compose.data.cardDetail
  * 葡萄味软糖是泡泡时间与深度融合 / 灵魂融合两段体力附加）。
  * 其中带 [FusionEffect] 的几行参与「售后服务」里的计算：初级 / 灵魂附加倍率按开关与滑杆
  * 选出这一档后相加，加在星级数据的增幅倍率表上；灵魂融合的附加攻击力进攻击力公式的
- * 「品阶附加攻击力」；初级 / 深度 / 灵魂三段按行附加攻击力（热狗耗油双菇）加在对应行的
- * 基础攻击力上；深度融合 / 灵魂融合的附加体力按 [FusionHealthKind] 加在星级表的体力列上；
+ * 「品阶附加攻击力」；初级 / 深度 / 灵魂三段按行附加攻击力（热狗耗油双菇对地 / 对空、
+ * 机枪咖啡杯只有一行攻击力）加在对应行的基础攻击力上；深度融合 / 灵魂融合的附加体力
+ * 按 [FusionHealthKind] 加在星级表的体力列上；
  * 其余行（深度寒气、定身、毒气伤害、泡泡时间）只展示，不参与任何运算。
  */
 internal class CardFusion(
@@ -52,6 +53,9 @@ internal class CardFusion(
     private val primaryGroundAttack: List<Double>? = series.numbersOf(FusionEffect.PrimaryGroundAttack)
     private val primaryAirAttack: List<Double>? = series.numbersOf(FusionEffect.PrimaryAirAttack)
     private val deepGroundAttack: List<Double>? = series.numbersOf(FusionEffect.DeepGroundAttack)
+    private val primarySingleAttack: List<Double>? = series.numbersOf(FusionEffect.PrimarySingleAttack)
+    private val deepSingleAttack: List<Double>? = series.numbersOf(FusionEffect.DeepSingleAttack)
+    private val soulSingleAttack: List<Double>? = series.numbersOf(FusionEffect.SoulSingleAttack)
     private val soulAmplify: List<Double>? = series.numbersOf(FusionEffect.SoulAmplify)
     private val soulAttack: List<Double>? = series.numbersOf(FusionEffect.SoulAttack)
     private val soulAirAttack: List<Double>? = series.numbersOf(FusionEffect.SoulAirAttack)
@@ -66,10 +70,14 @@ internal class CardFusion(
     val hasSoulAttack: Boolean get() = soulAttack != null
 
     /** 品阶表里有没有初级融合的按行附加攻击力：决定第一段开关的标题。 */
-    val hasPrimaryAttack: Boolean get() = primaryGroundAttack != null || primaryAirAttack != null
+    val hasPrimaryAttack: Boolean
+        get() = primaryGroundAttack != null || primaryAirAttack != null || primarySingleAttack != null
 
     /** 品阶表里有没有深度融合的按行附加攻击力：第一段按深度融合形态算时标题改叫深度融合。 */
-    val hasDeepAttack: Boolean get() = deepGroundAttack != null
+    val hasDeepAttack: Boolean get() = deepGroundAttack != null || deepSingleAttack != null
+
+    /** 品阶表里有没有灵魂融合的不分行附加攻击力（机枪咖啡杯）：决定灵魂开关要不要出。 */
+    val hasSoulSingleAttack: Boolean get() = soulSingleAttack != null
 
     /** 品阶表里有没有灵魂融合的按行附加攻击力：决定灵魂开关要不要出。 */
     val hasSoulAirAttack: Boolean get() = soulAirAttack != null
@@ -115,6 +123,9 @@ internal class CardFusion(
      * 所以灵魂开关只在深度开关打开后才出）。没开对应段、或这一行没有附加栏时
      * 不出现在结果里。附加量加在对应行的基础攻击力上，与灵魂附加攻击力同一套口径——
      * 同样在食神谱 / 结晶 / 图鉴的乘法之前生效（[AttackInputs.tierBonusRows]）。
+     *
+     * 机枪咖啡杯只有一行攻击力，三段不分行：统一挂在「攻击力」行上，三段相加就是
+     * CSV 的「三个附加总和」（两段相加就是「两个附加总和」，界面不再单列那两栏）。
      */
     fun primaryAttackAt(selection: FusionSelection): Map<String, Double> {
         if (!selection.primaryEnabled) return emptyMap()
@@ -133,6 +144,13 @@ internal class CardFusion(
                         0.0
                     }
                 put(AirAttackRowLabel, air)
+            }
+            // 不分行的三段（机枪咖啡杯）：唯一攻击力行直接用「攻击力」标签，三段按开关相加。
+            if (primarySingleAttack != null || deepSingleAttack != null || soulSingleAttack != null) {
+                val single = (primarySingleAttack?.getOrNull(index) ?: 0.0) +
+                    (if (selection.deepEnabled) deepSingleAttack?.getOrNull(index) ?: 0.0 else 0.0) +
+                    (if (selection.soulEnabled) soulSingleAttack?.getOrNull(index) ?: 0.0 else 0.0)
+                put(SingleAttackRowLabel, single)
             }
         }
     }
@@ -215,6 +233,20 @@ internal enum class FusionEffect {
      */
     SoulAirAttack,
 
+    /**
+     * 初级融合附加攻击力（不分行）：加在唯一攻击力行「攻击力」上（机枪咖啡杯）。
+     *
+     * 与 [PrimaryGroundAttack] 的区别是不分对地 / 对空：单行攻击力的融合卡三段附加
+     * 全部挂在同一行上，见 [CardFusion.primaryAttackAt]。
+     */
+    PrimarySingleAttack,
+
+    /** 深度融合附加攻击力（不分行）：与初级那一段相加成「两个附加总和」（机枪咖啡杯）。 */
+    DeepSingleAttack,
+
+    /** 灵魂融合附加攻击力（不分行）：三段相加成「三个附加总和」（机枪咖啡杯）。 */
+    SoulSingleAttack,
+
     /** 深度融合的木盘体力附加：加在星级表的木盘体力列上。 */
     DeepPlateHealth,
 
@@ -256,6 +288,9 @@ private fun List<FusionSeries>.numbersOf(effect: FusionEffect): List<Double>? =
 private const val GroundAttackRowLabel = "对地攻击力"
 private const val AirAttackRowLabel = "对空攻击力"
 
+/** 单行攻击力卡（机枪咖啡杯）的不分行附加挂在这一行上。 */
+private const val SingleAttackRowLabel = "攻击力"
+
 /**
  * 「售后服务」品阶小节的开关与滑杆状态。
  *
@@ -268,7 +303,7 @@ private const val AirAttackRowLabel = "对空攻击力"
 internal data class FusionSelection(
     /** 第一段（初级融合附加倍率 / 初级融合附加攻击力 / 深度融合附加体力）是否启用。 */
     val primaryEnabled: Boolean = false,
-    /** 深度融合段的按行附加攻击力是否启用（目前只有热狗耗油双菇有）。 */
+    /** 深度融合段的按行附加攻击力是否启用（目前只有热狗耗油双菇与机枪咖啡杯有）。 */
     val deepEnabled: Boolean = false,
     val soulEnabled: Boolean = false,
     /** 滑杆位置：1 对应品阶 I，16 对应品阶 XVI。 */

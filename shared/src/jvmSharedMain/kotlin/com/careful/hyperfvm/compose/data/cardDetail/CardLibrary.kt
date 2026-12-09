@@ -91,6 +91,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.LibraElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LokiEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LoveBentoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MacaronOvenCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MachineGunCoffeeCupCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MachineGunFrozenXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MachineGunXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MagicGummyCard
@@ -187,7 +188,8 @@ internal object CardLibrary {
      * 三行子弹都沿正前方直飞，同样全部吃平射增幅。
      * 「管线类/传统直线类」的 16 张卡（15 张普通卡 + 生肖卡包包龙）：
      * 子弹只往正前方一条直线飞，全部吃平射增幅；咖啡杯与水上茶杯没有配套增幅卡，
-     * 不挂拐卡槽位。
+     * 不挂拐卡槽位。融合卡机枪咖啡杯紧跟机枪小笼包，拐卡名单也是「无」，
+     * 同样只出攻击力表（品阶附加按初级 / 深度 / 灵魂三段开关叠加）。
      * 「管线类/枪塔类」的 3 张卡（普通卡仙人掌刺身 + 生肖卡枪塔喵 / 弩箭牛）：
      * 前方三行加正后方各一发，四发都沿水平线直飞，全部吃平射增幅；
      * 弩箭牛因为弗雷三转的实装错位，额外吃五向增幅。
@@ -260,7 +262,8 @@ internal object CardLibrary {
      * CSV 的拐卡名单是「喷壶增幅卡」，实际候选是魔杖蛇与塔拉萨神使（[spraySlot]）：
      * 两张都只增幅「本行」的咖啡喷壶类（塔拉萨终转放 4 张卡后变为全屏）、不限形态；
      * 加速榨汁机的「旋转喷射类」不认咖啡喷壶类，不进候选。
-     * 咖啡喷壶（[CoffeeKettleCard]）的二转红温咖啡喷壶参与热狗耗油双菇的深度融合，已互跳；
+     * 咖啡喷壶（[CoffeeKettleCard]）的二转红温咖啡喷壶参与热狗耗油双菇与机枪咖啡杯的
+     * 深度融合，已互跳；
      * 肥牛火锅与烈焰龙的二转（海鲜肥牛锅 / 岩浆烈焰龙）是赫斯提亚神使的原材料，已互跳；
      * 赫斯提亚神使另有终转叠加：场上任意形态圣火女神凑满 8 只时攻击力 ×1.5——
      * 终转增幅前与三转相同，增幅攻击力里补一列「终转」常驻，开关只乘这一列；
@@ -284,10 +287,15 @@ internal object CardLibrary {
      * 体力 CSV 以万为单位、迁移时换成实际数值，星级表另有「承受时长」块（单位为分钟）。
      * 承载卡不发子弹、不参与攻击力计算，都不挂拐卡槽位。
      *
-     * 三张融合卡散在各分组里：刺梨烧烤盘归在增幅类，雪芭煮蛋器（投掷类/中型投手）
-     * 紧跟煮蛋器投手，葡萄味软糖（承载类）紧跟它的第四张材料卡泡泡糖（强力辅助类）。
+     * 五张融合卡散在各分组里：刺梨烧烤盘归在增幅类，雪芭煮蛋器（投掷类/中型投手）
+     * 紧跟煮蛋器投手，热狗耗油双菇（陆空兼备类/B）跟在耗油双菇之后，
+     * 机枪咖啡杯（传统直线类）紧跟机枪小笼包，葡萄味软糖（承载类）紧跟它的第四张材料卡
+     * 泡泡糖（强力辅助类）。
      * 材料卡都在上面的分组里，两边通过「相关卡片」互跳：
      * 雪芭煮蛋器的四张材料卡（强袭煮蛋器 / 水果雪芭投手 / 铁板臭豆腐投手 / 终结者酒架），
+     * 热狗耗油双菇的四张材料卡（皇家耗油双菇 / 热狗榴弹炮 / 红温咖啡喷壶 / 七彩糖葫芦弹），
+     * 机枪咖啡杯的四条材料条目（骨瓷咖啡杯同时参与初级与灵魂融合，合并成一条
+     * 「参与初级融合和灵魂融合」），
      * 葡萄味软糖的四张材料卡（魔法软糖 / 泡泡糖 / 棉花糖 / 猫猫盘）各写着参与的融合阶段。
      */
     val cards: List<DefenseCard> = listOf(
@@ -313,6 +321,9 @@ internal object CardLibrary {
         DoubleLayerXiaolongbaoCard, // 双层小笼包
         ThreeWayXiaolongbaoCard, // 三向小笼包
         MachineGunXiaolongbaoCard, // 机枪小笼包
+        // 融合卡：机枪咖啡杯（传统直线类），紧跟在它的材料卡机枪小笼包之后；
+        // 拐卡名单是「无」，与普通卡咖啡杯一样不挂增幅槽位。
+        MachineGunCoffeeCupCard, // 机枪咖啡杯
         FrozenXiaolongbaoCard, // 冰冻小笼包
         DoubleLayerFrozenXiaolongbaoCard, // 双层冰冻小笼包
         ThreeWayFrozenXiaolongbaoCard, // 三向冰冻小笼包

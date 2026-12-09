@@ -570,13 +570,22 @@ internal fun relatedGoldenCard(golden: DefenseCard): List<RelatedCard> =
  *
  * 雪芭煮蛋器的四张材料里，强袭煮蛋器与水果雪芭投手参与初级融合、铁板臭豆腐投手参与深度融合、
  * 终结者酒架参与灵魂融合；材料卡页再用 [relatedFusionCard] 反向列出同一个阶段。
+ * 同一张卡参与多个阶段时只出一条（如机枪咖啡杯的骨瓷咖啡杯既是初级又是灵魂材料），
+ * 文案合并成「参与初级融合和灵魂融合」。
  */
 internal fun relatedFusionMaterials(vararg materials: Pair<DefenseCard, CardStage>): List<RelatedCard> =
-    materials.map { (card, stage) -> RelatedCard(card, card.secondForm, "参与${stage.label}") }
+    materials.groupBy { it.first }.map { (card, stages) ->
+        val labels = stages.map { it.second }.distinct()
+        RelatedCard(card, card.secondForm, "参与${labels.joinToString("和") { it.label }}")
+    }
 
 /**
  * 材料卡页的融合卡入口：融合卡用 [stage] 对应的形态展示（初级 / 深度 / 灵魂融合），
  * 文案与融合卡页一致，两个方向对得上。
+ *
+ * 同一张材料卡对应多个名字不同的融合结果时（咖啡杯的「机枪咖啡杯」与「三叠咖啡杯」），
+ * 按名字在调用处各列一条，不合并：合并只用于同一张融合卡里的多阶段材料
+ * （见 [relatedFusionMaterials]）。
  */
 internal fun relatedFusionCard(fusion: DefenseCard, stage: CardStage): List<RelatedCard> {
     val form = fusion.forms.firstOrNull { it.stage == stage } ?: fusion.forms.first()

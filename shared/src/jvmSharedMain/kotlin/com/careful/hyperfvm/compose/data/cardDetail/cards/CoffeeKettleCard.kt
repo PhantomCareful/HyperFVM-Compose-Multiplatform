@@ -37,8 +37,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 没有可展示的分解兑换数据；没有真爱结晶。
  * CSV 的 `additional_info` 只有 🤔 附加说明，没有食神谱。
  * CSV 的 `corresponding_fusion_card_name` 是「喷壶耗油双菇」「喷壶咖啡杯」「红温旋转咖啡壶」，
- * 二转形态红温咖啡喷壶参与这三张融合卡；已重制的喷壶耗油双菇通过「相关卡片」互跳
- * （[HotdogMushroomCard] 的深度融合），另外两张还没迁。
+ * 二转形态红温咖啡喷壶参与这三张融合卡；已重制的喷壶耗油双菇与机枪咖啡杯
+ * 通过「相关卡片」互跳（[HotdogMushroomCard] / [MachineGunCoffeeCupCard] 的深度融合），
+ * 红温旋转咖啡壶还没迁。
  *
  * 售后服务：喷出有贯穿效果的气体，吃喷壶增幅（[AttackRoutes.SprayLine]）。
  * CSV 的拐卡名单是「喷壶增幅卡」：魔杖蛇与塔拉萨神使都只增幅「本行」的咖啡喷壶类
@@ -163,10 +164,11 @@ internal object CoffeeKettleCard : DefenseCard {
         - 可以攻击到幽灵鼠和非主流鼠，无法攻击到蛤蜊鼠
     """.trimIndent()
 
-    // 相关卡片：二转形态红温咖啡喷壶参与融合卡热狗耗油双菇的深度融合
-    // （CSV 的 corresponding_fusion_card_name）；喷壶咖啡杯与红温旋转咖啡壶还没迁。
+    // 相关卡片：二转形态红温咖啡喷壶参与融合卡热狗耗油双菇与机枪咖啡杯的深度融合
+    // （CSV 的 corresponding_fusion_card_name）；红温旋转咖啡壶还没迁。
     override val relatedCards: List<RelatedCard>
-        get() = relatedFusionCard(HotdogMushroomCard, CardStage.FusionDeep)
+        get() = relatedFusionCard(HotdogMushroomCard, CardStage.FusionDeep) +
+            relatedFusionCard(MachineGunCoffeeCupCard, CardStage.FusionDeep)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(spraySlot(), universalSlot())
 

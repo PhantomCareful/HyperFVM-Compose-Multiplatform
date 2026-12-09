@@ -13,11 +13,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
@@ -31,6 +33,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * 售后服务：CSV 的 `corresponding_auxiliary_card` 是「无」：没有任何增幅卡对它生效，
  * 所以不挂增幅槽位；但它自己的子弹仍走攻击路线（[AttackRoutes.StraightLine]），
  * 猫屎咖啡的「攻击力提升10%」要算进「各种数据」的攻击力表。
+ * CSV 的 `corresponding_fusion_card_name` 是「机枪咖啡杯」「三叠咖啡杯」：二转形态骨瓷咖啡杯
+ * 参与机枪咖啡杯的初级与灵魂融合；两个融合结果名字不同，相关卡片里各列一条
+ * （[MachineGunCoffeeCupCard]），不合并。
  */
 internal object CoffeeCupCard : DefenseCard {
 
@@ -136,6 +141,12 @@ internal object CoffeeCupCard : DefenseCard {
     override val attributes: List<CardAttribute> = emptyList()
 
     override val notes: String = ""
+
+    // 相关卡片：二转形态骨瓷咖啡杯参与机枪咖啡杯的初级与灵魂融合。两个融合结果的名字
+    // 不同（机枪咖啡杯 / 三叠咖啡杯），按 CSV 的名字各列一条，不合并。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedFusionCard(MachineGunCoffeeCupCard, CardStage.FusionInitial) +
+            relatedFusionCard(MachineGunCoffeeCupCard, CardStage.FusionSoul)
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()
 
