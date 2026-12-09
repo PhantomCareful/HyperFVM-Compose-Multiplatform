@@ -6,6 +6,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FreyrEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThaliaEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ThalassaEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.WandSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WarBannerHorseCard
 
 /**
@@ -143,8 +145,8 @@ internal fun amplifierValue(ref: AmplifierRef, pick: AmplifierPick, bonus: Doubl
     // 欧若拉神使（跨行加成叠满 1.4 倍）、弗雷神使（叠加两次、三份相加）与塔利亚神使
     // （叠加一次、两份相加）的终转加成在星级表里各自单独占一行，开关在「叠满行」与
     // 底倍率行之间切换（塔利亚的底倍率是三转倍率，四转沿用三转）；
-    // 其它卡、其它形态照常按形态向下对应。攻击卡自己的叠加增幅（里格神使）
-    // 没有 boostedRow，不进这条拐卡路径。
+    // 其它卡、其它形态照常按形态向下对应。
+    // 攻击卡自己的叠加增幅（里格神使 / 赫斯提亚神使）没有 boostedRow，不进这条拐卡路径。
     val crossRow = card.crossRowBoost?.takeIf { it.stage == form.stage && it.boostedRow != null }
     val row = crossRow?.let { boost ->
         rows.firstOrNull { it.label == if (pick.crossRowBoost) boost.boostedRow else boost.baseRow }
@@ -298,6 +300,23 @@ internal fun antiAirTrackingSlot(): AmplifierSlot = AmplifierSlot(
             category = AmplifierCategory.Tracking,
             forms = ThaliaAntiAirForms,
         ),
+    ),
+)
+
+/**
+ * 喷壶增幅槽：只放魔杖蛇与塔拉萨神使。
+ *
+ * 喷壶是名单类增幅，名单在每张卡之间都有细微差别：加速榨汁机的「旋转喷射类」
+ * 不认咖啡喷壶类，不能整组套用；咖啡喷壶类的 CSV 拐卡名单是「喷壶增幅卡」，
+ * 实际生效的是魔杖蛇与塔拉萨神使——两张都只增幅「本行」的咖啡喷壶类
+ * （塔拉萨终转放 4 张卡后变为全屏），对咖啡喷壶类的所有形态都生效，不限定形态。
+ * 候选顺序按 [CardLibrary.cards] 的登记顺序（魔杖蛇在前）。
+ */
+internal fun spraySlot(): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.Spray,
+    candidates = listOf(
+        AmplifierRef(WandSnakeCard.id, AmplifierCategory.Spray),
+        AmplifierRef(ThalassaEnvoyCard.id, AmplifierCategory.Spray),
     ),
 )
 

@@ -32,9 +32,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  *
  * 形态：里格神使 → 里格圣神（三转）→ 守护神·里格（四转）→ 至尊守护神（终转）。
  * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星 + M / U），
- * 只有「不转攻击力」「三转攻击力」两条曲线；四转 / 终转的同类卡伤害叠加
- * （场上最高 10 张四转 / 终转守护神，基础攻击力 ×1.45）不另占星级表的行，
- * 只在售后服务的叠加增幅开关里生效。
+ * 只有「不转攻击力」「三转攻击力」两条曲线：四转 / 终转增幅前的攻击力与三转相同，
+ * 所以不占星级表的新行，只在增幅攻击力里补一列「四转/终转」常驻。
  * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；CSV 没记技能书，
  * 技能书图取分解兑换表里的 `decompose_image_id_skill_1..4`。
  * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
@@ -47,9 +46,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 四张五向增幅卡不限形态、全部可挂（[fiveWaySlot]）。
  *
  * 档位增幅：[crossRowBoost] 是这张卡自己的叠加机制（四转 / 终转生效，场上 10 张
- * 四转 / 终转守护神叠满时攻击力 ×1.45）。公式是基础攻击力 ×1.45，星级表里没有这一行，
- * 只在售后服务的叠加增幅开关里；打开后攻击力列在基础行之后多出一列
- * 「四转/终转×1.45」（取三转攻击力 ×1.45 再走完整公式），关着时不出现。
+ * 四转 / 终转守护神叠满时攻击力 ×1.45）。星级表不加行，增幅攻击力里补一列
+ * 「四转/终转」常驻（基础取三转）；开关只给这一列乘 1.45（再走完整公式）。
  * 合成材料是坚果爆炒机与星星兔。
  */
 internal object RiegEnvoyCard : DefenseCard {
@@ -94,7 +92,8 @@ internal object RiegEnvoyCard : DefenseCard {
     )
 
     // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
-    // 大标题只写「攻击力」，各形态曲线写进行小标题；四转/终转叠加只在售后服务里开关。
+    // 大标题只写两条曲线：四转/终转增幅前的攻击力与三转相同，不单列；
+    // 叠满 10 张四转 / 终转守护神后的 ×1.45 由叠加增幅开关叠在增幅攻击力的「四转/终转」列上。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、三转)",
@@ -194,16 +193,16 @@ internal object RiegEnvoyCard : DefenseCard {
         get() = relatedMaterials(NutStirFryerCard, StarRabbitCard)
 
     // 档位增幅：四转 / 终转的同类卡叠满 10 张时基础攻击力 ×1.45。
-    // 星级表里没有叠满行，开关打开才在攻击力列补一列；关是默认档——
-    // 场上没有 10 张四转 / 终转守护神时不叠加。
+    // 星级表不加行，增幅攻击力补一列「四转/终转」常驻；开关只给这一列乘 1.45。
+    // 关是默认档——场上没有 10 张四转 / 终转守护神时不叠加。
     override val crossRowBoost: CardCrossRowBoost = CardCrossRowBoost(
         section = "叠加增幅",
-        title = "攻击力×1.45",
+        title = "在场10只四/终转守护神后\n攻击力×1.45",
         summary = "将自动计算出启用后的数据",
         stage = CardStage.Fourth,
         baseRow = "三转攻击力",
         attackMultiplier = 1.45,
-        attackLabel = "四转/终转×1.45",
+        attackLabel = "四转/终转",
     )
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(fiveWaySlot(), universalSlot())

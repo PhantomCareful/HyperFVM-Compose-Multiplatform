@@ -10,6 +10,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.AsterEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AuroraEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BangBangChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BaoBaoDragonCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.BeefHotpotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BerryDessertCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BigStoveCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BlazeTigerCard
@@ -31,6 +32,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.ChefTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CherryPuddingCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeeCupCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeeKettleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CookieDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoreChestnutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CornCard
@@ -55,6 +57,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.FirePotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FireworkDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FireworkTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FiveElementSnakeCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameOxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FloatingTeaCard
@@ -73,6 +76,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.GunTowerCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GyroCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HadesEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HerculesEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.HestiaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HotdogCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HotdogMushroomCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HuntingDogCard
@@ -98,6 +102,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MugwortCakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MusicBoxHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.NobleXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.NutStirFryerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.OdenPotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.OysterMushroomCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PanFriedPotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PanPanChickenCard
@@ -125,6 +130,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SnakeSoupPotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SodaBubbleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SorbetEggBoilerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiceTigerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SpicyHotpotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpoonRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpringTigerCard
@@ -207,7 +213,8 @@ internal object CardLibrary {
      * 所有五向增幅卡都不能吃：邪恶牛油果（只挂全能槽）；
      * 怪味鱿鱼多一张二转的龙须面（八方五向槽）；元宝饺子鼎改走固定轨迹，吃固定轨迹增幅。
      * 星星兔是双名单：中路同时吃平射与五向，侧路只吃五向；
-     * 里格神使另有终转叠加：场上 10 张四转 / 终转守护神时攻击力 ×1.45。
+     * 里格神使另有终转叠加：场上 10 张四转 / 终转守护神时攻击力 ×1.45——
+     * 四转/终转增幅前与三转相同，星级表不加行，增幅攻击力里补一列常驻，开关只乘这一列。
      * 「竞技类」的 6 张卡（3 张普通卡鲈鱼 / 烧鸡 / 牛角面包 + 3 张生肖卡便便汪 /
      * 饼干汪 / 盾盾汪）：直接打对方区域或钻地挡子弹，自己不发子弹，不挂拐卡槽位；
      * 烧鸡是例外：食神谱「劲爆鸡米花」有攻击力提升，攻击力表照常出列（竞技类直接攻击路线）。
@@ -241,13 +248,23 @@ internal object CardLibrary {
      * 初级开关先给对地 / 对空加初级附加，深度融合开关再给对地叠深度附加，
      * 灵魂开关再给对空叠灵魂附加；
      * 二转皇家耗油双菇参与融合卡初级融合、热狗榴弹炮（热狗大炮）与七彩糖葫芦弹
-     * （糖葫芦炮弹）也参与对应阶段，三张已重制材料卡与融合卡「相关卡片」互跳；
-     * 红温咖啡喷壶还没迁，等迁完再补。
+     * （糖葫芦炮弹）也参与对应阶段，四张材料卡与融合卡「相关卡片」互跳。
      * 「专业防空/陆空兼备类/C」的 2 张生肖卡奶茶猪 / 科技喵：
      * 对地子弹直线飞行、对空子弹全屏追踪、优先对空、对地可过火，但 CSV 的拐卡名单都是「无」——
      * 直线与追踪都不在任何子弹类 / 名单类增幅名单里，两行都吃不到外部倍率
      * （[AttackRoutes.GroundAir]），只挂全能槽（科技喵另有真爱结晶「科技喵结晶」）。
      * B / C 小类同样不支持反弹，三张卡都不挂反弹槽。
+     * 「喷壶类/咖啡喷壶类」的 6 张卡（4 张普通卡咖啡喷壶 / 关东煮喷锅 / 肥牛火锅 / 麻辣香锅
+     * + 生肖卡烈焰龙 + 金卡赫斯提亚神使）：喷出的是穿透气体 / 火焰，不是子弹，
+     * 走喷壶路线（[AttackRoutes.SprayLine]），不吃平射 / 投掷 / 反弹。
+     * CSV 的拐卡名单是「喷壶增幅卡」，实际候选是魔杖蛇与塔拉萨神使（[spraySlot]）：
+     * 两张都只增幅「本行」的咖啡喷壶类（塔拉萨终转放 4 张卡后变为全屏）、不限形态；
+     * 加速榨汁机的「旋转喷射类」不认咖啡喷壶类，不进候选。
+     * 咖啡喷壶（[CoffeeKettleCard]）的二转红温咖啡喷壶参与热狗耗油双菇的深度融合，已互跳；
+     * 肥牛火锅与烈焰龙的二转（海鲜肥牛锅 / 岩浆烈焰龙）是赫斯提亚神使的原材料，已互跳；
+     * 赫斯提亚神使另有终转叠加：场上任意形态圣火女神凑满 8 只时攻击力 ×1.5——
+     * 终转增幅前与三转相同，增幅攻击力里补一列「终转」常驻，开关只乘这一列；
+     * 麻辣香锅的融合卡酱香锅烤栗子还没迁。
      * 「产能类」的 16 张卡（排在防御卡之后）分三组：
      * 主职产火·常规型 9 张（小火炉 / 大火炉 / 酒杯灯 / 7周年蜡烛 / 阿波罗神使 /
      * 双子座精灵 / 咕咕鸡 / 暖暖鸡 / 火焰牛）：技能是「火苗产量」，
@@ -400,6 +417,15 @@ internal object CardLibrary {
         // 专业防空/陆空兼备类/C：直线对地 + 全屏追踪对空，拐卡名单是「无」，两行都吃不到外部倍率。
         MilkTeaPigCard, // 奶茶猪
         TechCatCard, // 科技喵
+        // 喷壶类/咖啡喷壶类：喷出穿透气体 / 火焰，不是子弹，吃喷壶增幅（魔杖蛇、塔拉萨神使）；
+        // 金卡赫斯提亚神使另有终转叠加：场上 8 只圣火女神时攻击力 ×1.5，
+        // 增幅攻击力里补一列「终转」常驻，开关只乘这一列。
+        CoffeeKettleCard, // 咖啡喷壶
+        OdenPotCard, // 关东煮喷锅
+        BeefHotpotCard, // 肥牛火锅
+        SpicyHotpotCard, // 麻辣香锅
+        FlameDragonCard, // 烈焰龙
+        HestiaEnvoyCard, // 赫斯提亚神使
         // 增幅类
         FirePotCard, // 火盆
         CactusGrillCard, // 刺梨烧烤盘

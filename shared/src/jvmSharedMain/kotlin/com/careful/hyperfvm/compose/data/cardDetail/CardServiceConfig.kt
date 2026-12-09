@@ -26,7 +26,8 @@ internal data class CardServiceConfig(
     /** 「四转攻击力提升」这类独立开关。 */
     val amplifyToggle: Boolean = false,
     /**
-     * 攻击卡自己的档位增幅开关（里格神使的四转/终转叠加）：打开后攻击力列多一列叠满值。
+     * 攻击卡自己的档位增幅开关（里格神使的四转/终转叠加、赫斯提亚神使的终转叠加）：
+     * 打开后只给星级表里补出的那一行乘倍率。
      *
      * 与拐卡槽位里的 [AmplifierPick.crossRowBoost] 是两回事：这里存的是这张卡自己的开关。
      */

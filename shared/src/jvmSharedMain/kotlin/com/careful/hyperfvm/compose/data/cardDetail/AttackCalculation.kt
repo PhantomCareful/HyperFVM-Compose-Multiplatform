@@ -226,6 +226,18 @@ internal object AttackRoutes {
     )
 
     /**
+     * 直线喷射（喷壶类/咖啡喷壶类）：向前、向上 / 下或前方一片区域喷出穿透气体 / 火焰。
+     *
+     * 喷射物不是子弹，更不是抛物线投掷物：不吃平射 / 投掷这些子弹类增幅。
+     * CSV 的拐卡名单是「喷壶增幅卡」——魔杖蛇只增幅落在自己所在行的喷射子弹、
+     * 塔拉萨神使按形态覆盖周围或全屏；详情页不区分行列，整卡按喷壶增幅（名单类）计算。
+     * 喷射物不会被反弹，卡数据里不挂反弹槽。
+     */
+    val SprayLine: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Spray)),
+    )
+
+    /**
      * 纯对空炮弹（专业防空/纯对空类）：炮弹自动索敌、只打空中鼠军。
      *
      * 糖葫芦炮弹 / 跳跳鸡 / 防空喵的炮弹不在任何子弹类或名单类增幅的名单里
@@ -377,11 +389,12 @@ internal class AttackInputs(
      */
     val carry: Int = 0,
     /**
-     * 攻击卡自己的档位增幅开关（里格神使的四转/终转叠加）；默认关。
+     * 攻击卡自己的档位增幅开关（里格神使的四转/终转叠加、赫斯提亚神使的终转叠加）；默认关。
      *
-     * 打开后 [DefenseCard.attackSeries] 在基础攻击力行之后多出一列「四转/终转×1.45」：
-     * 数值是那条基础攻击力 ×1.45，星级表里不另占一行——场上没叠满 10 张
-     * 四转/终转守护神时这一列不生效。拐卡的档位增幅不是这一项，存在槽位选择里。
+     * 打开后 [DefenseCard.attackSeries] 补出的那一列（列头写 [DefenseCard.crossRowBoost]
+     * 的 attackLabel，「四转/终转」/「终转」）乘上 attackMultiplier 再走公式；
+     * 这一列常驻（基础取三转攻击力），关着时与三转列的数值一致。
+     * 拐卡的档位增幅不是这一项，存在槽位选择里。
      */
     val crossRowBoost: Boolean = false,
 ) {
@@ -420,8 +433,11 @@ private const val AttackMissing = ""
  *
  * 表头不拼成一长串：形态与方向放进 [AttackSeries.detail]，由表格决定分两行还是括号一行。
  *
- * 攻击卡自己的叠加增幅（里格神使）不占星级表的行：开关打开后，在它乘的那条
- * 基础攻击力行之后补一列叠满值（基础攻击力 ×1.45），关着时只有基础行。
+ * 攻击卡自己的叠加（里格神使的四转/终转、赫斯提亚神使的终转）不在星级表里加行——
+ * 增幅前的攻击力与三转相同；在基础行（三转攻击力）的正常增幅列之后补一列「四转/终转」
+ * 常驻，售后服务打开叠加增幅开关后，只给这一列乘上倍率。
+ * 拐卡的叠满倍率行（欧若拉 / 弗雷 / 塔利亚）只供长按售后服务取倍率，
+ * 不在自己的星级表里出列。
  */
 internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> {
     // 块与行两级 kind 都要是攻击力：块里的辅助行（哈迪斯的蓝子弹，只有正常子弹 20% 的攻击力）
@@ -430,19 +446,22 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
         block.rows.filter { it.kind == StatKind.Attack }
     }
     if (rows.isEmpty() || attackRoutes.isEmpty()) return emptyList()
-    // 拐卡在星级表里单独占一行的叠满行（欧若拉 / 弗雷）：只在开关打开时出列。
+    // 拐卡的叠满行（欧若拉 / 弗雷 / 塔利亚的「终转×1.4」这类）只供 amplifierValue
+    // 按开关取倍率，在自己的详情页星级表里始终不出列：叠满值需要场上真有同类卡，
+    // 与底倍率行并排展示会把没有同类的场景误导成已叠加。
     val boostRow = crossRowBoost?.boostedRow
-    // 攻击卡自己的叠加增幅（里格神使）：星级表不单列叠满行，开关打开时在基础行之后
-    // 补一列叠满值（基础攻击力 × attackMultiplier）。
+    // 攻击卡自己的叠加增幅（里格神使 / 赫斯提亚神使）：四转/终转增幅前的攻击力与三转相同，
+    // 所以不加行，只在基础行（baseRow）的正常增幅列之后补一列「四转/终转」；
+    // 开关打开时这一列乘 attackMultiplier，关着时与基础列的数值一致。
     val selfBoost = crossRowBoost?.let { boost ->
-        if (!inputs.crossRowBoost) return@let null
-        val factor = boost.attackMultiplier ?: return@let null
+        val multiplier = boost.attackMultiplier ?: return@let null
         val baseRow = boost.baseRow ?: return@let null
-        factor to baseRow
+        val label = boost.attackLabel ?: return@let null
+        Triple(baseRow, label, multiplier)
     }
     return buildList {
         rows.forEach { row ->
-            if (boostRow != null && row.label == boostRow && !inputs.crossRowBoost) return@forEach
+            if (boostRow != null && row.label == boostRow) return@forEach
             // 只带自己那一路：空 rows 的路线作用于所有行，带 rows 的路线只作用于命中行
             // （猪猪料理机的其他方向 / 背向两行各配一路，不出错配的交叉列）。
             val rowRoutes = attackRoutes.filter { it.rows.isEmpty() || row.label in it.rows }
@@ -468,16 +487,15 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
                         ).joinToString("·"),
                         values = values.map { it?.toString() ?: AttackMissing },
                         // 这一路真的吃到增益才换强调色：平射增幅只点亮水平那一路；
-                        // 不吃食神谱的行也不因只开食神谱而点亮。档位增幅行本身就叠满了 1.45 倍，
-                        // 开关打开时直接点亮。
+                        // 不吃食神谱的行也不因只开食神谱而点亮。
                         amplified = (if (route.noCookery) inputs.hasBaseBoostExceptCookery else inputs.hasBaseBoost) ||
-                            outer.boosted || (boostRow != null && row.label == boostRow),
+                            outer.boosted,
                     ),
                 )
             }
-            // 叠加增幅列：基础攻击力乘上倍率后再走同一套公式，跟在基础行后面。
-            if (selfBoost != null && row.label == selfBoost.second) {
-                val factor = selfBoost.first
+            // 叠加增幅列：基础取三转攻击力，列头写「四转/终转」；开关打开时乘上叠满倍率。
+            if (selfBoost != null && row.label == selfBoost.first) {
+                val factor = if (inputs.crossRowBoost) selfBoost.third else 1.0
                 rowRoutes.forEach { route ->
                     val outer = inputs.amplifiers.outerFactors(route)
                     val cookery = if (route.noCookery) 1.0 else inputs.bonus.cookeryAttack
@@ -488,12 +506,14 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
                         AttackSeries(
                             title = AmplifiedAttackLabel,
                             detail = listOfNotNull(
-                                crossRowBoost?.attackLabel,
+                                selfBoost.second,
                                 route.label.ifEmpty { null },
                             ).joinToString("·"),
                             values = values.map { it?.toString() ?: AttackMissing },
-                            // 叠满列本身就乘了 1.45 倍，直接点亮强调色。
-                            amplified = true,
+                            // 开关打开时这一列乘了叠满倍率，直接点亮；关着时与基础列同口径。
+                            amplified = inputs.crossRowBoost ||
+                                (if (route.noCookery) inputs.hasBaseBoostExceptCookery else inputs.hasBaseBoost) ||
+                                outer.boosted,
                         ),
                     )
                 }

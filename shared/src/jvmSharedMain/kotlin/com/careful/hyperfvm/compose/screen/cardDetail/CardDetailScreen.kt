@@ -202,7 +202,7 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     var crystalSelection by remember(image) { mutableStateOf(savedConfig.crystal) }
     // 「四转攻击力提升」这类独立开关小节：打开后固定加值直接叠到星级倍率表。
     var amplifyToggleEnabled by remember(image) { mutableStateOf(savedConfig.amplifyToggle) }
-    // 攻击卡自己的档位增幅（里格神使的四转/终转叠加）：打开后攻击力列多一列叠满值。
+    // 攻击卡自己的档位增幅（里格神使的四转/终转叠加）：打开后只给补出的增幅列乘倍率。
     var crossRowBoostEnabled by remember(image) { mutableStateOf(savedConfig.crossRowBoost) }
     // 拐：这张卡能吃的每一类增幅（平射 / 五向 / 全能 / 反弹）各挑一枚形态。
     // 没存过的卡全部不选：星级表先给裸增幅攻击力，玩家按自己游戏里的实际配置逐项挂上。
@@ -452,8 +452,9 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             amplifyToggle = card.amplifyToggle,
             amplifyToggleEnabled = amplifyToggleEnabled,
             onAmplifyToggleChange = { amplifyToggleEnabled = it },
-            // 档位增幅：拐卡（欧若拉 / 弗雷）在长按拐卡的弹层里调；攻击卡（里格神使）自己的叠加
-            // 增幅（attackMultiplier）在自己卡的售后服务里调，打开后攻击力列多一列叠加列。
+            // 档位增幅：拐卡（欧若拉 / 弗雷 / 塔利亚）在长按拐卡的弹层里调；攻击卡（里格神使 /
+            // 赫斯提亚神使）自己的叠加增幅（attackMultiplier）在自己卡的售后服务里调，
+            // 打开后只给增幅攻击力里补出的那一列乘倍率，列本身常驻展示。
             crossRowBoost = card.crossRowBoost?.takeIf { it.attackMultiplier != null },
             crossRowBoostEnabled = crossRowBoostEnabled,
             onCrossRowBoostChange = { crossRowBoostEnabled = it },

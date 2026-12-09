@@ -33,10 +33,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  *
  * 形态：热狗耗油双菇 → 喷壶耗油双菇 → 糖葫芦耗油双菇（初级 / 深度 / 灵魂融合）。
  * 合成材料：皇家耗油双菇（耗油双菇二转，见 [OysterMushroomCard]）+ 热狗榴弹炮
- * （热狗大炮二转，见 [HotdogCannonCard]）→ 热狗耗油双菇；红温咖啡喷壶（咖啡喷壶二转）
- * → 喷壶耗油双菇；七彩糖葫芦弹（糖葫芦炮弹二转，见 [TanghuluCannonCard]）→ 糖葫芦耗油双菇。
- * 三张已重制的材料卡（皇家耗油双菇 / 热狗榴弹炮 / 七彩糖葫芦弹）通过「相关卡片」互跳；
- * 红温咖啡喷壶的详情页还没迁，等迁完再补。
+ * （热狗大炮二转，见 [HotdogCannonCard]）→ 热狗耗油双菇；红温咖啡喷壶（咖啡喷壶二转，
+ * 见 [CoffeeKettleCard]）→ 喷壶耗油双菇；七彩糖葫芦弹（糖葫芦炮弹二转，见 [TanghuluCannonCard]）
+ * → 糖葫芦耗油双菇。四张材料卡通过「相关卡片」互跳。
  *
  * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），两行攻击力
  * （对地 / 对空，对地在前）；`star_M` / `star_U` 没有数据。
@@ -209,14 +208,14 @@ internal object HotdogMushroomCard : DefenseCard {
         - 午茶庭院(日)地图刚出时，论坛有人说耗油双菇可以抵挡花瓣的攻击，按照我的理解TA应该是看花瓣没有一次性打死耗油双菇才下的结论，但其实这是因为花瓣伤害为50，就是大部分普通卡的体力，而耗油双菇体力为90，所以可以抵挡下1次花瓣的攻击
     """.trimIndent()
 
-    // 相关卡片：合成材料里已重制的三张——皇家耗油双菇（耗油双菇二转）与热狗榴弹炮
-    // （热狗大炮二转）参与初级融合、七彩糖葫芦弹（糖葫芦炮弹二转）参与灵魂融合；
-    // 红温咖啡喷壶还没迁，等迁完再补。
+    // 相关卡片：皇家耗油双菇（耗油双菇二转）与热狗榴弹炮（热狗大炮二转）参与初级融合、
+    // 红温咖啡喷壶（咖啡喷壶二转）参与深度融合、七彩糖葫芦弹（糖葫芦炮弹二转）参与灵魂融合。
     // 写成 getter，融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedFusionMaterials(
             OysterMushroomCard to CardStage.FusionInitial,
             HotdogCannonCard to CardStage.FusionInitial,
+            CoffeeKettleCard to CardStage.FusionDeep,
             TanghuluCannonCard to CardStage.FusionSoul,
         )
 
