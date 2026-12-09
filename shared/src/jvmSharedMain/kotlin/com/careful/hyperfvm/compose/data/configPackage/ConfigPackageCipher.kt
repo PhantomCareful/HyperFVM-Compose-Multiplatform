@@ -10,6 +10,8 @@ import java.util.Base64
  * 规则串成 CBC：
  *
  * - 第 0 块直接解密，首字节的低 3 位是填充长度 `pad`，紧随其后的 `pad` 字节也是填充；
+ *   `pad` 最大 7，此时首块整块都是填充、没有数据字节，明文从第 1 块开始——这是
+ *   合法形态（2026-12-09 服务端首次下发 `pad = 7` 的包，客户端可正常读取）；
  * - 第 i 块：`P[i] = D(C[i] xor P[i-1]) xor C[i-1]`；
  * - 末块只有第 1 个字节是数据，后 7 字节必须是 0，相当于结束标记。
  *
@@ -52,8 +54,7 @@ internal object ConfigPackageCipher {
         decryptBlock(cipher, 0, plain)
         val pad = plain[0].toInt() and 7
         val skip = 1 + pad
-        if (skip >= BlockSize) return null
-
+        // pad 只有 3 位、最大 7，skip 最大 8（首块整块填充）也是合法形态，无需拦截。
         val output = ByteArray((blockCount - 1) * BlockSize - pad)
         var written = 0
         plain.copyInto(output, written, skip, BlockSize)
