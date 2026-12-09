@@ -256,6 +256,30 @@ internal object AttackRoutes {
     )
 
     /**
+     * 陆空兼备 A 小类（香肠 / 热狗大炮 / 爱心便当 / 梦幻多拿滋 / 弹簧虎 / 泡泡龙）：
+     * 对空对地都是直线炮弹，优先对空、对地不过火，但炮弹不在任何子弹类或名单类
+     * 增幅的名单里（CSV 拐卡名单全是「无」），这一路吃不到任何外部倍率；
+     * 食神谱、真爱结晶、金卡援护与全能增幅照常生效。陆空兼备类不支持反弹，
+     * 卡数据里不挂反弹槽。
+     */
+    val GroundAir: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = emptySet()),
+    )
+
+    /**
+     * 陆空兼备 A 小类的追踪名单卡（埃罗斯神使）：同样是对空对地直线炮弹，
+     * 但 CSV 拐卡名单写了「宴飨女神·塔利亚」，全形态的子弹都在追踪增幅的名单里。
+     *
+     * 与 [AntiAirTracking] 的区别：赫丘利神使只有终转形态的子弹在名单里，
+     * 要按形态分行配路；埃罗斯神使的不转 / 三转 / 四转 / 终转全部吃增幅，
+     * 所以只出一条不分行的路线，塔利亚四转 / 终转的倍率乘进每一行的增幅攻击力列
+     * （形态限制在 `antiAirTrackingSlot`）。
+     */
+    val GroundAirTracking: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Tracking)),
+    )
+
+    /**
      * 直接攻击对方区域（竞技类）：卡片不对着场地发子弹，而是直接打对面的格子。
      *
      * 没有子弹飞行过程，任何子弹类 / 名单类增幅都不作用于它，[AttackRoute.categories]

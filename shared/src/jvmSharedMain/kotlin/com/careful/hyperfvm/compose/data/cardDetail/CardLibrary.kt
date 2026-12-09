@@ -17,6 +17,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.BlueberrySignalTowerCa
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BoboChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BombPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BouncyChickenCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.BubbleDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BubbleGumCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusGrillCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusSashimiCard
@@ -43,10 +44,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleLayerFrozenXiaol
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleLayerXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleWaterPipeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonWhiskerNoodleCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DreamyDonutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DualGunCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EggBoilerThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EggStealingDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EnergyCatCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ErosEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EvilAvocadoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FirePotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FireworkDragonCard
@@ -70,6 +73,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.GunTowerCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GyroCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HadesEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HerculesEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.HotdogCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HuntingDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HuskyDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCreamThrowerCard
@@ -80,6 +84,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.JumpingChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.KingXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LibraElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LokiEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.LoveBentoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MacaronOvenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MachineGunFrozenXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MachineGunXiaolongbaoCard
@@ -107,6 +112,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.RiegEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RoastChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SagittariusElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SaladThrowerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SausageCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShieldDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShootingTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShotgunCowCard
@@ -118,6 +124,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SorbetEggBoilerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiceTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpoonRabbitCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SpringTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StarRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StinkySquidCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StinkyTofuThrowerCard
@@ -208,6 +215,16 @@ internal object CardLibrary {
      * （[antiAirTrackingSlot] 限定候选形态），不转 / 三转的增幅列不受影响。
      * 冰糖葫芦食神谱同时增幅赫丘利神使与糖葫芦炮弹的攻击力 +15%。
      * 纯对空类不支持反弹，四张卡都只挂全能槽。
+     * 「专业防空/陆空兼备类/A」的 7 张卡（4 张普通卡香肠 / 热狗大炮 / 爱心便当 /
+     * 梦幻多拿滋 + 2 张生肖卡弹簧虎 / 泡泡龙 + 金卡埃罗斯神使）：
+     * 对空对地都是直线炮弹，优先对空、对地不过火，CSV 的拐卡名单全是「无」——
+     * 六张普通 / 生肖卡吃不到任何子弹类 / 名单类增幅，走纯直线路线
+     * （[AttackRoutes.GroundAir]）；埃罗斯神使的子弹追踪，拐卡名单是宴飨女神·塔利亚，
+     * 不转 / 三转 / 四转 / 终转全形态都吃塔利亚四转 / 终转的倍率，
+     * 走 [AttackRoutes.GroundAirTracking]，增幅乘进每一行的增幅列、星级表不分行；
+     * 注意与赫丘利神使区分：赫丘利只有终转形态在名单里、按形态分行配路。
+     * 梦幻多拿滋 / 弹簧虎是埃罗斯神使的原材料卡，两张通过「相关卡片」互跳。
+     * 陆空兼备类不支持反弹，七张卡都只挂全能槽（埃罗斯神使另挂追踪增幅槽）。
      * 「产能类」的 16 张卡（排在防御卡之后）分三组：
      * 主职产火·常规型 9 张（小火炉 / 大火炉 / 酒杯灯 / 7周年蜡烛 / 阿波罗神使 /
      * 双子座精灵 / 咕咕鸡 / 暖暖鸡 / 火焰牛）：技能是「火苗产量」，
@@ -342,6 +359,16 @@ internal object CardLibrary {
         HerculesEnvoyCard, // 赫丘利神使
         JumpingChickenCard, // 跳跳鸡
         AntiAirCatCard, // 防空喵
+        // 专业防空/陆空兼备类/A：对空对地都是直线炮弹，优先对空、对地不过火；六张普通 / 生肖卡
+        // 的拐卡名单都是「无」，吃不到外部增幅；金卡埃罗斯神使全形态吃塔利亚四转 / 终转的
+        // 追踪增幅（与赫丘利只有终转不同），走不分行的追踪路线。
+        SausageCard, // 香肠
+        HotdogCannonCard, // 热狗大炮
+        LoveBentoCard, // 爱心便当
+        DreamyDonutCard, // 梦幻多拿滋
+        SpringTigerCard, // 弹簧虎
+        BubbleDragonCard, // 泡泡龙
+        ErosEnvoyCard, // 埃罗斯神使
         // 增幅类
         FirePotCard, // 火盆
         CactusGrillCard, // 刺梨烧烤盘
