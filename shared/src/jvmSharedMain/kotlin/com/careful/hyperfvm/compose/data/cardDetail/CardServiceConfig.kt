@@ -189,6 +189,7 @@ internal class CardServiceConfigStore(env: AppEnv) {
 
     private fun encodeFusion(selection: FusionSelection): JSONObject = JSONObject()
         .put("primary", selection.primaryEnabled)
+        .put("deep", selection.deepEnabled)
         .put("soul", selection.soulEnabled)
         .put("level", selection.level)
 
@@ -211,11 +212,12 @@ private fun JSONArray?.toStringSet(): Set<String> {
     }
 }
 
-/** 品阶选择；缺项按默认（两个开关全关、滑杆停在 I 级）。 */
+/** 品阶选择；缺项按默认（三个开关全关、滑杆停在 I 级）。 */
 private fun JSONObject?.toFusion(): FusionSelection {
     if (this == null) return FusionSelection()
     return FusionSelection(
         primaryEnabled = optBoolean("primary", false),
+        deepEnabled = optBoolean("deep", false),
         soulEnabled = optBoolean("soul", false),
         // 品阶从 I 开始（滑杆下限 1），负值与 0 都按 1 兜底。
         level = optInt("level", 1).coerceAtLeast(1),

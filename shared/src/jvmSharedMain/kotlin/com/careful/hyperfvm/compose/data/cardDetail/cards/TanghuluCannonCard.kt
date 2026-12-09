@@ -22,6 +22,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.relatedGoldenCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
@@ -38,8 +39,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 没有可展示的分解兑换数据。
  * 食神谱「冰糖葫芦」同时增幅大力神（赫丘利神使）与本卡，攻击力 +15%；
  * 真爱结晶按 `card_desc.xml` 的「糖葫芦结晶」补成攻击型（1.01~1.5 倍）。
- * CSV 的 `corresponding_fusion_card_name` 是融合卡「糖葫芦耗油双菇」，但没写参与哪个
- * 融合阶段，等那张融合卡迁入后再补「相关卡片」。
+ * CSV 的 `corresponding_fusion_card_name` 是融合卡「糖葫芦耗油双菇」，二转形态七彩糖葫芦弹
+ * 参与那张卡的灵魂融合，已通过「相关卡片」互跳（[HotdogMushroomCard]）。
  *
  * 售后服务：纯对空炮弹（[AttackRoutes.AntiAir]）自动索敌、只打空中鼠军，CSV 的拐卡
  * 名单是「无」——任何子弹类 / 名单类增幅都不作用于它；食神谱、图鉴、真爱结晶与
@@ -174,9 +175,11 @@ internal object TanghuluCannonCard : DefenseCard {
         - 攻击前摇0.95秒
     """.trimIndent()
 
-    // 相关卡片：本卡是合成金卡赫丘利神使的材料之一（CSV 的 corresponding_golden_card_name）。
+    // 相关卡片：本卡是合成金卡赫丘利神使的材料之一（CSV 的 corresponding_golden_card_name），
+    // 二转七彩糖葫芦弹同时参与融合卡糖葫芦耗油双菇的灵魂融合（CSV 的 corresponding_fusion_card_name）。
     override val relatedCards: List<RelatedCard>
-        get() = relatedGoldenCard(HerculesEnvoyCard)
+        get() = relatedGoldenCard(HerculesEnvoyCard) +
+            relatedFusionCard(HotdogMushroomCard, CardStage.FusionSoul)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(universalSlot())
 

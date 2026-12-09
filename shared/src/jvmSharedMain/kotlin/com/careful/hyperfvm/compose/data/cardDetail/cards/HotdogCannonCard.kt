@@ -16,11 +16,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
 import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
 import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
@@ -33,8 +35,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * （一转 30/40 层对应 A/B 两件，二转 50/55/60 层对应 A/B/C 三件）。
  * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），单行攻击力。
  * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
- * CSV 的 `corresponding_fusion_card_name` 是融合卡「热狗耗油双菇」，那张卡还没迁移，
- * 相关卡片一栏先不挂入口。
+ * CSV 的 `corresponding_fusion_card_name` 是融合卡「热狗耗油双菇」，二转形态热狗榴弹炮
+ * 参与那张卡的初级融合，已通过「相关卡片」互跳（[HotdogMushroomCard]）。
  *
  * 售后服务：对空对地都是直线炮弹，但 CSV 的拐卡名单是「无」——
  * 任何子弹类 / 名单类增幅都不作用于它（[AttackRoutes.GroundAir]）；全能增幅照常生效，
@@ -157,6 +159,11 @@ internal object HotdogCannonCard : DefenseCard {
         - 攻击空军时长高
         - 二转热狗大炮的子弹数飘忽不定，忽多忽少，最多可以连射7发子弹，但稳定子弹数为3发
     """.trimIndent()
+
+    // 相关卡片：二转形态热狗榴弹炮参与融合卡热狗耗油双菇的初级融合
+    // （CSV 的 corresponding_fusion_card_name）。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedFusionCard(HotdogMushroomCard, CardStage.FusionInitial)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(universalSlot())
 

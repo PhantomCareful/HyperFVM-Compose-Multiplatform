@@ -13,7 +13,8 @@ package com.careful.hyperfvm.compose.data.cardDetail
  * 葡萄味软糖是泡泡时间与深度融合 / 灵魂融合两段体力附加）。
  * 其中带 [FusionEffect] 的几行参与「售后服务」里的计算：初级 / 灵魂附加倍率按开关与滑杆
  * 选出这一档后相加，加在星级数据的增幅倍率表上；灵魂融合的附加攻击力进攻击力公式的
- * 「品阶附加攻击力」；深度融合 / 灵魂融合的附加体力按 [FusionHealthKind] 加在星级表的体力列上；
+ * 「品阶附加攻击力」；初级 / 深度 / 灵魂三段按行附加攻击力（热狗耗油双菇）加在对应行的
+ * 基础攻击力上；深度融合 / 灵魂融合的附加体力按 [FusionHealthKind] 加在星级表的体力列上；
  * 其余行（深度寒气、定身、毒气伤害、泡泡时间）只展示，不参与任何运算。
  */
 internal class CardFusion(
@@ -48,8 +49,12 @@ internal class CardFusion(
         }
 
     private val primaryAmplify: List<Double>? = series.numbersOf(FusionEffect.PrimaryAmplify)
+    private val primaryGroundAttack: List<Double>? = series.numbersOf(FusionEffect.PrimaryGroundAttack)
+    private val primaryAirAttack: List<Double>? = series.numbersOf(FusionEffect.PrimaryAirAttack)
+    private val deepGroundAttack: List<Double>? = series.numbersOf(FusionEffect.DeepGroundAttack)
     private val soulAmplify: List<Double>? = series.numbersOf(FusionEffect.SoulAmplify)
     private val soulAttack: List<Double>? = series.numbersOf(FusionEffect.SoulAttack)
+    private val soulAirAttack: List<Double>? = series.numbersOf(FusionEffect.SoulAirAttack)
     private val deepPlateHealth: List<Double>? = series.numbersOf(FusionEffect.DeepPlateHealth)
     private val deepCottonHealth: List<Double>? = series.numbersOf(FusionEffect.DeepCottonHealth)
     private val soulPlateHealth: List<Double>? = series.numbersOf(FusionEffect.SoulPlateHealth)
@@ -59,6 +64,15 @@ internal class CardFusion(
     val hasPrimaryAmplify: Boolean get() = primaryAmplify != null
     val hasSoulAmplify: Boolean get() = soulAmplify != null
     val hasSoulAttack: Boolean get() = soulAttack != null
+
+    /** 品阶表里有没有初级融合的按行附加攻击力：决定第一段开关的标题。 */
+    val hasPrimaryAttack: Boolean get() = primaryGroundAttack != null || primaryAirAttack != null
+
+    /** 品阶表里有没有深度融合的按行附加攻击力：第一段按深度融合形态算时标题改叫深度融合。 */
+    val hasDeepAttack: Boolean get() = deepGroundAttack != null
+
+    /** 品阶表里有没有灵魂融合的按行附加攻击力：决定灵魂开关要不要出。 */
+    val hasSoulAirAttack: Boolean get() = soulAirAttack != null
 
     /** 品阶表里有没有深度融合 / 灵魂融合的体力附加（两路任一路有就算有）。 */
     val hasDeepHealth: Boolean get() = deepPlateHealth != null || deepCottonHealth != null
@@ -92,6 +106,38 @@ internal class CardFusion(
     }
 
     /**
+     * 当前选择下按行附加攻击力（攻击力行标签 → 附加量）：只列这张卡真的有的那几行。
+     *
+     * 热狗耗油双菇的三段附加在这里汇总，每段跟着自己的开关叠加：
+     * 初级开关给对地 / 对空两行加初级附加；深度开关再给对地行加深度附加
+     * （两段相加就是 CSV 的「对地附加总和」）；灵魂开关再给对空行加灵魂附加
+     * （两段相加就是 CSV 的「对空附加总和」，灵魂融合建立在深度融合之上，
+     * 所以灵魂开关只在深度开关打开后才出）。没开对应段、或这一行没有附加栏时
+     * 不出现在结果里。附加量加在对应行的基础攻击力上，与灵魂附加攻击力同一套口径——
+     * 同样在食神谱 / 结晶 / 图鉴的乘法之前生效（[AttackInputs.tierBonusRows]）。
+     */
+    fun primaryAttackAt(selection: FusionSelection): Map<String, Double> {
+        if (!selection.primaryEnabled) return emptyMap()
+        val index = (selection.level - 1).coerceIn(0, maxLevel - 1)
+        return buildMap {
+            if (primaryGroundAttack != null || deepGroundAttack != null) {
+                val ground = (primaryGroundAttack?.getOrNull(index) ?: 0.0) +
+                    (if (selection.deepEnabled) deepGroundAttack?.getOrNull(index) ?: 0.0 else 0.0)
+                put(GroundAttackRowLabel, ground)
+            }
+            if (primaryAirAttack != null) {
+                val air = primaryAirAttack[index] +
+                    if (selection.deepEnabled && selection.soulEnabled) {
+                        soulAirAttack?.getOrNull(index) ?: 0.0
+                    } else {
+                        0.0
+                    }
+                put(AirAttackRowLabel, air)
+            }
+        }
+    }
+
+    /**
      * 当前选择下某一路体力的品阶附加（实际数值）：没开对应开关、或品阶表里没有这一栏时是 0。
      *
      * 深度融合那一段由 [FusionSelection.primaryEnabled] 管，灵魂融合那一段由
@@ -118,9 +164,10 @@ internal class CardFusion(
 /**
  * 品阶表里的一行：大标题、行标签、逐级数值，以及它在「售后服务」里参与哪一段计算。
  *
- * [title] 是表格的大标题（「定身概率」）；[label] 是行标签，与大标题相同时表头只写大标题，
- * 只写融合形态（「初级融合」）时表格把它当小标题写在大标题下面——
- * 品阶表「定身概率 · 初级融合」的两行表头就来自这里。
+ * [title] 是表格的大标题（「定身概率」「附加攻击力」）；[label] 是行标签，与大标题相同时
+ * 表头只写大标题，只写融合形态（「初级融合」）或形态加一行（「初级融合·对地」）时，
+ * 表格把它当小标题写在大标题下面——品阶表「定身概率 · 初级融合」
+ * 「附加攻击力 · 初级融合·对地」的两行表头就来自这里。
  */
 internal class FusionSeries(
     /** 大标题（「定身概率」「附加倍率」）；同一标题的连续几行共用一张表。 */
@@ -134,16 +181,39 @@ internal class FusionSeries(
     val effect: FusionEffect? = null,
 )
 
-/** 品阶数据参与「售后服务」计算的几段：两个附加倍率、灵魂融合的附加攻击力与两路体力附加。 */
+/** 品阶数据参与「售后服务」计算的几段：附加倍率、按行 / 不分行的附加攻击力与两路体力附加。 */
 internal enum class FusionEffect {
     /** 初级融合附加倍率：叠到星级表的增幅倍率上。 */
     PrimaryAmplify,
+
+    /**
+     * 初级融合的对地附加攻击力：加在「对地攻击力」行的基础攻击力上。
+     *
+     * 与 [SoulAttack] 不同，它在第一段（初级融合）就有，且只作用于对地这一行；
+     * 目前只有热狗耗油双菇用到。
+     */
+    PrimaryGroundAttack,
+
+    /** 初级融合的对空附加攻击力：加在「对空攻击力」行的基础攻击力上（热狗耗油双菇）。 */
+    PrimaryAirAttack,
+
+    /**
+     * 深度融合的对地附加攻击力：与 [PrimaryGroundAttack] 相加成「对地附加总和」，
+     * 第一段开关打开时两段一起加在「对地攻击力」行上（热狗耗油双菇）。
+     */
+    DeepGroundAttack,
 
     /** 灵魂融合附加倍率：在初级之上再叠一份。 */
     SoulAmplify,
 
     /** 灵魂融合附加攻击力：进攻击力公式的「品阶附加攻击力」。 */
     SoulAttack,
+
+    /**
+     * 灵魂融合的对空附加攻击力：与 [PrimaryAirAttack] 相加成「对空附加总和」，
+     * 灵魂开关打开时一起加在「对空攻击力」行上（热狗耗油双菇）。
+     */
+    SoulAirAttack,
 
     /** 深度融合的木盘体力附加：加在星级表的木盘体力列上。 */
     DeepPlateHealth,
@@ -182,17 +252,24 @@ internal fun fusionPercents(vararg values: Double): List<StatValue> =
 private fun List<FusionSeries>.numbersOf(effect: FusionEffect): List<Double>? =
     firstOrNull { it.effect == effect }?.values?.map { (it as StatValue.Num).value }
 
+/** 按行附加攻击力绑定的攻击力行标签，与卡片数据里 [StatRow] 的 label 一致。 */
+private const val GroundAttackRowLabel = "对地攻击力"
+private const val AirAttackRowLabel = "对空攻击力"
+
 /**
  * 「售后服务」品阶小节的开关与滑杆状态。
  *
- * 默认两个开关全关；打开第一段（初级融合 / 深度融合）后灵魂开关与滑杆才出现，滑杆默认停在 I 级。
- * 没有第一段的卡（雪芭煮蛋器）由灵魂开关直接当闸门，打开后才出滑杆。
+ * 默认三个开关全关；按融合阶段逐级解锁：初级 → 深度（只有带深度攻击力行的卡才有）→
+ * 灵魂。后一级开关只在前一级打开后才出现，关掉前一级会把它后面的开关一起复位。
+ * 滑杆默认停在 I 级；没有初级段的卡（雪芭煮蛋器）由灵魂开关直接当闸门。
  * 葡萄味软糖的第一段是深度融合（只给体力附加），与刺梨烧烤盘的初级融合同构。
  * 关掉闸门时整段收起并回到默认值，再次打开仍从 I 级开始。
  */
 internal data class FusionSelection(
-    /** 第一段（初级融合附加倍率 / 深度融合附加体力）是否启用。 */
+    /** 第一段（初级融合附加倍率 / 初级融合附加攻击力 / 深度融合附加体力）是否启用。 */
     val primaryEnabled: Boolean = false,
+    /** 深度融合段的按行附加攻击力是否启用（目前只有热狗耗油双菇有）。 */
+    val deepEnabled: Boolean = false,
     val soulEnabled: Boolean = false,
     /** 滑杆位置：1 对应品阶 I，16 对应品阶 XVI。 */
     val level: Int = 1,

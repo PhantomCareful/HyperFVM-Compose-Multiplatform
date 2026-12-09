@@ -290,8 +290,10 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     ) {
         AttackInputs(
             bonus = bonus,
-            // 融合卡灵魂融合的附加攻击力先加到基础攻击力上，再乘各段倍率。
+            // 融合卡灵魂融合的附加攻击力先加到基础攻击力上，再乘各段倍率；
+            // 热狗耗油双菇的初级融合附加按行（对地 / 对空）加在对应的攻击力行上。
             tierBonus = card?.fusion?.attackAt(fusionSelection) ?: 0.0,
+            tierBonusRows = card?.fusion?.primaryAttackAt(fusionSelection) ?: emptyMap(),
             crystal = card?.crystal?.attackScaleAt(crystalSelection) ?: 1.0,
             goldenSupport = card?.goldenSupport?.valueAt(
                 goldenSupportSelection.horizontal,

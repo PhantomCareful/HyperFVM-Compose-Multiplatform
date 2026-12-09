@@ -280,6 +280,34 @@ internal object AttackRoutes {
     )
 
     /**
+     * 陆空兼备 B 小类（耗油双菇）：对空对地都是直线炮弹，空地同级、对地可过火。
+     *
+     * CSV 的拐卡名单是「平射增幅卡」，对地 / 对空两行子弹都沿直线飞行、能过火，
+     * 两行都吃平射增幅（[AmplifierCategory.Straight]）。陆空兼备类不支持反弹，
+     * 卡数据里不挂反弹槽。融合卡热狗耗油双菇的对空子弹来自热狗大炮（名单是「无」），
+     * 只有对地行吃平射，用 [GroundStraightOnly]。
+     */
+    val GroundAirStraight: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Straight)),
+    )
+
+    /**
+     * 陆空兼备 B 小类且只有对地过火（热狗耗油双菇）：两行各配一路。
+     *
+     * 对地子弹来自耗油双菇——沿直线飞行、能过火，吃平射增幅；
+     * 对空子弹来自热狗大炮（A 小类）——拐卡名单是「无」，吃不到任何外部倍率。
+     * 所以只有「对地攻击力」行吃平射增幅，「对空攻击力」行只吃内部四段与全能增幅。
+     */
+    val GroundStraightOnly: List<AttackRoute> = listOf(
+        AttackRoute(
+            label = "",
+            categories = setOf(AmplifierCategory.Straight),
+            rows = setOf("对地攻击力"),
+        ),
+        AttackRoute(label = "", categories = emptySet(), rows = setOf("对空攻击力")),
+    )
+
+    /**
      * 直接攻击对方区域（竞技类）：卡片不对着场地发子弹，而是直接打对面的格子。
      *
      * 没有子弹飞行过程，任何子弹类 / 名单类增幅都不作用于它，[AttackRoute.categories]
@@ -316,7 +344,8 @@ internal class AttackSeries(
  * 攻击力计算的全部输入。
  *
  * [bonus] 是食神谱 / 图鉴算出的倍率（体力、冷却也在这里，星级表与技能表各自取用）；
- * [tierBonus] 是融合卡品阶表里的品阶附加攻击力（雪芭煮蛋器灵魂融合的附加攻击力）；
+ * [tierBonus] / [tierBonusRows] 是融合卡品阶表里的品阶附加攻击力（雪芭煮蛋器灵魂融合的
+ * 不分行附加 / 热狗耗油双菇初级融合的对地、对空分行附加）；
  * [crystal] 与 [goldenSupport] 是售后服务里真爱结晶与金卡援护选出来的两段；
  * [amplifiers] 是拐小节选出来的拐卡数值，按类别索引；[carry] 是国王体内小笼包的总攻击力。
  */
@@ -325,9 +354,17 @@ internal class AttackInputs(
     /**
      * 品阶附加攻击力：先加到基础攻击力上，再乘食神谱 / 结晶 / 图鉴；0 表示没开。
      *
-     * 只有融合卡才有这一段，取值见 [CardFusion.attackAt]。
+     * 只有融合卡才有这一段，取值见 [CardFusion.attackAt]；作用于所有攻击力行
+     * （雪芭煮蛋器的灵魂融合附加）。按行区分的附加见 [tierBonusRows]。
      */
     val tierBonus: Double = 0.0,
+    /**
+     * 按攻击力行的品阶附加攻击力（行标签 → 附加量）：热狗耗油双菇的初级融合对地 / 对空
+     * 附加各加在对应行上，不作用于其他行；取值见 [CardFusion.primaryAttackAt]。
+     *
+     * 某行在这里没有附加时回退到 [tierBonus]。
+     */
+    val tierBonusRows: Map<String, Double> = emptyMap(),
     /** 真爱结晶的攻击力倍率；1.0 表示没开或没有攻击型结晶。 */
     val crystal: Double = 1.0,
     /** 金卡援护的固定加值；只有金卡有这一项。 */
@@ -355,7 +392,8 @@ internal class AttackInputs(
      */
     val hasBaseBoostExceptCookery: Boolean
         get() = bonus.collectionAttack != 1.0 || crystal != 1.0 ||
-            goldenSupport != 0.0 || tierBonus != 0.0 || carry != 0
+            goldenSupport != 0.0 || tierBonus != 0.0 || tierBonusRows.values.any { it != 0.0 } ||
+            carry != 0
 
     /** 内部四段（食神谱 / 结晶 / 图鉴 / 金卡援护）、品阶附加与承载里有没有任何一项生效。 */
     val hasBaseBoost: Boolean
@@ -409,6 +447,8 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
             // （猪猪料理机的其他方向 / 背向两行各配一路，不出错配的交叉列）。
             val rowRoutes = attackRoutes.filter { it.rows.isEmpty() || row.label in it.rows }
             require(rowRoutes.isNotEmpty()) { "攻击力行「${row.label}」没有匹配的攻击路线" }
+            // 品阶附加攻击力按行取：分行附加（热狗耗油双菇对地 / 对空）优先，没有时用不分行的灵魂附加。
+            val rowTierBonus = inputs.tierBonusRows[row.label] ?: inputs.tierBonus
             // 多条攻击力行时，表头第二行带上形态前缀；只有一行时不带。
             val form = row.label.removeSuffix(StatKind.Attack.label)
             rowRoutes.forEach { route ->
@@ -416,7 +456,7 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
                 // 不吃食神谱的路线（猪猪料理机后方子弹）跳过食神谱那一段，其余增益照常。
                 val cookery = if (route.noCookery) 1.0 else inputs.bonus.cookeryAttack
                 val values = List(StarLevel.Count) { index ->
-                    baseAt(row, index)?.let { attackFinal(it, inputs, outer, cookery) }
+                    baseAt(row, index)?.let { attackFinal(it, inputs, outer, cookery, rowTierBonus) }
                 }
                 add(
                     AttackSeries(
@@ -442,7 +482,7 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
                     val outer = inputs.amplifiers.outerFactors(route)
                     val cookery = if (route.noCookery) 1.0 else inputs.bonus.cookeryAttack
                     val values = List(StarLevel.Count) { index ->
-                        baseAt(row, index)?.let { attackFinal(it * factor, inputs, outer, cookery) }
+                        baseAt(row, index)?.let { attackFinal(it * factor, inputs, outer, cookery, rowTierBonus) }
                     }
                     add(
                         AttackSeries(
@@ -471,13 +511,20 @@ private fun baseAt(row: StatRow, index: Int): Double? =
  * 再乘这一路的名单类 / 子弹类增幅、加反弹增伤、叠全能增幅，最后加上国王承载的小笼包攻击力。
  *
  * [cookery] 一般是食神谱的攻击力倍率；不吃食神谱的路线由调用方传 1.0。
+ * [tierBonus] 是这一行的品阶附加攻击力（分行附加优先，回退到不分行的那一份）。
  * 承载加在每一路的最后：子弹往哪个方向打，带的小笼包攻击力都一样，
  * 它也不参与外面的任何乘算。
  */
-private fun attackFinal(base: Double, inputs: AttackInputs, outer: OuterFactors, cookery: Double): Int = computeAttack(
+private fun attackFinal(
+    base: Double,
+    inputs: AttackInputs,
+    outer: OuterFactors,
+    cookery: Double,
+    tierBonus: Double,
+): Int = computeAttack(
     AttackFactors(
         base = base,
-        tierBonus = inputs.tierBonus,
+        tierBonus = tierBonus,
         cookery = cookery,
         crystal = inputs.crystal,
         collection = inputs.bonus.collectionAttack,

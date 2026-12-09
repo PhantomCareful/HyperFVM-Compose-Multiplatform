@@ -592,6 +592,8 @@ private fun LazyListScope.calculationGroup(
  *
  * 刺梨烧烤盘有初级 / 灵魂两段附加倍率：先开初级，灵魂开关、状态行与滑杆才出现。
  * 雪芭煮蛋器只有灵魂融合的附加攻击力：灵魂开关直接当闸门，打开后才出滑杆。
+ * 热狗耗油双菇有初级 / 深度 / 灵魂三段按行附加攻击力：逐级解锁——先开初级，
+ * 深度融合开关才出现；再开深度融合，灵魂开关才出现。
  * 葡萄味软糖有两段体力附加（深度融合 / 灵魂融合），第一段是深度融合。
  * 初始全部关、滑杆停在 I 级；关掉闸门时滑杆一起收起，选择回到默认值。
  * 状态行只写这次真的开了的几段（「总附加倍率：X」「附加攻击力：Y」「木盘体力附加：Z」）。
@@ -602,8 +604,9 @@ private fun FusionCard(
     selection: FusionSelection,
     onSelectionChange: (FusionSelection) -> Unit,
 ) {
-    // 第一段：初级融合附加倍率（刺梨烧烤盘）或深度融合附加体力（葡萄味软糖）。
-    val hasFirstStage = fusion.hasPrimaryAmplify || fusion.hasDeepHealth
+    // 第一段：初级融合附加倍率（刺梨烧烤盘）、初级融合附加攻击力（热狗耗油双菇）
+    // 或深度融合附加体力（葡萄味软糖）。
+    val hasFirstStage = fusion.hasPrimaryAmplify || fusion.hasPrimaryAttack || fusion.hasDeepHealth
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -622,9 +625,32 @@ private fun FusionCard(
                 },
             )
         }
-        if (fusion.hasSoulAmplify || fusion.hasSoulAttack || fusion.hasSoulHealth) {
-            // 有第一段的卡先开第一段才轮到灵魂开关；只有灵魂段的卡直接出开关。
-            AnimatedVisibility(visible = !hasFirstStage || selection.primaryEnabled) {
+        // 深度融合段的按行附加攻击力（热狗耗油双菇）：初级开启后才出现；
+        // 关掉它时把灵魂段一起复位（灵魂融合建立在深度融合之上）。
+        if (fusion.hasDeepAttack) {
+            AnimatedVisibility(visible = selection.primaryEnabled) {
+                SwitchPreference(
+                    title = "启用深度融合附加攻击力",
+                    summary = "将自动计算出启用后的数据",
+                    checked = selection.deepEnabled,
+                    onCheckedChange = { checked ->
+                        onSelectionChange(
+                            selection.copy(
+                                deepEnabled = checked,
+                                soulEnabled = if (checked) selection.soulEnabled else false,
+                            ),
+                        )
+                    },
+                )
+            }
+        }
+        if (fusion.hasSoulAmplify || fusion.hasSoulAttack || fusion.hasSoulAirAttack || fusion.hasSoulHealth) {
+            // 有第一段的卡先开第一段才轮到灵魂开关；有深度段的卡（热狗耗油双菇）
+            // 还要再开深度融合；只有灵魂段的卡直接出开关。
+            AnimatedVisibility(
+                visible = (!hasFirstStage || selection.primaryEnabled) &&
+                    (!fusion.hasDeepAttack || selection.deepEnabled),
+            ) {
                 SwitchPreference(
                     title = fusionStageTitle(fusion, firstStage = false),
                     summary = "将自动计算出启用后的数据",
@@ -653,16 +679,19 @@ private fun FusionCard(
 /**
  * 品阶开关的标题：「启用」后面接这张卡在这一段真的有的几项。
  *
- * 第一段是初级融合附加倍率 / 深度融合附加体力，第二段是灵魂融合的附加倍率 / 附加攻击力 / 附加体力；
+ * 第一段是初级融合附加倍率 / 初级融合附加攻击力 / 深度融合附加体力，
+ * 第二段是灵魂融合的附加倍率 / 附加攻击力 / 附加体力（按行附加也算附加攻击力）；
  * 一张卡同时有好几项时用「与」拼起来（「启用灵魂融合附加倍率与附加体力」）。
+ * 深度融合段的按行附加攻击力（热狗耗油双菇）有单独的开关，不走这里。
  */
 private fun fusionStageTitle(fusion: CardFusion, firstStage: Boolean): String = "启用" + buildList {
     if (firstStage) {
         if (fusion.hasPrimaryAmplify) add("初级融合附加倍率")
+        if (fusion.hasPrimaryAttack) add("初级融合附加攻击力")
         if (fusion.hasDeepHealth) add("深度融合附加体力")
     } else {
         if (fusion.hasSoulAmplify) add("灵魂融合附加倍率")
-        if (fusion.hasSoulAttack) add("灵魂融合附加攻击力")
+        if (fusion.hasSoulAttack || fusion.hasSoulAirAttack) add("灵魂融合附加攻击力")
         if (fusion.hasSoulHealth) add("灵魂融合附加体力")
     }
 }.joinToString("与")
@@ -670,6 +699,12 @@ private fun fusionStageTitle(fusion: CardFusion, firstStage: Boolean): String = 
 /** 品阶状态行里当前生效的几段数值：只列这次真的开了的。 */
 private fun fusionActiveText(fusion: CardFusion, selection: FusionSelection): String = buildList {
     if (fusion.hasPrimaryAmplify) add("总附加倍率：${formatStatNumber(fusion.amplifyAt(selection))}")
+    // 分行附加攻击力按行逐条列：热狗耗油双菇是「对地附加攻击力：X，对空附加攻击力：Y」。
+    if (fusion.hasPrimaryAttack && selection.primaryEnabled) {
+        fusion.primaryAttackAt(selection).forEach { (row, value) ->
+            add("${row.removeSuffix("攻击力")}附加攻击力：${formatStatNumber(value)}")
+        }
+    }
     if (fusion.hasSoulAttack && selection.soulEnabled) {
         add("附加攻击力：${formatStatNumber(fusion.attackAt(selection))}")
     }
