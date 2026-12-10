@@ -338,12 +338,13 @@ internal fun trackingSlot(): AmplifierSlot = AmplifierSlot(
 )
 
 /**
- * 塔利亚神使能增幅专业防空卡的形态下标：四转（宴飨女神·塔利亚）与终转（至尊宴飨女神）。
+ * 塔利亚神使能增幅「限定名单」类卡片的形态下标：四转（宴飨女神·塔利亚）与终转（至尊宴飨女神）。
  *
- * 不转 / 三转形态不生效：赫丘利神使的终转能力写的是「可被宴飨女神加成」，
- * 名单就限定在四转与终转这两个形态上。
+ * 不转 / 三转形态不生效：专业防空卡（赫丘利神使）的终转能力写的是「可被宴飨女神加成」；
+ * 群轰追踪卡（雅典娜守护 / 宙斯神使）的 CSV 拐卡名单图标也锁在四转形态（x1112215c）上，
+ * 两处名单都限定在四转与终转这两个形态上，共用这一份形态下标。
  */
-private val ThaliaAntiAirForms: List<Int> =
+private val ThaliaLateForms: List<Int> =
     ThaliaEnvoyCard.forms.indices.filter { ThaliaEnvoyCard.forms[it].stage.ordinal >= CardStage.Fourth.ordinal }
 
 /**
@@ -369,8 +370,59 @@ internal fun antiAirTrackingSlot(): AmplifierSlot = AmplifierSlot(
         AmplifierRef(
             cardId = ThaliaEnvoyCard.id,
             category = AmplifierCategory.Tracking,
-            forms = ThaliaAntiAirForms,
+            forms = ThaliaLateForms,
         ),
+    ),
+)
+
+/**
+ * 只认精灵龙的追踪增幅槽（咖喱龙虾炮）：只放精灵龙，不限形态。
+ *
+ * 咖喱龙虾炮（追踪类/群轰追踪）的 CSV 拐卡名单只有「精灵龙」一位——塔利亚神使
+ * 不增幅它，所以不能用 [trackingSlot] / [antiAirTrackingSlot] 那两张表。
+ * 精灵龙自身是追踪增幅卡，三个形态全部可以增幅它。
+ */
+internal fun spiritDragonTrackingSlot(): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.Tracking,
+    candidates = listOf(
+        AmplifierRef(SpiritDragonCard.id, AmplifierCategory.Tracking),
+    ),
+)
+
+/**
+ * 精灵龙 + 塔利亚四转 / 终转的追踪增幅槽（雅典娜守护 / 宙斯神使共用）。
+ *
+ * 两张群轰追踪卡的 CSV 拐卡名单都是「宴飨女神·塔利亚（图标锁在四转形态）+ 精灵龙」：
+ * 精灵龙不限形态，塔利亚只有四转 / 终转能增幅（[ThaliaLateForms]），
+ * 不转 / 三转形态在界面上不会出现。
+ * 塔利亚的终转形态另有「叠加增幅」开关（[ThaliaEnvoyCard.crossRowBoost]），
+ * 与专业防空槽同一口径。候选顺序按 [CardLibrary.cards] 的登记顺序（塔利亚在前）。
+ */
+internal fun spiritDragonThaliaLateTrackingSlot(): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.Tracking,
+    candidates = listOf(
+        AmplifierRef(
+            cardId = ThaliaEnvoyCard.id,
+            category = AmplifierCategory.Tracking,
+            forms = ThaliaLateForms,
+        ),
+        AmplifierRef(SpiritDragonCard.id, AmplifierCategory.Tracking),
+    ),
+)
+
+/**
+ * 香料虎 + 塔利亚任意形态的追踪增幅槽（火箭猪）。
+ *
+ * 火箭猪（追踪类/群轰追踪）的 CSV 拐卡名单是「香料虎 + 塔利亚神使（不转图标 x1112215a）」：
+ * 两张都不限形态、全形态可挂。精灵龙不增幅它，不列进候选；
+ * 候选顺序按 [CardLibrary.cards] 的登记顺序（香料虎在前）。
+ * 塔利亚的终转形态另有「叠加增幅」开关（[ThaliaEnvoyCard.crossRowBoost]）。
+ */
+internal fun spiceTigerThaliaTrackingSlot(): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.Tracking,
+    candidates = listOf(
+        AmplifierRef(SpiceTigerCard.id, AmplifierCategory.Tracking),
+        AmplifierRef(ThaliaEnvoyCard.id, AmplifierCategory.Tracking),
     ),
 )
 

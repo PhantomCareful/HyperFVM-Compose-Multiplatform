@@ -23,6 +23,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
 import com.careful.hyperfvm.compose.data.cardDetail.dartTrackingSlot
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.relatedGoldenCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
@@ -171,9 +172,11 @@ internal object TakoyakiCard : DefenseCard {
     override val notes: String = ""
 
     // 相关卡片：这张卡是合成金卡的必要素材，反向入口用金卡的不转形态；
-    // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    // 二转（火影章鱼烧）还参与「火影怪味鱿鱼」的初级融合；
+    // 写成 getter，互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
-        get() = relatedGoldenCard(DianaEnvoyCard)
+        get() = relatedGoldenCard(DianaEnvoyCard) +
+            relatedFusionCard(FireShadowStinkySquidCard, CardStage.FusionInitial)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(dartTrackingSlot(), universalSlot())
 

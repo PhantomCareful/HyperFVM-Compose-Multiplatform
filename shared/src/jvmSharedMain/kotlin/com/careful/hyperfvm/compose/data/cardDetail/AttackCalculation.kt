@@ -141,6 +141,20 @@ internal object AttackRoutes {
     )
 
     /**
+     * 群轰追踪（追踪类/群轰追踪）：全屏索敌单个目标，对目标所在位置造成 3×3 群体伤害，可对空。
+     *
+     * 咖喱龙虾炮 / 雅典娜守护 / 火箭猪 / 金卡宙斯神使共用这一路：炮弹 / 激光 / 导弹
+     * 都是全屏砸向单个目标再炸开一圈群伤，不分方向，全部吃追踪增幅（名单类）。
+     * 但四张卡的名单各不相同（只认精灵龙 / 精灵龙 + 塔利亚四转起 / 香料虎 + 塔利亚任意形态），
+     * 由各卡自己的槽位限定，见 `spiritDragonTrackingSlot` / `spiritDragonThaliaLateTrackingSlot` /
+     * `spiceTigerThaliaTrackingSlot`。与飞镖追踪（[TrackingDart]）区分：那是飞镖单体伤害、
+     * 会被岩浆阻挡；群轰追踪的投射物越过岩浆直接砸向目标。
+     */
+    val GroupBombardTracking: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Tracking)),
+    )
+
+    /**
      * 单线投掷（投掷类/单线投手）：向前方一行投出一个投掷物。
      *
      * 与 [StraightLine] 同为单向，但投掷物是抛物线，吃的是投掷增幅（子弹类）而不是平射；
@@ -204,6 +218,23 @@ internal object AttackRoutes {
             categories = setOf(AmplifierCategory.FiveWay, AmplifierCategory.Straight),
         ),
         AttackRoute(label = "侧路", categories = setOf(AmplifierCategory.FiveWay)),
+    )
+
+    /**
+     * 八方向 + 中路过火（融合卡火影怪味鱿鱼）：中路同时吃五向与平射，其余方向只吃五向。
+     *
+     * 火影怪味鱿鱼的子弹向 0°、±30°、±60°、±90°、±135°、180° 十个方向射出；
+     * CSV 拐卡名单同时写了「平射增幅卡」与「五向增幅卡」，但附加说明写明
+     * 只有深度融合后中路子弹能过火——平射增幅按「子弹走直线能过火」判定，
+     * 只点亮中路这一路，其余方向只吃五向增幅。与 [SeaStarFanFire] 同构、方向集合不同；
+     * 本体怪味鱿鱼的名单里没有平射，仍用 [SeaStarFiveWay] 不分方向。
+     */
+    val SeaStarMiddleFire: List<AttackRoute> = listOf(
+        AttackRoute(
+            label = "中路",
+            categories = setOf(AmplifierCategory.FiveWay, AmplifierCategory.Straight),
+        ),
+        AttackRoute(label = "其他方向", categories = setOf(AmplifierCategory.FiveWay)),
     )
 
     /**

@@ -16,12 +16,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
 import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
 import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
 import com.careful.hyperfvm.compose.data.cardDetail.eightDirectionFiveWaySlot
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.reboundSlot
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
@@ -41,7 +43,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  *
  * 售后服务：8 方向子弹（[AttackRoutes.SeaStarFiveWay]），是海星类里五向名单第二复杂的卡：
  * 只有三转及以后的弗雷神使与二转的龙须面能增幅（[eightDirectionFiveWaySlot]），
- * 五谷丰登 / 五行蛇的名单不认 8 方向卡；一转后子弹可被反弹，再挂反弹槽。
+ * 五谷丰登 / 五行蛇的名单不认 8 方向卡；一转后子弹可以被反弹，再挂反弹槽。
  * CSV 的拐卡名单同时写了「五向增幅卡」与「反弹」，但只有这两张五向增幅卡对这张卡生效。
  */
 internal object StinkySquidCard : DefenseCard {
@@ -166,6 +168,11 @@ internal object StinkySquidCard : DefenseCard {
     )
 
     override val notes: String = ""
+
+    // 相关卡片：二转（天椒怪味鱿鱼）参与「火影怪味鱿鱼」的初级融合；
+    // 写成 getter，融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedFusionCard(FireShadowStinkySquidCard, CardStage.FusionInitial)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(
         eightDirectionFiveWaySlot(),
