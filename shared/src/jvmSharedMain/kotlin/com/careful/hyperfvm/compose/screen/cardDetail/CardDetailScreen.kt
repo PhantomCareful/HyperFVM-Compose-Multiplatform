@@ -211,7 +211,7 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     var amplifyToggleEnabled by remember(image) { mutableStateOf(savedConfig.amplifyToggle) }
     // 叠加增幅（元气牛）：场上同类卡的只数，1 只即系数 ×1；滑杆上限由卡数据决定。
     var stackCount by remember(image) { mutableStateOf(savedConfig.stackCount) }
-    // 攻击卡自己的档位增幅（里格神使的四转/终转叠加）：打开后只给补出的增幅列乘倍率。
+    // 攻击卡自己的档位增幅（里格神使 / 赫斯提亚神使 / 雪球兔的叠加）：打开后只给补出的增幅列乘倍率。
     var crossRowBoostEnabled by remember(image) { mutableStateOf(savedConfig.crossRowBoost) }
     // 拐：这张卡能吃的每一类增幅（平射 / 五向 / 全能 / 反弹）各挑一枚形态。
     // 没存过的卡全部不选：星级表先给裸增幅攻击力，玩家按自己游戏里的实际配置逐项挂上。
@@ -318,7 +318,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             // 承载的小笼包攻击力在增幅攻击力之后整体加上；关掉开关就是 0。
             carry = if (carrySelection.enabled) carryAttack else 0,
             crossRowBoost = crossRowBoostEnabled,
-            // 元气牛的叠加增幅：场上同类卡只数换算成基础攻击力系数（默认 1.0）。
+            // 叠加增幅滑杆（元气牛）：场上同类卡只数换算成基础攻击力系数（默认 1.0），
+            // 星级表攻击力行与增幅攻击力列都乘它（见 attackSeries）。
             stackScale = card?.stackAmplify?.scaleAt(stackCount) ?: 1.0,
         )
     }
@@ -469,12 +470,12 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             amplifyToggle = card.amplifyToggle,
             amplifyToggleEnabled = amplifyToggleEnabled,
             onAmplifyToggleChange = { amplifyToggleEnabled = it },
-            // 叠加增幅（元气牛）：场上同类卡只数滑杆，系数乘在基础攻击力上。
+            // 叠加增幅滑杆（元气牛）：场上同类卡只数滑杆，系数乘在基础攻击力上。
             stackAmplify = card.stackAmplify,
             stackCount = stackCount,
             onStackCountChange = { stackCount = it },
             // 档位增幅：拐卡（欧若拉 / 弗雷 / 塔利亚）在长按拐卡的弹层里调；攻击卡（里格神使 /
-            // 赫斯提亚神使）自己的叠加增幅（attackMultiplier）在自己卡的售后服务里调，
+            // 赫斯提亚神使 / 雪球兔）自己的叠加增幅（attackMultiplier）在自己卡的售后服务里调，
             // 打开后只给增幅攻击力里补出的那一列乘倍率，列本身常驻展示。
             crossRowBoost = card.crossRowBoost?.takeIf { it.attackMultiplier != null },
             crossRowBoostEnabled = crossRowBoostEnabled,

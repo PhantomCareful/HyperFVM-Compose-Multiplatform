@@ -174,7 +174,7 @@ internal fun amplifierValue(ref: AmplifierRef, pick: AmplifierPick, bonus: Doubl
     // （叠加一次、两份相加）的终转加成在星级表里各自单独占一行，开关在「叠满行」与
     // 底倍率行之间切换（塔利亚的底倍率是三转倍率，四转沿用三转）；
     // 其它卡、其它形态照常按形态向下对应。
-    // 攻击卡自己的叠加增幅（里格神使 / 赫斯提亚神使）没有 boostedRow，不进这条拐卡路径。
+    // 攻击卡自己的叠加增幅（里格神使 / 赫斯提亚神使 / 雪球兔）没有 boostedRow，不进这条拐卡路径。
     val crossRow = card.crossRowBoost?.takeIf { it.stage == form.stage && it.boostedRow != null }
     val row = crossRow?.let { boost ->
         rows.firstOrNull { it.label == if (pick.crossRowBoost) boost.boostedRow else boost.baseRow }
@@ -401,6 +401,27 @@ internal fun spiritDragonTrackingSlot(): AmplifierSlot = AmplifierSlot(
 internal fun spiritDragonThaliaLateTrackingSlot(): AmplifierSlot = AmplifierSlot(
     category = AmplifierCategory.Tracking,
     candidates = listOf(
+        AmplifierRef(
+            cardId = ThaliaEnvoyCard.id,
+            category = AmplifierCategory.Tracking,
+            forms = ThaliaLateForms,
+        ),
+        AmplifierRef(SpiritDragonCard.id, AmplifierCategory.Tracking),
+    ),
+)
+
+/**
+ * 莓果点心 + 精灵龙 + 塔利亚四转 / 终转的追踪增幅槽（冰块冷萃机专用）。
+ *
+ * 冰块冷萃机（追踪类/散点追踪）的 CSV 拐卡名单是「莓果点心 + 宴飨女神·塔利亚（图标锁在四转形态）
+ * + 精灵龙」：莓果点心与精灵龙不限形态，塔利亚只有四转 / 终转能增幅（[ThaliaLateForms]）。
+ * 莓果点心只增幅周围陆地的追踪卡片，放海底时吃不到（属卡片自己的限制，不在槽位里判）。
+ * 候选顺序按 [CardLibrary.cards] 的登记顺序（莓果点心在前）。
+ */
+internal fun berryDessertThaliaLateTrackingSlot(): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.Tracking,
+    candidates = listOf(
+        AmplifierRef(BerryDessertCard.id, AmplifierCategory.Tracking),
         AmplifierRef(
             cardId = ThaliaEnvoyCard.id,
             category = AmplifierCategory.Tracking,

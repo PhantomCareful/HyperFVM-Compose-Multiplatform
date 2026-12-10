@@ -280,12 +280,13 @@ internal class CardAmplifyToggle(
 )
 
 /**
- * 售后服务里的「叠加增幅」小节：场上同类卡的只数决定基础攻击力的系数。
+ * 售后服务里的「叠加增幅」滑杆小节（目前只有元气牛用）。
  *
- * 元气牛是唯一的样本：CSV 的叠加说明写「最终攻击力=基础攻击力×[1+0.1×(场上同形态元气牛数量-1)]，
- * 在场 11 只后(2 倍)叠加效果到达上限」，且任何形态都参与叠加。与 [CardAmplifyToggle] 的
- * 固定加值不同，它乘在基础攻击力上——星级表攻击力行与增幅攻击力列都跟着变，
- * 所以用滑杆选只数，而不是一个开关。
+ * CSV 的叠加说明写「最终攻击力=基础攻击力×[1+……]，在场 N 只后到达上限」。
+ * 与 [CardAmplifyToggle] 的固定加值不同，它乘在基础攻击力上，所以用滑杆选只数，
+ * 而不是一个开关——元气牛实际游戏内可能放不满，只数要能停在中间档。
+ *
+ * 游戏内一定会放满的自身叠加不做滑杆，改用开关（[CardCrossRowBoost] 的攻击卡用法）。
  */
 internal class CardStackAmplify(
     /** 小节标题（弹层里的 SmallTitle 文案）。 */
@@ -317,10 +318,11 @@ internal class CardStackAmplify(
  * 开关打开用 [boostedRow]、关闭退回 [baseRow]，只在作为拐卡且选中的是
  * [stage] 形态时出现；关是默认档——场上没有另外的同类卡时不叠加。
  *
- * 攻击卡自己的叠加（里格神使的四转/终转、赫斯提亚神使的终转）：增幅前的攻击力与 [baseRow]
- * （三转攻击力）相同，所以星级表不单列这一行，只在增幅攻击力里补一列 [attackLabel]
- * （「四转/终转」/「终转」）常驻展示；开关打开后只给这一列乘 [attackMultiplier]
- * （叠满口径），其余列不动。
+ * 攻击卡自己的叠加（里格神使的四转/终转、赫斯提亚神使的终转、雪球兔的一转）：
+ * 叠加生效形态的增幅前攻击力与 [baseRow] 相同（里格 / 赫斯提亚是三转攻击力，
+ * 雪球兔是一转与不转同为「攻击力」），所以星级表不单列叠加行，只在增幅攻击力里
+ * 补一列 [attackLabel]（「四转/终转」/「终转」/「一转」）常驻展示；开关打开后只给
+ * 这一列乘 [attackMultiplier]（叠满口径），其余列不动。
  */
 internal class CardCrossRowBoost(
     /** 小节标题（弹层里的 SmallTitle 文案）。 */
@@ -329,18 +331,19 @@ internal class CardCrossRowBoost(
     val title: String,
     /** 开关摘要。 */
     val summary: String,
-    /** 出现这个开关的形态阶段（拐卡是终转，里格神使是四转）。 */
+    /** 出现这个开关的形态阶段（拐卡是终转，里格神使是四转，雪球兔是一转）。 */
     val stage: CardStage,
     /** 拐卡：打开时取的倍率行标签（「终转×1.4」）；攻击卡自叠加不用。 */
     val boostedRow: String? = null,
     /**
      * 拐卡：关闭时取的倍率行标签（「四转倍率」）；
-     * 攻击卡：叠满列的基础来源行（「三转攻击力」，四转/终转增幅前与三转相同）。
+     * 攻击卡：叠满列的基础来源行（里格神使「三转攻击力」、雪球兔「攻击力」——
+     * 叠加生效形态的增幅前攻击力与这一行相同）。
      */
     val baseRow: String? = null,
-    /** 攻击卡：打开后基础攻击力乘的倍率（里格神使 1.45、赫斯提亚神使 1.5）；拐卡为 null。 */
+    /** 攻击卡：打开后基础攻击力乘的倍率（里格神使 1.45、赫斯提亚神使 1.5、雪球兔 1.64）；拐卡为 null。 */
     val attackMultiplier: Double? = null,
-    /** 攻击卡：补出的增幅攻击力列的限定文案（「四转/终转」/「终转」）；拐卡为 null。 */
+    /** 攻击卡：补出的增幅攻击力列的限定文案（「四转/终转」/「终转」/「一转」）；拐卡为 null。 */
     val attackLabel: String? = null,
 )
 
@@ -467,12 +470,12 @@ internal interface DefenseCard {
 
     /**
      * 售后服务里的档位增幅开关（欧若拉神使的跨行增幅、弗雷神使与塔利亚神使的叠加增幅、
-     * 里格神使与赫斯提亚神使的叠加增幅）；null 表示没有这一节。
+     * 里格神使 / 赫斯提亚神使 / 雪球兔的叠加增幅）；null 表示没有这一节。
      *
      * 拐卡（欧若拉 / 弗雷 / 塔利亚）只在作为拐卡、且长按选中的是 [CardCrossRowBoost.stage] 形态时
      * 出现在嵌套的售后服务里：打开取 [CardCrossRowBoost.boostedRow] 那一行，关闭取
      * [CardCrossRowBoost.baseRow]。开关状态存在槽位选择（[AmplifierPick.crossRowBoost]）里。
-     * 攻击卡（里格神使 / 赫斯提亚神使）则在自卡的售后服务里出现：打开后只给
+     * 攻击卡（里格神使 / 赫斯提亚神使 / 雪球兔）则在自卡的售后服务里出现：打开后只给
      * [CardCrossRowBoost.attackLabel] 那一列（由 [CardCrossRowBoost.baseRow] 乘倍率而来）
      * 乘 [CardCrossRowBoost.attackMultiplier]，列本身常驻展示；
      * 开关状态存在 [CardServiceConfig.crossRowBoost] 里。
@@ -482,9 +485,10 @@ internal interface DefenseCard {
     /**
      * 售后服务里的「叠加增幅」滑杆小节（目前只有元气牛）；null 表示没有这一节。
      *
-     * 元气牛的任何形态都参与叠加：场上每多 1 只同类卡伤害提升一次，11 只时到 2 倍封顶。
-     * 星级表攻击力行与增幅攻击力列都乘这个系数（见 [CardStackAmplify.scaleAt]）；
-     * 选出来的只数存在 [CardServiceConfig.stackCount] 里。
+     * 场上每多 1 只同类卡伤害提升一次，11 只时到 2 倍封顶，星级表攻击力行与增幅攻击力列
+     * 都乘系数。滑杆只给游戏内可能放不满的卡用；一定会放满的自身叠加改用开关
+     * （[CardCrossRowBoost]）。系数见 [CardStackAmplify.scaleAt]；选出来的只数存在
+     * [CardServiceConfig.stackCount] 里。
      */
     val stackAmplify: CardStackAmplify? get() = null
 

@@ -241,7 +241,8 @@ private fun StatSectionTitle(text: String) {
  *
  * 融合卡的品阶体力附加也在这里叠：葡萄味软糖的两列体力各自按 [fusionSelection]
  * 选中的深度 / 灵魂档位加上附加体力，没开开关时与普通曲线一样。
- * 元气牛的叠加增幅（场上同类卡只数）乘在攻击力行上，见 [buildColumns] 的 attackScale。
+ * 叠加增幅滑杆（元气牛，场上同类卡只数）乘在攻击力行上；
+ * 自身叠加走开关的卡（里格神使 / 赫斯提亚神使 / 雪球兔）星级表不乘，只体现在增幅攻击力补出的那一列上。
  *
  * 攻击力列的表头分两行写：第一行固定「增幅攻击力」，第二行列宽只按较长的
  * 一行（「不转·水平」）量，不会被整串长标题把整列撑得很宽。
@@ -266,7 +267,9 @@ private fun StarSection(
             levels = levels,
             amplifyBonus = amplifyBonus,
             healthScale = inputs.bonus.healthScale,
-            // 元气牛的叠加增幅：场上同类卡只数选出来的系数乘在攻击力行上（默认 1.0）。
+            // 叠加增幅滑杆（元气牛）：场上同类卡只数选出来的系数乘在攻击力行上（默认 1.0）。
+            // 自身叠加走开关的卡（里格 / 赫斯提亚 / 雪球兔）星级表照常只展示原始曲线，
+            // 系数只乘在增幅攻击力补出的那一列上（见 [CardCrossRowBoost]）。
             attackScale = inputs.stackScale,
             // 太阳饼的「生产时间减少2秒」直接减在产火间隔行上。
             fireRateReduction = inputs.bonus.fireRateReduction,
@@ -599,6 +602,10 @@ private class StatColumn(
  * 把各 Block 的行按顺序摊平成列；增幅加成只作用在增幅倍率行，体力倍率只作用在体力行，
  * 叠加增幅系数（[attackScale]）只作用在攻击力行。
  *
+ * 星级表只展示 CSV 的原始攻击力曲线；自身叠加走开关的卡（里格 / 赫斯提亚 / 雪球兔）
+ * 不在这里乘系数，系数由 [attackSeries] 补进增幅攻击力那一列；元气牛任何形态都叠加，
+ * 滑杆选出来的系数整块乘在攻击力行上。
+ *
  * [fusionHealthBonus] 按路取产品阶选中的体力附加：[StatRow.fusionHealth] 非空的体力行
  * 把它加在每一格上（先加附加、再乘食神谱的体力倍率）；标了 [StatRow.healthDrainPerSecond]
  * 的承受时长行再按棉花体力折算（体力 ÷ 每秒伤害，上限 [CottonLifetimeMinutes] 分钟）。
@@ -620,11 +627,15 @@ private fun buildColumns(
     blocks.flatMap { block ->
         val bonus = if (block.kind == StatKind.Amplify) amplifyBonus else 0.0
         val scale = if (block.kind == StatKind.Health) healthScale else 1.0
-        // 元气牛的叠加增幅乘在基础攻击力上：只作用在攻击力块的行，体力 / 倍率行不受影响。
-        val attackFactor = if (block.kind == StatKind.Attack) attackScale else 1.0
         // 太阳饼的「生产时间减少N秒」只作用在产火间隔行上，与冷却时间的直接减秒分开。
         val reduction = if (block.kind == StatKind.FireRate) fireRateReduction else 0.0
         block.rows.map { row ->
+            // 叠加增幅乘在基础攻击力上：只作用在攻击力行，体力 / 倍率行不受影响。
+            val attackFactor = if (block.kind == StatKind.Attack && row.kind == StatKind.Attack) {
+                attackScale
+            } else {
+                1.0
+            }
             val (title, detail) = columnHeader(block, row)
             // 只有产品阶体力附加的行才加这一项：同一块表里的盘子 / 棉花行各算各的。
             val healthBonus = row.fusionHealth?.let(fusionHealthBonus) ?: 0.0
@@ -1313,7 +1324,8 @@ private fun StatRow.hasValueAt(index: Int): Boolean {
  * [healthScale] 是体力行专用的倍率（食神谱「体力提升40%」→ 1.4），其余行传入 1.0；
  * [healthBonus] 是品阶选出来的固定体力附加（葡萄味软糖的深度融合 / 灵魂融合），
  * 先加上它、再乘体力倍率——附加的那部分体力同样吃食神谱的加成；
- * [attackScale] 是元气牛叠加增幅的攻击力系数（1.0~2.0），只在攻击力行传入。
+ * [attackScale] 是叠加增幅滑杆的攻击力系数（元气牛 1.0~2.0）；
+ * 自身叠加走开关的卡（雪球兔）的倍率不进星级表，补在增幅攻击力列上（见 [attackSeries]）。
  */
 private fun statText(
     value: StatValue,

@@ -48,6 +48,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CurryLobsterCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CurseSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DangDangTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DianaEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DianyiEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DizzyChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleLayerFrozenXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleLayerXiaolongbaoCard
@@ -90,7 +91,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.HotdogCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HotdogMushroomCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HuntingDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HuskyDogCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.IceColdBrewerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCreamThrowerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCrystalDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceEggBoilerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JellyCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JuicerCard
@@ -100,11 +103,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.LeoElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LibraElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LokiEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LoveBentoCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.LuckyCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MacaronOvenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MachineGunCoffeeCupCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MachineGunFrozenXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MachineGunXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MagicGummyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MagicPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MajesticTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MaltoseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MechanicalDogCard
@@ -143,6 +148,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.ShotgunCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShuangShuangSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SmallStoveCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SnakeSoupPotCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SnowballRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SodaBubbleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SorbetEggBoilerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiceTigerCard
@@ -321,6 +327,17 @@ internal object CardLibrary {
      * （`transfer_change` 写一转、`base_info` / `additional_info` 写三转），按三转记录；
      * 四转起附带的弱离子闪电伤害曲线归 Other，只进星级表展示、不参与增幅计算。
      * 火箭猪对应的金卡盖亚神使还没迁移，暂时没有反向入口。
+     * 「追踪类/散点追踪」的 6 张卡（普通卡冰块冷萃机 + 4 张生肖卡魔法猪 / 招财喵 / 雪球兔 /
+     * 冰晶龙 + 金卡典伊神使）：
+     * 全屏索敌单个目标、可对空，子弹逐个飞向目标、不分方向（[AttackRoutes.ScatterTracking]）；
+     * 拐卡名单是精灵龙加塔利亚神使的四转 / 终转（[spiritDragonThaliaLateTrackingSlot]），
+     * 冰块冷萃机另有莓果点心（[berryDessertThaliaLateTrackingSlot]）；
+     * 六张都另挂全能槽，子弹不会被反弹，都不挂反弹槽。
+     * 雪球兔一转后另有叠加增幅：场上 9 只同形态雪球兔叠满时一转攻击力 ×1.64；
+     * 星级表照常只展示一条攻击力曲线（增幅前各形态数值相同），增幅攻击力分「不转」「一转」两列，
+     * 售后服务只放一个开关（游戏内一定会放满，不做只数滑杆），打开只乘「一转」列（[CardCrossRowBoost]）。
+     * 冰块冷萃机只在 `card_data_1.csv` 里有数据，那张表没有分解字段，分解一栏留空；
+     * 典伊神使是金卡，但 CSV 没有任何合成原材料记录。
      * 「产能类」的 16 张卡（排在防御卡之后）分三组：
      * 主职产火·常规型 9 张（小火炉 / 大火炉 / 酒杯灯 / 7周年蜡烛 / 阿波罗神使 /
      * 双子座精灵 / 咕咕鸡 / 暖暖鸡 / 火焰牛）：技能是「火苗产量」，
@@ -525,6 +542,17 @@ internal object CardLibrary {
         AthenaGuardCard, // 雅典娜守护
         RocketPigCard, // 火箭猪
         ZeusEnvoyCard, // 宙斯神使
+        // 追踪类/散点追踪：全屏索敌单个目标、可对空，子弹逐个飞向目标、不分方向；
+        // 拐卡名单都是「精灵龙 / 塔利亚神使」，只认塔利亚的四转与终转，
+        // 冰块冷萃机另有莓果点心；六张卡都另挂全能槽。
+        // 雪球兔一转后另有叠加增幅：9 只同形态雪球兔叠满 ×1.64；售后服务用开关，
+        // 增幅攻击力补一列「一转」常驻，开关只乘这一列。
+        IceColdBrewerCard, // 冰块冷萃机
+        MagicPigCard, // 魔法猪
+        LuckyCatCard, // 招财喵
+        SnowballRabbitCard, // 雪球兔
+        IceCrystalDragonCard, // 冰晶龙
+        DianyiEnvoyCard, // 典伊神使
         // 增幅类
         FirePotCard, // 火盆
         CactusGrillCard, // 刺梨烧烤盘

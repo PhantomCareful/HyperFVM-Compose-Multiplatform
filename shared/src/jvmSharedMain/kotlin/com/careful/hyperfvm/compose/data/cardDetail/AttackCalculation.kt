@@ -155,6 +155,21 @@ internal object AttackRoutes {
     )
 
     /**
+     * 散点追踪（追踪类/散点追踪）：全屏索敌单个目标，造成单体 / 群体伤害，可对空。
+     *
+     * 冰块冷萃机 / 典伊神使 / 魔法猪 / 招财喵 / 雪球兔 / 冰晶龙共用这一路：冰块 / 冰晶 /
+     * 雪球 / 金币全屏飞向单个目标，不分方向，全部吃追踪增幅（名单类）；
+     * 溅射是转职后附加的效果，不单独配路。六张卡的名单都是精灵龙 + 塔利亚四转 / 终转
+     * （[spiritDragonThaliaLateTrackingSlot]），冰块冷萃机另加莓果点心
+     * （[berryDessertThaliaLateTrackingSlot]），由各卡自己的槽位限定。
+     * 与群轰追踪（[GroupBombardTracking]）区分：那边的投射物砸向目标后炸开一圈 3×3 群伤；
+     * 这边的投射物直接落在目标身上，一发只打一个目标。
+     */
+    val ScatterTracking: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Tracking)),
+    )
+
+    /**
      * 单线投掷（投掷类/单线投手）：向前方一行投出一个投掷物。
      *
      * 与 [StraightLine] 同为单向，但投掷物是抛物线，吃的是投掷增幅（子弹类）而不是平射；
@@ -432,20 +447,22 @@ internal class AttackInputs(
      */
     val carry: Int = 0,
     /**
-     * 攻击卡自己的档位增幅开关（里格神使的四转/终转叠加、赫斯提亚神使的终转叠加）；默认关。
+     * 攻击卡自己的档位增幅开关（里格神使的四转/终转叠加、赫斯提亚神使的终转叠加、雪球兔的一转叠加）；
+     * 默认关。
      *
      * 打开后 [DefenseCard.attackSeries] 补出的那一列（列头写 [DefenseCard.crossRowBoost]
-     * 的 attackLabel，「四转/终转」/「终转」）乘上 attackMultiplier 再走公式；
-     * 这一列常驻（基础取三转攻击力），关着时与三转列的数值一致。
+     * 的 attackLabel，「四转/终转」/「终转」/「一转」）乘上 attackMultiplier 再走公式；
+     * 这一列常驻（基础取 baseRow），关着时与基础列的数值一致。
      * 拐卡的档位增幅不是这一项，存在槽位选择里。
      */
     val crossRowBoost: Boolean = false,
     /**
-     * 叠加增幅的基础攻击力系数（元气牛专属）：1.0 表示场上只有 1 只或没有这一节。
+     * 叠加增幅的基础攻击力系数（元气牛）：1.0 表示场上只有 1 只或没有这一节。
      *
      * 取值见 [CardStackAmplify.scaleAt]：场上每多 1 只同类卡 +10%，11 只时封顶 ×2。
-     * 它与品阶附加同一层，直接乘在基础攻击力上（先乘系数再加品阶附加）；
-     * 星级表攻击力行与增幅攻击力列都跟着变。
+     * 它与品阶附加同一层，直接乘在基础攻击力上（先乘系数再加品阶附加），
+     * 星级表攻击力行与增幅攻击力列都跟着变。自身叠加走开关的卡（[crossRowBoost]）
+     * 不经过这里。
      */
     val stackScale: Double = 1.0,
 ) {
@@ -454,14 +471,14 @@ internal class AttackInputs(
      *
      * 不吃食神谱的行（猪猪料理机后方子弹）用它判断强调色：只开食神谱时那一列不变、不点亮。
      */
-    val hasBaseBoostExceptCookery: Boolean
-        get() = bonus.collectionAttack != 1.0 || crystal != 1.0 ||
+    fun hasBaseBoostExceptCookery(): Boolean =
+        bonus.collectionAttack != 1.0 || crystal != 1.0 ||
             goldenSupport != 0.0 || tierBonus != 0.0 || tierBonusRows.values.any { it != 0.0 } ||
             carry != 0 || stackScale != 1.0
 
     /** 内部四段（食神谱 / 结晶 / 图鉴 / 金卡援护）、品阶附加与承载里有没有任何一项生效。 */
-    val hasBaseBoost: Boolean
-        get() = hasBaseBoostExceptCookery || bonus.cookeryAttack != 1.0
+    fun hasBaseBoost(): Boolean =
+        hasBaseBoostExceptCookery() || bonus.cookeryAttack != 1.0
 }
 
 /** 增幅攻击力列表头的第一行；形态与方向写进第二行，不拼在这一串里。 */
@@ -484,11 +501,14 @@ private const val AttackMissing = ""
  *
  * 表头不拼成一长串：形态与方向放进 [AttackSeries.detail]，由表格决定分两行还是括号一行。
  *
- * 攻击卡自己的叠加（里格神使的四转/终转、赫斯提亚神使的终转）不在星级表里加行——
- * 增幅前的攻击力与三转相同；在基础行（三转攻击力）的正常增幅列之后补一列「四转/终转」
- * 常驻，售后服务打开叠加增幅开关后，只给这一列乘上倍率。
+ * 攻击卡自己的叠加（里格神使的四转/终转、赫斯提亚神使的终转、雪球兔的一转）不在星级表里加行——
+ * 叠加生效形态的增幅前攻击力与基础行相同；在基础行（里格 / 赫斯提亚是「三转攻击力」，
+ * 雪球兔是「攻击力」）的正常增幅列之后补一列「四转/终转」/「终转」/「一转」常驻，
+ * 单行卡的基础列列头写「不转」，与补出的「一转」列成对；
+ * 售后服务打开叠加增幅开关后，只给这一列乘上倍率。
  * 拐卡的叠满倍率行（欧若拉 / 弗雷 / 塔利亚）只供长按售后服务取倍率，
  * 不在自己的星级表里出列。
+ * 叠加增幅滑杆（元气牛）整张卡吃系数，星级表攻击力行与增幅攻击力列都变。
  */
 internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> {
     // 块与行两级 kind 都要是攻击力：块里的辅助行（哈迪斯的蓝子弹，只有正常子弹 20% 的攻击力）
@@ -501,8 +521,8 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
     // 按开关取倍率，在自己的详情页星级表里始终不出列：叠满值需要场上真有同类卡，
     // 与底倍率行并排展示会把没有同类的场景误导成已叠加。
     val boostRow = crossRowBoost?.boostedRow
-    // 攻击卡自己的叠加增幅（里格神使 / 赫斯提亚神使）：四转/终转增幅前的攻击力与三转相同，
-    // 所以不加行，只在基础行（baseRow）的正常增幅列之后补一列「四转/终转」；
+    // 攻击卡自己的叠加增幅（里格神使 / 赫斯提亚神使 / 雪球兔）：叠加生效形态的增幅前攻击力
+    // 与 baseRow 相同，所以不加行，只在基础行的正常增幅列之后补一列 attackLabel；
     // 开关打开时这一列乘 attackMultiplier，关着时与基础列的数值一致。
     val selfBoost = crossRowBoost?.let { boost ->
         val multiplier = boost.attackMultiplier ?: return@let null
@@ -521,6 +541,13 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
             val rowTierBonus = inputs.tierBonusRows[row.label] ?: inputs.tierBonus
             // 多条攻击力行时，表头第二行带上形态前缀；只有一行时不带。
             val form = row.label.removeSuffix(StatKind.Attack.label)
+            // 单行攻击卡另有自身叠加时（雪球兔），这一行就是不转：基础列列头补「不转」，
+            // 与补出的「一转」列成对。
+            val baseForm = if (form.isEmpty() && selfBoost != null && row.label == selfBoost.first) {
+                "不转"
+            } else {
+                form
+            }
             rowRoutes.forEach { route ->
                 val outer = inputs.amplifiers.outerFactors(route)
                 // 不吃食神谱的路线（猪猪料理机后方子弹）跳过食神谱那一段，其余增益照常。
@@ -533,18 +560,21 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
                         title = AmplifiedAttackLabel,
                         // 形态与方向用「·」连起来：两者都有时是「不转·水平」，只有一项时只写这一项。
                         detail = listOfNotNull(
-                            form.ifEmpty { null },
+                            baseForm.ifEmpty { null },
                             route.label.ifEmpty { null },
                         ).joinToString("·"),
                         values = values.map { it?.toString() ?: AttackMissing },
                         // 这一路真的吃到增益才换强调色：平射增幅只点亮水平那一路；
-                        // 不吃食神谱的行也不因只开食神谱而点亮。
-                        amplified = (if (route.noCookery) inputs.hasBaseBoostExceptCookery else inputs.hasBaseBoost) ||
-                            outer.boosted,
+                        // 不吃食神谱的列也不因只开食神谱而点亮。
+                        amplified = (if (route.noCookery) {
+                            inputs.hasBaseBoostExceptCookery()
+                        } else {
+                            inputs.hasBaseBoost()
+                        }) || outer.boosted,
                     ),
                 )
             }
-            // 叠加增幅列：基础取三转攻击力，列头写「四转/终转」；开关打开时乘上叠满倍率。
+            // 叠加增幅列：基础取 baseRow，列头写 attackLabel；开关打开时乘上叠满倍率。
             if (selfBoost != null && row.label == selfBoost.first) {
                 val factor = if (inputs.crossRowBoost) selfBoost.third else 1.0
                 rowRoutes.forEach { route ->
@@ -563,7 +593,11 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
                             values = values.map { it?.toString() ?: AttackMissing },
                             // 开关打开时这一列乘了叠满倍率，直接点亮；关着时与基础列同口径。
                             amplified = inputs.crossRowBoost ||
-                                (if (route.noCookery) inputs.hasBaseBoostExceptCookery else inputs.hasBaseBoost) ||
+                                (if (route.noCookery) {
+                                    inputs.hasBaseBoostExceptCookery()
+                                } else {
+                                    inputs.hasBaseBoost()
+                                }) ||
                                 outer.boosted,
                         ),
                     )
@@ -578,12 +612,13 @@ private fun baseAt(row: StatRow, index: Int): Double? =
     (row.values.getOrNull(index) as? StatValue.Num)?.value
 
 /**
- * 增幅攻击力：内部算出总攻击力（基础攻击力 × 自身叠加倍率 + 品阶附加，乘内部三段、加金卡援护），
+ * 增幅攻击力：内部算出总攻击力（基础攻击力 × 自身叠加系数 + 品阶附加，乘内部三段、加金卡援护），
  * 再乘这一路的名单类 / 子弹类增幅、加反弹增伤、叠全能增幅，最后加上国王承载的小笼包攻击力。
  *
  * [cookery] 一般是食神谱的攻击力倍率；不吃食神谱的路线由调用方传 1.0。
  * [tierBonus] 是这一行的品阶附加攻击力（分行附加优先，回退到不分行的那一份）。
- * 基础攻击力先乘叠加增幅系数（元气牛的 1.0~2.0），再加品阶附加；
+ * 自身叠加系数（[stackScale]）默认为 [AttackInputs.stackScale]（元气牛滑杆）；
+ * 攻击卡的档位增幅开关（里格 / 赫斯提亚 / 雪球兔）不进这里——调用方先把倍率乘进 base。
  * 承载加在每一路的最后：子弹往哪个方向打，带的小笼包攻击力都一样，
  * 它也不参与外面的任何乘算。
  */
@@ -593,9 +628,10 @@ private fun attackFinal(
     outer: OuterFactors,
     cookery: Double,
     tierBonus: Double,
+    stackScale: Double = inputs.stackScale,
 ): Int = computeAttack(
     AttackFactors(
-        base = base * inputs.stackScale,
+        base = base * stackScale,
         tierBonus = tierBonus,
         cookery = cookery,
         crystal = inputs.crystal,
