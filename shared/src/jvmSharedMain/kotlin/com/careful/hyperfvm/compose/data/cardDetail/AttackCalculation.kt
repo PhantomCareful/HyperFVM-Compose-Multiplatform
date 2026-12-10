@@ -129,6 +129,18 @@ internal object AttackRoutes {
     )
 
     /**
+     * 飞镖追踪（追踪类/飞镖追踪）：全屏索敌单个目标，造成单体伤害，可对空，飞镖会被岩浆阻挡。
+     *
+     * 章鱼烧 / 巨蟹座精灵 / 忍忍鸡 / 飞盘汪 / 铁甲飞镖猪 / 海盗兔 / 金卡狄安娜神使共用这一路：
+     * 飞镖不分方向，全部吃追踪增幅（名单类，`dartTrackingSlot`）；海盗兔分裂出的子弹
+     * 同样享受追踪增幅（CSV 附加说明写明），也不拆行。与马卡龙烤箱的投掷物路线
+     * （[TrackingRosterThrow]）区分：那是抛物线投掷物，只是碰巧在追踪名单里。
+     */
+    val TrackingDart: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Tracking)),
+    )
+
+    /**
      * 单线投掷（投掷类/单线投手）：向前方一行投出一个投掷物。
      *
      * 与 [StraightLine] 同为单向，但投掷物是抛物线，吃的是投掷增幅（子弹类）而不是平射；

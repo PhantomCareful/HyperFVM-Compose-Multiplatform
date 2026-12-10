@@ -1,12 +1,14 @@
 package com.careful.hyperfvm.compose.data.cardDetail
 
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
+import com.careful.hyperfvm.compose.data.cardDetail.cards.BerryDessertCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonWhiskerNoodleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FiveElementSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FreyrEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrainHarvestCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JuicerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiceTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThaliaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThalassaEnvoyCard
@@ -369,6 +371,25 @@ internal fun antiAirTrackingSlot(): AmplifierSlot = AmplifierSlot(
             category = AmplifierCategory.Tracking,
             forms = ThaliaAntiAirForms,
         ),
+    ),
+)
+
+/**
+ * 飞镖追踪槽（追踪类/飞镖追踪的 7 张卡共用）：莓果点心、香料虎、塔利亚神使任选其一。
+ *
+ * 七张卡（章鱼烧 / 巨蟹座精灵 / 忍忍鸡 / 飞盘汪 / 铁甲飞镖猪 / 海盗兔 / 金卡狄安娜神使）
+ * 的 CSV 拐卡名单都是这三张，且不限形态；三张的增幅块都是追踪增幅（名单类），
+ * 按 [AmplifierCategory.Tracking] 取倍率。候选顺序按 [CardLibrary.cards] 的登记顺序。
+ * 与另外两张追踪表区分：马卡龙烤箱是 [trackingSlot]（塔利亚 + 精灵龙），
+ * 专业防空卡是 [antiAirTrackingSlot]（只放塔利亚四转 / 终转）。
+ * 塔利亚终转的「叠加增幅」开关与专业防空槽同一口径（[ThaliaEnvoyCard.crossRowBoost]）。
+ */
+internal fun dartTrackingSlot(): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.Tracking,
+    candidates = listOf(
+        AmplifierRef(BerryDessertCard.id, AmplifierCategory.Tracking),
+        AmplifierRef(SpiceTigerCard.id, AmplifierCategory.Tracking),
+        AmplifierRef(ThaliaEnvoyCard.id, AmplifierCategory.Tracking),
     ),
 )
 
