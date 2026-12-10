@@ -280,7 +280,31 @@ internal class CardAmplifyToggle(
 )
 
 /**
- * 售后服务里的「档位增幅」开关，有两类用法。
+ * 售后服务里的「叠加增幅」小节：场上同类卡的只数决定基础攻击力的系数。
+ *
+ * 元气牛是唯一的样本：CSV 的叠加说明写「最终攻击力=基础攻击力×[1+0.1×(场上同形态元气牛数量-1)]，
+ * 在场 11 只后(2 倍)叠加效果到达上限」，且任何形态都参与叠加。与 [CardAmplifyToggle] 的
+ * 固定加值不同，它乘在基础攻击力上——星级表攻击力行与增幅攻击力列都跟着变，
+ * 所以用滑杆选只数，而不是一个开关。
+ */
+internal class CardStackAmplify(
+    /** 小节标题（弹层里的 SmallTitle 文案）。 */
+    val section: String,
+    /** 滑杆的标题（这一项在调什么）。 */
+    val title: String,
+    /** 滑杆下方的说明。 */
+    val summary: String,
+    /** 场上同类卡数量上限：到这一只后叠加不再增加。 */
+    val maxCount: Int,
+    /** 每多 1 只同类卡增加的系数（0.1 即 +10%）。 */
+    val stepPerCopy: Double,
+) {
+    /** 场上 [count] 只同类卡时的攻击力系数：1 + [stepPerCopy]×(n-1)，封顶在 [maxCount] 只。 */
+    fun scaleAt(count: Int): Double = 1.0 + stepPerCopy * (count.coerceIn(1, maxCount) - 1)
+}
+
+/**
+ * 售后服务里的档位增幅开关，有两类用法。
  *
  * 拐卡的终转能力（欧若拉 / 弗雷 / 塔利亚）：
  * - 欧若拉神使的「跨行增幅」：终转能力「加成范围扩大到 3 行，上下 2 行加成 20%」，
@@ -368,6 +392,13 @@ internal class CardProfile(
 )
 
 /**
+ * 旋转喷壶类 6 张卡的星级表提醒：星级数据都是一轮攻击的总伤害，旋转圈数不影响总伤害。
+ *
+ * 六张卡的 [DefenseCard.starTableWarning] 共用这一句（详见各卡片文件）。
+ */
+internal const val RotatingKettleStarTableWarning = "数据均为卡片一轮攻击所造成的总伤害，无需考虑旋转圈数问题！"
+
+/**
  * 一张防御卡的完整数据。
  *
  * 这里刻意用接口而不是抽象类：379 张卡的计算方式各不相同，没有任何一行实现值得共享；
@@ -449,6 +480,15 @@ internal interface DefenseCard {
     val crossRowBoost: CardCrossRowBoost? get() = null
 
     /**
+     * 售后服务里的「叠加增幅」滑杆小节（目前只有元气牛）；null 表示没有这一节。
+     *
+     * 元气牛的任何形态都参与叠加：场上每多 1 只同类卡伤害提升一次，11 只时到 2 倍封顶。
+     * 星级表攻击力行与增幅攻击力列都乘这个系数（见 [CardStackAmplify.scaleAt]）；
+     * 选出来的只数存在 [CardServiceConfig.stackCount] 里。
+     */
+    val stackAmplify: CardStackAmplify? get() = null
+
+    /**
      * 卡片属性小节（如「减速」「穿透」）；为空表示这张卡没有可列出的属性。
      *
      * 详情页只在非空时出一张「查看卡片属性」入口卡，内容在弹层里以标签 + 正文展示。
@@ -471,6 +511,15 @@ internal interface DefenseCard {
      * 它不混进 [notes]，免得用户只看小贴士时漏掉。
      */
     val warning: String get() = ""
+
+    /**
+     * 星级表的醒目标注：插在「星级数据」小节标题与表格之间，用警告卡（淡粉底 + 亮红字）展示。
+     *
+     * 旋转喷壶类 6 张卡的星级数据都是一轮攻击的总伤害（旋转圈数不影响总伤害），
+     * CSV 的特别提示 / 附加说明统一写成「数据均为卡片一轮攻击所造成的总伤害，无需考虑旋转圈数问题！」；
+     * null 表示这张卡的星级表不需要提醒。
+     */
+    val starTableWarning: String? get() = null
 
     /**
      * 相关卡片：合成关系的两个方向。

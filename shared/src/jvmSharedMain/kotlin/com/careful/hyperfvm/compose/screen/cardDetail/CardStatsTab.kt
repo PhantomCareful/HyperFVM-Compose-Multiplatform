@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.LineSectionTitle
+import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.component.card.accentCardColors
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.data.cardDetail.AttackInputs
@@ -229,6 +230,9 @@ private fun StatSectionTitle(text: String) {
 /**
  * 星级数据一节：居中标题 + 一张表（星级曲线 + 增幅攻击力列）。
  *
+ * 标题与表格之间可能有张警告卡（[DefenseCard.starTableWarning]）：旋转喷壶类 6 张卡的
+ * 星级数据都是一轮攻击的总伤害，CSV 的特别提示 / 附加说明收成一句话放在这里。
+ *
  * 增幅攻击力列接在卡片自己的数据列后面，与它们共用同一批星级格子：
  * 有攻击路线的卡多出一列（多路时每路一列），没有的不出这几列；
  * 每一路独立判断强调色：这一路吃到任何一段增益（内部四段、反弹 / 全能，
@@ -237,6 +241,7 @@ private fun StatSectionTitle(text: String) {
  *
  * 融合卡的品阶体力附加也在这里叠：葡萄味软糖的两列体力各自按 [fusionSelection]
  * 选中的深度 / 灵魂档位加上附加体力，没开开关时与普通曲线一样。
+ * 元气牛的叠加增幅（场上同类卡只数）乘在攻击力行上，见 [buildColumns] 的 attackScale。
  *
  * 攻击力列的表头分两行写：第一行固定「增幅攻击力」，第二行列宽只按较长的
  * 一行（「不转·水平」）量，不会被整串长标题把整列撑得很宽。
@@ -249,6 +254,7 @@ private fun StarSection(
     fusionSelection: FusionSelection,
 ) {
     StatSectionTitle("星级数据")
+    card.starTableWarning?.let { warning -> WarningCard(text = warning) }
     val blocks = card.blocks
     val fusion = card.fusion
     val levels = remember(blocks) { visibleLevels(blocks, StarLevel.Count) }
@@ -260,6 +266,8 @@ private fun StarSection(
             levels = levels,
             amplifyBonus = amplifyBonus,
             healthScale = inputs.bonus.healthScale,
+            // 元气牛的叠加增幅：场上同类卡只数选出来的系数乘在攻击力行上（默认 1.0）。
+            attackScale = inputs.stackScale,
             // 太阳饼的「生产时间减少2秒」直接减在产火间隔行上。
             fireRateReduction = inputs.bonus.fireRateReduction,
             // 品阶选中的附加体力：只有标了 fusionHealth 的体力块会用到。
@@ -588,7 +596,8 @@ private class StatColumn(
 }
 
 /**
- * 把各 Block 的行按顺序摊平成列；增幅加成只作用在增幅倍率行，体力倍率只作用在体力行。
+ * 把各 Block 的行按顺序摊平成列；增幅加成只作用在增幅倍率行，体力倍率只作用在体力行，
+ * 叠加增幅系数（[attackScale]）只作用在攻击力行。
  *
  * [fusionHealthBonus] 按路取产品阶选中的体力附加：[StatRow.fusionHealth] 非空的体力行
  * 把它加在每一格上（先加附加、再乘食神谱的体力倍率）；标了 [StatRow.healthDrainPerSecond]
@@ -599,6 +608,7 @@ private fun buildColumns(
     levels: List<Int>,
     amplifyBonus: Double,
     healthScale: Double,
+    attackScale: Double = 1.0,
     fireRateReduction: Double = 0.0,
     fusionHealthBonus: (FusionHealthKind) -> Double = { 0.0 },
 ): List<StatColumn> = run {
@@ -610,6 +620,8 @@ private fun buildColumns(
     blocks.flatMap { block ->
         val bonus = if (block.kind == StatKind.Amplify) amplifyBonus else 0.0
         val scale = if (block.kind == StatKind.Health) healthScale else 1.0
+        // 元气牛的叠加增幅乘在基础攻击力上：只作用在攻击力块的行，体力 / 倍率行不受影响。
+        val attackFactor = if (block.kind == StatKind.Attack) attackScale else 1.0
         // 太阳饼的「生产时间减少N秒」只作用在产火间隔行上，与冷却时间的直接减秒分开。
         val reduction = if (block.kind == StatKind.FireRate) fireRateReduction else 0.0
         block.rows.map { row ->
@@ -637,6 +649,7 @@ private fun buildColumns(
                             cap = row.cap,
                             healthScale = scale,
                             healthBonus = healthBonus,
+                            attackScale = attackFactor,
                         )
                     }
                 },
@@ -644,7 +657,8 @@ private fun buildColumns(
                 amplified = if (drain != null) {
                     cottonBonus != 0.0 || healthScale != 1.0
                 } else {
-                    bonus != 0.0 || scale != 1.0 || reduction > 0.0 || healthBonus != 0.0
+                    bonus != 0.0 || scale != 1.0 || reduction > 0.0 || healthBonus != 0.0 ||
+                        attackFactor != 1.0
                 },
                 detail = detail,
                 unit = block.unit,
@@ -1298,7 +1312,8 @@ private fun StatRow.hasValueAt(index: Int): Boolean {
  *
  * [healthScale] 是体力行专用的倍率（食神谱「体力提升40%」→ 1.4），其余行传入 1.0；
  * [healthBonus] 是品阶选出来的固定体力附加（葡萄味软糖的深度融合 / 灵魂融合），
- * 先加上它、再乘体力倍率——附加的那部分体力同样吃食神谱的加成。
+ * 先加上它、再乘体力倍率——附加的那部分体力同样吃食神谱的加成；
+ * [attackScale] 是元气牛叠加增幅的攻击力系数（1.0~2.0），只在攻击力行传入。
  */
 private fun statText(
     value: StatValue,
@@ -1307,9 +1322,10 @@ private fun statText(
     cap: Double? = null,
     healthScale: Double = 1.0,
     healthBonus: Double = 0.0,
+    attackScale: Double = 1.0,
 ): String = when (value) {
     is StatValue.Num -> formatStatNumber(
-        (amplified(value.value, amplifyBonus * copies, cap) + healthBonus) * healthScale,
+        (amplified(value.value, amplifyBonus * copies, cap) + healthBonus) * healthScale * attackScale,
     )
     is StatValue.Text -> value.text
     StatValue.Missing -> "—"

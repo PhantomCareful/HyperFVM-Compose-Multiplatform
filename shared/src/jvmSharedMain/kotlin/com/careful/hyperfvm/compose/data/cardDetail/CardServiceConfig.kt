@@ -10,7 +10,7 @@ import org.json.JSONObject
  *
  * 关掉弹层、换一张卡再回来、甚至重启 App 再进来，读到的都是上次停下的样子；
  * 字段与详情页里那组状态一一对应：食神谱 / 图鉴开关、品阶、真爱结晶、独立开关、
- * 拐卡槽位、各拐卡自己的售后服务、金卡援护、承载与承载卡的售后服务。
+ * 拐卡槽位、各拐卡自己的售后服务、金卡援护、承载与承载卡的售后服务、叠加增幅的只数。
  *
  * 只存选择、不存数据：卡片重制后条目有增删，读不到的 id 自然不生效，
  * 不会因为存档里留着旧条目而打不开详情页。
@@ -40,6 +40,13 @@ internal data class CardServiceConfig(
     val carry: CarrySelection = CarrySelection(),
     /** 长按「承载」说明行调出来的被承载卡售后服务。 */
     val carryAdjustment: AmplifierAdjustment = AmplifierAdjustment(),
+    /**
+     * 叠加增幅小节的场上同类卡数量（元气牛专属）：1 表示只有这一张、系数 ×1。
+     *
+     * 滑杆从 1 拖到 [CardStackAmplify.maxCount]（元气牛是 11），系数按
+     * [CardStackAmplify.scaleAt] 算；没有这一节的卡恒为 1。
+     */
+    val stackCount: Int = 1,
 )
 
 /**
@@ -131,6 +138,7 @@ internal class CardServiceConfigStore(env: AppEnv) {
                 .put("star", config.carry.star),
         )
         .put("carryAdjust", encodeAdjustment(config.carryAdjustment))
+        .put("stack", config.stackCount)
         .toString()
 
     private fun decode(json: JSONObject): CardServiceConfig = CardServiceConfig(
@@ -155,6 +163,8 @@ internal class CardServiceConfigStore(env: AppEnv) {
             )
         } ?: CarrySelection(),
         carryAdjustment = json.optJSONObject("carryAdjust").toAdjustment(),
+        // 叠加增幅的只数从 1 起步，滑杆上限由卡数据决定，这里只防存档里的 0 / 负值。
+        stackCount = json.optInt("stack", 1).coerceAtLeast(1),
     )
 
     private fun decodeSelection(json: JSONObject): AmplifierSelection = AmplifierSelection(

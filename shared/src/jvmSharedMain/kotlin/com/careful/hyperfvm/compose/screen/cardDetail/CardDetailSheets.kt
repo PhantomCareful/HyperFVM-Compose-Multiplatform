@@ -56,6 +56,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardFusion
 import com.careful.hyperfvm.compose.data.cardDetail.CardGoldenSupport
 import com.careful.hyperfvm.compose.data.cardDetail.CardLibrary
+import com.careful.hyperfvm.compose.data.cardDetail.CardStackAmplify
 import com.careful.hyperfvm.compose.data.cardDetail.CarrySelection
 import com.careful.hyperfvm.compose.data.cardDetail.CollectionSourceGroup
 import com.careful.hyperfvm.compose.data.cardDetail.CookerySourceGroup
@@ -162,7 +163,7 @@ private val CookeryThumbSize = 44.dp
  * 计算器直接把数据表里的值代入，不另设排除条件。
  */
 private const val AttackFormulaTips = "攻击力计算公式：\n" +
-    "1.总攻击力 = (基础攻击力 + 品阶附加攻击力) × 食神谱加成 × 真爱结晶加成 × 图鉴加成 + 金卡援护。" +
+    "1.总攻击力 = (基础攻击力 × 自身叠加倍率 + 品阶附加攻击力) × 食神谱加成 × 真爱结晶加成 × 图鉴加成 + 金卡援护。" +
     "其中，每一步乘法运算都需要对结果向下取整。\n" +
     "2.最终攻击力 = (总攻击力 × 名单类增幅卡倍率 + 布丁反弹增伤) × 子弹类增幅卡倍率 + 总攻击力 × 战旗马增幅倍率。" +
     "此公式无需考虑战旗马是否和其他增幅卡同台的情况，直接将数据表中的值代入计算即可。"
@@ -278,6 +279,14 @@ internal fun CardCalculationSheet(
     amplifyToggleEnabled: Boolean,
     onAmplifyToggleChange: (Boolean) -> Unit,
     /**
+     * 叠加增幅滑杆（元气牛专属）：场上同类卡的只数与回调，乘在基础攻击力上。
+     *
+     * 没有这一节的卡不出现这一小节；滑杆没有开关，停在 1 只时系数 ×1。
+     */
+    stackAmplify: CardStackAmplify? = null,
+    stackCount: Int = 1,
+    onStackCountChange: (Int) -> Unit = {},
+    /**
      * 档位增幅开关（欧若拉神使的跨行增幅、弗雷神使与塔利亚神使的叠加增幅、
      * 里格神使与赫斯提亚神使的叠加增幅）：
      * 拐卡只有作为拐卡、且长按的正是终转形态时才非 null；攻击卡在自己卡的售后服务里直接用。
@@ -326,8 +335,8 @@ internal fun CardCalculationSheet(
         insideMargin = DpSize(0.dp, 0.dp),
     ) {
         if (!showAttackFormula && !showAttackSpeedFormula && !showProductionFormula && groups.isEmpty() &&
-            fusion == null && crystal == null && amplifyToggle == null && crossRowBoost == null &&
-            goldenSupport == null && carry == null && amplifierSlots.isEmpty()
+            fusion == null && crystal == null && amplifyToggle == null && stackAmplify == null &&
+            crossRowBoost == null && goldenSupport == null && carry == null && amplifierSlots.isEmpty()
         ) {
             // 能量喵这类没有食神谱、没有图鉴也没有结晶的卡：说明为什么这里是空的。
             Text(
@@ -347,7 +356,8 @@ internal fun CardCalculationSheet(
             // 左右边距由各小节自己补（本弹层的 insideMargin 归零），这里只留上下。
             contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp + navigationBarBottom),
         ) {
-            // 版块顺序与攻击力公式一致：品阶 → 档位增幅（叠加/跨行）→ 食神谱 → 真爱结晶 → 图鉴加成 → 金卡援护 → 承载 → 增幅类别 → 其他独立开关。
+            // 版块顺序与攻击力公式一致：品阶 → 档位增幅（叠加/跨行）→ 叠加增幅（元气牛）→ 食神谱
+            // → 真爱结晶 → 图鉴加成 → 金卡援护 → 承载 → 增幅类别 → 其他独立开关。
             // 跟攻击力计算有关的卡，最顶上先给一张公式小抄。
             if (showAttackFormula) {
                 item(key = "attackFormula") {
@@ -412,6 +422,19 @@ internal fun CardCalculationSheet(
                         boost = crossRowBoost,
                         enabled = crossRowBoostEnabled,
                         onEnabledChange = onCrossRowBoostChange,
+                    )
+                }
+            }
+            if (stackAmplify != null) {
+                // 叠加增幅乘在基础攻击力上，排在档位增幅之后、食神谱之前。
+                item(key = "stackAmplifyTitle") {
+                    SmallTitle(text = stackAmplify.section, insideMargin = SheetSectionTitleMargin)
+                }
+                item(key = "stackAmplifyCard") {
+                    StackAmplifyCard(
+                        stack = stackAmplify,
+                        count = stackCount,
+                        onCountChange = onStackCountChange,
                     )
                 }
             }
@@ -846,6 +869,52 @@ private fun CrossRowBoostCard(
             summary = boost.summary,
             checked = enabled,
             onCheckedChange = onEnabledChange,
+        )
+    }
+}
+
+/**
+ * 叠加增幅卡：说明 + 只数滑杆（1~maxCount），没有开关。
+ *
+ * 元气牛的叠加是「场上每多 1 只同类卡伤害提升一次」的固定规则，任何形态都参与；
+ * 滑杆停在 1 只时系数 ×1，等价于场上只有这一张。状态行写只数与当前系数，
+ * 直接做滑杆标题（与结晶卡同一套间距）。存档里的只数可能超出当前卡数据的上限，
+ * 显示与滑杆都夹在 `1..maxCount`。
+ */
+@Composable
+private fun StackAmplifyCard(
+    stack: CardStackAmplify,
+    count: Int,
+    onCountChange: (Int) -> Unit,
+) {
+    val current = count.coerceIn(1, stack.maxCount)
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = SheetContentInset)
+            .padding(bottom = SheetCardBottomPadding),
+        cornerRadius = 20.dp,
+        colors = CardDefaults.defaultColors(color = sheetCardColor()),
+    ) {
+        BasicComponent(
+            // 纯展示项：与结晶卡一样只补点按阴影，不挂点击语义。
+            modifier = Modifier.pressable(
+                interactionSource = null,
+                indication = LocalIndication.current,
+            ),
+            title = stack.title,
+            summary = stack.summary,
+        )
+        SliderPreference(
+            value = current.toFloat(),
+            onValueChange = { value -> onCountChange(value.roundToInt()) },
+            // 状态行直接当滑杆标题：当前只数与叠出来的攻击力系数。
+            title = "当前场上：${current} 只，攻击力×${formatStatNumber(stack.scaleAt(current))}",
+            valueRange = 1f..stack.maxCount.toFloat(),
+            // 1~maxCount 共 maxCount 档：两端之外再插 maxCount-2 个离散档位。
+            steps = stack.maxCount - 2,
+            showKeyPoints = true,
+            keyPoints = (1..stack.maxCount).map { it.toFloat() },
         )
     }
 }

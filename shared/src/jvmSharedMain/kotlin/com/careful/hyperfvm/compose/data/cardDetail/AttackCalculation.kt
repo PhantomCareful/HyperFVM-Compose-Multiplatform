@@ -397,6 +397,14 @@ internal class AttackInputs(
      * 拐卡的档位增幅不是这一项，存在槽位选择里。
      */
     val crossRowBoost: Boolean = false,
+    /**
+     * 叠加增幅的基础攻击力系数（元气牛专属）：1.0 表示场上只有 1 只或没有这一节。
+     *
+     * 取值见 [CardStackAmplify.scaleAt]：场上每多 1 只同类卡 +10%，11 只时封顶 ×2。
+     * 它与品阶附加同一层，直接乘在基础攻击力上（先乘系数再加品阶附加）；
+     * 星级表攻击力行与增幅攻击力列都跟着变。
+     */
+    val stackScale: Double = 1.0,
 ) {
     /**
      * 内部四段里除了食神谱以外的增益、品阶附加与承载里有没有任何一项生效。
@@ -406,7 +414,7 @@ internal class AttackInputs(
     val hasBaseBoostExceptCookery: Boolean
         get() = bonus.collectionAttack != 1.0 || crystal != 1.0 ||
             goldenSupport != 0.0 || tierBonus != 0.0 || tierBonusRows.values.any { it != 0.0 } ||
-            carry != 0
+            carry != 0 || stackScale != 1.0
 
     /** 内部四段（食神谱 / 结晶 / 图鉴 / 金卡援护）、品阶附加与承载里有没有任何一项生效。 */
     val hasBaseBoost: Boolean
@@ -527,11 +535,12 @@ private fun baseAt(row: StatRow, index: Int): Double? =
     (row.values.getOrNull(index) as? StatValue.Num)?.value
 
 /**
- * 增幅攻击力：内部算出总攻击力（基础 + 品阶附加，乘内部三段、加金卡援护），
+ * 增幅攻击力：内部算出总攻击力（基础攻击力 × 自身叠加倍率 + 品阶附加，乘内部三段、加金卡援护），
  * 再乘这一路的名单类 / 子弹类增幅、加反弹增伤、叠全能增幅，最后加上国王承载的小笼包攻击力。
  *
  * [cookery] 一般是食神谱的攻击力倍率；不吃食神谱的路线由调用方传 1.0。
  * [tierBonus] 是这一行的品阶附加攻击力（分行附加优先，回退到不分行的那一份）。
+ * 基础攻击力先乘叠加增幅系数（元气牛的 1.0~2.0），再加品阶附加；
  * 承载加在每一路的最后：子弹往哪个方向打，带的小笼包攻击力都一样，
  * 它也不参与外面的任何乘算。
  */
@@ -543,7 +552,7 @@ private fun attackFinal(
     tierBonus: Double,
 ): Int = computeAttack(
     AttackFactors(
-        base = base,
+        base = base * inputs.stackScale,
         tierBonus = tierBonus,
         cookery = cookery,
         crystal = inputs.crystal,

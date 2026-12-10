@@ -4,6 +4,7 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonWhiskerNoodleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FreyrEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.JuicerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThaliaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThalassaEnvoyCard
@@ -310,11 +311,29 @@ internal fun antiAirTrackingSlot(): AmplifierSlot = AmplifierSlot(
  * 不认咖啡喷壶类，不能整组套用；咖啡喷壶类的 CSV 拐卡名单是「喷壶增幅卡」，
  * 实际生效的是魔杖蛇与塔拉萨神使——两张都只增幅「本行」的咖啡喷壶类
  * （塔拉萨终转放 4 张卡后变为全屏），对咖啡喷壶类的所有形态都生效，不限定形态。
+ * 旋转喷壶类另见 [rotatingSpraySlot]（多一张加速榨汁机）。
  * 候选顺序按 [CardLibrary.cards] 的登记顺序（魔杖蛇在前）。
  */
 internal fun spraySlot(): AmplifierSlot = AmplifierSlot(
     category = AmplifierCategory.Spray,
     candidates = listOf(
+        AmplifierRef(WandSnakeCard.id, AmplifierCategory.Spray),
+        AmplifierRef(ThalassaEnvoyCard.id, AmplifierCategory.Spray),
+    ),
+)
+
+/**
+ * 旋转喷壶类（7 张）的喷壶增幅槽：魔杖蛇、塔拉萨神使，外加加速榨汁机。
+ *
+ * 加速榨汁机的「旋转喷射类」只认旋转喷壶类，不认咖啡喷壶类（咖啡喷壶类仍用 [spraySlot]）；
+ * CSV 里旋转咖啡喷壶的对应增幅卡图标就是加速榨汁机（x11122500）。
+ * 三张都只增幅「本行」的旋转喷壶类（塔拉萨终转放 4 张卡后变为全屏），
+ * 对所有形态都生效，不限定形态；候选顺序按 [CardLibrary.cards] 的登记顺序。
+ */
+internal fun rotatingSpraySlot(): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.Spray,
+    candidates = listOf(
+        AmplifierRef(JuicerCard.id, AmplifierCategory.Spray),
         AmplifierRef(WandSnakeCard.id, AmplifierCategory.Spray),
         AmplifierRef(ThalassaEnvoyCard.id, AmplifierCategory.Spray),
     ),

@@ -13,7 +13,7 @@ import kotlin.math.floor
  * 拉满的 Slider、空着的下拉，都只是不 copy 对应字段而已。
  */
 internal data class AttackFactors(
-    /** 基础攻击力：数据表里对应星级的那一格。 */
+    /** 基础攻击力 × 自身叠加倍率：数据表里对应星级的那一格，调用方已乘过叠加倍率。 */
     val base: Double,
     /** 品阶附加攻击力，融合卡才有。 */
     val tierBonus: Double = 0.0,
@@ -52,7 +52,7 @@ internal class AttackOutput(val label: String, val result: AttackResult)
 /**
  * 按游戏内的两段公式计算攻击力。
  *
- * 内部：(基础 + 品阶附加) × 食神谱 × 结晶 × 图鉴 + 金卡援护 = 总攻击力
+ * 内部：总攻击力 = (基础攻击力 × 自身叠加倍率 + 品阶附加攻击力) × 食神谱 × 结晶 × 图鉴 + 金卡援护
  * 外部：(总攻击力 × 名单类 + 反弹) × 子弹类 + 总攻击力 × 全能增幅 = 增幅攻击力
  *
  * 每算完一步都向下取整一次——这不是取巧，是游戏内的实际行为：
