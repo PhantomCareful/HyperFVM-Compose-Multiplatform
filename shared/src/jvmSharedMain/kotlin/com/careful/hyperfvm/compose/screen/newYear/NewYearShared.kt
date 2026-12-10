@@ -102,7 +102,8 @@ internal fun dailyPaySections(tiers: List<RechargeTier>): List<NewYearSection> =
  * 一档分节：标题 + 这一档的全部道具卡。
  *
  * 宽屏把标题横线收进道具块、整块居中；窄屏每行把道具一次排完不换行。
- * 声望奖励页与仪表盘的美食悬赏弹层共用这一份渲染。
+ * 声望奖励页、百万消费页、日氪页与仪表盘的美食悬赏弹层共用这一份渲染；
+ * 带等级的道具（宝石、套装等）在图标左上角叠星级角标，与周氪、累计充值同一套。
  *
  * [usableWidth] 是宽屏居中块的可用宽度（内容区宽减两侧留白），窄屏不用；
  * [sheetBackground] 为 true 时道具卡改用弹层卡底色（美食悬赏弹层用），页面不传；
@@ -154,6 +155,7 @@ internal fun NewYearSectionBlock(
                         RechargeRewardCard(
                             item = item,
                             displayName = itemDisplayName(item, itemsById, emptyMap()),
+                            starLevel = item.level,
                             emphasized = emphasized,
                             sheetBackground = sheetBackground,
                             onClick = { onItemClick(item) },
@@ -179,6 +181,7 @@ internal fun NewYearSectionBlock(
                         RechargeRewardCard(
                             item = item,
                             displayName = itemDisplayName(item, itemsById, emptyMap()),
+                            starLevel = item.level,
                             emphasized = emphasized,
                             sheetBackground = sheetBackground,
                             onClick = { onItemClick(item) },

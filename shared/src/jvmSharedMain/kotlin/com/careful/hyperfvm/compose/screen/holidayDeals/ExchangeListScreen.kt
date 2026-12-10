@@ -943,6 +943,9 @@ private fun ExchangeSign(sign: String) {
  * 配色跟语义走：绑定道具用WarningCard那套淡粉底 + 亮红字，不绑定的用 [accentCardColors]
  * （与 TipsCard 同源），一眼能分出两类。
  *
+ * 奖励道具带等级时（如宝石、套装）图标左上角叠星级角标，与周氪页同一套；
+ * 需求侧的道具配置里没有等级，自然不叠。
+ *
  * 长按看名称、单击看详情，手势与周氪页完全一致。
  */
 @Composable
@@ -977,13 +980,13 @@ private fun ExchangeItemTile(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                ItemIcon(
-                    id = item.itemId,
+                StarBadgedItemIcon(
+                    itemId = item.itemId,
+                    starLevel = item.level,
+                    contentDescription = displayName,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentDescription = displayName,
-                    contentScale = ContentScale.Fit,
                 )
                 // 数量单独占一行：压在图上会盖住道具图；×1 也照写，每张卡格式统一。
                 Text(

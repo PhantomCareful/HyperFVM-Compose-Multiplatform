@@ -274,6 +274,7 @@ private fun poolTitle(pool: LuckyDrawPool): String = when (pool.id) {
  * 手机横屏与宽屏改成每档一个居中的换行块（[FlowRow]），卡片按原始尺寸
  * [RewardCardNaturalWidth] 定宽。宽屏下角标标题也收进同一块宽
  * （[naturalRowWidth]）：两侧横线延伸到道具卡就停，不横跨整行。
+ * 带等级的道具（[RechargeItem.level] 大于 0）在图标左上角叠星级角标。
  */
 @Composable
 private fun LuckyDrawPage(
@@ -360,6 +361,7 @@ private fun LuckyDrawPage(
                                     RechargeRewardCard(
                                         item = item,
                                         displayName = itemDisplayName(item, itemsById, config.itemNames),
+                                        starLevel = item.level,
                                         emphasized = true,
                                         onClick = { onItemClick(item) },
                                         modifier = Modifier.width(RewardCardNaturalWidth),
@@ -382,6 +384,7 @@ private fun LuckyDrawPage(
                         RechargeRewardCard(
                             item = item,
                             displayName = itemDisplayName(item, itemsById, config.itemNames),
+                            starLevel = item.level,
                             emphasized = true,
                             onClick = { onItemClick(item) },
                         )

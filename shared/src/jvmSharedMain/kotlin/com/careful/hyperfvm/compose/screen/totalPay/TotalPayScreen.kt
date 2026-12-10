@@ -143,30 +143,6 @@ private val CoverDrawables: List<DrawableResource> = listOf(
 )
 
 /**
- * 13 张星级角标，顺序与 `TDTotalPayUI.swf` 里 DefCard 的 defStar 剪辑一致：第 n 张就是 n 级。
- *
- * 游戏里就是在道具图的左上角叠这张图，这里照搬；配置里出现超过 13 级的道具时不叠角标。
- */
-private val StarBadges: List<DrawableResource> = listOf(
-    Res.drawable.star_level_01,
-    Res.drawable.star_level_02,
-    Res.drawable.star_level_03,
-    Res.drawable.star_level_04,
-    Res.drawable.star_level_05,
-    Res.drawable.star_level_06,
-    Res.drawable.star_level_07,
-    Res.drawable.star_level_08,
-    Res.drawable.star_level_09,
-    Res.drawable.star_level_10,
-    Res.drawable.star_level_11,
-    Res.drawable.star_level_12,
-    Res.drawable.star_level_13,
-)
-
-/** 取某件道具的星级角标：等级从 1 起，0 表示没有等级概念（[List.getOrNull] 会直接返回 null）。 */
-private fun starBadge(level: Int): DrawableResource? = StarBadges.getOrNull(level - 1)
-
-/**
  * 「累计充值」页：顶部是 24 档奖励封面的横向画廊，下面是逐档的「累计充值XX点券」
  * 分节标题与奖品卡。
  *
@@ -447,7 +423,6 @@ private fun TotalPayList(
                                     RechargeRewardCard(
                                         item = item,
                                         displayName = itemDisplayName(item, itemsById, emptyMap()),
-                                        starBadge = starBadge(item.level),
                                         starLevel = item.level,
                                         // 道具卡用常规 Card 底色：这页没有「绑定与否」的警示语境。
                                         emphasized = false,
@@ -508,7 +483,6 @@ private fun PortraitItemRows(
                         RechargeRewardCard(
                             item = item,
                             displayName = itemDisplayName(item, itemsById, emptyMap()),
-                            starBadge = starBadge(item.level),
                             starLevel = item.level,
                             // 道具卡用常规 Card 底色：这页没有「绑定与否」的警示语境。
                             emphasized = false,

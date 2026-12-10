@@ -58,6 +58,8 @@ import com.careful.hyperfvm.compose.data.rechargeActivity.timeRangeText
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
+// 生成资源的访问器（Res.drawable.xxx）是包级扩展属性，必须通配导入才全部可见。
+import com.careful.hyperfvm.compose.shared.*
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppTooltipBox
@@ -129,6 +131,31 @@ private val StarBadgeSize = 16.dp
  * 可能比自然尺寸宽、图被放大，角标要按同一比例跟着放大，否则在放大的图上会显小。
  */
 private val StarBadgeReferenceWidth = 44.dp
+
+/**
+ * 13 张星级角标，顺序与 `TDTotalPayUI.swf` 里 DefCard 的 defStar 剪辑一致：第 n 张就是 n 级。
+ *
+ * 游戏里就是在道具图的左上角叠这张图，这里照搬；配置里出现超过 13 级的道具时不叠角标。
+ * 累计充值、周氪、兑换清单、日氪等铺道具卡的页面共用这一份。
+ */
+private val StarBadges: List<DrawableResource> = listOf(
+    Res.drawable.star_level_01,
+    Res.drawable.star_level_02,
+    Res.drawable.star_level_03,
+    Res.drawable.star_level_04,
+    Res.drawable.star_level_05,
+    Res.drawable.star_level_06,
+    Res.drawable.star_level_07,
+    Res.drawable.star_level_08,
+    Res.drawable.star_level_09,
+    Res.drawable.star_level_10,
+    Res.drawable.star_level_11,
+    Res.drawable.star_level_12,
+    Res.drawable.star_level_13,
+)
+
+/** 取某件道具的星级角标：等级从 1 起，0 表示没有等级概念（[List.getOrNull] 会直接返回 null）。 */
+private fun starBadge(level: Int): DrawableResource? = StarBadges.getOrNull(level - 1)
 
 /** 档位标题上下的呼吸位：比默认的 8dp 稍大，与网格间距合起来形成版块分隔。 */
 private val TierTitleVerticalPadding = 10.dp
@@ -425,6 +452,7 @@ private fun RechargeGrid(
                                     RechargeRewardCard(
                                         item = item,
                                         displayName = itemDisplayName(item, itemsById, itemNames),
+                                        starLevel = item.level,
                                         onClick = { onItemClick(item) },
                                         modifier = Modifier.width(RewardCardNaturalWidth),
                                     )
@@ -446,6 +474,7 @@ private fun RechargeGrid(
                         RechargeRewardCard(
                             item = item,
                             displayName = itemDisplayName(item, itemsById, itemNames),
+                            starLevel = item.level,
                             onClick = { onItemClick(item) },
                         )
                     }
@@ -473,6 +502,69 @@ internal fun itemDisplayName(
 }
 
 /**
+ * 带星级角标的道具图：图按 Fit 铺满分配到的区域，等级角标叠在图片绘制矩形的左上角。
+ *
+ * 游戏里带等级的道具（宝石、套装、卡牌等）都在图标左上角叠「星 + 等级」；
+ * 累计充值、周氪、兑换清单、日氪等所有铺道具卡的地方共用这一份，角标观感一致。
+ *
+ * 角标对的是**图片绘制后的矩形**的左上角：道具图大多不是正方形，按 Fit 缩放后
+ * 两侧或上下会留白，贴着盒子角摆会悬在留白里。图片异步加载，拿到像素尺寸前
+ * 先不叠角标，不会先在盒子角上闪一下再跳过去；[starLevel] 为 0 或超过 13 级时不叠。
+ */
+@Composable
+internal fun StarBadgedItemIcon(
+    itemId: String,
+    starLevel: Int,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    // 道具图的像素尺寸：角标按图片实际绘制的矩形定位要用到。
+    var iconSize by remember(itemId) { mutableStateOf<IntSize?>(null) }
+    val badge = starBadge(starLevel)
+    BoxWithConstraints(modifier = modifier) {
+        ItemIcon(
+            id = itemId,
+            modifier = Modifier.fillMaxSize(),
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Fit,
+            // 没有角标的道具不挂回调，不白跑一遍状态更新。
+            onIntrinsicSize = if (badge != null) {
+                { size -> iconSize = size }
+            } else {
+                null
+            },
+        )
+        val size = iconSize
+        if (badge != null && size != null && size.width > 0 && size.height > 0) {
+            // Fit：容器更宽就按高度贴满、左右留白，反之按宽度贴满、上下留白。
+            val imageAspect = size.width.toFloat() / size.height
+            val drawnWidth: Dp
+            val drawnHeight: Dp
+            if (maxWidth / maxHeight >= imageAspect) {
+                drawnHeight = maxHeight
+                drawnWidth = maxHeight * imageAspect
+            } else {
+                drawnWidth = maxWidth
+                drawnHeight = maxWidth / imageAspect
+            }
+            val left = (maxWidth - drawnWidth) / 2
+            val top = (maxHeight - drawnHeight) / 2
+            // 角标跟图片等比缩放：卡片比自然尺寸宽时图被放大，固定 16dp 的角标会显小。
+            val badgeSize = drawnWidth * (StarBadgeSize / StarBadgeReferenceWidth)
+            Image(
+                painter = painterResource(badge),
+                contentDescription = "${starLevel}级",
+                modifier = Modifier
+                    // 角标自己的左上角对准图片绘制矩形的左上角。
+                    .offset(x = left, y = top)
+                    .size(badgeSize),
+                contentScale = ContentScale.Fit,
+            )
+        }
+    }
+}
+
+/**
  * 一张奖品卡：上面一张道具图，下面一行居中写数量（×1 也写）。
  *
  * 配色默认跟绑定与否走：绑定道具（isBind = 1）整卡换成勘误警告那套淡粉底 + 亮红字，
@@ -489,10 +581,8 @@ internal fun itemDisplayName(
  * [modifier] 用于宽屏居中块里按原始尺寸定宽（`width(RewardCardNaturalWidth)`）；
  * 竖屏网格单元里不传，卡片铺满单元宽度。
  *
- * [starBadge] 与 [starLevel] 是累计充值页专用的星级角标：游戏里带等级的道具会在
- * 图标左上角叠一张「星 + 等级」的图，这里传对应等级的那张；为 null 或 0 时不叠。
- * 角标对的是**图片绘制后的矩形**的左上角：道具图大多不是正方形，按 Fit 缩放后
- * 两侧或上下会留白，贴着盒子角摆会悬在留白里。
+ * [starLevel] 是道具的等级：大于 0 时在图标左上角叠「星 + 等级」角标，
+ * 为 0 或超过 13 级时不叠（见 [StarBadgedItemIcon]）。
  */
 @Composable
 internal fun RechargeRewardCard(
@@ -500,7 +590,6 @@ internal fun RechargeRewardCard(
     displayName: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    starBadge: DrawableResource? = null,
     starLevel: Int = 0,
     emphasized: Boolean = true,
     sheetBackground: Boolean = false,
@@ -530,61 +619,18 @@ internal fun RechargeRewardCard(
             onClick = onClick,
             onLongPress = { scope.launch { tooltipState.show() } },
         ) {
-            // 道具图的像素尺寸：角标按图片实际绘制的矩形定位要用到。
-            // 图片异步加载，拿到尺寸前先不叠角标，不会先在盒子角上闪一下再跳过去。
-            var iconSize by remember(item.itemId) { mutableStateOf<IntSize?>(null) }
             Column(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                BoxWithConstraints(
+                StarBadgedItemIcon(
+                    itemId = item.itemId,
+                    starLevel = starLevel,
+                    contentDescription = displayName,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                ) {
-                    ItemIcon(
-                        id = item.itemId,
-                        modifier = Modifier.fillMaxSize(),
-                        contentDescription = displayName,
-                        contentScale = ContentScale.Fit,
-                        // 没有角标的卡（假期特惠）不挂回调，不白跑一遍状态更新。
-                        onIntrinsicSize = if (starBadge != null) {
-                            { size -> iconSize = size }
-                        } else {
-                            null
-                        },
-                    )
-                    val size = iconSize
-                    if (starBadge != null && starLevel > 0 &&
-                        size != null && size.width > 0 && size.height > 0
-                    ) {
-                        // Fit：容器更宽就按高度贴满、左右留白，反之按宽度贴满、上下留白。
-                        val imageAspect = size.width.toFloat() / size.height
-                        val drawnWidth: Dp
-                        val drawnHeight: Dp
-                        if (maxWidth / maxHeight >= imageAspect) {
-                            drawnHeight = maxHeight
-                            drawnWidth = maxHeight * imageAspect
-                        } else {
-                            drawnWidth = maxWidth
-                            drawnHeight = maxWidth / imageAspect
-                        }
-                        val left = (maxWidth - drawnWidth) / 2
-                        val top = (maxHeight - drawnHeight) / 2
-                        // 角标跟图片等比缩放：竖屏四列时卡片比自然尺寸宽，图放大了，
-                        // 16dp 的角标在图上会显得偏小。
-                        val badgeSize = drawnWidth * (StarBadgeSize / StarBadgeReferenceWidth)
-                        Image(
-                            painter = painterResource(starBadge),
-                            contentDescription = "${starLevel}级",
-                            modifier = Modifier
-                                // 角标自己的左上角对准图片绘制矩形的左上角。
-                                .offset(x = left, y = top)
-                                .size(badgeSize),
-                            contentScale = ContentScale.Fit,
-                        )
-                    }
-                }
+                )
                 // 数量单独占一行：压在图上会盖住道具图；×1 也照写，每张卡格式统一。
                 Text(
                     text = "×${item.num}",

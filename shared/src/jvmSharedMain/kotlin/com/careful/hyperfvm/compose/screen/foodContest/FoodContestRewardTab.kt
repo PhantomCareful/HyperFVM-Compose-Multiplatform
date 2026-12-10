@@ -88,7 +88,8 @@ private val PortraitHeaders = listOf("等级", "大厨奖", "食神奖", "晋级
  * 整表转置，等级横排成列头、三项数据各占一行，行头列固定在最左侧，超出部分横向滑动。
  *
  * 道具格用常规 [AppCard] 配色的 [RechargeRewardCard]（`emphasized = false`）：
- * 这里的奖励都是绑定道具，但不画红卡，奖励表只做数据陈列。
+ * 这里的奖励都是绑定道具，但不画红卡，奖励表只做数据陈列；
+ * 带等级的道具（[RechargeItem.level] 大于 0）在图标左上角叠星级角标。
  */
 @Composable
 internal fun FoodContestRewardTab(
@@ -379,7 +380,7 @@ private fun TransposedTable(
 
 /**
  * 一格奖励：有道具时画常规样式的道具卡；缺奖励时退回一张「—」数值格，
- * 等级表不会因为某一侧少配一级就错位。
+ * 等级表不会因为某一侧少配一级就错位。带等级的道具叠星级角标。
  */
 @Composable
 private fun AwardCell(
@@ -396,6 +397,7 @@ private fun AwardCell(
     RechargeRewardCard(
         item = item,
         displayName = displayNameOf(item, itemsById),
+        starLevel = item.level,
         onClick = { onItemClick(item) },
         modifier = modifier,
         // 奖励表只做数据陈列：用常规卡样式，不按绑定与否换红底。
