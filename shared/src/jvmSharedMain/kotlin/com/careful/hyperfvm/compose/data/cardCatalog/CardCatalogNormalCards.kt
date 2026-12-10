@@ -333,6 +333,8 @@ internal val NormalCards: List<DefenseCard> = listOf(
         CardForm("咖喱龙虾炮", "x111301a0"),
         CardForm("麻辣龙虾炮", "x111301ae"),
         CardForm("加农龙虾炮", "x111301af"),
+        // ICU 会把「咖喱」读成 ka li（咖啡的咖），这里按 ga li 纠正。
+        pinyin = "ga li",
     ),
     DefenseCard(
         CardForm("冰块冷萃机", "x11122260"),

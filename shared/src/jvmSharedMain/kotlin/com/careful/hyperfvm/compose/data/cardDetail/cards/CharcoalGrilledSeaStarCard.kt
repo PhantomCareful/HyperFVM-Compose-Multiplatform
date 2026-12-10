@@ -43,7 +43,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  *
  * 售后服务：五向子弹（[AttackRoutes.SeaStarFiveWay]），五个方向的子弹对增幅卡一视同仁：
  * 五向增幅、反弹增伤、全能增幅对五个方向全部有效，所以不分方向。
- * CSV 的拐卡名单只有「五向增幅卡」，不挂平射槽；二转后子弹可被反弹，挂反弹槽。
+ * CSV 的拐卡名单只有「五向增幅卡」，不挂平射槽；二转后子弹可以被反弹，挂反弹槽。
  */
 internal object CharcoalGrilledSeaStarCard : DefenseCard {
 
@@ -142,7 +142,7 @@ internal object CharcoalGrilledSeaStarCard : DefenseCard {
         CardTrait(title = "子弹数量(单方向)", content = "1/1/2"),
         CardTrait(title = "子弹方向", content = "±35.26°，±90°，180°"),
         CardTrait(title = "一转", content = "可在非海底携带"),
-        CardTrait(title = "二转", content = "子弹可被反弹"),
+        CardTrait(title = "二转", content = "子弹可以被反弹"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -163,7 +163,7 @@ internal object CharcoalGrilledSeaStarCard : DefenseCard {
     // 「无需气泡」与「反弹」取自 CSV additional_info 的 🫧 / 🍮 小节。
     override val attributes: List<CardAttribute> = listOf(
         CardAttribute(title = "无需气泡", content = "卡片可直接在海底生存"),
-        CardAttribute(title = "反弹", content = "二转后，子弹可被反弹"),
+        CardAttribute(title = "反弹", content = "二转后，子弹可以被反弹"),
     )
 
     override val notes: String = """

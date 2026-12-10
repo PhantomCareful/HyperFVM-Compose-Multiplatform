@@ -47,7 +47,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * CSV 的拐卡名单只写了「五向增幅卡」，但名单比 5 方向类窄——
  * 只有三转及以后的弗雷神使能增幅这张卡（[multiDirectionFiveWaySlot]），
  * 龙须面 / 五谷丰登 / 五行蛇都不列；全能增幅照常挂。
- * 一转后子弹可被反弹，再挂反弹槽。
+ * 一转后子弹可以被反弹，再挂反弹槽。
  */
 internal object FireworkTigerCard : DefenseCard {
 

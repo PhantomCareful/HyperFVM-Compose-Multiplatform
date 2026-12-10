@@ -769,7 +769,7 @@ private fun FusionCard(
  * 品阶开关的标题：「启用」后面接这张卡在这一段真的有的几项。
  *
  * 第一段是初级融合附加倍率 / 初级融合附加攻击力 / 深度融合附加体力，
- * 第二段是灵魂融合的附加倍率 / 附加攻击力 / 附加体力（按行附加也算附加攻击力）；
+ * 第二段是灵魂融合的附加倍率 / 附加攻击力（按行与不分行都算）/ 附加体力；
  * 一张卡同时有好几项时用「与」拼起来（「启用灵魂融合附加倍率与附加体力」）。
  * 深度融合段的按行附加攻击力（热狗耗油双菇 / 机枪咖啡杯）有单独的开关，不走这里。
  */
@@ -780,7 +780,9 @@ private fun fusionStageTitle(fusion: CardFusion, firstStage: Boolean): String = 
         if (fusion.hasDeepHealth) add("深度融合附加体力")
     } else {
         if (fusion.hasSoulAmplify) add("灵魂融合附加倍率")
-        if (fusion.hasSoulAttack || fusion.hasSoulAirAttack) add("灵魂融合附加攻击力")
+        if (fusion.hasSoulAttack || fusion.hasSoulAirAttack || fusion.hasSoulSingleAttack) {
+            add("灵魂融合附加攻击力")
+        }
         if (fusion.hasSoulHealth) add("灵魂融合附加体力")
     }
 }.joinToString("与")

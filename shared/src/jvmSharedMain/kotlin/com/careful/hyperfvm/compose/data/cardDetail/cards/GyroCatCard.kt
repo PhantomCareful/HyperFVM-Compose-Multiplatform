@@ -40,7 +40,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  *
  * 售后服务：五向子弹（[AttackRoutes.SeaStarFiveWay]），五个方向的子弹对增幅卡一视同仁：
  * 五向增幅、反弹增伤、全能增幅对五个方向全部有效，所以不分方向。
- * CSV 的拐卡名单只有「五向增幅卡」，不挂平射槽；子弹可被反弹，挂反弹槽。
+ * CSV 的拐卡名单只有「五向增幅卡」，不挂平射槽；子弹可以被反弹，挂反弹槽。
  */
 internal object GyroCatCard : DefenseCard {
 
@@ -154,7 +154,7 @@ internal object GyroCatCard : DefenseCard {
 
     // 「反弹」与「减速」取自 CSV additional_info 的 🍮 / 🧊 小节。
     override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "反弹", content = "子弹可被反弹"),
+        CardAttribute(title = "反弹", content = "子弹可以被反弹"),
         CardAttribute(title = "减速", content = "一转后，子弹附带减速效果，减速1秒"),
     )
 

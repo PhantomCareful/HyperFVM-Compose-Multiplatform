@@ -48,7 +48,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 背向子弹还不受食神谱加成（其余加成照常），这一路在 [AttackRoutes.SeaStarBackward] 里
  * 用 `noCookery` 跳过食神谱那一段；
  * CSV 的拐卡名单同时写了「平射增幅卡」与「五向增幅卡」，两个槽位都挂；
- * 子弹可被反弹，再挂反弹槽。
+ * 子弹可以被反弹，再挂反弹槽。
  */
 internal object PigCookingMachineCard : DefenseCard {
 
@@ -179,7 +179,7 @@ internal object PigCookingMachineCard : DefenseCard {
     // 「减速」与「反弹」取自 CSV additional_info 的 🧊 / 🍮 小节。
     override val attributes: List<CardAttribute> = listOf(
         CardAttribute(title = "减速", content = "一转后，子弹附带减速效果，减速1.5秒"),
-        CardAttribute(title = "反弹", content = "子弹可被反弹"),
+        CardAttribute(title = "反弹", content = "子弹可以被反弹"),
         CardAttribute(title = "可过火", content = "后方子弹可以过火"),
     )
 
