@@ -76,7 +76,7 @@ import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.glass.Back as GlassBack
+import top.yukonga.miuix.kmp.icon.glass.ChevronBackward as GlassChevronBackward
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -246,7 +246,8 @@ private fun AboutTopBar(
             navigationIcon = {
                 GlassIconButton(onClick = onBack) {
                     Icon(
-                        imageVector = MiuixIcons.Glass.GlassBack,
+                        // 与 ScreenScaffold 的玻璃返回键一致：demo 只用尖角，不画扭。
+                        imageVector = MiuixIcons.Glass.GlassChevronBackward,
                         contentDescription = "返回",
                     )
                 }

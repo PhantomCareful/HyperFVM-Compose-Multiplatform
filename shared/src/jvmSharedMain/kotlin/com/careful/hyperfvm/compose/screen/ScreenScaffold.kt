@@ -64,7 +64,7 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.glass.Back as GlassBack
+import top.yukonga.miuix.kmp.icon.glass.ChevronBackward as GlassChevronBackward
 import top.yukonga.miuix.kmp.icon.glass.Refresh as GlassRefresh
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -331,7 +331,9 @@ private fun BlurredTopAppBar(
             if (glass) {
                 GlassIconButton(onClick = onBack) {
                     Icon(
-                        imageVector = MiuixIcons.Glass.GlassBack,
+                        // 玻璃路线与 demo 一致，用只有折角的 ChevronBackward；带柄的左箭头是
+                        // 轻透磨砂那一档的写法，圆钮里会显柄太长。
+                        imageVector = MiuixIcons.Glass.GlassChevronBackward,
                         contentDescription = "返回",
                     )
                 }
