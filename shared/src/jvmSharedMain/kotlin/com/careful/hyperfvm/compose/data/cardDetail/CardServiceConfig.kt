@@ -177,37 +177,6 @@ internal class CardServiceConfigStore(env: AppEnv) {
         },
     )
 
-    private fun decodePick(json: JSONObject): AmplifierPick = AmplifierPick(
-        cardId = json.optString("card").takeIf { it.isNotEmpty() },
-        // 「没写形态」与「写了 0」不是一回事：前者是「用最后一种形态」。
-        formIndex = if (json.has("form")) json.optInt("form") else null,
-        star = json.optInt("star", 0).coerceIn(0, StarLevel.Count - 1),
-        crossRowBoost = json.optBoolean("cross", false),
-    )
-
-    private fun encodePick(pick: AmplifierPick): JSONObject = JSONObject().apply {
-        pick.cardId?.let { put("card", it) }
-        pick.formIndex?.let { put("form", it) }
-        put("star", pick.star)
-        put("cross", pick.crossRowBoost)
-    }
-
-    private fun encodeAdjustment(adjustment: AmplifierAdjustment): JSONObject = JSONObject()
-        .put("enabled", JSONArray(adjustment.enabled.toList()))
-        .put("fusion", encodeFusion(adjustment.fusion))
-        .put("crystal", encodeCrystal(adjustment.crystal))
-        .put("toggle", adjustment.amplifyToggle)
-
-    private fun encodeFusion(selection: FusionSelection): JSONObject = JSONObject()
-        .put("primary", selection.primaryEnabled)
-        .put("deep", selection.deepEnabled)
-        .put("soul", selection.soulEnabled)
-        .put("level", selection.level)
-
-    private fun encodeCrystal(selection: CrystalSelection): JSONObject = JSONObject()
-        .put("enabled", selection.enabled)
-        .put("level", selection.level)
-
     private companion object {
         const val PrefsName = "hyperfvm_card_service"
     }
@@ -252,6 +221,55 @@ private fun JSONObject?.toAdjustment(): AmplifierAdjustment {
         fusion = optJSONObject("fusion").toFusion(),
         crystal = optJSONObject("crystal").toCrystal(),
         amplifyToggle = optBoolean("toggle", false),
+        stack = optJSONObject("stack").toStack(),
+    )
+}
+
+/** 一个增幅槽位的选择；缺项按「不选」算。 */
+private fun decodePick(json: JSONObject): AmplifierPick = AmplifierPick(
+    cardId = json.optString("card").takeIf { it.isNotEmpty() },
+    // 「没写形态」与「写了 0」不是一回事：前者是「用最后一种形态」。
+    formIndex = if (json.has("form")) json.optInt("form") else null,
+    star = json.optInt("star", 0).coerceIn(0, StarLevel.Count - 1),
+    crossRowBoost = json.optBoolean("cross", false),
+)
+
+private fun encodePick(pick: AmplifierPick): JSONObject = JSONObject().apply {
+    pick.cardId?.let { put("card", it) }
+    pick.formIndex?.let { put("form", it) }
+    put("star", pick.star)
+    put("cross", pick.crossRowBoost)
+}
+
+/** 一条拐卡 / 被承载卡的售后服务选择。 */
+private fun encodeAdjustment(adjustment: AmplifierAdjustment): JSONObject = JSONObject()
+    .put("enabled", JSONArray(adjustment.enabled.toList()))
+    .put("fusion", encodeFusion(adjustment.fusion))
+    .put("crystal", encodeCrystal(adjustment.crystal))
+    .put("toggle", adjustment.amplifyToggle)
+    .apply { adjustment.stack?.let { put("stack", encodeStack(it)) } }
+
+private fun encodeFusion(selection: FusionSelection): JSONObject = JSONObject()
+    .put("primary", selection.primaryEnabled)
+    .put("deep", selection.deepEnabled)
+    .put("soul", selection.soulEnabled)
+    .put("level", selection.level)
+
+private fun encodeCrystal(selection: CrystalSelection): JSONObject = JSONObject()
+    .put("enabled", selection.enabled)
+    .put("level", selection.level)
+
+/** 五谷丰登一转 / 二转的叠加增幅：第二张五向增幅卡与它自己的售后服务。 */
+private fun encodeStack(stack: AmplifierStack): JSONObject = JSONObject()
+    .put("pick", encodePick(stack.pick))
+    .put("adjust", encodeAdjustment(stack.adjustment))
+
+/** 叠加增幅选择：第二张五向增幅卡的卡 / 形态 / 星级与它自己的售后服务；缺项按默认算。 */
+private fun JSONObject?.toStack(): AmplifierStack? {
+    if (this == null) return null
+    return AmplifierStack(
+        pick = optJSONObject("pick")?.let(::decodePick) ?: AmplifierPick(),
+        adjustment = optJSONObject("adjust").toAdjustment(),
     )
 }
 

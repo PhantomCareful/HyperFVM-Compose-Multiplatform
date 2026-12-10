@@ -48,7 +48,9 @@ import com.careful.hyperfvm.compose.component.card.regularStrongAccentCardColors
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierAdjustment
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
+import com.careful.hyperfvm.compose.data.cardDetail.AmplifierRef
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSelection
+import com.careful.hyperfvm.compose.data.cardDetail.AmplifierStack
 import com.careful.hyperfvm.compose.data.cardDetail.AttackInputs
 import com.careful.hyperfvm.compose.data.cardDetail.CalculationBonus
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -57,7 +59,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardServiceConfig
 import com.careful.hyperfvm.compose.data.cardDetail.CardServiceConfigStore
 import com.careful.hyperfvm.compose.data.cardDetail.CardServiceConfigs
+import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.cards.GrainHarvestCard
 import com.careful.hyperfvm.compose.data.cardDetail.CarrySelection
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
@@ -72,10 +76,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.affectsProductionCalculation
 import com.careful.hyperfvm.compose.data.cardDetail.applyCooldownReduction
 import com.careful.hyperfvm.compose.data.cardDetail.applyHealthScale
 import com.careful.hyperfvm.compose.data.cardDetail.amplifiedSingleValue
+import com.careful.hyperfvm.compose.data.cardDetail.amplifierBonus
+import com.careful.hyperfvm.compose.data.cardDetail.amplifierValue
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierValues
 import com.careful.hyperfvm.compose.data.cardDetail.calculationBonus
 import com.careful.hyperfvm.compose.data.cardDetail.calculationSources
 import com.careful.hyperfvm.compose.data.cardDetail.carriedAttack
+import com.careful.hyperfvm.compose.data.cardDetail.grainHarvestStackSlot
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialCooldown
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialHealth
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
@@ -218,6 +225,10 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     // 长按的那枚 chip 属于哪一类增幅：跨行增幅开关要写回这一路的槽位选择。
     var amplifierServiceCategory by remember(image) { mutableStateOf<AmplifierCategory?>(null) }
     var showAmplifierService by remember(image) { mutableStateOf(false) }
+    // 长按叠加增幅里的第二张五向增幅卡（五谷丰登一转 / 二转）：再叠一层它自己的售后服务。
+    var amplifierStackTarget by remember(image) { mutableStateOf<DefenseCard?>(null) }
+    var amplifierStackForm by remember(image) { mutableStateOf(0) }
+    var showAmplifierStackService by remember(image) { mutableStateOf(false) }
     // 当前生效的拐，按类别索引：星级表里的增幅攻击力列用它算每一路的数值。
     val amplifiers = remember(card, amplifierSelection, amplifierAdjustments) {
         card?.amplifierValues(amplifierSelection, amplifierAdjustments).orEmpty()
@@ -487,6 +498,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                 amplifierServiceTarget = target
                 amplifierServiceForm = formIndex
                 amplifierServiceCategory = category
+                // 换长按对象时把叠卡那一层关掉，不让上一张卡的弹层状态留着。
+                showAmplifierStackService = false
                 showAmplifierService = target != null
             },
             onToggle = { id, enabled ->
@@ -503,6 +516,28 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
         // 这一层只用来调攻击力：公式小抄与非攻击力条目（体力 / 冷却 / 攻速）都收起来。
         amplifierServiceTarget?.let { amplifier ->
             val adjustment = amplifierAdjustments[amplifier.id] ?: AmplifierAdjustment()
+            // 五谷丰登一转 / 二转的「叠加增幅」：第二张五向增幅卡的槽位随长按的形态变化，
+            // 不转形态或其它拐卡这里为 null，弹层里不出现这一节。
+            val stackStage = amplifier.forms.getOrNull(amplifierServiceForm)?.stage
+            val stackSlot = if (amplifier === GrainHarvestCard &&
+                (stackStage == CardStage.First || stackStage == CardStage.Second)
+            ) {
+                grainHarvestStackSlot(stackStage)
+            } else {
+                null
+            }
+            // 五谷丰登自己在五向槽里的倍率：叠加状态行用它算出「相加再减 1」的结果。
+            val stackSelfValue = remember(
+                amplifier,
+                stackStage,
+                amplifierSelection,
+                amplifierAdjustments,
+            ) {
+                if (stackSlot == null) return@remember null
+                val pick = amplifierSelection.pickAt(AmplifierCategory.FiveWay)
+                val bonus = amplifierAdjustments[amplifier.id]?.let { amplifier.amplifierBonus(it) } ?: 0.0
+                amplifierValue(AmplifierRef(amplifier.id, AmplifierCategory.FiveWay), pick, bonus)
+            }
             CardCalculationSheet(
                 show = showAmplifierService,
                 showAttackFormula = false,
@@ -558,6 +593,21 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                 onAmplifierSelectionChange = {},
                 amplifierServices = emptyMap(),
                 onOpenAmplifierService = { _, _, _ -> },
+                // 五谷丰登一转 / 二转的叠加增幅：选第二张五向增幅卡，
+                // 它的倍率与五谷自己的倍率相加再减 1（第二张卡的星级与售后服务另调）。
+                amplifierStackSlot = stackSlot,
+                amplifierStack = adjustment.stack ?: AmplifierStack(),
+                amplifierStackSelfValue = stackSelfValue,
+                onAmplifierStackChange = { stack ->
+                    amplifierAdjustments = amplifierAdjustments +
+                        (amplifier.id to adjustment.copy(stack = stack))
+                },
+                onOpenAmplifierStackService = { _, cardId, formIndex ->
+                    val target = CardLibrary.cardOf(cardId)
+                    amplifierStackTarget = target
+                    amplifierStackForm = formIndex
+                    showAmplifierStackService = target != null
+                },
                 onToggle = { id, enabled ->
                     val next = if (enabled) adjustment.enabled + id else adjustment.enabled - id
                     amplifierAdjustments = amplifierAdjustments +
@@ -569,6 +619,81 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                 // 标题按长按的那枚形态写：三转 / 四转 / 终转各报各的卡名。
                 title = amplifier.forms.getOrNull(amplifierServiceForm)?.name ?: amplifier.primaryName,
             )
+        }
+
+        // 长按叠加增幅里的第二张五向增幅卡：用同一套弹层调它自己的食神谱 / 结晶，
+        // 这些加成会叠到它给出的倍率上，再与五谷丰登的倍率相加。
+        amplifierServiceTarget?.let { amplifier ->
+            amplifierStackTarget?.let { stackCard ->
+                val serviceAdjustment = amplifierAdjustments[amplifier.id] ?: AmplifierAdjustment()
+                val stack = serviceAdjustment.stack
+                if (stack != null) {
+                    val stackAdjustment = stack.adjustment
+                    fun updateStackAdjustment(next: AmplifierAdjustment) {
+                        amplifierAdjustments = amplifierAdjustments +
+                            (amplifier.id to serviceAdjustment.copy(
+                                stack = stack.copy(adjustment = next),
+                            ))
+                    }
+                    CardCalculationSheet(
+                        show = showAmplifierStackService,
+                        showAttackFormula = false,
+                        showAttackSpeedFormula = false,
+                        sources = remember(stackCard) { stackCard.calculationSources() },
+                        enabled = stackAdjustment.enabled,
+                        attackSourcesOnly = true,
+                        fusion = stackCard.fusion,
+                        fusionSelection = stackAdjustment.fusion,
+                        onFusionSelectionChange = { selection ->
+                            updateStackAdjustment(stackAdjustment.copy(fusion = selection))
+                        },
+                        crystal = stackCard.crystal,
+                        crystalSelection = stackAdjustment.crystal,
+                        onCrystalSelectionChange = { selection ->
+                            updateStackAdjustment(stackAdjustment.copy(crystal = selection))
+                        },
+                        amplifyToggle = stackCard.amplifyToggle,
+                        amplifyToggleEnabled = stackAdjustment.amplifyToggle,
+                        onAmplifyToggleChange = { enabled ->
+                            updateStackAdjustment(stackAdjustment.copy(amplifyToggle = enabled))
+                        },
+                        // 第二张卡只参与倍率相加：它自己不再叠第三张，档位增幅也用不上
+                        // （弗雷神使的终转不在候选里）。
+                        crossRowBoost = null,
+                        crossRowBoostEnabled = false,
+                        onCrossRowBoostChange = {},
+                        goldenSupport = null,
+                        goldenSupportSelection = GoldenSupportSelection(),
+                        onGoldenSupportSelectionChange = {},
+                        carry = null,
+                        carrySelection = CarrySelection(),
+                        carryAttack = 0,
+                        onCarrySelectionChange = {},
+                        onOpenCarryService = {},
+                        amplifierSlots = emptyList(),
+                        amplifierSelection = AmplifierSelection(),
+                        onAmplifierSelectionChange = {},
+                        amplifierServices = emptyMap(),
+                        onOpenAmplifierService = { _, _, _ -> },
+                        onToggle = { id, enabled ->
+                            val next = if (enabled) {
+                                stackAdjustment.enabled + id
+                            } else {
+                                stackAdjustment.enabled - id
+                            }
+                            updateStackAdjustment(stackAdjustment.copy(enabled = next))
+                        },
+                        // 食神谱卡同样能点进详情页：这层弹层不关，退回来接着调。
+                        onOpenCookery = { cookeryImage ->
+                            navigator.push(Route.CookeryDetail(cookeryImage))
+                        },
+                        onDismissRequest = { showAmplifierStackService = false },
+                        // 标题按长按的那枚形态写：五谷丰登自身 / 龙须面 / 弗雷神使各报各的。
+                        title = stackCard.forms.getOrNull(amplifierStackForm)?.name
+                            ?: stackCard.primaryName,
+                    )
+                }
+            }
         }
 
         // 长按「承载」说明行调出来的售后服务：被承载卡自己的计算项，拐卡小节留空——

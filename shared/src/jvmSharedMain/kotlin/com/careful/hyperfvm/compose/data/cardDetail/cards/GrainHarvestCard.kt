@@ -17,6 +17,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.grainHarvestStackSlot
 import com.careful.hyperfvm.compose.data.cardDetail.relatedGoldenCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
@@ -30,6 +31,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * 品阶数据只有融合卡的 `star_fusion` 才有，这张卡没有。
  * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
  * 没有可展示的分解兑换数据。
+ *
+ * 一转 / 二转的叠加增幅在售后服务里实现：作为拐卡被长按一转 / 二转形态时，
+ * 弹层里多一节「叠加增幅」，可选第二张五向增幅卡（龙须面 / 同阶段五谷丰登 / 五行蛇 /
+ * 弗雷神使不转、三转、四转），计算口径是「两张卡的倍率相加后再减 1」
+ * （见 [grainHarvestStackSlot]）：一转配一转、二转配二转，不转与终转弗雷神使不参与。
  */
 internal object GrainHarvestCard : DefenseCard {
 

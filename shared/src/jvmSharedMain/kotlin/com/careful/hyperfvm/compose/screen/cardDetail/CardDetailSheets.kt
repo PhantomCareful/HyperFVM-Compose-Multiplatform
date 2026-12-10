@@ -47,6 +47,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.AmplifierLane
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierPick
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSelection
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
+import com.careful.hyperfvm.compose.data.cardDetail.AmplifierStack
 import com.careful.hyperfvm.compose.data.cardDetail.CalculationSource
 import com.careful.hyperfvm.compose.data.cardDetail.CardAmplifyToggle
 import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
@@ -64,6 +65,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
 import com.careful.hyperfvm.compose.data.cardDetail.CrystalSelection
 import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.GoldenSupportSelection
+import com.careful.hyperfvm.compose.data.cardDetail.GrainHarvestStackResult
 import com.careful.hyperfvm.compose.data.cardDetail.StarLevel
 import com.careful.hyperfvm.compose.data.cardDetail.affectsAttack
 import com.careful.hyperfvm.compose.data.cardDetail.allowedFormIndices
@@ -75,6 +77,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.formatStatNumber
 import com.careful.hyperfvm.compose.data.cardDetail.inFormulaOrder
 import com.careful.hyperfvm.compose.data.cardDetail.rowAtStage
 import com.careful.hyperfvm.compose.data.cardDetail.selectedRef
+import com.careful.hyperfvm.compose.data.cardDetail.stackedGrainHarvestValue
 import com.careful.hyperfvm.compose.data.cardDetail.starLevelCount
 import com.careful.hyperfvm.compose.data.cardDetail.tierNumeral
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
@@ -153,6 +156,12 @@ private val SheetSectionTitleMargin = PaddingValues(horizontal = SheetContentIns
 /** 弹层内容卡之间的标准间距。 */
 private val SheetCardBottomPadding = 10.dp
 
+/** 「叠加增幅」小节的标题：五谷丰登一转 / 二转的叠加与元气牛自卡的同名小节同一叫法。 */
+private const val AmplifierStackSection = "叠加增幅"
+
+/** 叠加增幅小节里「没选第二张卡」的状态行。 */
+private const val AmplifierStackEmptyText = "未选叠加卡，不叠加倍率"
+
 /** 食神谱缩略图：数据包里的食神谱图是 44×44，与凭证图同规格。 */
 private val CookeryThumbSize = 44.dp
 
@@ -230,6 +239,11 @@ private val HandbookBadgeHeight = 55.dp
  * 攻击卡（里格神使 / 赫斯提亚神使）则在自卡的售后服务里多出同一节：开关只给增幅攻击力里
  * 补出的「四转/终转」「终转」那一列乘上倍率（叠满口径）——四转/终转增幅前的攻击力
  * 与三转相同，星级表不加行，这一列本身常驻展示，不因开关出现或消失。
+ *
+ * 五谷丰登作为拐卡、且长按的是一转或二转形态时，这一层再多一节「叠加增幅」
+ * （[amplifierStackSlot]）：布局与拐卡小节一致，选第二张五向增幅卡（龙须面 / 同阶段五谷丰登 /
+ * 五行蛇 / 弗雷神使不转、三转、四转），它的倍率与五谷自己的倍率相加后再减 1；
+ * 第二张卡同样可拖星级，长按它的 chip 再叠一层它自己的售后服务（[onOpenAmplifierStackService]）。
  *
  * 金卡在图鉴与拐之间有一节「金卡援护」：两张原材料卡的技能等级各一把滑杆，拖到几级
  * 就看几级的援护加值，完整的数据表不铺给用户看。
@@ -312,6 +326,19 @@ internal fun CardCalculationSheet(
     onAmplifierSelectionChange: (AmplifierSelection) -> Unit,
     amplifierServices: Map<String, AmplifierAdjustment>,
     onOpenAmplifierService: (AmplifierCategory, String, Int) -> Unit,
+    /**
+     * 五谷丰登一转 / 二转的「叠加增幅」小节：第二张五向增幅卡的槽位（候选随形态限定）。
+     *
+     * 非 null 时在档位增幅之后插一节「叠加增幅」：布局与拐卡小节一致（状态行、chip 行、
+     * 星级滑杆），选第二张五向增幅卡；长按选中的 chip 同样打开它自己的售后服务
+     * （[onOpenAmplifierStackService]）。
+     */
+    amplifierStackSlot: AmplifierSlot? = null,
+    amplifierStack: AmplifierStack = AmplifierStack(),
+    /** 五谷丰登自己的当前倍率：叠加状态行用它算出「相加再减 1」后的结果。 */
+    amplifierStackSelfValue: Double? = null,
+    onAmplifierStackChange: (AmplifierStack) -> Unit = {},
+    onOpenAmplifierStackService: (AmplifierCategory, String, Int) -> Unit = { _, _, _ -> },
     onToggle: (String, Boolean) -> Unit,
     onOpenCookery: (String) -> Unit,
     onDismissRequest: () -> Unit,
@@ -336,7 +363,8 @@ internal fun CardCalculationSheet(
     ) {
         if (!showAttackFormula && !showAttackSpeedFormula && !showProductionFormula && groups.isEmpty() &&
             fusion == null && crystal == null && amplifyToggle == null && stackAmplify == null &&
-            crossRowBoost == null && goldenSupport == null && carry == null && amplifierSlots.isEmpty()
+            crossRowBoost == null && amplifierStackSlot == null && goldenSupport == null &&
+            carry == null && amplifierSlots.isEmpty()
         ) {
             // 能量喵这类没有食神谱、没有图鉴也没有结晶的卡：说明为什么这里是空的。
             Text(
@@ -356,8 +384,9 @@ internal fun CardCalculationSheet(
             // 左右边距由各小节自己补（本弹层的 insideMargin 归零），这里只留上下。
             contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp + navigationBarBottom),
         ) {
-            // 版块顺序与攻击力公式一致：品阶 → 档位增幅（叠加/跨行）→ 叠加增幅（元气牛）→ 食神谱
-            // → 真爱结晶 → 图鉴加成 → 金卡援护 → 承载 → 增幅类别 → 其他独立开关。
+            // 版块顺序与攻击力公式一致：品阶 → 档位增幅（叠加/跨行）→ 叠加增幅（元气牛；
+            // 五谷丰登的叠加在拐卡自己那一层）→ 食神谱 → 真爱结晶 → 图鉴加成 → 金卡援护
+            // → 承载 → 增幅类别 → 其他独立开关。
             // 跟攻击力计算有关的卡，最顶上先给一张公式小抄。
             if (showAttackFormula) {
                 item(key = "attackFormula") {
@@ -422,6 +451,40 @@ internal fun CardCalculationSheet(
                         boost = crossRowBoost,
                         enabled = crossRowBoostEnabled,
                         onEnabledChange = onCrossRowBoostChange,
+                    )
+                }
+            }
+            if (amplifierStackSlot != null) {
+                // 五谷丰登一转 / 二转的「叠加增幅」：第二张五向增幅卡的倍率与自己的倍率
+                // 相加后再减 1。布局与拐卡小节完全一致（状态行、chip 行、星级滑杆）。
+                item(key = "amplifierStackTitle") {
+                    SmallTitle(text = AmplifierStackSection, insideMargin = SheetSectionTitleMargin)
+                }
+                item(key = "amplifierStackCard") {
+                    AmplifierSlotCard(
+                        slot = amplifierStackSlot,
+                        pick = amplifierStack.pick,
+                        // 第二张卡只有一份售后服务选择，按它当前选中的卡 id 索引。
+                        services = amplifierStack.pick.cardId?.let {
+                            mapOf(it to amplifierStack.adjustment)
+                        }.orEmpty(),
+                        onPickChange = { pick ->
+                            onAmplifierStackChange(
+                                amplifierStack.copy(
+                                    pick = pick,
+                                    // 换到另一张卡时清掉旧卡的售后服务选择。
+                                    adjustment = if (pick.cardId == amplifierStack.pick.cardId) {
+                                        amplifierStack.adjustment
+                                    } else {
+                                        AmplifierAdjustment()
+                                    },
+                                ),
+                            )
+                        },
+                        // 长按选中的第二张卡：再叠一层它自己的售后服务。
+                        onOpenService = onOpenAmplifierStackService,
+                        // 状态行换成「相加再减 1」的叠加口径，直接报叠加后的倍率。
+                        stackSelfValue = amplifierStackSelfValue,
                     )
                 }
             }
@@ -947,6 +1010,12 @@ private fun StackAmplifyCard(
  * 拐卡的倍率跟着自己的星级走，滑杆默认停在 0 星；金卡拐卡可拖到 Max / Ultra，
  * 普通卡只到 16 星。换到被上限规则归零的格子时，状态行直接写「不生效」而不是显示 0 倍
  * ——0 倍会把整条攻击力乘没。
+ *
+ * 叠加增幅小节（五谷丰登）复用同一套布局，只多一个 [stackSelfValue]：传入后状态行
+ * 改成「两张卡倍率相加再减 1」的口径，直接报叠加后的倍率。
+ * 五谷丰登一转 / 二转作为拐卡出现在普通槽位里时，状态行也自动把「叠加增幅」选的
+ * 第二张卡算进来（见 [stackedGrainHarvestValue]），与小节里那句互补：小节从第二张卡的角度写算式，
+ * 槽位从五谷的角度报叠加后的总和。
  */
 @Composable
 private fun AmplifierSlotCard(
@@ -955,6 +1024,11 @@ private fun AmplifierSlotCard(
     services: Map<String, AmplifierAdjustment>,
     onPickChange: (AmplifierPick) -> Unit,
     onOpenService: (AmplifierCategory, String, Int) -> Unit,
+    /**
+     * 叠加增幅小节里第一张卡（五谷丰登）的当前倍率：非 null 时状态行换成
+     * 「相加再减 1」的叠加口径，直接报叠加后的结果。
+     */
+    stackSelfValue: Double? = null,
 ) {
     // 拐卡自己的售后服务算出来的加值：长按调完直接作用在这一档上。
     val bonus = remember(pick.cardId, services) {
@@ -964,6 +1038,15 @@ private fun AmplifierSlotCard(
     // 当前选中的拐卡与它在这一形态、这一星的数值；没选、或这一档被上限归零时为 null。
     val current = remember(pick, bonus) {
         slot.selectedRef(pick)?.let { ref -> amplifierValue(ref, pick, bonus) }
+    }
+    // 五谷丰登一转 / 二转还会把「叠加增幅」的第二张五向增幅卡并进来：外层槽位的状态行
+    // 直接报叠加后的倍率，与攻击力表里那一路的数值同一口径。
+    // 叠加小节自己（stackSelfValue 非 null）不重复算，避免嵌套叠加。
+    val ownStack = pick.cardId?.let { services[it]?.stack }
+    val stackResult = remember(pick, current, ownStack, stackSelfValue) {
+        if (stackSelfValue != null) return@remember null
+        val card = pick.cardId?.let { CardLibrary.cardOf(it) } ?: return@remember null
+        card.stackedGrainHarvestValue(pick, current ?: return@remember null, ownStack)
     }
     // 星级档数跟着选中的拐卡走：金卡多出 Max / Ultra 两档，没选时按普通卡算。
     val starCount = remember(pick.cardId) {
@@ -1004,7 +1087,19 @@ private fun AmplifierSlotCard(
                     interactionSource = null,
                     indication = LocalIndication.current,
                 ),
-                title = amplifierStateText(slot, pick, bonus, current),
+                title = when {
+                    stackSelfValue != null ->
+                        stackedAmplifierStateText(slot, pick, bonus, current, stackSelfValue)
+                    stackResult != null -> stackedSlotStateText(
+                        slot = slot,
+                        pick = pick,
+                        bonus = bonus,
+                        current = current,
+                        stack = stackResult,
+                        stackPick = ownStack?.pick,
+                    )
+                    else -> amplifierStateText(slot, pick, bonus, current)
+                },
             )
         }
         // 中部：形态 chip 横排（每枚 chip 自己就是卡，不再套一层大卡）。
@@ -1379,6 +1474,57 @@ private fun amplifierStateText(
         AmplifierLane.Universal -> "$head：额外增幅 $value$extra"
         else -> "$head：增幅倍率 ${value} 倍$extra"
     }
+}
+
+/**
+ * 叠加增幅小节的状态行：在拐卡状态行基础上补出「相加再减 1」的结果。
+ *
+ * 没选第二张卡、或这一档不生效（形态被限定掉 / 星级归零）时退回普通文案；
+ * 选中且有效时直接报叠加后的倍率，与攻击力表里那一路的数值同一口径
+ * （两张卡先按各自的星级与售后服务算出倍率，再相加减 1）。
+ */
+private fun stackedAmplifierStateText(
+    slot: AmplifierSlot,
+    pick: AmplifierPick,
+    bonus: Double,
+    current: Double?,
+    selfValue: Double,
+): String {
+    if (pick.cardId == null) return AmplifierStackEmptyText
+    val ref = slot.selectedRef(pick) ?: return AmplifierStackEmptyText
+    val card = CardLibrary.cardOf(ref.cardId) ?: return AmplifierStackEmptyText
+    if (current == null) return amplifierStateText(slot, pick, bonus, null)
+    val head = "${StarLevel.of(pick.star).starText}·${card.formOf(pick).stage.label}"
+    val total = selfValue + current - 1.0
+    return "$head：增幅倍率 ${formatStatNumber(current)} 倍，" +
+        "与五谷丰登 ${formatStatNumber(selfValue)} 倍相加再减 1，叠加后 ${formatStatNumber(total)} 倍"
+}
+
+/**
+ * 外层拐卡槽位的状态行：五谷丰登一转 / 二转叠着第二张五向增幅卡时，倍率报叠加后的结果。
+ *
+ * 与「叠加增幅」小节里那句互补：那一层从第二张卡的角度写「与五谷丰登 X 倍相加再减 1」，
+ * 这一层从五谷的角度写「与第二张卡 Y 倍相加再减 1」；两层报的叠加后总和一致，
+ * 也与攻击力表里那一路的数值同口径（两张卡先各自按星级与售后服务算好，再相加减 1）。
+ */
+private fun stackedSlotStateText(
+    slot: AmplifierSlot,
+    pick: AmplifierPick,
+    bonus: Double,
+    current: Double?,
+    stack: GrainHarvestStackResult,
+    stackPick: AmplifierPick?,
+): String {
+    if (current == null) return amplifierStateText(slot, pick, bonus, null)
+    val ref = slot.selectedRef(pick) ?: return amplifierStateText(slot, pick, bonus, null)
+    val card = CardLibrary.cardOf(ref.cardId) ?: return amplifierStateText(slot, pick, bonus, null)
+    val head = "${StarLevel.of(pick.star).starText}·${card.formOf(pick).stage.label}"
+    // 第二张卡取名字而不是「星级·阶段」：叠加小节里已经能调它的星级，这里只要认得出是哪张。
+    val stackName = stackPick?.let { sp ->
+        sp.cardId?.let { id -> CardLibrary.cardOf(id)?.formOf(sp)?.name }
+    } ?: "叠加卡"
+    return "$head：增幅倍率 ${formatStatNumber(current)} 倍，" +
+        "与$stackName ${formatStatNumber(stack.value)} 倍相加再减 1，叠加后 ${formatStatNumber(stack.total)} 倍"
 }
 
 /**

@@ -2,8 +2,10 @@ package com.careful.hyperfvm.compose.data.cardDetail
 
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonWhiskerNoodleCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.FiveElementSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FreyrEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.GrainHarvestCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JuicerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThaliaEnvoyCard
@@ -69,6 +71,29 @@ internal data class AmplifierAdjustment(
     val fusion: FusionSelection = FusionSelection(),
     val crystal: CrystalSelection = CrystalSelection(),
     val amplifyToggle: Boolean = false,
+    /**
+     * 五谷丰登一转 / 二转的「叠加增幅」：再选第二张五向增幅卡与它叠加。
+     *
+     * 只在五谷丰登作为拐卡、且当前形态是一转或二转时有值；null 表示不叠加。
+     */
+    val stack: AmplifierStack? = null,
+)
+
+/**
+ * 五谷丰登一转 / 二转的「叠加增幅」选择：第二张五向增幅卡。
+ *
+ * CSV 里五谷丰登一转的能力是「伤害可叠加1次」：可以与自身（同阶段形态）或另一张
+ * 五向增幅卡叠加一次倍率，公式是「两张卡的倍率相加后再减 1」。候选名单与形态限制
+ * 由 [grainHarvestStackSlot] 给出；第二张卡同样有自己的星级与售后服务（[adjustment]），
+ * 它的倍率按星级表同一套口径算出来，再与五谷丰登自己的倍率相加。
+ *
+ * 不叠加时 [pick] 的 cardId 为 null；三张以上的连环叠加不在支持范围内。
+ */
+internal data class AmplifierStack(
+    /** 第二张五向增幅卡的卡、形态与星级。 */
+    val pick: AmplifierPick = AmplifierPick(),
+    /** 第二张卡自己的售后服务（食神谱 / 品阶 / 结晶 / 独立开关）。 */
+    val adjustment: AmplifierAdjustment = AmplifierAdjustment(),
 )
 
 /** 这张拐卡自己算出来的倍率加值：食神谱 / 图鉴 + 品阶 + 结晶 + 独立开关。 */
@@ -224,10 +249,53 @@ internal fun DefenseCard.amplifierValues(
         val pick = selection.pickAt(slot.category)
         val ref = slot.selectedRef(pick) ?: return@forEach
         val card = CardLibrary.cardOf(ref.cardId) ?: return@forEach
-        val bonus = adjustments[ref.cardId]?.let { card.amplifierBonus(it) } ?: 0.0
-        amplifierValue(ref, pick, bonus)?.let { put(slot.category, it) }
+        val adjustment = adjustments[ref.cardId]
+        val bonus = adjustment?.let { card.amplifierBonus(it) } ?: 0.0
+        val value = amplifierValue(ref, pick, bonus) ?: return@forEach
+        // 五谷丰登一转 / 二转的「叠加增幅」：第二张五向增幅卡的倍率与自己的倍率相加后再减 1。
+        val stacked = card.stackedGrainHarvestValue(pick, value, adjustment?.stack)
+        put(slot.category, stacked?.total ?: value)
     }
 }
+
+/**
+ * 五谷丰登一转 / 二转的「叠加增幅」：把第二张五向增幅卡的倍率并进来
+ * （两张卡的倍率相加后再减 1）。
+ *
+ * 不是五谷丰登、形态不是一转 / 二转、没选第二张卡、或第二张卡取不到有效数值
+ * （形态被名单限定掉、星级归零）时返回 null，调用方退回五谷自己的倍率；
+ * 第二张卡自己的售后服务加值同样按行内叠加份数计入。三张以上的连环叠加不处理。
+ *
+ * 攻击力表与拐卡槽位的状态行共用这一个入口：回传里同时带着第二张卡自己的倍率
+ * （[GrainHarvestStackResult.value]），后者用它把「相加再减 1」这句写全。
+ */
+internal fun DefenseCard.stackedGrainHarvestValue(
+    pick: AmplifierPick,
+    ownValue: Double,
+    stack: AmplifierStack?,
+): GrainHarvestStackResult? {
+    if (this !== GrainHarvestCard) return null
+    // 只有一转 / 二转有「伤害可叠加1次」的能力，不转形态不叠加。
+    val stage = formOf(pick).stage
+    if (stage != CardStage.First && stage != CardStage.Second) return null
+    val stackPick = stack?.pick ?: return null
+    val stackRef = grainHarvestStackSlot(stage).selectedRef(stackPick) ?: return null
+    val stackCard = CardLibrary.cardOf(stackRef.cardId) ?: return null
+    val stackValue = amplifierValue(stackRef, stackPick, stackCard.amplifierBonus(stack.adjustment))
+        ?: return null
+    return GrainHarvestStackResult(value = stackValue, total = ownValue + stackValue - 1.0)
+}
+
+/**
+ * 五谷丰登「叠加增幅」的一次计算结果。
+ *
+ * [value] 是第二张五向增幅卡这一档自己的倍率（含它自己的售后服务加值）；
+ * [total] 是两张卡的倍率相加再减 1 后的总倍率，攻击力表与拐卡槽位的状态行都按它报数。
+ */
+internal class GrainHarvestStackResult(
+    val value: Double,
+    val total: Double,
+)
 
 /**
  * 平射增幅槽：七张平射增幅卡任选其一。
@@ -348,6 +416,37 @@ internal fun rotatingSpraySlot(): AmplifierSlot = AmplifierSlot(
 internal fun fiveWaySlot(): AmplifierSlot = AmplifierSlot(
     category = AmplifierCategory.FiveWay,
     candidates = AmplifierCards.fiveWay.map { AmplifierRef(it.id, AmplifierCategory.FiveWay) },
+)
+
+/**
+ * 五谷丰登一转 / 二转的「叠加增幅」候选：第二张五向增幅卡。
+ *
+ * 五谷丰登一转的能力是「伤害可叠加1次」：可与自身（同阶段形态）或另一张五向增幅卡
+ * 叠加一次，两个倍率相加后再减 1。名单按 [stage]（第一张五谷丰登的形态）限定：
+ * - 龙须面 / 五行蛇：全部形态；
+ * - 五谷丰登：只列与第一张同阶段的形态——一转配一转、二转配二转，不转不参与；
+ * - 弗雷神使：不转 / 三转 / 四转，终转不参与（终转另有「终转叠加两次」的自身叠加，
+ *   为方便起见这一路不叠）。
+ * 候选顺序按 [CardLibrary.cards] 的登记顺序（龙须面 / 五谷丰登 / 五行蛇 / 弗雷神使）。
+ */
+internal fun grainHarvestStackSlot(stage: CardStage): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.FiveWay,
+    candidates = listOf(
+        AmplifierRef(DragonWhiskerNoodleCard.id, AmplifierCategory.FiveWay),
+        AmplifierRef(
+            cardId = GrainHarvestCard.id,
+            category = AmplifierCategory.FiveWay,
+            forms = GrainHarvestCard.forms.indices.filter { GrainHarvestCard.forms[it].stage == stage },
+        ),
+        AmplifierRef(FiveElementSnakeCard.id, AmplifierCategory.FiveWay),
+        AmplifierRef(
+            cardId = FreyrEnvoyCard.id,
+            category = AmplifierCategory.FiveWay,
+            forms = FreyrEnvoyCard.forms.indices.filter {
+                FreyrEnvoyCard.forms[it].stage != CardStage.Final
+            },
+        ),
+    ),
 )
 
 /**
