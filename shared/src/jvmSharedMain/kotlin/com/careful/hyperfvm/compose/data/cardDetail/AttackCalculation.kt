@@ -184,6 +184,20 @@ internal object AttackRoutes {
     )
 
     /**
+     * 专注追踪（追踪类/专注追踪）：全屏索敌单个目标，追踪攻击专注系目标，不分方向。
+     *
+     * 蜜糖陷阱（召唤蜜蜂）/ 仙笛马（召唤飞马）/ 萌海马（连续发射追踪子弹）/
+     * 笼草马（飞蚁持续伤害）共用这一路：子弹与召唤物都全屏飞向单个目标，不拆行。
+     * 拐卡名单只有萌海马写了追踪增幅（莓果点心 / 香料虎 / 塔利亚神使，`focusTrackingSlot`）；
+     * 另外三张的 CSV 拐卡名单是「无」，只挂全能增幅槽（战旗马），这一路的
+     * [AmplifierCategory.Tracking] 实际只对萌海马生效。与飞镖追踪（[TrackingDart]）区分：
+     * 这组的攻击是「专注」系召唤物 / 子弹，不是回旋镖飞镖。
+     */
+    val FocusTracking: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Tracking)),
+    )
+
+    /**
      * 单线投掷（投掷类/单线投手）：向前方一行投出一个投掷物。
      *
      * 与 [StraightLine] 同为单向，但投掷物是抛物线，吃的是投掷增幅（子弹类）而不是平射；

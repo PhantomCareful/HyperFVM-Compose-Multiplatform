@@ -24,6 +24,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.BubbleDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BubbleGumCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusGrillCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusSashimiCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CageGrassHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CancerElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CandyBallThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CannedOxCard
@@ -46,6 +47,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CrossbowCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CupidEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CurryLobsterCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CurseSnakeCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CuteSeahorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DangDangTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DianaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DianyiEnvoyCard
@@ -70,6 +72,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameOxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FloatingTeaCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.FluteHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlyingFishCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FreyrEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FrisbeeDogCard
@@ -87,6 +90,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.GyroCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HadesEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HerculesEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HestiaEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.HoneyTrapCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HongliuGrillCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HotdogCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HotdogMushroomCard
@@ -350,6 +354,14 @@ internal object CardLibrary {
      * 金刚马是生肖卡，分解兑换用生肖宝珠、凭证一栏留空；红柳烤串机只在 `card_data_1.csv` 里
      * 有数据，那张表没有分解字段，分解一栏留空；俱吠罗神使是金卡，进化凭证（x12102000）有真图。
      * 三张都没有食神谱与图鉴，真爱结晶只有俱吠罗神使的「护法神结晶」。
+     * 「追踪类/专注追踪」的 4 张卡（普通卡蜜糖陷阱 + 3 张生肖卡仙笛马 / 萌海马 / 笼草马）：
+     * 全屏追踪攻击单个目标、不分方向（[AttackRoutes.FocusTracking]）：蜜糖陷阱与仙笛马
+     * 定期召唤蜜蜂 / 飞马，笼草马的飞蚁持续伤害，萌海马直接发射追踪子弹。
+     * 只有萌海马的 CSV 拐卡名单写了追踪增幅（莓果点心 / 香料虎 / 塔利亚神使，三张不限形态，
+     * [focusTrackingSlot]），另挂全能槽；另外三张的名单是「无」，只挂全能增幅槽（战旗马）。
+     * 蜜糖陷阱只在 `card_data_1.csv` 里有数据，那张表没有分解字段、CSV 写「无」凭证，
+     * 分解与凭证两栏留空；三张生肖卡的分解数据全是 0，凭证一栏留空。
+     * 蜜糖陷阱的二转形态参与融合卡王冠海星刺身的合成，融合卡还没有详情页，相关卡片先留空。
      * 「产能类」的 16 张卡（排在防御卡之后）分三组：
      * 主职产火·常规型 9 张（小火炉 / 大火炉 / 酒杯灯 / 7周年蜡烛 / 阿波罗神使 /
      * 双子座精灵 / 咕咕鸡 / 暖暖鸡 / 火焰牛）：技能是「火苗产量」，
@@ -571,6 +583,12 @@ internal object CardLibrary {
         HongliuGrillCard, // 红柳烤串机
         JingangHorseCard, // 金刚马
         KuberaEnvoyCard, // 俱吠罗神使
+        // 追踪类/专注追踪：全屏追踪攻击单个目标、不分方向；只有萌海马的拐卡名单写了
+        // 追踪增幅（莓果点心 / 香料虎 / 塔利亚神使，三张不限形态），另外三张名单是「无」、只挂全能槽。
+        HoneyTrapCard, // 蜜糖陷阱
+        FluteHorseCard, // 仙笛马
+        CuteSeahorseCard, // 萌海马
+        CageGrassHorseCard, // 笼草马
         // 增幅类
         FirePotCard, // 火盆
         CactusGrillCard, // 刺梨烧烤盘
