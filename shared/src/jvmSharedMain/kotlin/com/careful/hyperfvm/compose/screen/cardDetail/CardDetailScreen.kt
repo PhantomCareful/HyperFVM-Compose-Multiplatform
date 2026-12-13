@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.WarningCard
-import com.careful.hyperfvm.compose.component.card.regularStrongAccentCardColors
+import com.careful.hyperfvm.compose.component.card.strongAccentCardColors
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierAdjustment
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
@@ -150,6 +150,9 @@ private val ProfileValueAutoSize = TextAutoSize.StepBased(
     maxFontSize = 20.sp,
     stepSize = 0.5.sp,
 )
+
+/** 强调属性卡上标题的透明度：比数值淡一档，保住「次要标题 + 主数值」的层次。 */
+private const val ProfileTitleAlpha = 0.7f
 
 /** 售后服务选择的落盘防抖：滑杆拖动会连着触发，等手停一小会儿再写。 */
 private const val ServiceConfigWriteDelayMillis = 250L
@@ -1204,13 +1207,14 @@ private class ProfileEntry(val title: String, val value: String, val highlighted
 /**
  * 单张属性卡，样式与「需金币 / 保险金」一致；强调色的两张是体力与冷却。
  *
- * 强调只换卡面：底色取美食悬赏开启声望翻倍时进度条那格的颜色
- * （常规特别强调Card，[regularStrongAccentCardColors]），标题与数值仍用普通卡那套配色。
+ * 强调时用特别强调Card（[strongAccentCardColors]）：底色与内容色成对，Monet + 深色下
+ * tertiaryContainer 本身是亮色，常规内容色（浅白）压上去对比度很差，所以不能只换底。
+ * 标题取配套内容色的 70%，数值直接用卡面内容色，层次与普通卡一致。
  */
 @Composable
 private fun ProfileCard(entry: ProfileEntry, modifier: Modifier = Modifier) {
     val colors = if (entry.highlighted) {
-        regularStrongAccentCardColors()
+        strongAccentCardColors()
     } else {
         CardDefaults.defaultColors()
     }
@@ -1229,7 +1233,11 @@ private fun ProfileCard(entry: ProfileEntry, modifier: Modifier = Modifier) {
                 text = entry.title,
                 modifier = Modifier.padding(bottom = 2.dp),
                 fontSize = 15.sp,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                color = if (entry.highlighted) {
+                    colors.contentColor.copy(alpha = ProfileTitleAlpha)
+                } else {
+                    MiuixTheme.colorScheme.onSurfaceVariantSummary
+                },
             )
             Text(
                 text = entry.value,

@@ -125,7 +125,7 @@ private val RatioStatus = Regex("""^(\d+)/(\d+)$""")
  *
  * - [Neutral]：普通白底卡，绝大多数卡都是这种；
  * - [Green]：状态绿底卡 —— 全天双爆、今日开启的走马观花与甜蜜岛、可以领奖的每日签到；
- * - [GreenProgress]：白底，只有进度条与 X/Y 用绿 —— 声望翻倍开启的美食悬赏；
+ * - [GreenProgress]：白底，只有进度底与 X/Y 用绿 —— 声望翻倍开启的美食悬赏；
  * - [Red]：WarningCard同款的醒目红 —— 今日抢红包（恭喜发财）。
  */
 enum class DashboardStyle { Neutral, Green, GreenProgress, Red }

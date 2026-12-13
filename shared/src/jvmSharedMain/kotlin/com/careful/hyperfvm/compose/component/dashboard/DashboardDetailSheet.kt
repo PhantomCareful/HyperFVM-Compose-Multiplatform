@@ -41,7 +41,7 @@ import com.careful.hyperfvm.compose.component.card.DefenseCardRow
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.component.card.accentCardColors
-import com.careful.hyperfvm.compose.component.card.regularStrongAccentCardColors
+import com.careful.hyperfvm.compose.component.card.strongAccentCardColors
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerItem
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerState
 import com.careful.hyperfvm.compose.component.itemQuery.ItemDetailCard
@@ -775,9 +775,9 @@ internal fun DashboardTimeCard(line: DashboardTimeLine, modifier: Modifier = Mod
  * 每行一张的「标题 + 摘要」时间卡（双爆的时段列表用）：
  * 标题是「全天双爆 / 限时双爆」，摘要是整段的「开始日期 至 结束日期，共 XX 天」。
  *
- * 普通行与其它内容卡同底色；[DashboardTimeLine.highlight] 的行换成「活动进行中」的绿底，
- * 文字配色对齐防御卡目录的版本卡——标题取卡片内容色（同版本号），
- * 摘要取它的 70% 透明度（同「当前版本」）。
+ * 普通行与其它内容卡同底色；[DashboardTimeLine.highlight] 的行换成「活动进行中」的绿底（特别强调Card），
+ * 文字全部从卡片配套内容色派生：标题取内容色（同版本号），摘要取它的 70% 透明度（同「当前版本」）。
+ * 不能只换底色：Monet + 深色下 tertiaryContainer 本身是亮色，常规浅白字压上去看不清。
  */
 @Composable
 private fun DashboardTimeList(times: List<DashboardTimeLine>) {
@@ -795,8 +795,8 @@ private fun DashboardTimeList(times: List<DashboardTimeLine>) {
 @Composable
 private fun DashboardTimeFullCard(line: DashboardTimeLine) {
     val colors = if (line.highlight) {
-        // 常规特别强调Card：只换底色，文字保持常规内容色。
-        regularStrongAccentCardColors()
+        // 特别强调Card：底色与内容色成对，Monet + 深色下不会白字压亮底。
+        strongAccentCardColors()
     } else {
         CardDefaults.defaultColors(color = sheetCardColor())
     }

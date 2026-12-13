@@ -3,8 +3,9 @@ package com.careful.hyperfvm.compose.component.dashboard
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.careful.hyperfvm.compose.component.card.strongAccentCardAccentColor
-import com.careful.hyperfvm.compose.component.card.strongAccentCardBackgroundColor
+import com.careful.hyperfvm.compose.component.card.strongAccentCardAccentOnCardColor
 import com.careful.hyperfvm.compose.component.card.strongAccentCardColors
+import com.careful.hyperfvm.compose.component.card.strongAccentCardFillColor
 import com.careful.hyperfvm.compose.component.card.warningCardColors
 import com.careful.hyperfvm.compose.data.dashboard.DashboardStatus
 import com.careful.hyperfvm.compose.data.dashboard.DashboardStyle
@@ -42,7 +43,7 @@ internal data class DashboardCardPalette(
  * |---|---|---|---|---|
  * | [DashboardStyle.Neutral] | 白 | 常规标题色 | 有内容用主题色，暂无/请等待用次要字色 | 主题色 × 15% |
  * | [DashboardStyle.Green] | 状态绿 | 内容色 | 有内容用强调绿，暂无/请等待用内容色 × 70% | 内容色 × 15% |
- * | [DashboardStyle.GreenProgress] | 白 | 常规标题色 | 有内容用强调绿，暂无/请等待用次要字色 | 状态绿（不透明） |
+ * | [DashboardStyle.GreenProgress] | 白 | 常规标题色 | 有内容用强调绿，暂无/请等待用次要字色 | 与卡面同亮度档的状态绿 |
  * | [DashboardStyle.Red] | 勘误红 | 勘误红 | 有内容用勘误红，暂无/请等待用勘误红 × 70% | 勘误红 × 15% |
  *
  * 右侧状态只要不是「暂无」或「请等待…」（含「暂无配置」这类无内容状态）就用该套配色的强调色：
@@ -50,10 +51,14 @@ internal data class DashboardCardPalette(
  * 状态文案因此和进度条、卡面同属一套配色，换一个说法（「已开启」「即将开始」）
  * 就会跟着变色，卡片自己不用判断。
  *
- * 绿卡的标题与右侧状态同用卡面内容色：深色 Monet 下 tertiaryContainer 本身就是偏深的彩色，
- * 常规标题色压上去会发灰；两者统一成 onTertiaryContainer 后整卡才像一个整体。
+ * 绿卡的标题与右侧状态同用卡面内容色：Monet + 深色下 tertiaryContainer 本身是亮色，
+ * 常规标题色（浅白）压上去会看不清；两者统一成 onTertiaryContainer 后整卡才像一个整体。
  * 白卡仍用常规标题色，绿只出现在底色和右侧那句状态上。
  * 红色卡是例外：它是整卡醒目的提示，标题也跟着染红。
+ *
+ * GreenProgress（美食悬赏声望翻倍）是白卡，进度底是整卡高的一条色块，
+ * 上面压着常规文字，所以它不直接用 tertiaryContainer，而是用 [strongAccentCardFillColor]
+ * 与卡面亮度对齐；右侧 X/Y 同理取与卡面对比更强的一支（[strongAccentCardAccentOnCardColor]）。
  *
  * [status] 只用来区分两种状态色：「暂无」开头与 [DashboardStatus.Pending] 算无内容，其余都算有内容。
  */
@@ -88,15 +93,15 @@ internal fun dashboardCardPalette(style: DashboardStyle, status: String): Dashbo
         }
 
         DashboardStyle.GreenProgress -> {
-            // 卡面同白卡，只在进度条与右侧的 X/Y 上用绿。
+            // 卡面同白卡，只在进度底与右侧 X/Y 上用绿。
             val card = CardDefaults.defaultColors()
             DashboardCardPalette(
                 card = card,
                 title = card.contentColor,
                 detail = scheme.onSurfaceContainerVariant,
-                status = if (hasContent) strongAccentCardAccentColor() else scheme.onSurfaceContainerVariant,
-                // 状态绿本身就很浅，再叠一层 alpha 就看不见了，这里直接不透明铺。
-                progress = strongAccentCardBackgroundColor(),
+                status = if (hasContent) strongAccentCardAccentOnCardColor() else scheme.onSurfaceContainerVariant,
+                // 与卡面同亮度档的状态绿，浅白标题压在进度底上仍然可读。
+                progress = strongAccentCardFillColor(),
             )
         }
 

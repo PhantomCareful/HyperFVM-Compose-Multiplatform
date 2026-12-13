@@ -2,6 +2,8 @@ package com.careful.hyperfvm.compose.component.card
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import com.careful.hyperfvm.compose.ui.LocalInOverlayPanel
 import com.careful.hyperfvm.compose.ui.sheetCardColor
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_DARK
@@ -13,7 +15,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 全站卡片配色规范，共 10 种样式。后续交流说「用 XXCard 样式」，指的就是这里的一支；
+ * 全站卡片配色规范，共 9 种样式。后续交流说「用 XXCard 样式」，指的就是这里的一支；
  * 新增配色先往这张表里加一行，再写对应的颜色函数，不要在调用点就地拼 [CardDefaults.defaultColors]。
  *
  * | 样式 | 底色 | 内容色（文字/水波纹） | 典型用途 |
@@ -27,13 +29,15 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * | 气泡 | tertiaryContainer | onTertiaryContainer | 小圆角底色标签（人话解释标题） |
  * | 常规Card | surfaceContainer | onSurfaceContainer | miuix 标准卡片 |
  * | 常规强调Card | 常规 Card 只换强调Card 底 | 常规 onSurfaceContainer | 需要强调底色但文字保持常规的卡片 |
- * | 常规特别强调Card | 常规 Card 只换特别强调Card 底 | 常规 onSurfaceContainer | 需要状态绿底但文字保持常规的卡片 |
  *
- * 两种「常规」变体（[regularAccentCardColors] / [regularStrongAccentCardColors]）只换底色，
- * 文字仍用常规内容色，与强调Card / 特别强调Card 的配套内容色区分开。
+ * 「常规」变体（[regularAccentCardColors]）只换底色，文字仍用常规内容色，
+ * 与强调Card 的配套内容色区分开。特别强调Card 没有常规变体：Monet + 深色下
+ * tertiaryContainer 不一定压得住常规内容色，必须用 [strongAccentCardContentColor]
+ * 这套配套内容色；要把这抹绿铺到常规卡面里（进度底、强调字），则用
+ * [strongAccentCardFillColor] / [strongAccentCardAccentOnCardColor]，它们的亮度按卡面校准。
  *
  * 例外的容器适配色：弹层里的内容卡用 [com.careful.hyperfvm.compose.ui.sheetCardColor]，
- * 它跟着弹层面板（轻透磨砂 / 柔光玻璃）走，不属于上面 10 种语义样式。
+ * 它跟着弹层面板（轻透磨砂 / 柔光玻璃）走，不属于上面 9 种语义样式。
  * TipsCard 落在弹层 / 对话框面板里时也自动切到这一档（见 [LocalInOverlayPanel]）。
  *
  * 静态 = miuix 自带的非 Monet 色板（[MiuixTheme.isDynamicColor] 为 false）。
@@ -198,7 +202,7 @@ fun strongAccentCardColors(): CardColors = CardDefaults.defaultColors(
     contentColor = strongAccentCardContentColor(),
 )
 
-/** 特别强调Card 的底色，也用作绿卡的进度条底色（如美食悬赏声望翻倍）。 */
+/** 特别强调Card 的底色；也要铺到常规卡面里时（如绿卡进度底）用 [strongAccentCardFillColor]。 */
 @Composable
 fun strongAccentCardBackgroundColor(): Color = when {
     MiuixTheme.isDynamicColor -> MiuixTheme.colorScheme.tertiaryContainer
@@ -228,6 +232,53 @@ fun strongAccentCardAccentColor(): Color = if (MiuixTheme.isDynamicColor) {
     MiuixTheme.colorScheme.onTertiaryContainer
 } else {
     StatusCardIconGreen
+}
+
+/** 进度底允许比卡面亮出的亮度差；超过就向卡面压回。 */
+private const val FillLuminanceGap = 0.1f
+
+/** 压回卡面时的混合比例：留三成绿意，其余贴回卡面。 */
+private const val FillTowardFace = 0.7f
+
+/**
+ * 特别强调绿铺在常规卡面里用的填充色：美食悬赏开启声望翻倍时，卡片背景里那条进度底。
+ *
+ * 进度底是整卡高度的一条色块，上面又压着卡片的常规文字，所以它得和卡面同一亮度档：
+ * 静态色板直接用固定的状态绿（浅色 #DFFAE4 / 深色 #1A3825），本来就同档；
+ * Monet 的 tertiaryContainer 在 SPEC_2025 里是 tone≈93 的亮色，深色主题下和卡面
+ * 差得太远，浅白文字压上去看不清——亮度明显高于卡面时按比例向卡面压回。
+ * 2021 的深容器与浅色主题的亮容器和卡面同档，保持原样。
+ */
+@Composable
+fun strongAccentCardFillColor(): Color {
+    if (!MiuixTheme.isDynamicColor) {
+        return if (isInDarkTheme()) StatusCardBackgroundDark else StatusCardBackgroundLight
+    }
+    val container = MiuixTheme.colorScheme.tertiaryContainer
+    val face = MiuixTheme.colorScheme.surfaceContainer
+    return if (isInDarkTheme() && container.luminance() > face.luminance() + FillLuminanceGap) {
+        lerp(container, face, FillTowardFace)
+    } else {
+        container
+    }
+}
+
+/**
+ * 特别强调绿在常规卡面上的强调字色（美食悬赏的 X/Y、活动状态文字）。
+ *
+ * tertiaryContainer 与 onTertiaryContainer 哪个跟卡面对比强就用哪个：
+ * SPEC_2021 是深容器 + 亮 on 色，SPEC_2025 反过来是亮容器 + 深 on 色，
+ * 深浅主题下自动对准，不用再按规格分叉。
+ */
+@Composable
+fun strongAccentCardAccentOnCardColor(): Color {
+    if (!MiuixTheme.isDynamicColor) return StatusCardIconGreen
+    val face = MiuixTheme.colorScheme.surfaceContainer
+    val container = MiuixTheme.colorScheme.tertiaryContainer
+    val onContainer = MiuixTheme.colorScheme.onTertiaryContainer
+    val containerGap = kotlin.math.abs(container.luminance() - face.luminance())
+    val onContainerGap = kotlin.math.abs(onContainer.luminance() - face.luminance())
+    return if (containerGap >= onContainerGap) container else onContainer
 }
 
 // ---- 7. 气泡 ----
@@ -272,15 +323,4 @@ fun regularCardColors(): CardColors = CardDefaults.defaultColors()
 @Composable
 fun regularAccentCardColors(): CardColors = CardDefaults.defaultColors(
     color = accentCardBackgroundColor(),
-)
-
-// ---- 10. 常规特别强调Card ----
-
-/**
- * 常规特别强调Card：常规Card 只把底色换成 [strongAccentCardBackgroundColor]，
- * 内容色保持常规的 onSurfaceContainer。
- */
-@Composable
-fun regularStrongAccentCardColors(): CardColors = CardDefaults.defaultColors(
-    color = strongAccentCardBackgroundColor(),
 )

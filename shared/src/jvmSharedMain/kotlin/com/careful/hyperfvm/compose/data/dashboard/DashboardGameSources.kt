@@ -519,7 +519,8 @@ internal object DashboardGameSources {
             start = range.first,
             end = range.second,
             detail = double?.text.orEmpty(),
-            // 翻倍只在活动进行中才有意义：打开时只把进度条与 X/Y 换成绿色，卡面仍是白底。
+            // 翻倍只在活动进行中才有意义：卡面仍是白卡，只把进度底与 X/Y 换成绿色；
+            // 进度底的取色在界面层按卡面亮度校准（SPEC_2025 深色下 tertiaryContainer 是亮色）。
             activeStyle = if (double?.enabled == true) DashboardStyle.GreenProgress else DashboardStyle.Neutral,
             // 弹层里直接铺声望奖励档位：米鼠的图就是这张奖励表，不再重复放图。
             popularityRewards = true,
