@@ -170,6 +170,20 @@ internal object AttackRoutes {
     )
 
     /**
+     * 直线追踪（追踪类/直线追踪）：全屏索敌单个目标，追踪子弹穿透攻击沿途陆、空鼠军，命中后直线飞出。
+     *
+     * 金刚马 / 红柳烤串机 / 金卡俱吠罗神使共用这一路：金刚马索敌最远，另两张索敌最近；
+     * 子弹沿直线一路穿透，不分方向，也不拆行。
+     * 与其余追踪类的差别在拐卡名单：这一组的 CSV 拐卡名单是「喷壶增幅卡」，
+     * 实际候选是加速榨汁机、魔杖蛇、塔拉萨神使（[lineTrackingSpraySlot]）——
+     * 魔杖蛇的能力写明增幅「本行直线喷射类卡片」，所以这一路吃喷壶增幅（名单类），
+     * 而不是飞镖 / 群轰 / 散点追踪那几类吃的追踪增幅（[dartTrackingSlot] 等）。
+     */
+    val LineTracking: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Spray)),
+    )
+
+    /**
      * 单线投掷（投掷类/单线投手）：向前方一行投出一个投掷物。
      *
      * 与 [StraightLine] 同为单向，但投掷物是抛物线，吃的是投掷增幅（子弹类）而不是平射；

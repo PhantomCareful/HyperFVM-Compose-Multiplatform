@@ -502,6 +502,26 @@ internal fun rotatingSpraySlot(): AmplifierSlot = AmplifierSlot(
 )
 
 /**
+ * 直线追踪（追踪类）的喷壶增幅槽：加速榨汁机、魔杖蛇、塔拉萨神使任选其一。
+ *
+ * 三张卡（金刚马 / 红柳烤串机 / 金卡俱吠罗神使）的 CSV 拐卡名单都是「喷壶增幅卡」：
+ * 金刚马的图标是魔杖蛇（x11122530）、红柳烤串机是加速榨汁机（x11122500）、
+ * 俱吠罗神使是塔拉萨神使（x1112277a），各指向其中一张，合起来三张都能选，不限形态。
+ * 魔杖蛇的能力写明增幅「本行直线喷射类卡片」，直线追踪卡正属于这一类，
+ * 所以这一路吃喷壶增幅（名单类），而不是追踪增幅（见 [AttackRoutes.LineTracking]）。
+ * 候选与 [rotatingSpraySlot] 相同但语义不同（那边是旋转喷壶类）；
+ * 候选顺序按 [CardLibrary.cards] 的登记顺序。
+ */
+internal fun lineTrackingSpraySlot(): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.Spray,
+    candidates = listOf(
+        AmplifierRef(JuicerCard.id, AmplifierCategory.Spray),
+        AmplifierRef(WandSnakeCard.id, AmplifierCategory.Spray),
+        AmplifierRef(ThalassaEnvoyCard.id, AmplifierCategory.Spray),
+    ),
+)
+
+/**
  * 5 方向类卡片（海星类）的五向增幅槽：五向增幅卡整类生效，四张都能选、不限形态。
  *
  * 与 [multiDirectionFiveWaySlot] 相对：四方向 / 多向类卡只认丰饶神三转及后续形态，

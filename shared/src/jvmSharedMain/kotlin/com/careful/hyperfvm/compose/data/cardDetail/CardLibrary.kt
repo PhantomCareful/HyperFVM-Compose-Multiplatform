@@ -87,6 +87,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.GyroCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HadesEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HerculesEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HestiaEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.HongliuGrillCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HotdogCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HotdogMushroomCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HuntingDogCard
@@ -96,9 +97,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCreamThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCrystalDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceEggBoilerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JellyCowCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.JingangHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JuicerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JumpingChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.KingXiaolongbaoCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.KuberaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LeoElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LibraElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LokiEnvoyCard
@@ -338,6 +341,15 @@ internal object CardLibrary {
      * 售后服务只放一个开关（游戏内一定会放满，不做只数滑杆），打开只乘「一转」列（[CardCrossRowBoost]）。
      * 冰块冷萃机只在 `card_data_1.csv` 里有数据，那张表没有分解字段，分解一栏留空；
      * 典伊神使是金卡，但 CSV 没有任何合成原材料记录。
+     * 「追踪类/直线追踪」的 3 张卡（生肖卡金刚马 + 普通卡红柳烤串机 + 金卡俱吠罗神使）：
+     * 全屏索敌单个目标，追踪子弹沿途穿透陆、空鼠军、命中后直线飞出
+     * （[AttackRoutes.LineTracking]），不分方向；金刚马索敌最远，红柳烤串机与俱吠罗神使索敌最近。
+     * CSV 的拐卡名单都是「喷壶增幅卡」：三张卡各指向加速榨汁机 / 魔杖蛇 / 塔拉萨神使中的一张，
+     * 合起来三张全可挂（[lineTrackingSpraySlot]），另挂全能槽，子弹不会被反弹，不挂反弹槽。
+     * 金刚马与红柳烤串机的二转形态是金卡俱吠罗神使的合成材料，三张通过「相关卡片」互跳。
+     * 金刚马是生肖卡，分解兑换用生肖宝珠、凭证一栏留空；红柳烤串机只在 `card_data_1.csv` 里
+     * 有数据，那张表没有分解字段，分解一栏留空；俱吠罗神使是金卡，进化凭证（x12102000）有真图。
+     * 三张都没有食神谱与图鉴，真爱结晶只有俱吠罗神使的「护法神结晶」。
      * 「产能类」的 16 张卡（排在防御卡之后）分三组：
      * 主职产火·常规型 9 张（小火炉 / 大火炉 / 酒杯灯 / 7周年蜡烛 / 阿波罗神使 /
      * 双子座精灵 / 咕咕鸡 / 暖暖鸡 / 火焰牛）：技能是「火苗产量」，
@@ -553,6 +565,12 @@ internal object CardLibrary {
         SnowballRabbitCard, // 雪球兔
         IceCrystalDragonCard, // 冰晶龙
         DianyiEnvoyCard, // 典伊神使
+        // 追踪类/直线追踪：全屏索敌单个目标，追踪子弹沿途穿透陆、空鼠军、命中后直线飞出；
+        // 拐卡名单是「喷壶增幅卡」（加速榨汁机 / 魔杖蛇 / 塔拉萨神使），三张卡各指向其中一张；
+        // 金刚马与红柳烤串机的二转形态是金卡俱吠罗神使的合成材料，三张通过「相关卡片」互跳。
+        HongliuGrillCard, // 红柳烤串机
+        JingangHorseCard, // 金刚马
+        KuberaEnvoyCard, // 俱吠罗神使
         // 增幅类
         FirePotCard, // 火盆
         CactusGrillCard, // 刺梨烧烤盘
