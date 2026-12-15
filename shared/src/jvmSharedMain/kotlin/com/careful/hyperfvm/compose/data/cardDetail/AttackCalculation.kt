@@ -208,6 +208,22 @@ internal object AttackRoutes {
     )
 
     /**
+     * 特殊追踪（追踪类/特殊追踪）：追踪电流、闪电链、雷云与回溯子弹，不分方向。
+     *
+     * 椒麻靓仔鸡（麻辣电流）/ 电流虎（闪电链）/ 霹雳马（雷云）/ 归元马（回溯子弹）
+     * 共用这一路：攻击都带追踪 / 索敌效果，不分方向，也不拆行。
+     * 拐卡名单只有霹雳马与归元马写了追踪增幅（莓果点心 / 香料虎 / 塔利亚神使，
+     * `specialTrackingSlot`）；椒麻靓仔鸡与电流虎的 CSV 拐卡名单是「无」，只挂全能增幅槽
+     * （战旗马），这一路的 [AmplifierCategory.Tracking] 实际只对霹雳马 / 归元马生效。
+     * 同组的鼠鼠蛋糕空投器与风力空投猪只有冷却时间星级表、没有攻击力，不走攻击路线，
+     * 拐槽留空。与专注追踪（[FocusTracking]）区分：那组是「专注」系召唤物 / 子弹，
+     * 这组是电流 / 雷云 / 回溯类特殊追踪攻击。
+     */
+    val SpecialTracking: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Tracking)),
+    )
+
+    /**
      * 单线投掷（投掷类/单线投手）：向前方一行投出一个投掷物。
      *
      * 与 [StraightLine] 同为单向，但投掷物是抛物线，吃的是投掷增幅（子弹类）而不是平射；

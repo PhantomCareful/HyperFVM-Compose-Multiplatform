@@ -541,6 +541,26 @@ internal fun focusTrackingSlot(): AmplifierSlot = AmplifierSlot(
 )
 
 /**
+ * 特殊追踪槽（追踪类/特殊追踪的霹雳马 / 归元马共用）：莓果点心、香料虎、塔利亚神使任选其一。
+ *
+ * 两张马的 CSV 拐卡名单是这三张（图标 x11120470 / x11120560 / x1112215a 都是不转形态），
+ * 不限形态；三张的增幅块都是追踪增幅（名单类），按 [AmplifierCategory.Tracking] 取倍率。
+ * 同组的椒麻靓仔鸡 / 电流虎的 CSV 拐卡名单是「无」，只挂全能增幅槽（战旗马），
+ * 不挂这个槽位；鼠鼠蛋糕空投器 / 风力空投猪没有攻击力，拐槽留空。
+ * 候选与 [dartTrackingSlot] / [focusTrackingSlot] 相同但语义不同（那两组分别是
+ * 飞镖追踪的 7 张卡与专注追踪的萌海马）；
+ * 塔利亚终转的「叠加增幅」开关与专业防空槽同一口径（[ThaliaEnvoyCard.crossRowBoost]）。
+ */
+internal fun specialTrackingSlot(): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.Tracking,
+    candidates = listOf(
+        AmplifierRef(BerryDessertCard.id, AmplifierCategory.Tracking),
+        AmplifierRef(SpiceTigerCard.id, AmplifierCategory.Tracking),
+        AmplifierRef(ThaliaEnvoyCard.id, AmplifierCategory.Tracking),
+    ),
+)
+
+/**
  * 5 方向类卡片（海星类）的五向增幅槽：五向增幅卡整类生效，四张都能选、不限形态。
  *
  * 与 [multiDirectionFiveWaySlot] 相对：四方向 / 多向类卡只认丰饶神三转及后续形态，

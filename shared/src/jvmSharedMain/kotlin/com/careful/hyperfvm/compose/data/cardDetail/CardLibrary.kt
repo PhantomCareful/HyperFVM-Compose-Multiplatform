@@ -60,6 +60,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.DreamyDonutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DualGunCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EggBoilerThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EggStealingDragonCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ElectricTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EnergyCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ErosEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EvilAvocadoCard
@@ -85,6 +86,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.GrapeGummyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrilledLanternfishCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrilledLizardThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GuguChickenCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.GuiyuanHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GunTowerCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GyroCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HadesEnvoyCard
@@ -121,10 +123,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MajesticTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MaltoseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MechanicalDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MilkTeaPigCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MouseCakeAirdropperCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MugwortCakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MusicBoxHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.NinjaChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.NobleXiaolongbaoCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.NumbingChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.NutStirFryerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.OdenPotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.OysterMushroomCard
@@ -181,6 +185,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.ThorEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThreeWayFrozenXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThreeWayKingXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThreeWayXiaolongbaoCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ThunderboltHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TripleLineRackCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.VitalityOxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WandSnakeCard
@@ -188,6 +193,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.WarBannerHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WarmChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WarmStovePupCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WaterTeaCupCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.WindAirdropPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WindmillDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WineGlassLampCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WoodenPlateCard
@@ -363,6 +369,17 @@ internal object CardLibrary {
      * 蜜糖陷阱只在 `card_data_1.csv` 里有数据，那张表没有分解字段、CSV 写「无」凭证，
      * 分解与凭证两栏留空；三张生肖卡的分解数据全是 0，凭证一栏留空。
      * 蜜糖陷阱的二转形态参与融合卡王冠海星刺身的合成，融合卡还没有详情页，相关卡片先留空。
+     * 「追踪类/特殊追踪」的 6 张卡（普通卡鼠鼠蛋糕空投器 / 椒麻靓仔鸡 + 4 张生肖卡风力空投猪 /
+     * 电流虎 / 霹雳马 / 归元马）：
+     * 鼠鼠蛋糕空投器与风力空投猪只有冷却时间星级表、没有攻击力，不走攻击路线、不挂拐卡槽位；
+     * 另外四张走特殊追踪路线（[AttackRoutes.SpecialTracking]），不分方向。
+     * 椒麻靓仔鸡与电流虎的 CSV 拐卡名单是「无」，只挂全能槽（战旗马）；
+     * 霹雳马与归元马的拐卡名单是莓果点心 / 香料虎 / 塔利亚神使（三张不限形态，
+     * [specialTrackingSlot]），另挂全能槽。电流虎有真爱结晶「电流虎结晶」。
+     * 鼠鼠蛋糕空投器只在 `card_data_1.csv` 里有数据，那张表没有分解字段、CSV 写「无」凭证，
+     * 分解与凭证两栏留空；椒麻靓仔鸡的 CSV 凭证写「无」，凭证一栏留空；
+     * 四张生肖卡的分解兑换用生肖宝珠（归元马全 0），凭证一栏留空。
+     * 鼠鼠蛋糕空投器的 CSV 二转写「暂未开放」，只记不转与一转两个形态。
      * 「产能类」的 16 张卡（排在防御卡之后）分三组：
      * 主职产火·常规型 9 张（小火炉 / 大火炉 / 酒杯灯 / 7周年蜡烛 / 阿波罗神使 /
      * 双子座精灵 / 咕咕鸡 / 暖暖鸡 / 火焰牛）：技能是「火苗产量」，
@@ -590,6 +607,16 @@ internal object CardLibrary {
         FluteHorseCard, // 仙笛马
         CuteSeahorseCard, // 萌海马
         CageGrassHorseCard, // 笼草马
+        // 追踪类/特殊追踪：鼠鼠蛋糕空投器与风力空投猪只有冷却时间星级表、没有攻击力，
+        // 不走攻击路线、不挂拐槽；另外四张走特殊追踪路线，不分方向；
+        // 椒麻靓仔鸡与电流虎的拐卡名单是「无」、只挂全能槽，
+        // 霹雳马与归元马的拐卡名单是莓果点心 / 香料虎 / 塔利亚神使（三张不限形态）。
+        MouseCakeAirdropperCard, // 鼠鼠蛋糕空投器
+        NumbingChickenCard, // 椒麻靓仔鸡
+        WindAirdropPigCard, // 风力空投猪
+        ElectricTigerCard, // 电流虎
+        ThunderboltHorseCard, // 霹雳马
+        GuiyuanHorseCard, // 归元马
         // 增幅类
         FirePotCard, // 火盆
         CactusGrillCard, // 刺梨烧烤盘
