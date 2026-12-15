@@ -21,12 +21,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.BlueberrySignalTowerCa
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BoboChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BombPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BouncyChickenCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.BoxingHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BubbleDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BubbleGumCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusGrillCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusSashimiCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CageGrassHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CancerElfCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CandiedCactusCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CandyBallThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CannedOxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CatPlateCard
@@ -71,6 +73,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.FirePotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FireShadowStinkySquidCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FireworkDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FireworkTigerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.FishboneCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FiveElementSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameOxCard
@@ -113,6 +116,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.JuicerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JumpingChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.KingXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.KuberaEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.KungFuDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LeoElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LibraElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LokiEnvoyCard
@@ -126,6 +130,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MagicGummyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MagicPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MajesticTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MaltoseCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MeatballChefCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MechanicalDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MilkTeaPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MouseCakeAirdropperCard
@@ -175,6 +180,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpoonRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpringTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StarRabbitCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SteelFishboneCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StinkySquidCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StinkyTofuThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StoneMillSoyMilkCard
@@ -206,6 +212,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.WindmillDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WineGlassLampCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WoodenPlateCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.XiaolongbaoCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.XinjiangNoodleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.YmirEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.YuanbaoDumplingPotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ZenHorseCard
@@ -407,6 +414,22 @@ internal object CardLibrary {
      * 凭证从 `card_desc.xml` 反查；食神谱「面包家族」记为攻击间隔减少 1.5 秒、体力提升 20%，
      * 勾选后参与星级表攻击间隔行的计算。
      * 两张生肖卡的分解兑换用生肖宝珠，凭证一栏留空；三指兔的 CSV 没有 `transfer_change`，人话解释留空。
+     * 「杂项类/近战类」的 7 张卡分两个小类：
+     * A.拳击类 4 张（普通卡新疆拉面 / 丸子厨师 + 生肖卡功夫汪 / 拳皇马）——
+     * 新疆拉面与功夫汪的星级表是「不转 / 一转」两条攻击力曲线（二转沿用一转），
+     * 功夫汪的图鉴冷却时间减少 2 秒只参与冷却计算；丸子厨师与拳皇马各只有一条攻击力曲线，
+     * 拳皇马的附加说明带「旋转拳机制说明」与「附加说明」两小节。
+     * B.鱼刺类（无法被啃食）3 张（普通卡鱼刺 / 钢鱼刺 / 糖渍刺梨）——
+     * 鱼刺的 CSV 一转 / 二转写「暂未开放」，只记不转形态；钢鱼刺的「需要底座」「减速」
+     * 与糖渍刺梨的「眩晕」记在卡片属性里，钢鱼刺的技能点照 CSV 原文；
+     * 糖渍刺梨的星级表是「不转 / 一转」两条攻击力曲线，食神谱「营地炖肉」冷却时间减少 3 秒
+     * （只参与冷却计算），二转「生腌酸刺梨」是融合卡刺梨烧烤盘初级融合的材料，
+     * 与刺梨烧烤盘通过「相关卡片」互跳。
+     * 七张卡的 CSV 拐卡名单全是「无」，都走近战路线（[AttackRoutes.MeleeStrike]，
+     * 吃不到任何名单类 / 子弹类增幅），只挂全能槽（战旗马）。
+     * 五张普通卡只在 `card_data_1.csv` 里有数据（没有分解字段），分解一栏留空；
+     * 丸子厨师 / 鱼刺的 CSV 凭证写「无」，凭证一栏留空；两张生肖卡的分解兑换用生肖宝珠
+     * （功夫汪本体与凭证有分解数、技能书为 0，拳皇马全 0），凭证一栏留空。
      * 「产能类」的 16 张卡（排在防御卡之后）分三组：
      * 主职产火·常规型 9 张（小火炉 / 大火炉 / 酒杯灯 / 7周年蜡烛 / 阿波罗神使 /
      * 双子座精灵 / 咕咕鸡 / 暖暖鸡 / 火焰牛）：技能是「火苗产量」，
@@ -438,6 +461,8 @@ internal object CardLibrary {
      * 火影怪味鱿鱼的四张材料卡（怪味鱿鱼 / 章鱼烧 / 双向水管 / 坚果爆炒机，
      * 其中章鱼烧 / 双向水管 / 坚果爆炒机同时还挂着各自金卡的反向入口），
      * 葡萄味软糖的四张材料卡（魔法软糖 / 泡泡糖 / 棉花糖 / 猫猫盘）各写着参与的融合阶段。
+     * 刺梨烧烤盘的两张初级材料卡（火盆 / 糖渍刺梨）已双向互跳，
+     * 深度融合与灵魂融合的材料卡还没迁移详情页。
      */
     val cards: List<DefenseCard> = listOf(
         // 管线类/水管类：子弹都是「前后直飞」或「四方向 / 五向」，全部可吃反弹增伤。
@@ -657,6 +682,19 @@ internal object CardLibrary {
         ThunderBaguetteCard, // 雷电长棍面包
         ThreeFingerRabbitCard, // 三指兔
         BarrierHorseCard, // 结界马
+        // 杂项类/近战类/A.拳击类：新疆拉面与功夫汪是「不转 / 一转」两条攻击力曲线，
+        // 丸子厨师与拳皇马各一条；七张近战卡拐卡名单全是「无」，只挂全能槽（战旗马），
+        // 走近战路线（吃不到任何外部增幅）；糖渍刺梨的食神谱「营地炖肉」与功夫汪的图鉴
+        // 都只参与冷却计算。
+        XinjiangNoodleCard, // 新疆拉面
+        MeatballChefCard, // 丸子厨师
+        KungFuDogCard, // 功夫汪
+        BoxingHorseCard, // 拳皇马
+        // 杂项类/近战类/B.鱼刺类（无法被啃食）：鱼刺只记不转形态，钢鱼刺的技能点照 CSV 原文；
+        // 糖渍刺梨是融合卡刺梨烧烤盘的初级材料，与刺梨烧烤盘通过「相关卡片」互跳。
+        FishboneCard, // 鱼刺
+        SteelFishboneCard, // 钢鱼刺
+        CandiedCactusCard, // 糖渍刺梨
         // 增幅类
         FirePotCard, // 火盆
         CactusGrillCard, // 刺梨烧烤盘

@@ -453,6 +453,20 @@ internal object AttackRoutes {
     val LinkStrike: List<AttackRoute> = listOf(
         AttackRoute(label = "", categories = emptySet()),
     )
+
+    /**
+     * 近战类（A.拳击类 / B.鱼刺类（无法被啃食））：贴近身前拍击或刺破路过的老鼠，
+     * 没有子弹飞行过程。
+     *
+     * 七张卡（普通卡新疆拉面 / 丸子厨师 / 鱼刺 / 钢鱼刺 / 糖渍刺梨 + 生肖卡功夫汪 / 拳皇马）
+     * 的 CSV 拐卡名单全是「无」，吃不到任何名单类 / 子弹类增幅，[AttackRoute.categories]
+     * 为空；食神谱、图鉴、结晶这些落在内部四段的加成照常生效，另挂全能槽（战旗马）。
+     * 糖渍刺梨的食神谱「营地炖肉」是冷却时间减少 3 秒；功夫汪的图鉴冷却时间减少 2 秒，
+     * 两者都只参与冷却计算，不进攻击力。
+     */
+    val MeleeStrike: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = emptySet()),
+    )
 }
 
 /**

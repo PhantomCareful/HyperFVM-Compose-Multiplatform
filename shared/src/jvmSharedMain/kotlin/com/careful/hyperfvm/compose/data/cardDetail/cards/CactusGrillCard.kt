@@ -15,17 +15,22 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.FusionEffect
 import com.careful.hyperfvm.compose.data.cardDetail.FusionSeries
+import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.fusionNumbers
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionMaterials
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
  * 刺梨烧烤盘：融合卡，CSV `card_data_2.csv` 的「刺梨烧烤盘」一行。
  *
  * 形态：刺梨烧烤盘 → 冰榴莲烤盘 → 缤纷杂果冰盘。
+ * 合成材料：岩烧烤盘（火盆二转）+ 生腌酸刺梨（糖渍刺梨二转）→ 刺梨烧烤盘；
+ * 深度融合与灵魂融合的材料卡还没迁移详情页，相关卡片先列已建好详情页的两张初级材料卡
+ * （[relatedFusionMaterials]，双向互相跳转）。
  * 融合卡没有转职凭证，凭证一栏不展示。
  * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），`star_M` / `star_U` 没有数据的列在页面上自动隐藏。
  * 品阶数据取自 CSV 的 `star_fusion`：初级 / 灵魂附加倍率参与「售后服务」里的计算，
@@ -158,6 +163,15 @@ internal object CactusGrillCard : DefenseCard {
         - 同行多个增幅时取最大为生效数值
         - 当增幅倍率＞5倍时**（注意是大于）**，造成0秒减速效果，可用于破火护盾BUFF
         """.trimIndent()
+
+    // 相关卡片：初级融合的两张材料卡（火盆的二转岩烧烤盘、糖渍刺梨的二转生腌酸刺梨）；
+    // 深度融合与灵魂融合的材料卡还没迁移详情页，先不列。写成 getter，
+    // 融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedFusionMaterials(
+            FirePotCard to CardStage.FusionInitial,
+            CandiedCactusCard to CardStage.FusionInitial,
+        )
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()
 }

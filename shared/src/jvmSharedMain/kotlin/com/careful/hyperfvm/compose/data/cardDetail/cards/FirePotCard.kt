@@ -18,6 +18,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.relatedGoldenCard
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
@@ -146,10 +147,12 @@ internal object FirePotCard : DefenseCard {
         - 同行多个增幅时取最大为生效数值
         """.trimIndent()
 
-    // 相关卡片：这张卡是「洛基神使」的原材料，反向入口用金卡的不转形态；
-    // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：这张卡既是合成金卡「洛基神使」的原材料（反向入口用金卡的不转形态），
+    // 也是融合卡「刺梨烧烤盘」初级融合的材料（二转岩烧烤盘）；
+    // 写成 getter，金卡、融合卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
-        get() = relatedGoldenCard(LokiEnvoyCard)
+        get() = relatedGoldenCard(LokiEnvoyCard) +
+            relatedFusionCard(CactusGrillCard, CardStage.FusionInitial)
 
     /**
      * 这张卡自己能被哪些拐增幅。
