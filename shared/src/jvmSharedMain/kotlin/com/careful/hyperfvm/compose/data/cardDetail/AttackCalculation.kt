@@ -5,7 +5,8 @@ package com.careful.hyperfvm.compose.data.cardDetail
  *
  * 游戏里同一张卡的子弹可能分别往不同方向飞，每一路能吃到的增幅不一样，
  * 所以增幅攻击力要一路一路算。反弹增伤不列在 [categories] 里：反弹回来的子弹
- * 从哪一路打出去都带同一份附伤，每一路都加。
+ * 从哪一路打出去都带同一份附伤，默认每一路都加；某一路的子弹不能被反弹时
+ * 用 [rebound] 关掉（蜂蜜史莱姆本体、糖人马的小糖马这类投掷路线，不叠反弹附伤）。
  */
 internal class AttackRoute(
     /** 这一路的叫法（「水平」「垂直」）；只有一条路时为空串，表头不写方向。 */
@@ -27,6 +28,14 @@ internal class AttackRoute(
      * 背向仍是未加食神谱的数值——只开食神谱时背向列不变，也不换强调色。
      */
     val noCookery: Boolean = false,
+    /**
+     * 这一路能不能吃反弹增伤；默认能吃。
+     *
+     * 投掷物不会被反弹，混编卡里某一行的攻击方式不能被反弹时关掉：
+     * 蜂蜜史莱姆的本体行是投掷物写 false（狂暴小史莱姆平射能吃反弹）；
+     * 糖人马的两行只有本体糖弹能被反弹，小糖马是投掷攻击，小糖马行写 false。
+     */
+    val rebound: Boolean = true,
 )
 
 /** 攻击路线的预设，卡数据直接引用。 */
@@ -467,6 +476,49 @@ internal object AttackRoutes {
     val MeleeStrike: List<AttackRoute> = listOf(
         AttackRoute(label = "", categories = emptySet()),
     )
+
+    /**
+     * 衍生类 1（蜂蜜史莱姆）：两条攻击力行分别对应本体与召唤物，各吃一种子弹类增幅。
+     *
+     * 蜂蜜史莱姆向前投射蜂蜜子弹（3×3十字溅射同样吃投掷增幅），走投掷增幅，
+     * 投掷物不会被反弹（[AttackRoute.rebound] 关闭）；
+     * 狂暴小史莱姆是平射子弹，走平射增幅，能被反弹并吃反弹增伤。
+     * 两行各配一路，只命中自己那一路的行（[AttackRoute.rows]），没有错配的交叉列。
+     */
+    val HoneySlime: List<AttackRoute> = listOf(
+        AttackRoute(
+            label = "",
+            categories = setOf(AmplifierCategory.Throw),
+            rows = setOf("蜂蜜史莱姆攻击力"),
+            rebound = false,
+        ),
+        AttackRoute(
+            label = "",
+            categories = setOf(AmplifierCategory.Straight),
+            rows = setOf("狂暴小史莱姆攻击力"),
+        ),
+    )
+
+    /**
+     * 衍生类 2（糖人马）：两条攻击力行分别对应本体与召唤物，各吃一种子弹类增幅；
+     * 且只有本体糖弹能被反弹。
+     *
+     * 糖人马向前/向后发射糖弹（附带穿透），走平射增幅，能被反弹并吃反弹增伤；
+     * 小糖马是投掷攻击，走投掷增幅，投掷物不会被反弹（[AttackRoute.rebound] 关闭）。
+     */
+    val CandyHorse: List<AttackRoute> = listOf(
+        AttackRoute(
+            label = "",
+            categories = setOf(AmplifierCategory.Straight),
+            rows = setOf("糖人马攻击力"),
+        ),
+        AttackRoute(
+            label = "",
+            categories = setOf(AmplifierCategory.Throw),
+            rows = setOf("小糖马攻击力"),
+            rebound = false,
+        ),
+    )
 }
 
 /**
@@ -742,7 +794,8 @@ private class OuterFactors(
  * 把生效的拐折算成这一条路的外层倍率。
  *
  * 落在哪个乘位由 [AmplifierCategory.lane] 决定：名单类相乘、子弹类相乘、全能额外加一份、
- * 反弹是固定加值。路线吃不到的名单类 / 子弹类直接跳过；反弹与全能不看路线，每一路都加。
+ * 反弹是固定加值。路线吃不到的名单类 / 子弹类直接跳过；反弹只看路线能不能被反弹
+ * （[AttackRoute.rebound]，蜂蜜史莱姆本体、糖人马的小糖马行走投掷路线不吃反弹），全能不看路线，每一路都加。
  */
 private fun Map<AmplifierCategory, Double>.outerFactors(route: AttackRoute): OuterFactors {
     var list = 1.0
@@ -751,8 +804,8 @@ private fun Map<AmplifierCategory, Double>.outerFactors(route: AttackRoute): Out
     var rebound = 0.0
     forEach { (category, value) ->
         when (category.lane) {
-            // 反弹是附在子弹上的固定加值，不分方向：反弹回来的子弹从哪一路打出去都带这份附伤。
-            AmplifierLane.Rebound -> rebound += value
+            // 反弹是附在子弹上的固定加值，不分方向：能被反弹的路线都带这份附伤。
+            AmplifierLane.Rebound -> if (route.rebound) rebound += value
             AmplifierLane.Roster -> if (category in route.categories) list *= value
             AmplifierLane.Bullet -> if (category in route.categories) bullet *= value
             // 全能增幅的数值就是附加比例（战旗马 0.76 即 +76%），在总攻击力之外再叠一份。

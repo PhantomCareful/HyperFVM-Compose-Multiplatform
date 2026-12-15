@@ -31,6 +31,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CageGrassHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CancerElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CandiedCactusCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CandyBallThrowerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CandyHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CannedOxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CatPlateCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CauldronSnakeCard
@@ -101,6 +102,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.HadesEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HamburgerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HerculesEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HestiaEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.HoneySlimeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HoneyTrapCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HongliuGrillCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HotdogCannonCard
@@ -435,6 +437,17 @@ internal object CardLibrary {
      * 五张普通卡只在 `card_data_1.csv` 里有数据（没有分解字段），分解一栏留空；
      * 丸子厨师 / 鱼刺的 CSV 凭证写「无」，凭证一栏留空；两张生肖卡的分解兑换用生肖宝珠
      * （功夫汪本体与凭证有分解数、技能书为 0，拳皇马全 0），凭证一栏留空。
+     * 「杂项类/衍生类」的 2 张卡（普通卡蜂蜜史莱姆 + 生肖卡糖人马）：
+     * 每张卡的星级表都有两条攻击力行，分别对应本体与召唤物，两行各吃一种子弹类增幅——
+     * 蜂蜜史莱姆本体吃投掷增幅、狂暴小史莱姆吃平射增幅（[AttackRoutes.HoneySlime]）；
+     * 糖人马本体吃平射增幅、小糖马吃投掷增幅（[AttackRoutes.CandyHorse]）。
+     * 能被反弹的只有狂暴小史莱姆与糖人马本体：蜂蜜史莱姆本体、小糖马都是投掷物，
+     * 各自路线用 rebound = false 关掉反弹附伤。
+     * 两卡都挂平射 / 投掷 / 反弹 / 全能槽；
+     * 糖人马技能表的糖人马间隔 / 小糖马间隔排成两列（与香肠同构）。
+     * 蜂蜜史莱姆只在 `card_data_1.csv` 里有数据（没有分解字段），分解一栏留空，
+     * 凭证写「无」留空，真爱结晶按 `card_desc.xml` 的「蜂蜜史莱姆结晶」（0x14900133）补；
+     * 糖人马分解用生肖宝珠（技能书为 0），凭证一栏留空，真爱结晶没有这一项。
      * 「产能类」的 16 张卡（排在防御卡之后）分三组：
      * 主职产火·常规型 9 张（小火炉 / 大火炉 / 酒杯灯 / 7周年蜡烛 / 阿波罗神使 /
      * 双子座精灵 / 咕咕鸡 / 暖暖鸡 / 火焰牛）：技能是「火苗产量」，
@@ -707,6 +720,12 @@ internal object CardLibrary {
         FishboneCard, // 鱼刺
         SteelFishboneCard, // 钢鱼刺
         CandiedCactusCard, // 糖渍刺梨
+        // 杂项类/衍生类：每张卡两条攻击力行对应本体与召唤物，各吃一种子弹类增幅；
+        // 蜂蜜史莱姆本体吃投掷、狂暴小史莱姆吃平射；糖人马本体吃平射、小糖马吃投掷。
+        // 狂暴小史莱姆与糖人马本体能被反弹吃反弹增伤，蜂蜜史莱姆本体与小糖马是投掷物、
+        // 各自路线关闭 rebound；两卡都挂平射 / 投掷 / 反弹 / 全能槽。
+        HoneySlimeCard, // 蜂蜜史莱姆
+        CandyHorseCard, // 糖人马
         // 增幅类
         FirePotCard, // 火盆
         CactusGrillCard, // 刺梨烧烤盘
