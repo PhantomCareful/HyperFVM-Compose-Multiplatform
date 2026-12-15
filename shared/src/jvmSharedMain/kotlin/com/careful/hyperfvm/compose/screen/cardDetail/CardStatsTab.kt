@@ -273,6 +273,8 @@ private fun StarSection(
             attackScale = inputs.stackScale,
             // 太阳饼的「生产时间减少2秒」直接减在产火间隔行上。
             fireRateReduction = inputs.bonus.fireRateReduction,
+            // 面包家族（雷电长棍面包）的「攻击间隔减少1.5秒」直接减在攻击间隔行上。
+            attackIntervalReduction = inputs.bonus.attackIntervalReduction,
             // 品阶选中的附加体力：只有标了 fusionHealth 的体力块会用到。
             fusionHealthBonus = { kind -> fusion?.healthAt(fusionSelection, kind) ?: 0.0 },
         ) +
@@ -606,6 +608,9 @@ private class StatColumn(
  * 不在这里乘系数，系数由 [attackSeries] 补进增幅攻击力那一列；元气牛任何形态都叠加，
  * 滑杆选出来的系数整块乘在攻击力行上。
  *
+ * 产火间隔减免（[fireRateReduction]）只作用在产火间隔行，攻击间隔减免
+ * （[attackIntervalReduction]）只作用在攻击间隔行，都是按秒直接减。
+ *
  * [fusionHealthBonus] 按路取产品阶选中的体力附加：[StatRow.fusionHealth] 非空的体力行
  * 把它加在每一格上（先加附加、再乘食神谱的体力倍率）；标了 [StatRow.healthDrainPerSecond]
  * 的承受时长行再按棉花体力折算（体力 ÷ 每秒伤害，上限 [CottonLifetimeMinutes] 分钟）。
@@ -617,6 +622,7 @@ private fun buildColumns(
     healthScale: Double,
     attackScale: Double = 1.0,
     fireRateReduction: Double = 0.0,
+    attackIntervalReduction: Double = 0.0,
     fusionHealthBonus: (FusionHealthKind) -> Double = { 0.0 },
 ): List<StatColumn> = run {
     // 承受时长由棉花体力折算：先找同一张卡里标了棉花的那一行当底稿。
@@ -627,8 +633,13 @@ private fun buildColumns(
     blocks.flatMap { block ->
         val bonus = if (block.kind == StatKind.Amplify) amplifyBonus else 0.0
         val scale = if (block.kind == StatKind.Health) healthScale else 1.0
-        // 太阳饼的「生产时间减少N秒」只作用在产火间隔行上，与冷却时间的直接减秒分开。
-        val reduction = if (block.kind == StatKind.FireRate) fireRateReduction else 0.0
+        // 太阳饼的「生产时间减少N秒」只作用在产火间隔行上，面包家族的「攻击间隔减少1.5秒」
+        // 只作用在攻击间隔行上，两者都与冷却时间的直接减秒分开。
+        val reduction = when (block.kind) {
+            StatKind.FireRate -> fireRateReduction
+            StatKind.AttackInterval -> attackIntervalReduction
+            else -> 0.0
+        }
         block.rows.map { row ->
             // 叠加增幅乘在基础攻击力上：只作用在攻击力行，体力 / 倍率行不受影响。
             val attackFactor = if (block.kind == StatKind.Attack && row.kind == StatKind.Attack) {

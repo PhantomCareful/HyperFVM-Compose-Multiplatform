@@ -36,6 +36,13 @@ private val HealthScalePattern = Regex("""体力提升(\d+(?:\.\d+)?)%""")
 /** 「冷却时间减少1秒」；原文里是中文量词，数字允许小数。 */
 private val CooldownReductionPattern = Regex("""冷却时间减少(\d+(?:\.\d+)?)秒""")
 
+/**
+ * 「攻击间隔减少1.5秒」：目前只有雷电长棍面包的面包家族食神谱走这个句式。
+ *
+ * 直接按秒减在星级表的攻击间隔行上；与图鉴「攻速提升X%」按帧折算不是一回事。
+ */
+private val AttackIntervalReductionPattern = Regex("""攻击间隔减少(\d+(?:\.\d+)?)秒""")
+
 /** 「增幅倍率提升0.1」：食神谱（毛血旺、塔拉萨神使）与图鉴都走这个句式。 */
 private val AmplifyBonusPattern = Regex("""增幅倍率提升(\d+(?:\.\d+)?)""")
 
@@ -103,11 +110,11 @@ internal fun DefenseCard.calculationSources(): List<CalculationSource> = buildLi
 /**
  * 「参与计算」里勾选出来的加成。
  *
- * 能落到界面上的有八类：体力倍率（基础资料的属性卡与星级表的体力行）、冷却时间减免
- * （基础资料的属性卡与技能表）、增幅倍率加值（「各种数据」的倍率表）、两段攻击力倍率
- * （食神谱一段、图鉴一段，乘在「各种数据」里新加的攻击力计算表上）、攻速加成
- * （「各种数据」技能表里的攻击间隔列，按帧折算）、以及两段产火加成（火苗产量倍率乘在
- * 产火单值上、生产时间减免直接减星级表的产火间隔行）。
+ * 能落到界面上的有九类：体力倍率（基础资料的属性卡与星级表的体力行）、冷却时间减免
+ * （基础资料的属性卡与技能表）、攻击间隔减免（直接减星级表的攻击间隔行）、增幅倍率加值
+ * （「各种数据」的倍率表）、两段攻击力倍率（食神谱一段、图鉴一段，乘在「各种数据」里
+ * 新加的攻击力计算表上）、攻速加成（「各种数据」技能表里的攻击间隔列，按帧折算）、
+ * 以及两段产火加成（火苗产量倍率乘在产火单值上、生产时间减免直接减星级表的产火间隔行）。
  *
  * 两段攻击力倍率必须分开存：游戏内的公式是先乘食神谱再乘图鉴，每一步都向下取整，
  * 合并成一个倍率会差出几点。攻速同理：每条来源单独取整（见 [attackInterval]）。
@@ -117,6 +124,8 @@ internal class CalculationBonus(
     val healthScale: Double = 1.0,
     /** 冷却时间减免秒数：「冷却时间减少1秒」→ 1.0。 */
     val cooldownReduction: Double = 0.0,
+    /** 攻击间隔减免秒数：「攻击间隔减少1.5秒」→ 1.5，从星级表的攻击间隔行减去。 */
+    val attackIntervalReduction: Double = 0.0,
     /** 增幅倍率加值：「增幅倍率提升0.1」→ 0.1，直接加在倍率表每一格上。 */
     val amplify: Double = 0.0,
     /** 食神谱的攻击力倍率：「攻击力提升10%」→ 1.1，乘在攻击力公式的食神谱一段。 */
@@ -138,9 +147,9 @@ internal class CalculationBonus(
 ) {
     /** 没有任何加成时不必重算，界面直接展示原文。 */
     val active: Boolean
-        get() = healthScale != 1.0 || cooldownReduction != 0.0 || amplify != 0.0 ||
-            cookeryAttack != 1.0 || collectionAttack != 1.0 || attackSpeeds.isNotEmpty() ||
-            productionScale != 1.0 || fireRateReduction != 0.0
+        get() = healthScale != 1.0 || cooldownReduction != 0.0 || attackIntervalReduction != 0.0 ||
+            amplify != 0.0 || cookeryAttack != 1.0 || collectionAttack != 1.0 ||
+            attackSpeeds.isNotEmpty() || productionScale != 1.0 || fireRateReduction != 0.0
 
     /**
      * 把一条加成原文里的效果叠进来；这句解析不出相关效果时原样返回。
@@ -151,13 +160,14 @@ internal class CalculationBonus(
     fun plus(effect: String, group: String): CalculationBonus {
         val health = HealthScalePattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
         val cooldown = CooldownReductionPattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
+        val interval = AttackIntervalReductionPattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
         val amplify = AmplifyBonusPattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
         val attack = AttackScalePattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
         val speed = AttackSpeedPattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
         val production = ProductionScalePattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
         val fireRate = FireRateReductionPattern.find(effect)?.groupValues?.get(1)?.toDoubleOrNull()
-        if (health == null && cooldown == null && amplify == null && attack == null && speed == null &&
-            production == null && fireRate == null
+        if (health == null && cooldown == null && interval == null && amplify == null && attack == null &&
+            speed == null && production == null && fireRate == null
         ) {
             return this
         }
@@ -166,6 +176,7 @@ internal class CalculationBonus(
             // 多条「体力提升」按叠乘处理：这条卡集里还没出现过同卡两条体力加成，先立个口径。
             healthScale = healthScale * (1.0 + (health ?: 0.0) / 100.0),
             cooldownReduction = cooldownReduction + (cooldown ?: 0.0),
+            attackIntervalReduction = attackIntervalReduction + (interval ?: 0.0),
             // 多条「增幅倍率提升」按加法叠加：0.1 + 0.05 就是 +0.15。
             amplify = this.amplify + (amplify ?: 0.0),
             cookeryAttack = if (group == CookerySourceGroup) cookeryAttack * attackScale else cookeryAttack,

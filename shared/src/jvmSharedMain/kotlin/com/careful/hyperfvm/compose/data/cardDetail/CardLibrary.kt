@@ -12,6 +12,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.AthenaGuardCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AuroraEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BangBangChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BaoBaoDragonCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.BarrierHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BeefHotpotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BerryDessertCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BigStoveCard
@@ -187,9 +188,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.ThaliaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThalassaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThetisEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThorEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ThreeFingerRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThreeWayFrozenXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThreeWayKingXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThreeWayXiaolongbaoCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ThunderBaguetteCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThunderboltHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TripleLineRackCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.VitalityOxCard
@@ -394,6 +397,16 @@ internal object CardLibrary {
      * 三张普通卡只在 `card_data_1.csv` 里有数据（没有分解字段），分解一栏留空；
      * 贪食蛙的 CSV 凭证写「无」，凭证一栏留空；混沌神使金卡分解用神谕之石，吞噬龙生肖卡分解用生肖宝珠。
      * 贪食蛙的 CSV 一转 / 二转写「暂未开放」，只记不转形态。
+     * 「杂项类/连携类」的 3 张卡（普通卡雷电长棍面包 + 生肖卡三指兔 / 结界马）：
+     * 雷电长棍面包与三指兔只有攻击间隔星级表、伤害是固定 900 灰烬伤害，不做攻击力计算、不挂拐槽；
+     * 两张卡都靠冷却类技能工作，雷电长棍面包只保留修复后的理想冷却值（60→28），标题写「冷却时间」，
+     * 三指兔的技能值照 CSV 原样（Lv1、Lv2 都是 54）。
+     * 结界马的星级表有攻击力曲线，拐卡名单是「无」，只挂全能槽（战旗马），
+     * 走无外部倍率的连携路线（[AttackRoutes.LinkStrike]）。
+     * 雷电长棍面包只在 `card_data_1.csv` 里有数据（没有分解字段），分解一栏留空，
+     * 凭证从 `card_desc.xml` 反查；食神谱「面包家族」记为攻击间隔减少 1.5 秒、体力提升 20%，
+     * 勾选后参与星级表攻击间隔行的计算。
+     * 两张生肖卡的分解兑换用生肖宝珠，凭证一栏留空；三指兔的 CSV 没有 `transfer_change`，人话解释留空。
      * 「产能类」的 16 张卡（排在防御卡之后）分三组：
      * 主职产火·常规型 9 张（小火炉 / 大火炉 / 酒杯灯 / 7周年蜡烛 / 阿波罗神使 /
      * 双子座精灵 / 咕咕鸡 / 暖暖鸡 / 火焰牛）：技能是「火苗产量」，
@@ -638,6 +651,12 @@ internal object CardLibrary {
         SpicyRiceCakeCrabCard, // 香辣年糕蟹
         DevourDragonCard, // 吞噬龙
         ChaosEnvoyCard, // 混沌神使
+        // 杂项类/连携类：雷电长棍面包与三指兔只有攻击间隔星级表、伤害为固定灰烬伤害，
+        // 不做攻击力计算、不挂拐槽；结界马的星级表有攻击力曲线，只挂全能槽（战旗马），
+        // 走吃不到外部倍率的连携路线。
+        ThunderBaguetteCard, // 雷电长棍面包
+        ThreeFingerRabbitCard, // 三指兔
+        BarrierHorseCard, // 结界马
         // 增幅类
         FirePotCard, // 火盆
         CactusGrillCard, // 刺梨烧烤盘

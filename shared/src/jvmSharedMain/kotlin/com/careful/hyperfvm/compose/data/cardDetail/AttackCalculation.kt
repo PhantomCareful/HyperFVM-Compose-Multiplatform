@@ -441,6 +441,18 @@ internal object AttackRoutes {
     val ArenaStrike: List<AttackRoute> = listOf(
         AttackRoute(label = "", categories = emptySet()),
     )
+
+    /**
+     * 连携类（结界马）：与同伴连成结界攻击内部老鼠，没有子弹飞行过程。
+     *
+     * CSV 的拐卡名单是「无」，吃不到任何子弹类 / 名单类增幅，[AttackRoute.categories]
+     * 为空；食神谱、图鉴、结晶这些落在内部四段的加成照常生效，另挂全能槽（战旗马）。
+     * 同组的雷电长棍面包与三指兔只有攻击间隔星级表、伤害是固定 900 灰烬伤害，
+     * 不做攻击力计算、不挂拐槽。
+     */
+    val LinkStrike: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = emptySet()),
+    )
 }
 
 /**
