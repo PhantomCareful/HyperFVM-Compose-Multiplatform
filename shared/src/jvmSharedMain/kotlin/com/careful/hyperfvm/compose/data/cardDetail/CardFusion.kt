@@ -10,13 +10,14 @@ package com.careful.hyperfvm.compose.data.cardDetail
  *
  * 每张融合卡的品阶表都由若干 [FusionSeries] 组成：行数、大标题与数值单位各卡不同
  * （刺梨烧烤盘是附加倍率与深度寒气，雪芭煮蛋器是定身概率 / 定身时间 / 毒气伤害 / 附加攻击力，
- * 葡萄味软糖是泡泡时间与深度融合 / 灵魂融合两段体力附加）。
+ * 葡萄味软糖是泡泡时间与深度融合 / 灵魂融合两段体力附加，仙人球海星刺身是初级 / 灵魂附加攻击力
+ * 与深度溅射伤害）。
  * 其中带 [FusionEffect] 的几行参与「售后服务」里的计算：初级 / 灵魂附加倍率按开关与滑杆
  * 选出这一档后相加，加在星级数据的增幅倍率表上；灵魂融合的附加攻击力进攻击力公式的
  * 「品阶附加攻击力」；初级 / 深度 / 灵魂三段按行附加攻击力（热狗耗油双菇对地 / 对空、
- * 机枪咖啡杯只有一行攻击力）加在对应行的基础攻击力上；深度融合 / 灵魂融合的附加体力
+ * 机枪咖啡杯与仙人球海星刺身只有一行攻击力）加在对应行的基础攻击力上；深度融合 / 灵魂融合的附加体力
  * 按 [FusionHealthKind] 加在星级表的体力列上；
- * 其余行（深度寒气、定身、毒气伤害、泡泡时间）只展示，不参与任何运算。
+ * 其余行（深度寒气、定身、毒气伤害、泡泡时间、溅射伤害）只展示，不参与任何运算。
  */
 internal class CardFusion(
     /** 品阶表的各行数据，顺序即页面上的展示顺序。 */
@@ -76,7 +77,7 @@ internal class CardFusion(
     /** 品阶表里有没有深度融合的按行附加攻击力：第一段按深度融合形态算时标题改叫深度融合。 */
     val hasDeepAttack: Boolean get() = deepGroundAttack != null || deepSingleAttack != null
 
-    /** 品阶表里有没有灵魂融合的不分行附加攻击力（机枪咖啡杯）：决定灵魂开关要不要出。 */
+    /** 品阶表里有没有灵魂融合的不分行附加攻击力（机枪咖啡杯 / 仙人球海星刺身）：决定灵魂开关要不要出。 */
     val hasSoulSingleAttack: Boolean get() = soulSingleAttack != null
 
     /** 品阶表里有没有灵魂融合的按行附加攻击力：决定灵魂开关要不要出。 */
@@ -124,8 +125,8 @@ internal class CardFusion(
      * 不出现在结果里。附加量加在对应行的基础攻击力上，与灵魂附加攻击力同一套口径——
      * 同样在食神谱 / 结晶 / 图鉴的乘法之前生效（[AttackInputs.tierBonusRows]）。
      *
-     * 机枪咖啡杯只有一行攻击力，三段不分行：统一挂在「攻击力」行上，三段相加就是
-     * CSV 的「三个附加总和」（两段相加就是「两个附加总和」，界面不再单列那两栏）。
+     * 机枪咖啡杯与仙人球海星刺身只有一行攻击力，各段不分行：统一挂在「攻击力」行上，
+     * 相加就是 CSV 的「三个附加总和 / 两个附加总和」（界面不再单列那几栏）。
      */
     fun primaryAttackAt(selection: FusionSelection): Map<String, Double> {
         if (!selection.primaryEnabled) return emptyMap()
@@ -145,7 +146,7 @@ internal class CardFusion(
                     }
                 put(AirAttackRowLabel, air)
             }
-            // 不分行的三段（机枪咖啡杯）：唯一攻击力行直接用「攻击力」标签，三段按开关相加。
+            // 不分行的三段（机枪咖啡杯 / 仙人球海星刺身）：唯一攻击力行直接用「攻击力」标签，各段按开关相加。
             if (primarySingleAttack != null || deepSingleAttack != null || soulSingleAttack != null) {
                 val single = (primarySingleAttack?.getOrNull(index) ?: 0.0) +
                     (if (selection.deepEnabled) deepSingleAttack?.getOrNull(index) ?: 0.0 else 0.0) +
@@ -234,7 +235,7 @@ internal enum class FusionEffect {
     SoulAirAttack,
 
     /**
-     * 初级融合附加攻击力（不分行）：加在唯一攻击力行「攻击力」上（机枪咖啡杯）。
+     * 初级融合附加攻击力（不分行）：加在唯一攻击力行「攻击力」上（机枪咖啡杯 / 仙人球海星刺身）。
      *
      * 与 [PrimaryGroundAttack] 的区别是不分对地 / 对空：单行攻击力的融合卡三段附加
      * 全部挂在同一行上，见 [CardFusion.primaryAttackAt]。
@@ -244,7 +245,7 @@ internal enum class FusionEffect {
     /** 深度融合附加攻击力（不分行）：与初级那一段相加成「两个附加总和」（机枪咖啡杯）。 */
     DeepSingleAttack,
 
-    /** 灵魂融合附加攻击力（不分行）：三段相加成「三个附加总和」（机枪咖啡杯）。 */
+    /** 灵魂融合附加攻击力（不分行）：机枪咖啡杯三段相加成「三个附加总和」，仙人球海星刺身与初级两段相加成「两个附加总和」。 */
     SoulSingleAttack,
 
     /** 深度融合的木盘体力附加：加在星级表的木盘体力列上。 */

@@ -19,6 +19,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.throwSlot
@@ -35,6 +36,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * `card_desc.xml` 里没有这张卡的结晶道具，真爱结晶一栏不写。
  * 售后服务：投掷物是抛物线，吃投掷增幅而不是平射（[AttackRoutes.SingleLineThrow]）；投掷物不会被反弹，不挂反弹槽。
  * 附加说明里的「不吃增幅」指击杀灰烬那一段伤害，投掷出去的蛋糕子弹本身仍吃投掷增幅。
+ * 相关卡片：二转「8周年红丝绒」是融合卡「奶油海星刺身」（仙人球海星刺身深度融合）的材料
+ * （[relatedFusionCard]）。
  */
 internal object Anniversary8CakeCard : DefenseCard {
 
@@ -138,7 +141,10 @@ internal object Anniversary8CakeCard : DefenseCard {
         - 可乐炸弹与蜡烛子弹发射相互独立
         """.trimIndent()
 
-    override val relatedCards: List<RelatedCard> = emptyList()
+    // 相关卡片：二转「8周年红丝绒」参与融合卡仙人球海星刺身的深度融合；
+    // 写成 getter，融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedFusionCard(CactusBallSeaStarSashimiCard, CardStage.FusionDeep)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(throwSlot(), universalSlot())
 

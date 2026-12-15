@@ -16,12 +16,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
 import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
 import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
 import com.careful.hyperfvm.compose.data.cardDetail.reboundSlot
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
@@ -36,7 +38,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
  * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。
  * 食神谱「沙坑羊排」记在 [cookeries]；`additional_info` 只剩一条附加说明，照抄进 [notes]。
- * 融合卡「仙人掌花酒架」「仙人球海星刺身」还没有详情页，相关卡片先留空。
+ * 相关卡片：二转「仙人掌花刺身」是融合卡「仙人球海星刺身」初级融合的材料（[relatedFusionCard]）；
+ * 融合卡「仙人掌花酒架」还没有详情页，另外的结果先留空。
  *
  * 售后服务：前方三行、正后方各一发共四发子弹，全部沿水平线直飞（[AttackRoutes.GunTower]），
  * 吃平射增幅；子弹被反弹时吃反弹卡的附伤。
@@ -156,6 +159,11 @@ internal object CactusSashimiCard : DefenseCard {
         ## 附加说明
         - 此类卡在使用后的下一局中，与其同星级的卡的星级图标会出现大小异常的bug😡
     """.trimIndent()
+
+    // 相关卡片：二转「仙人掌花刺身」参与融合卡仙人球海星刺身的初级融合；
+    // 写成 getter，融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedFusionCard(CactusBallSeaStarSashimiCard, CardStage.FusionInitial)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(straightSlot(), universalSlot(), reboundSlot())
 

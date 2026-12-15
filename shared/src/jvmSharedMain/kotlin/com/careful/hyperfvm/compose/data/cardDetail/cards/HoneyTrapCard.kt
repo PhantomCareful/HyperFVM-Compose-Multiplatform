@@ -18,6 +18,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
@@ -36,8 +37,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 售后服务：CSV 的拐卡名单是「无」，没有专属拐卡；但战旗马的全能增幅仍然生效，
  * 所以只挂全能槽（[universalSlot]）。蜜蜂仍走攻击路线（[AttackRoutes.FocusTracking]），
  * 星级表的攻击力照常展示。
- * 相关卡片：二转形态王冠蜜糖陷阱参与融合卡王冠海星刺身的合成，
- * 融合卡还没有详情页，相关卡片先留空（与仙人掌刺身同一处理）。
+ * 相关卡片：二转形态「王冠蜜糖陷阱」是融合卡「王冠海星刺身」（仙人球海星刺身灵魂融合）的材料
+ * （[relatedFusionCard]）。
  */
 internal object HoneyTrapCard : DefenseCard {
 
@@ -129,7 +130,10 @@ internal object HoneyTrapCard : DefenseCard {
         - 不占格子
     """.trimIndent()
 
-    override val relatedCards: List<RelatedCard> = emptyList()
+    // 相关卡片：二转「王冠蜜糖陷阱」参与融合卡仙人球海星刺身的灵魂融合；
+    // 写成 getter，融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedFusionCard(CactusBallSeaStarSashimiCard, CardStage.FusionSoul)
 
     // 拐卡名单是「无」：没有专属拐卡，只挂全能槽（战旗马）。
     override val amplifierSlots: List<AmplifierSlot> = listOf(universalSlot())

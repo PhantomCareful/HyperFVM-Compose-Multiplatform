@@ -24,6 +24,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.BouncyChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BoxingHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BubbleDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BubbleGumCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusBallSeaStarSashimiCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusGrillCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CactusSashimiCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CageGrassHorseCard
@@ -261,6 +262,10 @@ internal object CardLibrary {
      * 猪猪料理机是例外：背向子弹能过火（吃平射），且背向与其他方向的攻击力本就是两套数值，
      * 两行各配一路；背向还不吃食神谱加成，其余加成照常。拐卡名单里写了「平射增幅卡」的也只有它。
      * 全部子弹可以被反弹，都挂反弹槽。
+     * 融合卡仙人球海星刺身（海星类）紧跟材料卡炭烧海星，四张材料卡（炭烧海星 / 仙人掌刺身 /
+     * 8周年蛋糕 / 蜜糖陷阱）全部构建、已双向互跳；同样走五向路线（[AttackRoutes.SeaStarFiveWay]），
+     * 挂五向 / 反弹 / 全能槽；品阶表的初级 / 灵魂附加攻击力按开关加在唯一一行「攻击力」上，
+     * 深度融合的溅射伤害只展示。
      * 同一分组的「类海星类」9 张卡（4 张普通卡坚果爆炒机 / 邪恶牛油果 / 怪味鱿鱼 /
      * 元宝饺子鼎 + 金卡里格神使 + 4 张生肖卡厨师虎 / 烟花虎 / 星星兔 / 风车龙）：
      * 同样走 5 方向路线，但五向增幅的名单分三档——
@@ -383,7 +388,7 @@ internal object CardLibrary {
      * [focusTrackingSlot]），另挂全能槽；另外三张的名单是「无」，只挂全能增幅槽（战旗马）。
      * 蜜糖陷阱只在 `card_data_1.csv` 里有数据，那张表没有分解字段、CSV 写「无」凭证，
      * 分解与凭证两栏留空；三张生肖卡的分解数据全是 0，凭证一栏留空。
-     * 蜜糖陷阱的二转形态参与融合卡王冠海星刺身的合成，融合卡还没有详情页，相关卡片先留空。
+     * 蜜糖陷阱的二转形态王冠蜜糖陷阱参与融合卡仙人球海星刺身的灵魂融合，与融合卡通过「相关卡片」互跳。
      * 「追踪类/特殊追踪」的 6 张卡（普通卡鼠鼠蛋糕空投器 / 椒麻靓仔鸡 + 4 张生肖卡风力空投猪 /
      * 电流虎 / 霹雳马 / 归元马）：
      * 鼠鼠蛋糕空投器与风力空投猪只有冷却时间星级表、没有攻击力，不走攻击路线、不挂拐卡槽位；
@@ -449,10 +454,11 @@ internal object CardLibrary {
      * 体力 CSV 以万为单位、迁移时换成实际数值，星级表另有「承受时长」块（单位为分钟）。
      * 承载卡不发子弹、不参与攻击力计算，都不挂拐卡槽位。
      *
-     * 六张融合卡散在各分组里：刺梨烧烤盘归在增幅类，雪芭煮蛋器（投掷类/中型投手）
+     * 七张融合卡散在各分组里：刺梨烧烤盘归在增幅类，雪芭煮蛋器（投掷类/中型投手）
      * 紧跟煮蛋器投手，热狗耗油双菇（陆空兼备类/B）跟在耗油双菇之后，
      * 机枪咖啡杯（传统直线类）紧跟机枪小笼包，火影怪味鱿鱼（类海星类）紧跟材料卡怪味鱿鱼，
-     * 葡萄味软糖（承载类）紧跟它的第四张材料卡泡泡糖（强力辅助类）。
+     * 葡萄味软糖（承载类）紧跟它的第四张材料卡泡泡糖（强力辅助类），
+     * 仙人球海星刺身（海星类）紧跟材料卡炭烧海星。
      * 材料卡都在上面的分组里，两边通过「相关卡片」互跳：
      * 雪芭煮蛋器的四张材料卡（强袭煮蛋器 / 水果雪芭投手 / 铁板臭豆腐投手 / 终结者酒架），
      * 热狗耗油双菇的四张材料卡（皇家耗油双菇 / 热狗榴弹炮 / 红温咖啡喷壶 / 七彩糖葫芦弹），
@@ -460,7 +466,8 @@ internal object CardLibrary {
      * 「参与初级融合和灵魂融合」），
      * 火影怪味鱿鱼的四张材料卡（怪味鱿鱼 / 章鱼烧 / 双向水管 / 坚果爆炒机，
      * 其中章鱼烧 / 双向水管 / 坚果爆炒机同时还挂着各自金卡的反向入口），
-     * 葡萄味软糖的四张材料卡（魔法软糖 / 泡泡糖 / 棉花糖 / 猫猫盘）各写着参与的融合阶段。
+     * 葡萄味软糖的四张材料卡（魔法软糖 / 泡泡糖 / 棉花糖 / 猫猫盘）各写着参与的融合阶段，
+     * 仙人球海星刺身的四张材料卡（炭烧海星 / 仙人掌刺身 / 8周年蛋糕 / 蜜糖陷阱）同理。
      * 刺梨烧烤盘的两张初级材料卡（火盆 / 糖渍刺梨）已双向互跳，
      * 深度融合与灵魂融合的材料卡还没迁移详情页。
      */
@@ -549,6 +556,11 @@ internal object CardLibrary {
         // 5 方向类卡整类吃全部五向增幅卡，五向 / 反弹 / 全能对五个方向一律有效，不分方向；
         // 猪猪料理机例外：背向子弹能过火（吃平射）、数值单独一行，两行各配一路，且背向不吃食神谱。
         CharcoalGrilledSeaStarCard, // 炭烧海星
+        // 融合卡：仙人球海星刺身（海星类），紧跟在材料卡炭烧海星之后；
+        // 另外三张材料仙人掌刺身 / 8周年蛋糕 / 蜜糖陷阱在别的分组。
+        // 五向子弹走五向路线（不分方向），挂五向 / 反弹 / 全能槽；
+        // 品阶表初级 / 灵魂附加攻击力加在唯一攻击力行上，深度溅射伤害只展示。
+        CactusBallSeaStarSashimiCard, // 仙人球海星刺身
         HadesEnvoyCard, // 哈迪斯神使
         PigCookingMachineCard, // 猪猪料理机
         GyroCatCard, // 陀螺喵

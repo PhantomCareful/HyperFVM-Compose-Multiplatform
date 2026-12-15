@@ -24,6 +24,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
 import com.careful.hyperfvm.compose.data.cardDetail.fiveWaySlot
 import com.careful.hyperfvm.compose.data.cardDetail.reboundSlot
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.relatedGoldenCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
@@ -44,6 +45,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 售后服务：五向子弹（[AttackRoutes.SeaStarFiveWay]），五个方向的子弹对增幅卡一视同仁：
  * 五向增幅、反弹增伤、全能增幅对五个方向全部有效，所以不分方向。
  * CSV 的拐卡名单只有「五向增幅卡」，不挂平射槽；二转后子弹可以被反弹，挂反弹槽。
+ * 二转「芥末海星刺身」是融合卡「仙人球海星刺身」初级融合的材料（[relatedFusionCard]）。
  */
 internal object CharcoalGrilledSeaStarCard : DefenseCard {
 
@@ -176,9 +178,11 @@ internal object CharcoalGrilledSeaStarCard : DefenseCard {
     """.trimIndent()
 
     // 相关卡片：这张卡是合成金卡的必要素材，反向入口用金卡的不转形态；
-    // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    // 二转「芥末海星刺身」还是融合卡仙人球海星刺身的初级融合材料。
+    // 写成 getter，金卡 / 融合卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
-        get() = relatedGoldenCard(HadesEnvoyCard)
+        get() = relatedGoldenCard(HadesEnvoyCard) +
+            relatedFusionCard(CactusBallSeaStarSashimiCard, CardStage.FusionInitial)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(fiveWaySlot(), universalSlot(), reboundSlot())
 

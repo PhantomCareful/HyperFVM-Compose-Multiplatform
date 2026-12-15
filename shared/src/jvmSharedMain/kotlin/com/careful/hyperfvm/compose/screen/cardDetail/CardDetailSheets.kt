@@ -681,6 +681,7 @@ private fun LazyListScope.calculationGroup(
  * 雪芭煮蛋器只有灵魂融合的附加攻击力：灵魂开关直接当闸门，打开后才出滑杆。
  * 热狗耗油双菇与机枪咖啡杯有初级 / 深度 / 灵魂三段按行附加攻击力：逐级解锁——先开初级，
  * 深度融合开关才出现；再开深度融合，灵魂开关才出现。
+ * 仙人球海星刺身是初级 / 灵魂两段附加攻击力、深度融合只有展示行：先开初级，灵魂开关才出现。
  * 葡萄味软糖有两段体力附加（深度融合 / 灵魂融合），第一段是深度融合。
  * 初始全部关、滑杆停在 I 级；关掉闸门时滑杆一起收起，选择回到默认值。
  * 状态行只写这次真的开了的几段（「总附加倍率：X」「附加攻击力：Y」「木盘体力附加：Z」）。
@@ -691,8 +692,8 @@ private fun FusionCard(
     selection: FusionSelection,
     onSelectionChange: (FusionSelection) -> Unit,
 ) {
-    // 第一段：初级融合附加倍率（刺梨烧烤盘）、初级融合附加攻击力（热狗耗油双菇 / 机枪咖啡杯）
-    // 或深度融合附加体力（葡萄味软糖）。
+    // 第一段：初级融合附加倍率（刺梨烧烤盘）、初级融合附加攻击力（热狗耗油双菇 / 机枪咖啡杯 /
+    // 仙人球海星刺身）或深度融合附加体力（葡萄味软糖）。
     val hasFirstStage = fusion.hasPrimaryAmplify || fusion.hasPrimaryAttack || fusion.hasDeepHealth
     AppCard(
         modifier = Modifier
@@ -791,7 +792,7 @@ private fun fusionStageTitle(fusion: CardFusion, firstStage: Boolean): String = 
 private fun fusionActiveText(fusion: CardFusion, selection: FusionSelection): String = buildList {
     if (fusion.hasPrimaryAmplify) add("总附加倍率：${formatStatNumber(fusion.amplifyAt(selection))}")
     // 分行附加攻击力按行逐条列：热狗耗油双菇是「对地附加攻击力：X，对空附加攻击力：Y」；
-    // 机枪咖啡杯只有一行，三段相加后写成「附加攻击力：X」。
+    // 机枪咖啡杯与仙人球海星刺身只有一行，各段按开关相加后写成「附加攻击力：X」。
     if (fusion.hasPrimaryAttack && selection.primaryEnabled) {
         fusion.primaryAttackAt(selection).forEach { (row, value) ->
             add("${row.removeSuffix("攻击力")}附加攻击力：${formatStatNumber(value)}")

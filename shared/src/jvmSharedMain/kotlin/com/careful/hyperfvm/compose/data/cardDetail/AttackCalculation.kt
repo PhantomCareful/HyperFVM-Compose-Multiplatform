@@ -494,8 +494,9 @@ internal class AttackSeries(
  * 攻击力计算的全部输入。
  *
  * [bonus] 是食神谱 / 图鉴算出的倍率（体力、冷却也在这里，星级表与技能表各自取用）；
- * [tierBonus] / [tierBonusRows] 是融合卡品阶表里的品阶附加攻击力（雪芭煮蛋器灵魂融合的
- * 不分行附加 / 热狗耗油双菇初级融合的对地、对空分行附加）；
+ * [tierBonus] / [tierBonusRows] 是融合卡品阶表里的品阶附加攻击力（雪芭煮蛋器灵魂融合走
+ * [tierBonus]，热狗耗油双菇的对地 / 对空分行附加与机枪咖啡杯、仙人球海星刺身的单行附加走
+ * [tierBonusRows]）；
  * [crystal] 与 [goldenSupport] 是售后服务里真爱结晶与金卡援护选出来的两段；
  * [amplifiers] 是拐小节选出来的拐卡数值，按类别索引；[carry] 是国王体内小笼包的总攻击力。
  */
@@ -509,8 +510,9 @@ internal class AttackInputs(
      */
     val tierBonus: Double = 0.0,
     /**
-     * 按攻击力行的品阶附加攻击力（行标签 → 附加量）：热狗耗油双菇的初级融合对地 / 对空
-     * 附加各加在对应行上，不作用于其他行；取值见 [CardFusion.primaryAttackAt]。
+     * 按攻击力行的品阶附加攻击力（行标签 → 附加量）：热狗耗油双菇的对地 / 对空附加各加在
+     * 对应行上，机枪咖啡杯与仙人球海星刺身的单行附加挂在「攻击力」行上；取值见
+     * [CardFusion.primaryAttackAt]。
      *
      * 某行在这里没有附加时回退到 [tierBonus]。
      */
@@ -617,7 +619,7 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
             // （猪猪料理机的其他方向 / 背向两行各配一路，不出错配的交叉列）。
             val rowRoutes = attackRoutes.filter { it.rows.isEmpty() || row.label in it.rows }
             require(rowRoutes.isNotEmpty()) { "攻击力行「${row.label}」没有匹配的攻击路线" }
-            // 品阶附加攻击力按行取：分行附加（热狗耗油双菇对地 / 对空）优先，没有时用不分行的灵魂附加。
+            // 品阶附加攻击力按行取：单行 / 分行附加（热狗耗油双菇、机枪咖啡杯、仙人球海星刺身）优先，没有时用不分行的灵魂附加。
             val rowTierBonus = inputs.tierBonusRows[row.label] ?: inputs.tierBonus
             // 多条攻击力行时，表头第二行带上形态前缀；只有一行时不带。
             val form = row.label.removeSuffix(StatKind.Attack.label)
