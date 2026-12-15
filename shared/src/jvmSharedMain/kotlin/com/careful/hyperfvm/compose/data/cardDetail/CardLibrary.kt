@@ -31,6 +31,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CannedOxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CatPlateCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CauldronSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChakraRabbitCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ChaosEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CharcoalGrilledSeaStarCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChefTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CherryPuddingCard
@@ -49,6 +50,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CurryLobsterCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CurseSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CuteSeahorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DangDangTigerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DevourDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DianaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DianyiEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DizzyChickenCard
@@ -83,6 +85,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.GeminiElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GoldenCrowHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrainHarvestCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrapeGummyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.GreedyFrogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrilledLanternfishCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrilledLizardThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GuguChickenCard
@@ -90,6 +93,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.GuiyuanHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GunTowerCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GyroCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HadesEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.HamburgerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HerculesEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HestiaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HoneyTrapCard
@@ -164,6 +168,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SodaBubbleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SorbetEggBoilerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiceTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpicyHotpotCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SpicyRiceCakeCrabCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpinningChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpoonRabbitCard
@@ -380,6 +385,15 @@ internal object CardLibrary {
      * 分解与凭证两栏留空；椒麻靓仔鸡的 CSV 凭证写「无」，凭证一栏留空；
      * 四张生肖卡的分解兑换用生肖宝珠（归元马全 0），凭证一栏留空。
      * 鼠鼠蛋糕空投器的 CSV 二转写「暂未开放」，只记不转与一转两个形态。
+     * 「杂项类/吞噬类」的 5 张卡（普通卡汉堡包 / 贪食蛙 / 香辣年糕蟹 + 生肖卡吞噬龙 + 金卡混沌神使）：
+     * 星级数据都是「消化时间」，靠消化时间工作，吞噬类没有拐卡数据，不挂拐卡槽位、不做攻击力计算。
+     * 香辣年糕蟹与吞噬龙的二转形态是金卡混沌神使的合成材料，三张通过「相关卡片」互跳
+     * （金卡页列两张原材料的二转形态）。汉堡包的食神谱「美食豪华套餐」提升 40% 体力。
+     * 香辣年糕蟹 / 混沌神使 / 吞噬龙的附加说明里带「无法吞噬」老鼠清单，用 Markdown 表格原文保存，
+     * 小贴士弹层的 MarkdownText 按表格渲染。
+     * 三张普通卡只在 `card_data_1.csv` 里有数据（没有分解字段），分解一栏留空；
+     * 贪食蛙的 CSV 凭证写「无」，凭证一栏留空；混沌神使金卡分解用神谕之石，吞噬龙生肖卡分解用生肖宝珠。
+     * 贪食蛙的 CSV 一转 / 二转写「暂未开放」，只记不转形态。
      * 「产能类」的 16 张卡（排在防御卡之后）分三组：
      * 主职产火·常规型 9 张（小火炉 / 大火炉 / 酒杯灯 / 7周年蜡烛 / 阿波罗神使 /
      * 双子座精灵 / 咕咕鸡 / 暖暖鸡 / 火焰牛）：技能是「火苗产量」，
@@ -617,6 +631,13 @@ internal object CardLibrary {
         ElectricTigerCard, // 电流虎
         ThunderboltHorseCard, // 霹雳马
         GuiyuanHorseCard, // 归元马
+        // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
+        // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
+        HamburgerCard, // 汉堡包
+        GreedyFrogCard, // 贪食蛙
+        SpicyRiceCakeCrabCard, // 香辣年糕蟹
+        DevourDragonCard, // 吞噬龙
+        ChaosEnvoyCard, // 混沌神使
         // 增幅类
         FirePotCard, // 火盆
         CactusGrillCard, // 刺梨烧烤盘

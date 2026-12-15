@@ -1,20 +1,31 @@
 package com.careful.hyperfvm.compose.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -22,8 +33,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 附加说明的极简 Markdown 渲染。
  *
  * 只覆盖 CSV `additional_info` 里实际用到的语法：`## ` 标题、`- ` 列表、
- * `**强调**` 与普通段落；空行仅用于断段。表格、图片、链接等后续卡用到再补，
- * 目前遇到会按普通段落原样显示。
+ * `**强调**`、普通段落与 `|` 表格（表头 + `:---:` 对齐行 + 数据行）；
+ * 空行仅用于断段。图片、链接等后续卡用到再补，目前遇到会按普通段落原样显示。
  */
 @Composable
 fun MarkdownText(markdown: String, modifier: Modifier = Modifier) {
@@ -64,32 +75,174 @@ fun MarkdownText(markdown: String, modifier: Modifier = Modifier) {
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 )
+                is MarkdownBlock.Table -> MarkdownTable(block, accent)
             }
         }
     }
 }
 
-/** 一个 Markdown 块：标题 / 列表项 / 段落。 */
+/** 一个 Markdown 块：标题 / 列表项 / 段落 / 表格。 */
 private sealed interface MarkdownBlock {
     class Heading(val level: Int, val text: String) : MarkdownBlock
     class Bullet(val text: String) : MarkdownBlock
     class Paragraph(val text: String) : MarkdownBlock
+
+    class Table(
+        val header: List<String>,
+        val rows: List<List<String>>,
+        val aligns: List<TableAlign>,
+    ) : MarkdownBlock
 }
 
-/** 按行切块；空行只用于断段，不单独成块。 */
+/** 表格列的对齐方式，来自 Markdown 对齐行（如 `:---:`）；缺省左对齐。 */
+private enum class TableAlign {
+    Start, Center, End;
+
+    fun toTextAlign(): TextAlign = when (this) {
+        Start -> TextAlign.Start
+        Center -> TextAlign.Center
+        End -> TextAlign.End
+    }
+}
+
+/** 对齐行的单元格：至少一道横线，两侧可选冒号。 */
+private val TableAlignCellPattern = Regex(""":?-{1,}:?""")
+
+/** 按行切块；空行只用于断段，不单独成块。表格是连续以 `|` 开头的行。 */
 private fun parseMarkdown(markdown: String): List<MarkdownBlock> = buildList {
-    markdown.lineSequence().forEach { raw ->
-        val line = raw.trim()
+    val lines = markdown.lineSequence().map { it.trim() }.toList()
+    var index = 0
+    while (index < lines.size) {
+        val line = lines[index]
         when {
-            line.isEmpty() -> Unit
-            line.startsWith("#") -> add(
-                MarkdownBlock.Heading(
-                    level = line.takeWhile { it == '#' }.length,
-                    text = line.trimStart('#').trim(),
-                ),
+            line.isEmpty() -> index++
+            line.startsWith("#") -> {
+                add(
+                    MarkdownBlock.Heading(
+                        level = line.takeWhile { it == '#' }.length,
+                        text = line.trimStart('#').trim(),
+                    ),
+                )
+                index++
+            }
+            line.startsWith("|") -> {
+                val tableLines = mutableListOf<String>()
+                while (index < lines.size && lines[index].startsWith("|")) {
+                    tableLines += lines[index]
+                    index++
+                }
+                add(parseTable(tableLines))
+            }
+            line == "-" || line.startsWith("- ") -> {
+                add(MarkdownBlock.Bullet(line.removePrefix("-").trim()))
+                index++
+            }
+            else -> {
+                add(MarkdownBlock.Paragraph(line))
+                index++
+            }
+        }
+    }
+}
+
+/**
+ * 解析一组连续的表格行：首行是表头，第二行若是全由 `:?-+:?` 组成的对齐行就取对齐方式，
+ * 其余每行是一行数据。数据行按表头列数补齐或截断，列数始终一致。
+ */
+private fun parseTable(tableLines: List<String>): MarkdownBlock.Table {
+    val header = tableCells(tableLines.first())
+    val rest = tableLines.drop(1)
+    val alignCells = rest.firstOrNull()
+        ?.let(::tableCells)
+        ?.takeIf { cells -> cells.isNotEmpty() && cells.all { TableAlignCellPattern.matches(it) } }
+    val aligns = header.indices.map { column ->
+        val cell = alignCells?.getOrNull(column).orEmpty()
+        when {
+            cell.startsWith(":") && cell.endsWith(":") -> TableAlign.Center
+            cell.endsWith(":") -> TableAlign.End
+            else -> TableAlign.Start
+        }
+    }
+    val dataLines = if (alignCells != null) rest.drop(1) else rest
+    val rows = dataLines.map { line ->
+        val cells = tableCells(line)
+        List(header.size) { column -> cells.getOrElse(column) { "" } }
+    }
+    return MarkdownBlock.Table(header = header, rows = rows, aligns = aligns)
+}
+
+/** 把一行 `|a|b|` 拆成单元格文本，去掉首尾竖线并 trim 每格。 */
+private fun tableCells(line: String): List<String> =
+    line.removePrefix("|").removeSuffix("|").split('|').map { it.trim() }
+
+/** 把一张表格画成圆角边框网格：表头加粗，行间横线、列间竖线各一道。 */
+@Composable
+private fun MarkdownTable(table: MarkdownBlock.Table, accent: Color) {
+    val shape = RoundedCornerShape(10.dp)
+    val lineColor = MiuixTheme.colorScheme.onSurfaceContainerVariant.copy(alpha = 0.2f)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .border(1.dp, lineColor, shape),
+    ) {
+        MarkdownTableRow(
+            cells = table.header,
+            aligns = table.aligns,
+            accent = accent,
+            header = true,
+            lineColor = lineColor,
+        )
+        table.rows.forEach { row ->
+            HorizontalDivider(modifier = Modifier.fillMaxWidth(), color = lineColor)
+            MarkdownTableRow(
+                cells = row,
+                aligns = table.aligns,
+                accent = accent,
+                header = false,
+                lineColor = lineColor,
             )
-            line == "-" || line.startsWith("- ") -> add(MarkdownBlock.Bullet(line.removePrefix("-").trim()))
-            else -> add(MarkdownBlock.Paragraph(line))
+        }
+    }
+}
+
+/** 表格的一行：各格均分宽度，格与格之间夹一条竖线；行高按内容最高的那格对齐。 */
+@Composable
+private fun MarkdownTableRow(
+    cells: List<String>,
+    aligns: List<TableAlign>,
+    accent: Color,
+    header: Boolean,
+    lineColor: Color,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
+    ) {
+        cells.forEachIndexed { column, cell ->
+            if (column > 0) {
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .fillMaxHeight()
+                        .background(lineColor),
+                )
+            }
+            Text(
+                text = inlineMarkdown(cell, accent),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                style = MiuixTheme.textStyles.body2,
+                fontWeight = if (header) FontWeight.Medium else FontWeight.Normal,
+                color = if (header) {
+                    MiuixTheme.colorScheme.onSurfaceContainer
+                } else {
+                    MiuixTheme.colorScheme.onSurfaceContainerVariant
+                },
+                textAlign = aligns.getOrElse(column) { TableAlign.Start }.toTextAlign(),
+            )
         }
     }
 }
