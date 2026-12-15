@@ -71,6 +71,7 @@ import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
+import com.careful.hyperfvm.compose.platform.LocalRenderWarmup
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.platform.rememberAppResumeTick
@@ -190,6 +191,8 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     val orderState = remember(preferences) { CardOrderState { preferences.order } }
     val settings = LocalAppSettings.current
     val biometricGate = rememberBiometricGate()
+    // 预热舞台在启动遮挡层下方重复组合本页：跳过网络刷新与进程级标记，只预热界面本身。
+    val renderWarmup = LocalRenderWarmup.current
 
     // 首屏先用上次的结果渲染；一次都没成功过时卡片显示「请等待…」。
     var entries by remember { mutableStateOf(DashboardRepository.cached()?.entries.orEmpty()) }
@@ -224,6 +227,7 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     var showDetailSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(reloadToken) {
+        if (renderWarmup) return@LaunchedEffect
         // 进页面时的自动刷新也走这条协程，靠这个标记区分是不是手动下拉。
         val manual = refreshing
         // 收件箱的存档先读出来：顶栏角标靠它算条数，切回本页时也照样是现成的。
@@ -276,7 +280,7 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     val atDashboard = navigator.current() == Route.Main
     LaunchedEffect(atDashboard, resumeTick, reloadToken) {
         // 压栈去二级页时不动：那会儿人已经不在仪表盘，等返回再查。
-        if (!atDashboard) return@LaunchedEffect
+        if (renderWarmup || !atDashboard) return@LaunchedEffect
         // 失败保留上一次的结果：不为一次网络抖动把已经亮着的卡收掉。
         val hasNew = try {
             DataImageUpdateChecker.hasNewVersion(env)
@@ -295,7 +299,7 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     // 首次只记录不刷新——首屏那一轮 refresh 本身就会读到最新包。
     var installedPackVersion by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(atDashboard, resumeTick, reloadToken) {
-        if (!atDashboard) return@LaunchedEffect
+        if (renderWarmup || !atDashboard) return@LaunchedEffect
         // 数据包换过（更新页下载安装完返回）：欢乐扭蛋这类读包内文件的数据不能等
         // 用户手动下拉，这里直接自动刷一轮；刷新会让本效果重跑，那时版本已一致，不会重复触发。
         val installed = withContext(Dispatchers.IO) { DataPackRepository.installedVersion(env) }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.careful.hyperfvm.compose.platform.AppEnv
 import com.careful.hyperfvm.compose.platform.KeyValueStore
+import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_DARK
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_LIGHT
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_DARK
@@ -34,7 +35,10 @@ data class AppSettings(
     /** 全局界面缩放：只缩放 dp 的密度，不影响系统的字体缩放。 */
     val uiScale: Float = 1f,
     // 交互
-    /** 从屏幕边缘滑动返回上一页；关掉后只能走系统返回键 / 返回手势。 */
+    /**
+     * 从屏幕边缘滑动返回上一页；关掉后只能走系统返回键 / 返回手势。
+     * 仅 Android 端生效，桌面端不提供这一项且始终关闭（见 [isSlideBackEffective]）。
+     */
     val slideBackEnabled: Boolean = true,
     /**
      * 预见式返回动画：转场跟返回手势同时进行。
@@ -89,6 +93,15 @@ object ThemeStyle {
 /** 是否走柔光玻璃路线：既要选了玻璃，也要高级材质开着（玻璃离不开模糊）。 */
 val AppSettings.isGlassStyle: Boolean
     get() = enableBlur && themeStyle == ThemeStyle.Glass
+
+/**
+ * 实际生效的横滑返回开关。
+ *
+ * 这一项只在 Android 端提供；桌面端设置页隐藏了它，但存着的默认值仍然是 true，
+ * 不能让它把 Windows 上的边缘横滑返回偷偷打开，所以桌面端一律按关闭处理。
+ */
+val AppSettings.isSlideBackEffective: Boolean
+    get() = !isDesktopPlatform && slideBackEnabled
 
 /**
  * 悬浮底栏样式的持久化编号。

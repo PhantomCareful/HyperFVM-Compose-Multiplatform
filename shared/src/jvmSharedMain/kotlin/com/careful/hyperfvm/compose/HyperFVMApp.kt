@@ -3,29 +3,43 @@ package com.careful.hyperfvm.compose
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -33,16 +47,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.careful.hyperfvm.compose.component.effect.BgEffectBackground
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerHostOverlay
 import com.careful.hyperfvm.compose.data.bilibili.BiliAccount
 import com.careful.hyperfvm.compose.data.datapack.DataPackRepository
@@ -59,12 +80,15 @@ import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.LocalUpdateSettings
 import com.careful.hyperfvm.compose.data.settings.SettingsStore
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
+import com.careful.hyperfvm.compose.data.settings.isSlideBackEffective
 import com.careful.hyperfvm.compose.navigation.CrossActivityTransition
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.MainTab
 import com.careful.hyperfvm.compose.navigation.NavBackStackSaver
 import com.careful.hyperfvm.compose.navigation.Navigator
 import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.platform.RenderWarmup
+import com.careful.hyperfvm.compose.platform.isRenderWarmupActive
 import com.careful.hyperfvm.compose.screen.about.AboutScreen
 import com.careful.hyperfvm.compose.screen.about.CoContributorTeamScreen
 import com.careful.hyperfvm.compose.screen.about.ThanksAppScreen
@@ -116,6 +140,8 @@ import com.careful.hyperfvm.compose.screen.notification.NotificationInboxScreen
 import com.careful.hyperfvm.compose.screen.scoreShop.ScoreShopScreen
 import com.careful.hyperfvm.compose.screen.totalPay.TotalPayScreen
 import com.careful.hyperfvm.compose.screen.vip.VipScreen
+import com.careful.hyperfvm.compose.shared.Res
+import com.careful.hyperfvm.compose.shared.app_icon
 import com.careful.hyperfvm.compose.ui.AppBottomBar
 import com.careful.hyperfvm.compose.ui.AppBottomBarItem
 import com.careful.hyperfvm.compose.ui.LocalBackStackDepth
@@ -135,14 +161,23 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.painterResource
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.NavigationRail
 import top.yukonga.miuix.kmp.basic.NavigationRailDefaults
 import top.yukonga.miuix.kmp.basic.NavigationRailItem
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.BlendColorEntry
+import top.yukonga.miuix.kmp.blur.BlurBlendMode
+import top.yukonga.miuix.kmp.blur.BlurColors
+import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.glass.GlassNavigationRail
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
@@ -232,22 +267,285 @@ fun HyperFVMApp(env: AppEnv, store: SettingsStore, pendingRoute: MutableStateFlo
                     onDownload = { scope.launch { DataPackRepository.download(env) } },
                     onEnter = { gateActive = false },
                 ) { modifier ->
-                    Box(modifier) {
-                        MainFrame(pendingRoute)
-                        // Snackbar 宿主放在导航宿主之上：二级页面与图查看器展开时提示依旧可见。
-                        // 底部留出一级页面的悬浮底栏高度，避免提示被遮住。
-                        SnackbarHost(
-                            state = snackbarState,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .padding(bottom = if (env.capabilities.snackbarHints) 92.dp else 0.dp),
-                        )
-                    }
+                    StartupGate(
+                        pendingRoute = pendingRoute,
+                        snackbarState = snackbarState,
+                        modifier = modifier,
+                    )
                 }
             }
         }
     }
+}
+
+/**
+ * 启动遮挡与启动完成转场。
+ *
+ * 预热期间用不透明的启动页盖住正在预热的主界面；预热完成后借设置里的全局转场
+ * （miuix 滑动 / 跨活动两档）把主界面压上来，手感与数据包引导页进入主界面一致。
+ * 不运行预热（非 Windows OpenGL 或关闭高级材质）时直接显示主界面，不播转场。
+ */
+@Composable
+private fun StartupGate(
+    pendingRoute: MutableStateFlow<Route?>,
+    snackbarState: SnackbarHostState,
+    modifier: Modifier = Modifier,
+) {
+    val settings = LocalAppSettings.current
+    val env = LocalAppEnv.current
+    val warmupActive = remember { isRenderWarmupActive(settings) }
+    var warmupDone by remember { mutableStateOf(!warmupActive) }
+    // 转场结束后启动层彻底撤出组合，动态背景与玻璃节点不再后台运行。
+    var coverGone by remember { mutableStateOf(!warmupActive) }
+    // 预热进度只被启动遮挡层的进度条读取，写入不会让主界面整棵树重组。
+    val warmupProgress = remember { mutableFloatStateOf(0f) }
+    val startupProgress: () -> Float = remember { { warmupProgress.floatValue } }
+
+    val navTransition = if (settings.navTransitionStyle == 1) CrossActivityTransition else NavTransitions.MiuixDefault
+    // 时长与曲线跟着这套转场自己的 motion 走（与 PackGate 同一口径）。
+    val motion = remember(navTransition) { navTransition.motion.programmatic.toAnimationSpec() }
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val layoutSize = LocalWindowInfo.current.containerSize
+
+    // 0 = 启动页在栈顶，1 = 主界面在栈顶，与 PackGate / NavDisplay 同一口径。
+    val top = remember { Animatable(0f) }
+    LaunchedEffect(warmupDone) {
+        if (!warmupDone || !warmupActive) return@LaunchedEffect
+        top.animateTo(1f, motion)
+        coverGone = true
+    }
+
+    // 启动页：被覆盖的一层，转场结束才撤掉，免得动态背景在后台继续跑。
+    val coverScope = remember(navTransition, layoutDirection, density, layoutSize) {
+        GateTransitionScope(
+            depth = { top.value },
+            roleOf = { d -> if (d > 0f) NavRole.Covered else NavRole.Top },
+            layoutSize = layoutSize,
+            layoutDirection = layoutDirection,
+            density = density,
+        )
+    }
+    // 主界面：压上来的一层。
+    val mainScope = remember(navTransition, layoutDirection, density, layoutSize) {
+        GateTransitionScope(
+            depth = { top.value - 1f },
+            roleOf = { d -> if (d < 0f) NavRole.Incoming else NavRole.Top },
+            layoutSize = layoutSize,
+            layoutDirection = layoutDirection,
+            density = density,
+        )
+    }
+
+    Box(modifier = modifier.background(MiuixTheme.colorScheme.surface)) {
+        // 预热在启动页下方进行，完成后立刻撤下，转场期间不再占用渲染。
+        if (!warmupDone) {
+            RenderWarmup(
+                onProgress = { warmupProgress.floatValue = it },
+                onDone = { warmupDone = true },
+            )
+        }
+        val mainModifier = if (warmupActive) {
+            with(navTransition) { Modifier.fillMaxSize().transformEntry(mainScope) }
+        } else {
+            Modifier.fillMaxSize()
+        }
+        // 预热期间启动页压在最上层遮住主界面；预热完成后的推入转场里主界面是进入层，
+        // 必须画在启动页（被覆盖层）之上，进入页才会从右侧滑上来盖住启动页。
+        Box(modifier = mainModifier.zIndex(if (warmupDone) 2f else 0f)) {
+            MainFrame(pendingRoute)
+        }
+        // Snackbar 宿主放在导航宿主之上：二级页面与图查看器展开时提示依旧可见。
+        // 底部留出一级页面的悬浮底栏高度，避免提示被遮住。
+        SnackbarHost(
+            state = snackbarState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(bottom = if (env.capabilities.snackbarHints) 92.dp else 0.dp)
+                .zIndex(if (warmupDone) 4f else 1f),
+        )
+        if (!coverGone) {
+            Box(
+                modifier = with(navTransition) {
+                    Modifier.fillMaxSize().transformEntry(coverScope)
+                }.zIndex(if (warmupDone) 1f else 3f),
+            ) {
+                StartupCover(progress = startupProgress)
+            }
+        }
+    }
+}
+
+/** 启动页左右留白，与数据包引导页一致。 */
+private val StartupSidePadding = 24.dp
+
+/** 启动页图标边长与圆角，沿用关于页 logo 的玻璃语言。 */
+private val StartupIconSize = 100.dp
+private val StartupIconCornerRadius = 24.dp
+
+/** 大标题在 title1（32sp）基础上放大一档；英文品牌名比数据包页四字标题长，略收一档。 */
+private const val StartupTitleScale = 1.5f
+
+/** 玻璃节点的取样半径，与数据包引导页标题 / 关于页 logo 同一口径。 */
+private const val StartupBlurRadius = 150f
+
+/** 启动页图标与标题的混合参数，与数据包引导页 / 关于页同一套配方（Lab 通道参与混色）。 */
+private val StartupBlendLight = listOf(
+    BlendColorEntry(Color(0xcc4a4a4a), BlurBlendMode.ColorBurn),
+    BlendColorEntry(Color(0xff4f4f4f), BlurBlendMode.LinearLight),
+    BlendColorEntry(Color(0xff1af200), BlurBlendMode.Lab),
+)
+private val StartupBlendDark = listOf(
+    BlendColorEntry(Color(0xe6a1a1a1), BlurBlendMode.ColorDodge),
+    BlendColorEntry(Color(0x4de6e6e6), BlurBlendMode.LinearLight),
+    BlendColorEntry(Color(0xff1af500), BlurBlendMode.Lab),
+)
+
+/**
+ * 启动预热期间的遮挡层：参考数据包升级页，铺一层 OS3 动态色块背景；
+ * 图标与大标题走前景模糊呈现玻璃质感，下方是“正在启动”副标题与进度条。
+ *
+ * 预热在它下方进行，即使单帧长达几十毫秒，用户看到的也只是平滑流动的背景与进度；
+ * 进度只在 [StartupStatus] 内读取，写入不会让整个启动页（尤其是玻璃节点）跟着重组。
+ */
+@Composable
+private fun StartupCover(progress: () -> Float) {
+    val settings = LocalAppSettings.current
+    val backdrop = rememberAppBlurBackdrop()
+    val isInDark = isInDarkTheme()
+    val blend = remember(isInDark) {
+        if (isInDark) StartupBlendDark else StartupBlendLight
+    }
+    val glassColors = BlurDefaults.blurColors(blendColors = blend)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MiuixTheme.colorScheme.surface),
+    ) {
+        BgEffectBackground(
+            dynamicBackground = settings.enableBlur,
+            effectBackground = settings.enableBlur,
+            isOs3Effect = true,
+            isFullSize = true,
+            modifier = Modifier.fillMaxSize(),
+            // 取样层只录背景效果那一层渐变；图标与标题是它的兄弟，不能落进它的子树。
+            bgModifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(horizontal = StartupSidePadding),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Spacer(Modifier.weight(1f))
+                StartupIcon(backdrop = backdrop, colors = glassColors)
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    text = "HyperFVM",
+                    modifier = if (backdrop != null) {
+                        // 与数据包标题一致：先模糊背景效果，再用文字 alpha 当遮罩（DstIn），
+                        // 字身是玻璃、字外透明；shape 用矩形，圆角会切掉首尾字形的四角。
+                        Modifier.textureBlur(
+                            backdrop = backdrop,
+                            shape = RectangleShape,
+                            blurRadius = StartupBlurRadius,
+                            colors = glassColors,
+                            contentBlendMode = ComposeBlendMode.DstIn,
+                        )
+                    } else {
+                        Modifier
+                    },
+                    color = MiuixTheme.colorScheme.onBackground,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = MiuixTheme.textStyles.title1.fontSize * StartupTitleScale,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = "正在启动",
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    fontSize = MiuixTheme.textStyles.body1.fontSize,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(28.dp))
+                StartupStatus(progress = progress)
+                Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** 启动页图标：有取样层时与标题同一套前景模糊玻璃质感，否则退回主题色纯色图标。 */
+@Composable
+private fun StartupIcon(backdrop: LayerBackdrop?, colors: BlurColors) {
+    val painter = painterResource(Res.drawable.app_icon)
+    val tint = ColorFilter.tint(MiuixTheme.colorScheme.primary)
+    if (backdrop != null) {
+        Image(
+            modifier = Modifier
+                .size(StartupIconSize)
+                .textureBlur(
+                    backdrop = backdrop,
+                    shape = RoundedCornerShape(StartupIconCornerRadius),
+                    blurRadius = StartupBlurRadius,
+                    colors = colors,
+                    contentBlendMode = ComposeBlendMode.DstIn,
+                ),
+            painter = painter,
+            contentDescription = null,
+            colorFilter = tint,
+        )
+    } else {
+        Image(
+            modifier = Modifier.size(StartupIconSize),
+            painter = painter,
+            contentDescription = null,
+            colorFilter = tint,
+        )
+    }
+}
+
+/** 启动进度：进度条与百分比配色对齐数据包下载页；进度条本体在绘制阶段读进度，不逐帧重组。 */
+@Composable
+private fun StartupStatus(progress: () -> Float) {
+    val animatedProgress = animateFloatAsState(
+        targetValue = progress().coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 320, easing = LinearEasing),
+        label = "startupWarmupProgress",
+    )
+    val indicatorColor = MiuixTheme.colorScheme.onBackground
+    val progressColors = ProgressIndicatorDefaults.progressIndicatorColors(
+        foregroundColor = indicatorColor,
+        backgroundColor = indicatorColor.copy(alpha = 0.15f),
+    )
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        LinearProgressIndicator(
+            progress = { animatedProgress.value },
+            modifier = Modifier.fillMaxWidth(),
+            colors = progressColors,
+        )
+        Spacer(Modifier.height(10.dp))
+        StartupPercent(animatedProgress = animatedProgress)
+    }
+}
+
+/** 百分比文案单拆一个子组件：只在整数百分比变化时重组，不带着进度条一起刷。 */
+@Composable
+private fun StartupPercent(animatedProgress: State<Float>) {
+    val percent by remember {
+        derivedStateOf { (animatedProgress.value * 100).toInt() }
+    }
+    Text(
+        text = "$percent%",
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        fontSize = MiuixTheme.textStyles.body2.fontSize,
+        textAlign = TextAlign.Center,
+    )
 }
 
 /**
@@ -288,7 +586,7 @@ private fun PackGate(
 
     // 引导页：被覆盖的一层，转场结束才撤掉，免得它的动态背景在后台继续跑。
     val setupScope = remember(navTransition, layoutDirection, density, layoutSize) {
-        PackGateScope(
+        GateTransitionScope(
             depth = { top.value },
             roleOf = { d -> if (d > 0f) NavRole.Covered else NavRole.Top },
             layoutSize = layoutSize,
@@ -298,7 +596,7 @@ private fun PackGate(
     }
     // 主界面：压上来的一层。
     val mainScope = remember(navTransition, layoutDirection, density, layoutSize) {
-        PackGateScope(
+        GateTransitionScope(
             depth = { top.value - 1f },
             roleOf = { d -> if (d < 0f) NavRole.Incoming else NavRole.Top },
             layoutSize = layoutSize,
@@ -337,7 +635,7 @@ private fun PackGate(
  * 把 [NavTransition] 从 NavDisplay 里借到普通布局中用：它只读 scope 上的深度和手势上下文，
  * 这里给一条由动画驱动的深度，其余按「一次到顶的 push」填默认值。
  */
-private class PackGateScope(
+private class GateTransitionScope(
     private val depth: () -> Float,
     private val roleOf: (Float) -> NavRole,
     override val layoutSize: IntSize,
@@ -413,10 +711,12 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
     // 滑动返回是「交互」分组里的开关（默认开启，对应 miuix demo 的 Enable Swipe Back），
     // 方向是物理方向（不做 RTL 镜像），LTR 下左到右、RTL 下右到左；栈底页不可回退，
     // 手势自然不会触发。数据包更新页在栈顶、下载 / 准备进行中时临时关掉（不提供开关）。
+    // 这一项只在 Android 端提供：桌面端设置页隐藏了它，但存着的默认值仍是 true，
+    // 走 isSlideBackEffective 判定，桌面端始终关闭横滑返回。
     // 方向必须在这里算成一个值，NavDisplay 的 entry 参数只在 content 变化时重建，
     // 在 entry 里直接读状态永远不会生效。
     val swipeBackDirection = when {
-        !settings.slideBackEnabled -> NavSwipeDirection.None
+        !settings.isSlideBackEffective -> NavSwipeDirection.None
         navigator.current() == Route.DataPackUpdate && updateLocked -> NavSwipeDirection.None
         LocalLayoutDirection.current == LayoutDirection.Rtl -> NavSwipeDirection.RightToLeft
         else -> NavSwipeDirection.LeftToRight
@@ -708,9 +1008,23 @@ private fun RootPopupHostLayer(content: @Composable BoxScope.() -> Unit) {
  */
 @Composable
 private fun MainShell() {
+    val pagerState = rememberPagerState(pageCount = { MainTab.entries.size })
+    MainShellContent(pagerState)
+}
+
+/**
+ * 预热用的一级界面骨架：复用真实 [MainShellContent]，由 [RenderWarmup] 传入自己的
+ * [PagerState] 连续翻过四张一级页面，把翻页转场与各页首次组合、布局一起走一遍。
+ */
+@Composable
+internal fun MainShellWarmup(pagerState: PagerState) {
+    MainShellContent(pagerState)
+}
+
+@Composable
+private fun MainShellContent(pagerState: PagerState) {
     val settings = LocalAppSettings.current
     val isWide = isWideLayout()
-    val pagerState = rememberPagerState(pageCount = { MainTab.entries.size })
     // 顶栏/底栏/侧栏共用的取样层：它挂在内容区上，导航控件必须与内容区是兄弟节点。
     val contentBackdrop = rememberAppBlurBackdrop()
 
