@@ -37,6 +37,7 @@ import java.io.File
  * 界面与数据全部来自 :shared，这里只做窗口与托盘的壳。
  */
 fun main() {
+    configureRenderApi()
     // 环境与设置在窗口出现之前就建好：首帧直接是用户上次选择的配色。
     val env = DesktopAppEnv()
 
@@ -146,4 +147,21 @@ fun main() {
 
     // 正常退出时把锁和端口文件一起清掉；被强杀的情况由操作系统释放锁。
     instance.close()
+}
+
+/**
+ * Windows 桌面端默认走 OpenGL 渲染。
+ *
+ * Skiko 在 Windows 上默认用 Direct3D，miuix 的 RuntimeShader 首次绘制会在 RenderThread
+ * 同步编译，每次新页面的第一条着色器管线要几百毫秒，表现为首次进入二级页整帧冻结。
+ * OpenGL 下同一批着色器编译快一个数量级、渲染效果一致。显式设置了 SKIKO_RENDER_API
+ * 或 skiko.renderApi 时尊重外部覆盖；ARM64 版 Skiko 不支持 OpenGL，保持默认。
+ */
+private fun configureRenderApi() {
+    if (!System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)) return
+    val arch = System.getProperty("os.arch").orEmpty().lowercase()
+    if (arch.contains("aarch64") || arch.contains("arm64")) return
+    if (System.getenv("SKIKO_RENDER_API") != null) return
+    if (System.getProperty("skiko.renderApi") != null) return
+    System.setProperty("skiko.renderApi", "OPENGL")
 }

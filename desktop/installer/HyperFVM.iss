@@ -13,8 +13,8 @@
 #define AppName "HyperFVM"
 #define AppPublisher "HyperFVM"
 #define AppExeName "HyperFVM.exe"
-; createDistributable 的产物目录；本文件位于 desktop/installer 下。
-#define DistDir "..\build\compose\binaries\main\app\HyperFVM"
+; createReleaseDistributable 的产物目录（release 构建类型挂了 AppCDS）；本文件位于 desktop/installer 下。
+#define DistDir "..\build\compose\binaries\main-release\app\HyperFVM"
 
 [Setup]
 ; AppId 是卸载条目的唯一身份：一旦发布就不要改，否则升级会被当成另一个程序重新装一份。
@@ -23,15 +23,18 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher={#AppPublisher}
-DefaultDirName={autopf}\{#AppName}
+; 按用户安装到 %LOCALAPPDATA%\Programs：不弹 UAC，应用目录归当前用户所有、可写，
+; AppCDS 共享归档（-XX:SharedArchiveFile=$APPDIR/app.jsa）才能落盘。
+; 旧的管理员安装（Program Files）需要先手动卸载一次，否则会被当成升级装到只读目录。
+DefaultDirName={userpf}\{#AppName}
 DefaultGroupName={#AppName}
 ; 开始菜单文件夹自动建，不再单独占一页向导。
 DisableProgramGroupPage=yes
-; 装进 Program Files 需要提权；卸载项也只登记到本机。
-PrivilegesRequired=admin
+; 装进用户目录不需要提权；卸载项只登记到当前用户。
+PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-OutputDir=..\build\compose\binaries\main\inno
+OutputDir=..\build\compose\binaries\main-release\inno
 OutputBaseFilename={#AppName}-{#AppVersion}-setup
 Compression=lzma2/max
 SolidCompression=yes

@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -126,6 +130,16 @@ fun AppBottomSheet(
     insideMargin: DpSize = BottomSheetDefaults.insideMargin,
     content: @Composable () -> Unit,
 ) {
+    // 隐藏状态下不组合任何内容：miuix 的弹层只在首次 show=true 时播入场动画，
+    // 一直藏着就把整个弹层及其列表/图片一起冷初始化，白白拖慢页面首次进入。
+    // 展示过之后保持挂载到退出动画结束（miuix 只在退场播完时回调 onDismissFinished）。
+    var mounted by remember { mutableStateOf(show) }
+    if (show) mounted = true
+    if (!mounted) return
+    val handleDismissFinished: () -> Unit = {
+        mounted = false
+        onDismissFinished?.invoke()
+    }
     // 连续快速返回时 miuix 的转场窗口会让弹层自己的返回处理器暂时失效，这里登记一份
     // 根级兜底（见 OverlayBackFallback），第二次返回照样能关掉弹层。
     OverlayBackFallbackEffect(show = show, onDismissRequest = onDismissRequest)
@@ -164,7 +178,7 @@ fun AppBottomSheet(
             show = show,
             backdrop = backdrop,
             title = title,
-            onDismissFinished = onDismissFinished,
+            onDismissFinished = handleDismissFinished,
             enableNestedScroll = enableNestedScroll,
             renderInRootScaffold = hostInRootScaffold,
             // 0.9.5-rc01 起默认把标题栏改成覆盖式并在滚动时加渐进模糊头部（内容需要吃
@@ -180,7 +194,7 @@ fun AppBottomSheet(
         show = show,
         title = title,
         onDismissRequest = onDismissRequest,
-        onDismissFinished = onDismissFinished,
+        onDismissFinished = handleDismissFinished,
         enableNestedScroll = enableNestedScroll,
         renderInRootScaffold = hostInRootScaffold,
         insideMargin = insideMargin,
@@ -208,6 +222,14 @@ fun AppDialog(
     onDismissFinished: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    // 与 AppBottomSheet 同一套懒组合：没打开过就不组合，退出动画结束后再撤下。
+    var mounted by remember { mutableStateOf(show) }
+    if (show) mounted = true
+    if (!mounted) return
+    val handleDismissFinished: () -> Unit = {
+        mounted = false
+        onDismissFinished?.invoke()
+    }
     // 与 AppBottomSheet 同一套返回兜底，见 OverlayBackFallback。
     OverlayBackFallbackEffect(show = show, onDismissRequest = onDismissRequest)
     val settings = LocalAppSettings.current
@@ -222,7 +244,7 @@ fun AppDialog(
             backdrop = overlayBackdrop(),
             title = title,
             summary = summary,
-            onDismissFinished = onDismissFinished,
+            onDismissFinished = handleDismissFinished,
             content = { panelContent() },
         )
         return
@@ -232,7 +254,7 @@ fun AppDialog(
         title = title,
         summary = summary,
         onDismissRequest = onDismissRequest,
-        onDismissFinished = onDismissFinished,
+        onDismissFinished = handleDismissFinished,
         content = panelContent,
     )
 }

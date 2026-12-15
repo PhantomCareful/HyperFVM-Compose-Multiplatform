@@ -88,12 +88,13 @@ object DataImageThumbnails {
     fun peekViewerPreview(file: File): ImageBitmap? = viewerPreviews.get(fileKey(file))
 
     /**
-     * 预热解码专用线程池：最多两路并行。
+     * 全模块共用的解码线程池：最多两路并行。
      *
-     * 整图 PNG 采样解码是重 CPU 活，屏幕上同时有五六张卡轮流预热时，
-     * 不限并发会把滚动期间的 CPU 抢光；限成两路后干脆排队，宁可慢一点。
+     * 卡片缩略图、整图预热与放大图都是重 CPU 的 PNG 解码，统一排同一个队：
+     * 卡片缩略图之前直接跑在 [Dispatchers.IO]（桌面默认 64 线程）上，首屏几张卡
+     * 一起解会把 CPU 抢光，连刚显示出来的界面也跟着卡；限成两路后宁可慢一点。
      */
-    private val previewDispatcher = Dispatchers.IO.limitedParallelism(2)
+    private val decodeDispatcher = Dispatchers.IO.limitedParallelism(2)
 
     /**
      * 预热解码的作用域，独立于调用方：卡片滚出屏幕时预热的协程会被取消，
@@ -101,7 +102,7 @@ object DataImageThumbnails {
      *
      * 用 [SupervisorJob]：单张图解码失败不能带走整个作用域。
      */
-    private val previewScope = CoroutineScope(SupervisorJob() + previewDispatcher)
+    private val previewScope = CoroutineScope(SupervisorJob() + decodeDispatcher)
 
     /** 正在解码中的预热任务：同一张图只解一次，后来者等同一个结果。 */
     private val previewJobs = ConcurrentHashMap<String, Deferred<ImageBitmap?>>()
@@ -191,7 +192,7 @@ object DataImageThumbnails {
      * @param heightRatio 卡片显示区域的高宽比，用来决定纵向要解多高。
      */
     suspend fun load(file: File, targetWidthPx: Int, heightRatio: Float): ImageBitmap? =
-        withContext(Dispatchers.IO) {
+        withContext(decodeDispatcher) {
             val key = cacheKey(file, targetWidthPx, heightRatio)
             val cached = cache.get(key)
             val image = cached

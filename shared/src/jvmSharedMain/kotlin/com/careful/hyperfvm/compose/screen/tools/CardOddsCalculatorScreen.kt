@@ -415,11 +415,26 @@ private fun rememberCardOddsSelection(): CardOddsSelection {
             appliedPreset = prefs.readRange(KeyPreset, -1, -1, CardOddsData.Presets.lastIndex),
         )
     }
+    // 记住最近一次落盘的值：首次进入读到的状态还没变过，不必在转场帧里把
+    // 11 个键和整个配置文件重写一遍；真正改动了选项之后才写盘。
+    val persisted = remember {
+        intArrayOf(
+            selection.main, selection.sub1, selection.sub1Category,
+            selection.sub2, selection.sub2Category, selection.sub3, selection.sub3Category,
+            selection.clover, selection.vip, selection.consortia, selection.appliedPreset,
+        )
+    }
     LaunchedEffect(
         selection.main, selection.sub1, selection.sub1Category,
         selection.sub2, selection.sub2Category, selection.sub3, selection.sub3Category,
         selection.clover, selection.vip, selection.consortia, selection.appliedPreset,
     ) {
+        val current = intArrayOf(
+            selection.main, selection.sub1, selection.sub1Category,
+            selection.sub2, selection.sub2Category, selection.sub3, selection.sub3Category,
+            selection.clover, selection.vip, selection.consortia, selection.appliedPreset,
+        )
+        if (current.contentEquals(persisted)) return@LaunchedEffect
         prefs.putInt(KeyMain, selection.main)
         prefs.putInt(KeySub1, selection.sub1)
         prefs.putInt(KeySub1Category, selection.sub1Category)
@@ -432,6 +447,7 @@ private fun rememberCardOddsSelection(): CardOddsSelection {
         prefs.putInt(KeyConsortia, selection.consortia)
         prefs.putInt(KeyPreset, selection.appliedPreset)
         prefs.commit()
+        current.copyInto(persisted)
     }
     return selection
 }

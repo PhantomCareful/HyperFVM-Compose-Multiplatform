@@ -9,6 +9,7 @@ import java.io.File
 import java.net.URI
 import java.nio.file.Files
 import java.util.Properties
+import java.util.concurrent.ConcurrentHashMap
 import javax.swing.filechooser.FileSystemView
 
 /**
@@ -116,7 +117,11 @@ class DesktopAppEnv : AppEnv {
         System.getProperty("hyperfvm.versionCode")?.toLongOrNull() ?: 0L
 
     override fun prefs(name: String): KeyValueStore =
-        DesktopKeyValueStore(File(filesDir, "$name.properties"))
+        prefsStores.computeIfAbsent(name) { DesktopKeyValueStore(File(filesDir, "$it.properties")) }
+
+    // 同一个名字只建一份：否则每次进入使用偏好的页面（如强卡计算器）都要在
+    // 组合线程里重新读一遍磁盘，还会让多个页面各自持有不同步的内存副本。
+    private val prefsStores = ConcurrentHashMap<String, KeyValueStore>()
 
     override fun openUrl(url: String): Boolean = runCatching {
         val uri = URI(url)

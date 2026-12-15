@@ -11,7 +11,7 @@ data class ImageSize(val width: Int, val height: Int)
  * 数据图接近 5000×13000，整图解码会吃掉几十 MB，瀑布流卡片只要露出顶部一小块。
  * 两端各用系统能力实现同一套语义：
  * - Android：`BitmapRegionDecoder` + `BitmapFactory.Options.inSampleSize`
- * - 桌面：`ImageIO` 的 `setSourceRegion` + `setSourceSubsampling`
+ * - 桌面：PNG 走自带的流式区域解码，其它格式退回 `ImageIO` 的 `setSourceRegion` + `setSourceSubsampling`
  *
  * 用字符串路径而不是 `File`，是为了让接口能声明在 commonMain 里。
  */

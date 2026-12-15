@@ -1,3 +1,4 @@
+import org.jetbrains.compose.desktop.application.dsl.AotMode
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.File
 import java.util.Properties
@@ -60,6 +61,20 @@ compose.desktop {
         )
         // jpackage 只存在于完整 JDK：指向 Gradle 自动供给的 Zulu JDK 21。
         javaHome = "D:/Warehouse/Android/AndroidStudio/.gradle/jdks/azul_systems__inc_-21-amd64-windows.2"
+        // AppCDS 挂在 release 构建类型上：Compose 插件只在这个入口开放 AOT 配置。
+        // AppCdsAuto 会在 createReleaseRuntimeImage 时用 jlink 生成基础 CDS 归档
+        // （runtime/bin/server/classes.jsa）并保留 java.exe，否则 -XX:+AutoCreateSharedArchive
+        // 会被 JVM 静默忽略（VM.flags 显示 -AutoCreateSharedArchive，归档永远不会生成）。
+        // 它同时把 -XX:SharedArchiveFile=$APPDIR/app.jsa 与 -XX:+AutoCreateSharedArchive
+        // 自动写进 jpackage 的 java-options，不需要再手工加到 nativeDistributions.jvmArgs。
+        // 归档落在可写的应用目录：Inno 已改为按用户安装，应用目录对当前用户可写。
+        buildTypes {
+            release {
+                // release 默认会跑 ProGuard；这里只需要它的 AOT 通道，不要混淆/裁剪。
+                proguard.isEnabled.set(false)
+                aot { mode = AotMode.AppCdsAuto }
+            }
+        }
         nativeDistributions {
             // 安装包里也要带上同一组属性：KEY 缺了只能走限流接口，版本号缺了「关于」页显示 dev。
             jvmArgs += listOf(
@@ -68,7 +83,7 @@ compose.desktop {
                 "-Dhyperfvm.versionCode=$desktopVersionCode",
             )
             // 不声明 targetFormats：Windows 安装包改由 Inno Setup 出（见下文 packageInnoSetup），
-            // jpackage 只负责 createDistributable 那个 app-image，packageMsi 任务因此不再注册。
+            // jpackage 只负责 createReleaseDistributable 那个 app-image，packageMsi 任务因此不再注册。
             packageName = "HyperFVM"
             packageVersion = desktopAppVersion
             description = "HyperFVM Desktop"
@@ -120,15 +135,16 @@ fun locateIscc(): String {
 
 tasks.register<Exec>("packageInnoSetup") {
     group = "compose desktop"
-    description = "用 Inno Setup 生成带向导的 Windows 安装包（内部先跑 createDistributable）"
-    dependsOn("createDistributable")
+    description = "用 Inno Setup 生成带向导的 Windows 安装包（内部先跑 createReleaseDistributable）"
+    // 走 release 构建类型：只有它挂了 AppCDS（createReleaseRuntimeImage 生成基础 CDS 归档）。
+    dependsOn("createReleaseDistributable")
     workingDir = layout.projectDirectory.dir("installer").asFile
     args("HyperFVM.iss", "/DAppVersion=$desktopAppVersion")
     doFirst { executable = locateIscc() }
 }
 
 // 不声明 targetFormats 后，jpackage 剩下那几个打包任务已经无格式可打，
-// 逐个关掉：Gradle 面板里只留 createDistributable 和 packageInnoSetup，避免误点。
+// 逐个关掉：Gradle 面板里只留 createReleaseDistributable 和 packageInnoSetup，避免误点。
 tasks.matching {
     it.name in setOf(
         "package",
