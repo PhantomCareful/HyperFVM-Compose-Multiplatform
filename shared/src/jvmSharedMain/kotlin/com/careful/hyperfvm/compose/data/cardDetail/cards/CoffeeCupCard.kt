@@ -22,6 +22,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
 import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
+import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
  * 咖啡杯：普通卡（管线类/传统直线类），CSV `card_data_1.csv` 的「咖啡杯」一行。
@@ -30,8 +31,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * 星级曲线、技能与凭证照 CSV 与 `card_desc.xml` 反查；食神谱只有咖啡奶茶、猫屎咖啡两条。
  * 没有真爱结晶：`card_desc.xml` 里的「咖啡杯」没有结晶道具，不挂结晶。
  *
- * 售后服务：CSV 的 `corresponding_auxiliary_card` 是「无」：没有任何增幅卡对它生效，
- * 所以不挂增幅槽位；但它自己的子弹仍走攻击路线（[AttackRoutes.StraightLine]），
+ * 售后服务：CSV 的 `corresponding_auxiliary_card` 是「无」：没有专属拐卡（名单类 / 子弹类
+ * 增幅都吃不到），但战旗马的全能增幅仍然生效（实机确认），所以只挂全能槽（[universalSlot]）；
+ * 它自己的子弹仍走攻击路线（[AttackRoutes.StraightLine]），
  * 猫屎咖啡的「攻击力提升10%」要算进「各种数据」的攻击力表。
  * CSV 的 `corresponding_fusion_card_name` 是「机枪咖啡杯」「三叠咖啡杯」：二转形态骨瓷咖啡杯
  * 参与机枪咖啡杯的初级与灵魂融合；两个融合结果名字不同，相关卡片里各列一条
@@ -148,7 +150,8 @@ internal object CoffeeCupCard : DefenseCard {
         get() = relatedFusionCard(MachineGunCoffeeCupCard, CardStage.FusionInitial) +
             relatedFusionCard(MachineGunCoffeeCupCard, CardStage.FusionSoul)
 
-    override val amplifierSlots: List<AmplifierSlot> = emptyList()
+    // 拐卡名单是「无」：没有专属拐卡，只挂全能槽（战旗马）。
+    override val amplifierSlots: List<AmplifierSlot> = listOf(universalSlot())
 
     override val attackRoutes: List<AttackRoute>
         get() = AttackRoutes.StraightLine

@@ -25,6 +25,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.fusionNumbers
 import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionMaterials
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
+import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
  * 机枪咖啡杯：融合卡（管线类/传统直线类），CSV `card_data_2.csv` 的「机枪咖啡杯」一行。
@@ -49,8 +50,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * CSV 的 🪡 小节（穿透）记进 [attributes]；附加说明记进 [notes]。
  *
  * 售后服务：CSV 的 `corresponding_auxiliary_card` 是「无」：与普通卡咖啡杯一样，
- * 没有任何名单类 / 子弹类增幅卡对它生效，不挂增幅槽位；但子弹仍走攻击路线
- * （[AttackRoutes.StraightLine]），食神谱与品阶附加照常算进「各种数据」。
+ * 没有任何名单类 / 子弹类增幅卡对它生效，但战旗马的全能增幅仍然生效（实机确认），
+ * 只挂全能槽（[universalSlot]）；子弹仍走攻击路线（[AttackRoutes.StraightLine]），
+ * 食神谱与品阶附加照常算进「各种数据」。
  */
 internal object MachineGunCoffeeCupCard : DefenseCard {
 
@@ -197,8 +199,8 @@ internal object MachineGunCoffeeCupCard : DefenseCard {
             CoffeeCupCard to CardStage.FusionSoul,
         )
 
-    // 拐卡名单是「无」，与普通卡咖啡杯一样不挂增幅槽位；子弹仍走单向直线路线。
-    override val amplifierSlots: List<AmplifierSlot> = emptyList()
+    // 拐卡名单是「无」，与普通卡咖啡杯一样只挂全能槽（战旗马）；子弹仍走单向直线路线。
+    override val amplifierSlots: List<AmplifierSlot> = listOf(universalSlot())
 
     override val attackRoutes: List<AttackRoute>
         get() = AttackRoutes.StraightLine

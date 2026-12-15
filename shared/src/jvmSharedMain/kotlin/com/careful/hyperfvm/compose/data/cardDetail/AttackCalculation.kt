@@ -64,6 +64,16 @@ internal object AttackRoutes {
     )
 
     /**
+     * 名单「无」的单向直线（水上茶杯）：子弹只往正前方一条直线飞。
+     *
+     * 与 [StraightLine] 形状相同，但 CSV 拐卡名单是「无」，不在平射增幅的名单里：
+     * 这一路吃不到任何名单类 / 子弹类增幅，只吃内部四段与全能增幅（战旗马）。
+     */
+    val StraightLineNoAmplifier: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = emptySet()),
+    )
+
+    /**
      * 枪塔（管线类/枪塔类）：前方三行各一发、正后方一发，四发子弹都沿水平线直飞。
      *
      * 正后方那发只是方向相反，仍落在水平线上，与前后直飞的水管同一口径，
