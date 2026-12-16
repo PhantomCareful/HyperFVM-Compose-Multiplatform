@@ -242,6 +242,13 @@ data class DashboardSheet(
      */
     val fromExchanges: Boolean = false,
     /**
+     * 欢乐假期（[fromExchanges]）对应的兑换分页号（配置里的 `exchangeTab`）：
+     * 弹层优先按该分页的目录锚点认本期兑换货币（锚点不随兑换有效期过滤）；
+     * 官方把整期兑换连锚点一起下掉后，再退回按奖励道具描述认货币，
+     * 避免把奖励里的通用道具（如四叶草）误认成货币。
+     */
+    val exchangeTab: Int? = null,
+    /**
      * 美食大赛：弹层里的兑换清单与返场卡片名单都从兑换清单里推——限时兑换里需要
      * 「食神券」「厨师券」与各种「XX美味券」的条目；名单取这些条目的奖励（卡片本体、
      * 一转 / 二转套餐、技能书箱都算返场）。大赛无缝接下一轮时新旧两轮兑换同时在清单里，
@@ -354,6 +361,7 @@ internal fun dashboardEntryWithSheet(
     popularityRewards: Boolean = false,
     itemIds: List<String> = emptyList(),
     fromExchanges: Boolean = false,
+    exchangeTab: Int? = null,
     foodContestExchanges: Boolean = false,
     sessions: List<DashboardSession> = emptyList(),
     sessionLayout: DashboardSessionLayout = DashboardSessionLayout.Grid,
@@ -391,6 +399,7 @@ internal fun dashboardEntryWithSheet(
         popularityRewards = popularityRewards,
         itemIds = itemIds,
         fromExchanges = fromExchanges,
+        exchangeTab = exchangeTab,
         foodContestExchanges = foodContestExchanges,
         sessions = sessions,
         sessionLayout = sessionLayout,

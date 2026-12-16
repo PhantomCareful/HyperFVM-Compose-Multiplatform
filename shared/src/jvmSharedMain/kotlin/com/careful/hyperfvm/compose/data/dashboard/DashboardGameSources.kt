@@ -1,5 +1,6 @@
 package com.careful.hyperfvm.compose.data.dashboard
 
+import com.careful.hyperfvm.compose.data.rechargeActivity.HappyHolidayExchangeTab
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -203,8 +204,9 @@ internal object DashboardGameSources {
     /**
      * 欢乐假期：活动时间读入口图标，本期道具读 68 号奖励，彻底不再依赖 Git 报文。
      *
-     * 奖励的道具（兑换货币、宝箱、四叶草）随弹层一起带走，弹层再去兑换清单里
-     * 认货币、筛兑换项并从兑换奖励里推返场卡片名单；这里只负责把候选 id 交出去。
+     * 奖励的道具（兑换货币、宝箱、四叶草）随弹层一起带走，弹层再按欢乐假期的
+     * 兑换分页锚点（[HappyHolidayExchangeTab]）认本期货币，整期兑换被官方下掉后改看
+     * 道具描述；筛兑换项并从兑换奖励里推返场卡片名单。这里只负责把候选 id 交出去。
      */
     fun happyHoliday(body: String?): Map<DashboardCardId, DashboardEntry> {
         if (body == null) return emptyMap()
@@ -237,6 +239,7 @@ internal object DashboardGameSources {
                 sectionTitle = "返场卡片名单",
                 itemIds = itemIds,
                 fromExchanges = true,
+                exchangeTab = HappyHolidayExchangeTab,
             )
             mapOf(DashboardCardId.HappyHoliday to entry)
         } catch (_: Exception) {

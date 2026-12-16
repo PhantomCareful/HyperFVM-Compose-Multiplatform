@@ -33,7 +33,8 @@ data class RechargeActivity(
  * [weekly] 是累计充值（游戏内叫「周氪」）：达到金额领取前几档全部奖励；
  * [single] 是单笔充值（「单笔特惠」）：单笔达到金额领取该档对应的奖励；
  * [dailyPay] 是日氪：今天该用的一期（节日期间是活动期，其余日子是 0/0 默认期）；
- * [exchanges] 是兑换清单：只留 type 1~4 且当前在有效期内的条目。
+ * [exchanges] 是兑换清单：只留 type 1~4 且当前在有效期内的条目；[exchangeTabAnchors]
+ * 是各兑换分页的目录锚点（带 `exchangeTab` 的条目），不按有效期过滤。
  * 两套活动档期各自独立，仓库按当前时间分别挑出本期；配置里没有单笔那套时 [single] 为 null。
  *
  * [itemNames] 是名称补丁：活动配置与道具表都在同一份 config.data 包里，仓库把道具表里
@@ -54,6 +55,14 @@ data class RechargeConfig(
     /** 日氪：今天该用的一期（节日期或 0/0 默认期），见 [DailyPayActivity]。 */
     val dailyPay: DailyPayActivity? = null,
     val exchanges: List<ExchangeEntry> = emptyList(),
+    /**
+     * 各兑换分页的目录锚点：配置里带 `exchangeTab` 的那几条（每页一条），不按有效期过滤。
+     *
+     * [exchanges] 只留当前有效的条目：活动结束后该期兑换整批过期，若只看它连分页锚点都找不到。
+     * 仪表盘欢乐假期弹层优先按锚点认本期货币（锚点就是该页第一条兑换，消耗的正是本期货币）；
+     * 官方下掉整期兑换（连锚点一起删）后，弹层改看奖励道具描述认货币，见 DashboardDetailSheet。
+     */
+    val exchangeTabAnchors: List<ExchangeEntry> = emptyList(),
     val itemNames: Map<String, String> = emptyMap(),
     val fetchedAtEpochSecond: Long = 0L,
     val updatedAtEpochSecond: Long = 0L,
@@ -177,6 +186,9 @@ val ExchangeTypeTitles = listOf("节日兑换", "限时兑换", "长期兑换", 
 
 /** 「限时兑换」的 type 值：美食大赛的券兑换都挂在这一档下（见 [ExchangeTypeTitles]）。 */
 const val LimitedExchangeType = 2
+
+/** 「欢乐假期」的 `exchangeTab` 分页号：仪表盘弹层优先按这条目录锚点认本期货币（粉红钱罐罐）。 */
+const val HappyHolidayExchangeTab = 3
 
 /** `exchangeTab` 的值 → 子版块名（取自配置注释，实际只出现 1~11）。 */
 val ExchangeTabTitles: Map<Int, String> = mapOf(

@@ -162,7 +162,9 @@ private const val CalendarNoteKey = "添加到系统日历"
  * 道具详情弹层（与内容直达的声望奖励页同一套），关掉后回到奖励表。
  * 施肥与欢乐假期的弹层改用兑换清单里的实时数据：铺本期道具的资料卡，
  * 再从兑换清单里筛出需要这件道具的兑换项；兑换已下线（清单里筛不到）时兑换整块不显示。
- * 欢乐假期只留兑换货币与奖励里的宝箱，返场卡片名单也由这些兑换项的奖励推出。
+ * 欢乐假期只留兑换货币与奖励里的宝箱（不显示 4 级四叶草）：货币优先按兑换分页的目录锚点认
+ * （不随有效期过滤），整期兑换被官方删掉后改看奖励道具描述；返场卡片名单由消耗货币的兑换项的
+ * 奖励推出。
  * 美食大赛不铺米鼠的图：时间读游戏配置，返场卡片名单与兑换清单一并从本轮兑换里推——
  * 按券名（食神券 / 厨师券 / 各种美味券）从兑换清单的限时兑换里筛，名单取这些兑换的
  * 奖励（卡片本体 / 一转二转套餐 / 技能书箱都算）；无缝接下一轮时只留结束时间更晚的那一轮。
@@ -199,6 +201,11 @@ internal fun DashboardDetailSheet(
     var exchangeItemNames by remember(sheet) {
         mutableStateOf(RechargeActivityRepository.cached()?.config?.itemNames.orEmpty())
     }
+    // 兑换分页的目录锚点：不随有效期过滤，配置仍保留该分页时靠它认出本期货币；
+    // 官方删掉整期兑换后，弹层会退回按奖励道具描述认。
+    var exchangeAnchors by remember(sheet) {
+        mutableStateOf(RechargeActivityRepository.cached()?.config?.exchangeTabAnchors.orEmpty())
+    }
     // 兑换清单要解一遍配置包才能筛，首次可能要等几秒：加载中在弹层里转圈，别让弹层突然长高。
     var exchangeLoading by remember(sheet) {
         mutableStateOf(sheet.needsExchanges && RechargeActivityRepository.cached() == null)
@@ -228,6 +235,7 @@ internal fun DashboardDetailSheet(
             if (result is RechargeActivityState.Ready) {
                 exchanges = result.config.exchanges
                 exchangeItemNames = result.config.itemNames
+                exchangeAnchors = result.config.exchangeTabAnchors
             }
             exchangeLoading = false
         }
@@ -253,6 +261,7 @@ internal fun DashboardDetailSheet(
                 sheetItems = sheetItems,
                 exchanges = exchanges,
                 exchangeItemNames = exchangeItemNames,
+                exchangeAnchors = exchangeAnchors,
                 exchangeLoading = exchangeLoading,
                 resizeAnimated = resizeAnimated,
                 onItemClick = { item ->
@@ -287,6 +296,7 @@ private fun DashboardDetailContent(
     sheetItems: Map<String, ItemEntry>,
     exchanges: List<ExchangeEntry>,
     exchangeItemNames: Map<String, String>,
+    exchangeAnchors: List<ExchangeEntry>,
     exchangeLoading: Boolean,
     resizeAnimated: Boolean,
     onItemClick: (RechargeItem) -> Unit,
@@ -302,14 +312,34 @@ private fun DashboardDetailContent(
 
     val rewardSections = remember(popularity) { popularity?.let(::popularitySections).orEmpty() }
     // 本期道具与「需要它」的兑换项。兑换清单已按有效期过滤过，筛不到就是已下线，兑换整块不显示。
-    // 施肥只有一件肥料；欢乐假期（fromExchanges）的道具来自活动奖励，兑换货币是奖励里
-    // 被兑换项当作消耗的那件（粉红钱罐罐），靠它筛兑换清单。
+    // 施肥只有一件肥料；欢乐假期（fromExchanges）的道具来自活动奖励，先按该分页的目录锚点
+    // 认本期货币（锚点消耗的就是本期货币，如粉红钱罐罐）；活动结束后官方会连同锚点把那期
+    // 兑换整批下掉，改看道具描述——货币的描述都写着可在节日兑换中使用，宝箱、四叶草之类
+    // 奖励不会这么写；都认不出时取奖励清单第一件（配置把货币排在首位）。不能反过来只看
+    // 有效兑换：常驻兑换消耗的通用道具（如 4 级四叶草）会被误认成货币。
     val sheetItemIds = sheet.itemIds
-    val exchangeCurrencyId = remember(exchanges, sheetItemIds, sheet.fromExchanges) {
+    val exchangeCurrencyId = remember(
+        exchanges,
+        exchangeAnchors,
+        sheetItemIds,
+        sheet.fromExchanges,
+        sheet.exchangeTab,
+        sheetItems,
+    ) {
         if (sheet.fromExchanges) {
-            sheetItemIds.firstOrNull { id ->
-                exchanges.any { entry -> entry.costs.any { it.itemId == id } }
+            val anchorCurrency = sheet.exchangeTab?.let { tab ->
+                exchangeAnchors
+                    .asSequence()
+                    .filter { it.tab == tab }
+                    .sortedByDescending { it.startEpochSecond }
+                    .flatMap { it.costs.asSequence() }
+                    .map { it.itemId }
+                    .firstOrNull { it in sheetItemIds }
             }
+            anchorCurrency
+                ?: sheetItemIds.firstOrNull { "节日兑换" in sheetItems[it]?.description.orEmpty() }
+                ?: sheetItemIds.firstOrNull { "兑换" in sheetItems[it]?.description.orEmpty() }
+                ?: sheetItemIds.firstOrNull()
         } else {
             sheetItemIds.firstOrNull()
         }

@@ -357,7 +357,9 @@ object RechargeActivityRepository {
      *
      * 周氪那套一期都没有时算配置不可用（返回 null）；单笔那套允许缺失，对应页面会提示。
      * 兑换清单在解析时已经按 type 筛过，这里再按各自的起止时间过滤一遍——
-     * 磁盘缓存每次读都会重新走这里，过期条目的剔除不依赖联网。
+     * 磁盘缓存每次读都会重新走这里，过期条目的剔除不依赖联网。分页目录锚点不按时间过滤，
+     * 兑换过期后仍能按它们认本期货币（见 [RechargeConfig.exchangeTabAnchors]）；若官方把整期
+     * 兑换连锚点一起删掉，仪表盘弹层会退回按奖励道具描述认货币。
      */
     private fun pick(
         parsed: ParsedActivities,
@@ -369,6 +371,7 @@ object RechargeActivityRepository {
             single = currentPeriod(parsed.single, now),
             dailyPay = currentDailyPay(parsed.dailyPay, now),
             exchanges = parsed.exchanges.filter { now in it.startEpochSecond..it.endEpochSecond },
+            exchangeTabAnchors = parsed.exchanges.filter { it.tab != null },
         )
     }
 
