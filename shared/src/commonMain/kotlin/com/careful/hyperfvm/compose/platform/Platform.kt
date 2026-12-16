@@ -32,3 +32,16 @@ expect val supportsPredictiveBackToggle: Boolean
  * 目标页的 entry 也退回 NavDisplay 的默认转场。等 miuix 上游修复后可以放宽这里。
  */
 expect val supportsExpansionTransition: Boolean
+
+/**
+ * 短信登录上报给哔哩哔哩的实际设备名（`device_name`），登录操作通知里的「登录设备」用它。
+ *
+ * Android 取 Build 的厂商 + 型号（普通 App 可直接读取，不需要任何权限）；桌面取操作系统名。
+ */
+expect val loginDeviceName: String
+
+/**
+ * 短信登录上报给哔哩哔哩的设备平台（`device_platform`），与 B 站 Android App 的
+ * `Android<系统版本><厂商>` 格式一致（如 `Android14vivo`）。
+ */
+expect val loginDevicePlatform: String

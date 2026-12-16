@@ -50,6 +50,7 @@ import com.careful.hyperfvm.compose.component.dialog.openUrl
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerHost
 import com.careful.hyperfvm.compose.component.itemQuery.ItemQuerySheet
 import com.careful.hyperfvm.compose.data.announcement.AnnouncementSource
+import com.careful.hyperfvm.compose.data.announcement.OfficialSpaceUrl
 import com.careful.hyperfvm.compose.data.dashboard.DashboardCardId
 import com.careful.hyperfvm.compose.data.dashboard.DashboardEntry
 import com.careful.hyperfvm.compose.data.dashboard.DashboardPreferences
@@ -581,8 +582,15 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                             progressReveal = progressReveal,
                             // 重建数据索引期间卡片点击先不生效，触摸反馈与按压动画照旧。
                             clickEnabled = !indexBuilding,
-                            // 公告卡直接进合集：倒序列表的第一项就是最新一期，历史上翻也在同一页里。
-                            onNoticeClick = { navigator.push(Route.AnnouncementArchive) },
+                            // 公告卡：Android 进官方动态页（倒序第一项就是最新动态，历史上翻也在同一页里）；
+                            // 桌面端没有内嵌播放与 WebView，直接交给浏览器打开官方号主页。
+                            onNoticeClick = {
+                                if (isDesktopPlatform) {
+                                    openUrl(env, toaster, OfficialSpaceUrl)
+                                } else {
+                                    navigator.push(Route.AnnouncementArchive)
+                                }
+                            },
                             onContentDirectClick = { navigator.push(Route.HolidayDeals) },
                             onGiftClick = openMeishi,
                             onItemQueryClick = { showItemQuery = true },
@@ -745,8 +753,13 @@ private fun DashboardSlotRow(
                 onNoticeClick = click(onNoticeClick),
                 onContentDirectClick = click(onContentDirectClick),
                 modifier = modifier,
-                // 公告卡是常驻跳转，起点直接挂它；温馨礼包的源由调用方按保护锁状态决定。
-                noticeModifier = Modifier.navExpansionSource(Route.AnnouncementArchive),
+                // 公告卡是常驻跳转，起点直接挂它（桌面端拉起浏览器没有页内转场，不挂源）；
+                // 温馨礼包的源由调用方按保护锁状态决定。
+                noticeModifier = if (isDesktopPlatform) {
+                    Modifier
+                } else {
+                    Modifier.navExpansionSource(Route.AnnouncementArchive)
+                },
                 contentDirectModifier = Modifier.navExpansionSource(Route.HolidayDeals),
                 giftModifier = giftModifier,
             )

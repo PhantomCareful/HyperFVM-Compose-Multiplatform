@@ -26,6 +26,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- 官方号视频播放：MediaSessionService 在播放期间作为媒体前台服务运行并发布媒体通知。 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <!-- enableOnBackInvokedCallback：预见式返回动画的初始开关（miuix demo 同样恒为 true）。
          实际值由 MainActivity 在 super.onCreate 前按用户设置写进 ApplicationInfo；
@@ -50,10 +52,12 @@
              adjustResize：edge-to-edge 下必须显式声明。默认的 adjustUnspecified 可能
              被系统选成 adjustPan——键盘弹出时窗口先整体上移一次，miuix 弹窗自己的
              imePadding 再抬一次，带输入框的弹窗会被顶到异常高的位置（重新输入触发
-             重排后才落回）。miuix example 的 manifest 同样声明了 adjustResize。 -->
+             重排后才落回）。miuix example 的 manifest 同样声明了 adjustResize。
+             视频全屏会锁横屏再恢复：声明方向 / 尺寸等 configChanges，旋转时只重排不重建
+             Activity，进度与页面状态都保留。 -->
         <activity
             android:name=".MainActivity"
-            android:configChanges="uiMode"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|density|uiMode"
             android:exported="true"
             android:launchMode="singleTop"
             android:theme="@style/Theme.HyperFVMCompose"
@@ -97,6 +101,16 @@
             android:name=".data.image.DataImageDownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- 官方号投稿视频播放：MediaSessionService 发布媒体通知并提供后台播放的前台服务。 -->
+        <service
+            android:name=".component.video.BiliVideoPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
 
         <!-- 查看器的「分享」用：把 filesDir/data_images 下的图片授权给外部应用。 -->
         <provider

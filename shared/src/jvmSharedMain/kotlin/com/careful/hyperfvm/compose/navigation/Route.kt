@@ -346,9 +346,10 @@ sealed interface Route : NavKey {
     data object Announcement : Route
 
     /**
-     * 更新公告合集页：B 站「版本更新」文集里的全部历史公告，一期一张卡。
+     * 官方动态页：官方账号「美食大战老鼠官方」的图文动态与投稿视频（双页签）。
      *
-     * 列表与正文都由页面自己拉；合集与每期的正文都有磁盘缓存。
+     * 路由名沿用旧公告合集页（`announcementArchive`），旧存档恢复回来也是这一页；
+     * 列表与正文都由页面自己拉，首页列表与视频详情有磁盘缓存。
      */
     data object AnnouncementArchive : Route
 
@@ -367,6 +368,13 @@ sealed interface Route : NavKey {
      * 重新打开也能照常加载。
      */
     data class BilibiliOpus(val opusId: String, val title: String) : Route
+
+    /**
+     * 一条投稿视频的播放页：Android 端在 App 内播放，桌面端兜底交给浏览器打开。
+     *
+     * 只存 bvid 与顶栏标题，详情与播放地址由页面自己拉；进程回收后重新打开也能照常加载。
+     */
+    data class BilibiliVideo(val bvid: String, val title: String) : Route
 
     /**
      * 哔哩哔哩账号页：扫码登录 / 查看当前账号 / 退出登录。
@@ -404,6 +412,7 @@ sealed interface Route : NavKey {
             AnnouncementArchive -> "announcementArchive"
             is AnnouncementArticle -> "announcementArticle/$cvId"
             is BilibiliOpus -> "bilibiliOpus/$opusId/$title"
+            is BilibiliVideo -> "bilibiliVideo/$bvid/$title"
             BiliLogin -> "biliLogin"
             Permission -> "permission"
             CoContributorTeam -> "coContributorTeam"
@@ -469,6 +478,9 @@ sealed interface Route : NavKey {
         /** [BilibiliOpus] 的 id 前缀，后面跟「opus id/标题」。 */
         private const val BilibiliOpusIdPrefix = "bilibiliOpus/"
 
+        /** [BilibiliVideo] 的 id 前缀，后面跟「bvid/标题」。 */
+        private const val BilibiliVideoIdPrefix = "bilibiliVideo/"
+
         /** [CardDetail] 的 id 前缀，后面跟形态卡图 id。 */
         private const val CardDetailIdPrefix = "cardDetail/"
 
@@ -527,6 +539,13 @@ sealed interface Route : NavKey {
                 val opusId = args.getOrNull(0)?.takeIf { it.isNotEmpty() } ?: return null
                 val title = args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: "哔哩哔哩"
                 return BilibiliOpus(opusId = opusId, title = title)
+            }
+            if (id.startsWith(BilibiliVideoIdPrefix)) {
+                // 标题里万一带上斜杠，只拆第一段，剩下的整段还给标题。
+                val args = id.removePrefix(BilibiliVideoIdPrefix).split('/', limit = 2)
+                val bvid = args.getOrNull(0)?.takeIf { it.isNotEmpty() } ?: return null
+                val title = args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: "哔哩哔哩"
+                return BilibiliVideo(bvid = bvid, title = title)
             }
             if (id.startsWith(CookeryDetailIdPrefix)) {
                 val (image, instance) = splitInstance(id.removePrefix(CookeryDetailIdPrefix))

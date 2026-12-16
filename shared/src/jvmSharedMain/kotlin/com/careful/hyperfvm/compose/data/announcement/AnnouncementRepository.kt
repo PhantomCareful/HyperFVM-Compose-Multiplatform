@@ -7,7 +7,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 公告与 B 站图文动态的数据仓库（最新公告、历史合集、任意 opus 动态）。
+ * 公告与 B 站图文动态的数据仓库（最新公告、任意 opus 动态、老专栏正文）。
  *
  * 链接每次加载都重新取：m3u 只有几十字节，新公告上线后不用升级 App 就能看到。
  * 正文按 opus id 缓存在 `cacheDir/announcement/<id>.json`（存接口原始 JSON），
@@ -19,23 +19,14 @@ object AnnouncementRepository {
 
     private const val JsonSuffix = ".json"
 
-    /** 合集列表的缓存文件名（不含后缀），与正文缓存挨在同一个目录里。 */
-    private const val ArchiveCacheId = "archive"
-
     /** 上一次解析成功的公告，仪表盘与公告页共享。 */
     @Volatile
     private var cachedAnnouncement: Announcement? = null
-
-    /** 合集列表的内存缓存，与正文分开：列表页进来先上屏，再在后台刷新。 */
-    @Volatile
-    private var cachedArchive: AnnouncementArchive? = null
 
     /** 近期看过的历史公告，避免在同一篇上反复读盘与联网。 */
     private val articleMemory = ConcurrentHashMap<String, Announcement>()
 
     fun cached(): Announcement? = cachedAnnouncement
-
-    fun cachedArchive(): AnnouncementArchive? = cachedArchive
 
     /**
      * 加载当前公告。
@@ -76,33 +67,7 @@ object AnnouncementRepository {
         }
 
     /**
-     * 加载合集列表（B 站「版本更新」文集，当前 139 篇）。
-     *
-     * 接口一次就返回全部篇目，磁盘缓存存原始 JSON：[refresh] 为 false 时只读本地，
-     * 为 true 时跳过缓存重新请求（合集页进入时的静默刷新与下拉刷新都走这里）。
-     */
-    suspend fun loadArchive(env: AppEnv, refresh: Boolean = false): AnnouncementArchive =
-        withContext(Dispatchers.IO) {
-            if (!refresh) loadCachedArchive(env)?.let { return@withContext it }
-            val body = AnnouncementSource.fetchReadlistJson()
-            val archive = AnnouncementSource.parseReadlist(body)
-            writeCache(env, ArchiveCacheId, body)
-            cachedArchive = archive
-            archive
-        }
-
-    /**
-     * 只读本地（内存 → 磁盘）的合集列表，不发起网络请求。
-     *
-     * 合集页进入时先拿它上屏（离线也能看历史），随后再静默刷新一次；
-     * 没有缓存时返回 null，由调用方决定是显示加载中还是直接请求。
-     */
-    suspend fun loadCachedArchive(env: AppEnv): AnnouncementArchive? = withContext(Dispatchers.IO) {
-        cachedArchive ?: readArchiveCache(env)?.also { cachedArchive = it }
-    }
-
-    /**
-     * 打开合集里的某一期。
+     * 打开某一期老专栏。
      *
      * 新版公告的正文在 opus 详情接口里（限频宽松），先试它；老专栏在那里只有跳转信息，
      * 失败后改走正文接口 / 专栏网页（两条路交替重试）——每篇只在第一次打开时拉一次，
@@ -178,17 +143,6 @@ object AnnouncementRepository {
         }
     }
 
-    private fun readArchiveCache(env: AppEnv): AnnouncementArchive? {
-        val file = cacheFile(env, ArchiveCacheId)
-        if (!file.isFile) return null
-        return try {
-            AnnouncementSource.parseReadlist(file.readText())
-        } catch (_: Exception) {
-            file.delete()
-            null
-        }
-    }
-
     /**
      * 某篇历史的正文缓存：opus 格式存 `article-<cv>.json`，专栏正文存
      * `article-<cv>-cv.json`。两种结构不同，分开存才能直接选对应的解析器
@@ -228,11 +182,12 @@ object AnnouncementRepository {
         return announcement
     }
 
-    /** 目录里最近改过的那份正文缓存：离线兜底用（合集列表与历史正文的缓存不算）。 */
+    /** 目录里最近改过的那份正文缓存：离线兜底用（历史正文与旧版合集缓存不算）。 */
     private fun readLatestCache(env: AppEnv): Announcement? =
         directory(env).listFiles()
             ?.filter { it.isFile && it.name.endsWith(JsonSuffix) }
-            ?.filter { !it.name.startsWith("article-") && it.name != "$ArchiveCacheId$JsonSuffix" }
+            // 旧版合集列表缓存 archive.json 不是正文，留着会被误当成公告去解析。
+            ?.filter { !it.name.startsWith("article-") && it.name != "archive.json" }
             ?.maxByOrNull { it.lastModified() }
             ?.let { file -> readCache(env, file.name.removeSuffix(JsonSuffix)) }
 

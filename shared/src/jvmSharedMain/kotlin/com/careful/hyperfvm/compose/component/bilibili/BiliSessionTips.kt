@@ -7,4 +7,4 @@ package com.careful.hyperfvm.compose.component.bilibili
  * 功能本身不受影响，所以只亮卡提醒，不弹窗打断阅读。
  */
 const val BiliSessionExpiredTip =
-    "登录已过期，当前已回退为免登录方式获取更新公告。请点击右上角的按钮重新登录。"
+    "登录已过期，当前已回退为免登录方式获取官方动态。请点击右上角的按钮重新登录。"

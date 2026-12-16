@@ -276,6 +276,9 @@ fun AnnouncementScreen(
                 is AnnouncementUiState.Ready -> AnnouncementContent(
                     padding = padding,
                     announcement = current.announcement,
+                    // 动态详情页的标题与发表时间已在顶栏，发布者固定是美食大战老鼠官方，
+                    // 正文开头不再重复这行信息；更新公告与历史专栏没有顶栏信息，照旧保留头部。
+                    showHeader = opusId == null,
                     onOpenViewer = { viewer = it },
                 )
             }
@@ -349,6 +352,7 @@ private fun AnnouncementFailed(
 private fun AnnouncementContent(
     padding: PaddingValues,
     announcement: Announcement,
+    showHeader: Boolean,
     onOpenViewer: (DataImageViewerState) -> Unit,
 ) {
     val env = LocalAppEnv.current
@@ -450,7 +454,9 @@ private fun AnnouncementContent(
             if (BiliAccount.sessionExpired) {
                 item(key = "loginExpired") { WarningCard(text = BiliSessionExpiredTip) }
             }
-            item(key = "header") { AnnouncementHeader(announcement) }
+            item(key = "header") {
+                AnnouncementHeader(announcement, showHeader = showHeader)
+            }
             itemsIndexed(
                 items = announcement.blocks,
                 key = { index, _ -> "block-$index" },
@@ -491,13 +497,22 @@ private fun AnnouncementContent(
 }
 
 @Composable
-private fun AnnouncementHeader(announcement: Announcement) {
+private fun AnnouncementHeader(announcement: Announcement, showHeader: Boolean) {
+    // 动态详情页整行都不显示：标题与发表时间已在顶栏，发布者固定是美食大战老鼠官方，
+    // 再重复一遍作者没有意义；更新公告与历史专栏没有顶栏信息，标题、作者与发表时间照旧保留。
+    if (!showHeader) return
+    val showTitle = announcement.title.isNotBlank()
+    val meta = listOf(
+        announcement.author,
+        announcement.publishedAt,
+    ).filter { it.isNotBlank() }
+    if (!showTitle && meta.isEmpty()) return
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
     ) {
-        if (announcement.title.isNotBlank()) {
+        if (showTitle) {
             Text(
                 text = announcement.title,
                 color = MiuixTheme.colorScheme.onBackground,
@@ -505,11 +520,10 @@ private fun AnnouncementHeader(announcement: Announcement) {
                 fontWeight = FontWeight.Bold,
             )
         }
-        val meta = listOf(announcement.author, announcement.publishedAt).filter { it.isNotBlank() }
         if (meta.isNotEmpty()) {
             Text(
                 text = meta.joinToString(" · "),
-                modifier = Modifier.padding(top = 6.dp),
+                modifier = if (showTitle) Modifier.padding(top = 6.dp) else Modifier,
                 color = MiuixTheme.colorScheme.onBackgroundVariant,
                 fontSize = MiuixTheme.textStyles.body2.fontSize,
             )
@@ -672,18 +686,13 @@ private fun announcementUrlTarget(url: String, subtitle: String): UrlTarget = Ur
 )
 
 /**
- * 详情页需要的合集条目：opusId 取得到就先走 opus 接口；取不到（进程回收后
- * 合集缓存没了）也不要紧，空 opusId 会让仓库直接走正文接口 / 专栏网页。
+ * 老专栏正文加载用的条目：只带 cv 号，空 opusId 让仓库直接走正文接口 / 专栏网页。
  */
-private fun articleEntryOf(cvId: String): AnnouncementEntry =
-    AnnouncementRepository.cachedArchive()
-        ?.entries
-        ?.firstOrNull { it.cvId == cvId }
-        ?: AnnouncementEntry(
-            cvId = cvId,
-            opusId = "",
-            title = "",
-            publishedAt = 0L,
-            summary = "",
-            coverUrl = "",
-        )
+private fun articleEntryOf(cvId: String): AnnouncementEntry = AnnouncementEntry(
+    cvId = cvId,
+    opusId = "",
+    title = "",
+    publishedAt = 0L,
+    summary = "",
+    coverUrl = "",
+)

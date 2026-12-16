@@ -33,6 +33,8 @@ hiddenApiBypass = "6.1"
 # WebView 文档起点注入（WebViewCompat.addDocumentStartJavaScript）：视口修补脚本要赶在
 # 首次排版之前就位，等进度回调再注入会晚于首帧绘制。
 webkit = "1.18.0"
+# Android 端 B 站视频播放：Media3 ExoPlayer 播放渐进 MP4 / DASH，MediaSessionService 提供媒体通知。
+media3 = "1.5.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -88,6 +90,10 @@ zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" 
 hidden-api-bypass = { group = "org.lsposed.hiddenapibypass", name = "hiddenapibypass", version.ref = "hiddenApiBypass" }
 # WebView 文档起点脚本（仅 Android 的 shared 模块用）。
 androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
+# 视频播放（仅 Android 的 shared 模块用；桌面端不做内嵌播放）。
+androidx-media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
+androidx-media3-session = { group = "androidx.media3", name = "media3-session", version.ref = "media3" }
+androidx-media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

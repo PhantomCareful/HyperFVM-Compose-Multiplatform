@@ -10,3 +10,11 @@ actual val supportsPredictiveBackToggle: Boolean = false
 
 /** 桌面端没发现 miuix 展开转场的渲染异常，保持启用。 */
 actual val supportsExpansionTransition: Boolean = true
+
+/** 桌面端登录上报的设备名：操作系统名。 */
+actual val loginDeviceName: String =
+    System.getProperty("os.name").orEmpty().trim().ifEmpty { "Desktop" }
+
+/** 桌面端登录上报的设备平台：操作系统名 + 版本号（不带 JVM 版本）。 */
+actual val loginDevicePlatform: String =
+    "Desktop ${System.getProperty("os.name").orEmpty()} ${System.getProperty("os.version").orEmpty()}".trim()

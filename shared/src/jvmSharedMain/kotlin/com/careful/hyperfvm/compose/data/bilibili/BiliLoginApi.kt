@@ -17,11 +17,9 @@ import java.net.URLEncoder
  * 查询串里就是整套登录 Cookie。这条路不需要 WebView、不需要极验，也没有
  * safe center 的二次验证，Android 与桌面可以共用同一份实现。
  *
- * 对比参考过的 PiliPlus：它的密码 / 短信登录必须先过极验的 WebView 验证，
- * 链路长且只有 Android 有 WebView；扫码这条对两端都最省事，也最安全
- * （不需要在 App 里碰用户密码）。
- *
- * Cookie 统一落到 [BiliAccount]，公告请求在 `AnnouncementSource` 里带上它。
+ * 短信验证码登录另见 [BiliSmsLoginApi]：那条路要在 App 请求签名之外过极验
+ * WebView（只有 Android 能承载），桌面端退回这里的扫码登录。
+ * 两边的 Cookie 统一落到 [BiliAccount]，公告请求在 `AnnouncementSource` 里带上它。
  */
 internal object BiliLoginApi {
 
@@ -116,9 +114,7 @@ internal object BiliLoginApi {
                     return@withContext PollResult.Failed("登录信息解析失败，请重试。")
                 }
                 BiliAccount.saveLogin(cookies, data.optString("refresh_token").takeIf { it.isNotBlank() })
-                fetchProfile()?.let { profile ->
-                    BiliAccount.saveProfile(profile.name, profile.mid, profile.avatar)
-                }
+                refreshProfile()
                 PollResult.Success
             }
 
@@ -152,6 +148,17 @@ internal object BiliLoginApi {
         } catch (e: Exception) {
             Logs.w(Tag, "checkSession failed: ${e.message}")
             SessionState.Unknown
+        }
+    }
+
+    /**
+     * 登录（扫码或短信）成功后拉一次 nav 补昵称、UID 与头像。
+     *
+     * 阻塞 IO，调用方要在 `withContext(Dispatchers.IO)` 里调；拉不到不影响登录本身。
+     */
+    internal fun refreshProfile() {
+        fetchProfile()?.let { profile ->
+            BiliAccount.saveProfile(profile.name, profile.mid, profile.avatar)
         }
     }
 
@@ -289,13 +296,13 @@ internal object BiliLoginApi {
     }
 
     /** 一次请求的产物：响应体与响应头。登录态在响应头里，光拿 body 不够用。 */
-    private class Response(
+    internal class Response(
         val body: String,
         val headerFields: Map<String, List<String>>,
     )
 
     /** 统一的请求入口：带浏览器 UA / Referer / 本地 Cookie，并顺手收下服务端下发的匿名 Cookie。 */
-    private fun request(url: String, method: String = "GET", form: String? = null): Response {
+    internal fun request(url: String, method: String = "GET", form: String? = null): Response {
         val connection = URI.create(url).toURL().openConnection() as HttpURLConnection
         return try {
             connection.connectTimeout = ConnectTimeoutMs

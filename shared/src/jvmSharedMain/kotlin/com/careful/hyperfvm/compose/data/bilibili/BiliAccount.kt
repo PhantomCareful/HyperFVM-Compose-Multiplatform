@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.careful.hyperfvm.compose.platform.AppEnv
 import com.careful.hyperfvm.compose.platform.KeyValueStore
+import java.security.SecureRandom
+import java.util.Locale
 
 /**
  * 本机的哔哩哔哩登录态。
@@ -28,6 +30,7 @@ object BiliAccount {
     private const val KeyUserName = "userName"
     private const val KeyMid = "mid"
     private const val KeyAvatar = "avatar"
+    private const val KeyBuvid = "buvid"
 
     /** 登录态相关的 Cookie：只认这几枚，别的（统计、推荐位）一概不存。 */
     private val TrackedCookies = listOf(
@@ -43,6 +46,11 @@ object BiliAccount {
 
     /** 绑定在第一次 [init] 上；进程内不再更换（AppEnv 在启动时就固定了）。 */
     private var store: KeyValueStore? = null
+
+    /** App 登录接口用的匿名设备标识（buvid），首次使用时生成并落盘，退出登录也不清。 */
+    private var buvid = ""
+
+    private val secureRandom = SecureRandom()
 
     /** 全部 Cookie（登录 + 匿名）。 */
     var cookies by mutableStateOf(emptyMap<String, String>())
@@ -78,6 +86,29 @@ object BiliAccount {
     val cookieHeader: String
         get() = cookies.entries.joinToString("; ") { (name, value) -> "$name=$value" }
 
+    /**
+     * App 登录接口用的匿名设备标识 `buvid`。
+     *
+     * 与网页下发的 `buvid3` 不是一回事：按 PiliPlus 的算法本地生成一次
+     * （`XY` + 3 个校验位 + 32 位 md5 大写，共 37 位），落盘后固定复用；
+     * 它是设备级的匿名标识，退出登录时不清理。
+     */
+    val anonymousBuvid: String
+        get() = ensureBuvid()
+
+    @Synchronized
+    private fun ensureBuvid(): String {
+        buvid.takeIf { it.isNotEmpty() }?.let { return it }
+        val md5 = md5Hex(ByteArray(16).also { secureRandom.nextBytes(it) }).uppercase(Locale.US)
+        val generated = "XY${md5[2]}${md5[12]}${md5[22]}$md5"
+        buvid = generated
+        store?.also { prefs ->
+            prefs.putString(KeyBuvid, generated)
+            prefs.commit()
+        }
+        return generated
+    }
+
     /** 首次调用时从磁盘读回登录态；重复调用直接返回，进程内只读一次。 */
     fun init(env: AppEnv) {
         if (store != null) return
@@ -87,6 +118,7 @@ object BiliAccount {
         userName = prefs.getString(KeyUserName, "").orEmpty()
         mid = prefs.getString(KeyMid, "").orEmpty()
         avatar = prefs.getString(KeyAvatar, "").orEmpty()
+        buvid = prefs.getString(KeyBuvid, "").orEmpty()
     }
 
     /**

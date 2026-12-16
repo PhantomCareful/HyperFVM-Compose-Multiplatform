@@ -2,9 +2,11 @@ package com.careful.hyperfvm.compose.screen.bilibili
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -14,6 +16,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,16 +25,29 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -40,24 +56,41 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.careful.hyperfvm.compose.component.bilibili.GeetestDialog
 import com.careful.hyperfvm.compose.component.bilibili.QrCodeImage
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.card.warningCardContentColor
 import com.careful.hyperfvm.compose.data.bilibili.BiliAccount
 import com.careful.hyperfvm.compose.data.bilibili.BiliAvatar
+import com.careful.hyperfvm.compose.data.bilibili.BiliDialPrefix
+import com.careful.hyperfvm.compose.data.bilibili.BiliDialPrefixes
 import com.careful.hyperfvm.compose.data.bilibili.BiliLoginApi
+import com.careful.hyperfvm.compose.data.bilibili.BiliSmsLoginApi
+import com.careful.hyperfvm.compose.data.bilibili.GeetestChallenge
+import com.careful.hyperfvm.compose.data.bilibili.GeetestProof
+import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
+import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
+import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
+import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppDialog
 import com.careful.hyperfvm.compose.ui.AppDialogButton
 import com.careful.hyperfvm.compose.ui.AppDialogButtonRole
+import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
+import com.careful.hyperfvm.compose.ui.sheetTextFieldColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -65,12 +98,20 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.basic.ArrowRight
+import top.yukonga.miuix.kmp.icon.basic.Close
 import top.yukonga.miuix.kmp.icon.extended.ContactsCircle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 /** 二维码框的边长：232dp 在手机上刚好一屏放得下，也远大于扫码识别需要的下限。 */
 private val QrBoxSize = 232.dp
@@ -99,10 +140,31 @@ private val FadeEnter: EnterTransition = fadeIn(tween(RevealMillis))
 private val FadeExit: ExitTransition = fadeOut(tween(HideMillis))
 
 private const val QrTips =
-    "使用哔哩哔哩客户端的「扫一扫」进行登录，登录后即可获得最佳更新公告浏览体验。登录信息只保存在本地，HyperFVM不会收集您的个人隐私。"
+    "使用哔哩哔哩客户端的「扫一扫」进行登录。登录信息只保存在本地，HyperFVM不会收集您的个人隐私。"
 
 private const val LoggedInTips =
     "登录信息只保存在本地，HyperFVM不会收集您的个人隐私。您可以随时点击上方的「退出登录」清除本地登录信息。"
+
+/** 登录方式页签：扫码走网页接口，短信走 App 签名接口（参考 PiliPlus）。 */
+private val LoginTabs = listOf("扫码登录", "短信登录")
+
+/** 短信登录页签下方的提示：说明手机号只用于官方发码与登录，本地不留存。 */
+private const val SmsTips =
+    "手机号仅用于哔哩哔哩官方发送验证码与登录接口。登录信息只保存在本地，HyperFVM不会收集您的个人隐私。"
+
+/** 发码成功后的冷却秒数：与 App 端「60 秒后可重发」一致。 */
+private const val SmsCooldownSeconds = 60
+
+/** 验证码有效期（5 分钟）：超时后提交会被服务端拒绝，本地先拦一道。 */
+private const val SmsCodeValidMillis = 5 * 60 * 1000L
+
+/** 手机号与验证码输入框只放行数字：键盘类型挡掉大半，这里再挡一遍粘贴进来的字符。 */
+private val PhoneDigitsOnly = InputTransformation {
+    if (asCharSequence().any { !it.isDigit() }) revertAllChanges()
+}
+
+/** TabRow 在顶栏 bottomContent 里的上下留白，与官方动态页保持一致。 */
+private val TabRowVerticalPadding = 6.dp
 
 /** 二维码会话的界面状态。 */
 private sealed interface QrPhase {
@@ -115,20 +177,23 @@ private sealed interface QrPhase {
 }
 
 /**
- * 哔哩哔哩账号页：扫码登录、查看当前账号、退出登录。
+ * 哔哩哔哩账号页：扫码 / 短信验证码登录、查看当前账号、退出登录。
  *
  * 登录本身不是目的——公告合集与正文都是免登录接口，未登录时被 -352 / -509
  * 风控拦下的概率很高。带上账号 Cookie 后同样的请求能稳定很多，这个页面就是
  * 给用户一个补这份 Cookie 的入口。
  *
- * 未登录时进页面就申请一张二维码，之后每 2 秒问一次结果；扫码确认后
- * [BiliAccount] 里的登录态变化会让本页直接切到账号卡片，不需要手动刷新。
- * 已登录时进页面先静默校验一次 Cookie，过期（接口回 -101）就清掉并提示重新扫码。
+ * 未登录时顶栏下方是「扫码登录 / 短信登录」两个页签，可以点页签切换，也可以左右滑动切换：
+ * 扫码页签下进页面就申请一张二维码，之后每 2 秒问一次结果；短信页签走 App 端的发码与登录接口（[BiliSmsLoginApi]），
+ * 服务端风控要求时弹出极验验证。任一方式登录成功后 [BiliAccount] 里的登录态变化
+ * 会让本页直接切到账号卡片，不需要手动刷新。已登录时进页面先静默校验一次 Cookie，
+ * 过期（接口回 -101）就清掉并提示重新登录。
  */
 @Composable
 fun BiliLoginScreen(onBack: () -> Unit) {
     val toaster = LocalToaster.current
     val scope = rememberCoroutineScope()
+    val settings = LocalAppSettings.current
 
     var reloadToken by remember { mutableIntStateOf(0) }
     // 首次登录态校验走完之前先不申请二维码，免得已登录用户看到一闪而过的码。
@@ -138,6 +203,25 @@ fun BiliLoginScreen(onBack: () -> Unit) {
     var loggingOut by remember { mutableStateOf(false) }
     // 退出登录会清掉本机登录态，按钮只负责弹窗，确认后才真的退出。
     var confirmingLogout by remember { mutableStateOf(false) }
+
+    // 登录方式页签：0 扫码登录，1 短信登录；两个页签之间可以左右滑动切换。
+    val pagerState = rememberPagerState(pageCount = { LoginTabs.size })
+    // 选中态跟 targetPage 而不是 currentPage：点击页签时弹簧动画刚开始 currentPage 还是旧值，
+    // targetPage 在动画启动时就是终点（与官方动态页同一套写法）。
+    val activePage = pagerState.targetPage.coerceIn(LoginTabs.indices)
+    val phoneState = rememberTextFieldState()
+    val codeState = rememberTextFieldState()
+    var countryIndex by remember { mutableIntStateOf(0) }
+    var showCountryPicker by remember { mutableStateOf(false) }
+    // 发码成功后服务端给的会话标识，提交验证码登录要原样带上；为空表示还没发过码。
+    var captchaKey by remember { mutableStateOf("") }
+    // 发码成功的时间：验证码 5 分钟有效，过期后引导重新获取。
+    var smsSentAt by remember { mutableLongStateOf(0L) }
+    var cooldown by remember { mutableIntStateOf(0) }
+    var sendingCode by remember { mutableStateOf(false) }
+    var loggingIn by remember { mutableStateOf(false) }
+    // 服务端要求极验时放这里，非空就弹 [GeetestDialog]。
+    var captchaChallenge by remember { mutableStateOf<GeetestChallenge?>(null) }
 
     // 进页面先确认一次登录态：账号在网页或别的设备上退出后，本地 Cookie 可能已经失效。
     LaunchedEffect(Unit) {
@@ -151,9 +235,9 @@ fun BiliLoginScreen(onBack: () -> Unit) {
 
     val loggedIn = BiliAccount.isLoggedIn
 
-    // 未登录时才跑二维码会话：登录成功后 loggedIn 变化会让本效果重启并直接退出。
-    LaunchedEffect(reloadToken, loggedIn, checked) {
-        if (!checked || loggedIn) return@LaunchedEffect
+    // 未登录且停在扫码页签时才跑二维码会话：登录成功或切到短信页签都会让本效果重启并退出。
+    LaunchedEffect(reloadToken, loggedIn, checked, activePage) {
+        if (!checked || loggedIn || activePage != 0) return@LaunchedEffect
         phase = QrPhase.Loading
         // 旧二维码不置空：刷新时由它自己淡出成转圈，先清掉会闪一块空白。
         val fresh = try {
@@ -195,13 +279,160 @@ fun BiliLoginScreen(onBack: () -> Unit) {
         }
     }
 
+    // 发码成功后的冷却倒计时：每秒减一，减到 0 后「获取验证码」恢复可点。
+    LaunchedEffect(cooldown) {
+        if (cooldown > 0) {
+            delay(1_000L)
+            cooldown = (cooldown - 1).coerceAtLeast(0)
+        }
+    }
+
+    /** 发送短信验证码；[proof] 非空表示刚过完极验后的第二次请求。 */
+    fun sendCode(proof: GeetestProof? = null) {
+        val tel = phoneState.text.toString().trim()
+        if (tel.isEmpty()) {
+            toaster.show("手机号不能为空")
+            return
+        }
+        if (sendingCode) return
+        sendingCode = true
+        scope.launch {
+            try {
+                val result = BiliSmsLoginApi.sendCode(
+                    tel = tel,
+                    cid = BiliDialPrefixes[countryIndex].code,
+                    proof = proof,
+                )
+                when (result) {
+                    is BiliSmsLoginApi.SendResult.Sent -> {
+                        captchaKey = result.captchaKey
+                        smsSentAt = System.currentTimeMillis()
+                        cooldown = SmsCooldownSeconds
+                        toaster.show("发送成功")
+                    }
+                    is BiliSmsLoginApi.SendResult.NeedsCaptcha -> {
+                        if (isDesktopPlatform) {
+                            // 桌面端没有系统 WebView，过不了极验：提示改用扫码登录。
+                            toaster.show("当前平台无法完成安全验证，请使用扫码登录")
+                        } else {
+                            captchaChallenge = result.challenge
+                        }
+                    }
+                    is BiliSmsLoginApi.SendResult.Failed -> toaster.show(result.message)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                toaster.show(e.message ?: "发送验证码失败，请稍后重试")
+            } finally {
+                sendingCode = false
+            }
+        }
+    }
+
+    /** 用手机号与收到的验证码登录；成功与否都通过 toast 告知。 */
+    fun loginBySms() {
+        val tel = phoneState.text.toString().trim()
+        val code = codeState.text.toString().trim()
+        if (tel.isEmpty()) {
+            toaster.show("手机号不能为空")
+            return
+        }
+        if (captchaKey.isEmpty()) {
+            toaster.show("请先点击获取验证码")
+            return
+        }
+        if (code.isEmpty()) {
+            toaster.show("验证码不能为空")
+            return
+        }
+        if (System.currentTimeMillis() - smsSentAt > SmsCodeValidMillis) {
+            toaster.show("验证码已过期，请重新获取")
+            return
+        }
+        if (loggingIn) return
+        loggingIn = true
+        scope.launch {
+            try {
+                val result = BiliSmsLoginApi.login(
+                    tel = tel,
+                    cid = BiliDialPrefixes[countryIndex].code,
+                    code = code,
+                    captchaKey = captchaKey,
+                )
+                when (result) {
+                    BiliSmsLoginApi.LoginResult.Success -> toaster.show("登录成功")
+                    is BiliSmsLoginApi.LoginResult.Failed -> toaster.show(result.message)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                toaster.show(e.message ?: "登录失败，请稍后重试")
+            } finally {
+                loggingIn = false
+            }
+        }
+    }
+
+    // 未登录时顶栏下方的页签条：跟着顶栏一起折叠并落在模糊层里，登录后整块撤掉。
+    val tabBottomContent: (@Composable () -> Unit)? = if (loggedIn) {
+        null
+    } else {
+        {
+            Box(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = TabRowVerticalPadding),
+            ) {
+                Crossfade(
+                    targetState = settings.isGlassStyle,
+                    animationSpec = tween(ThemeStyleFadeMillis),
+                    label = "loginTabRowStyle",
+                ) { glassStyle ->
+                    // 点击页签走程序化弹簧动画翻页；选中态跟 targetPage 而不是 currentPage，
+                    // 弹簧动画跨页时不会先回到旧位置。
+                    val onSelectTab: (Int) -> Unit = { index ->
+                        scope.launch { pagerState.springAnimateToPage(index) }
+                    }
+                    if (glassStyle) {
+                        // 柔光玻璃：每个页签一枚玻璃胶囊，材质自动继承顶栏。
+                        GlassTabRow(
+                            tabs = LoginTabs,
+                            selectedIndex = activePage,
+                            onSelect = onSelectTab,
+                            backdrop = LocalBlurBackdrop.current,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else {
+                        // 取样层必须在这里读：LocalBlurBackdrop 由 ScreenScaffold 在自己的子组合里提供。
+                        val blurAvailable = if (settings.enableBlur) LocalBlurBackdrop.current != null else false
+                        val colors = TabRowDefaults.tabRowColors(
+                            backgroundColor = if (blurAvailable) {
+                                Color.Transparent
+                            } else {
+                                MiuixTheme.colorScheme.surface
+                            },
+                        )
+                        TabRow(
+                            tabs = LoginTabs,
+                            selectedTabIndex = activePage,
+                            onTabSelected = onSelectTab,
+                            colors = colors,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     ScreenScaffold(
         title = "哔哩哔哩账号",
-        // 只跟登录态两态：退出中的进度交给按钮自己表达，顶栏不再多一个第三态，
-        // 页面每次切换状态时只跳一次。
-        subtitle = if (loggedIn) "已登录" else "扫码登录",
+        // 未登录时副标题跟当前页签；登录后只跟登录态，退出中的进度交给按钮自己表达。
+        subtitle = if (loggedIn) "已登录" else LoginTabs[activePage],
+        // 与官方动态页同款：带页签条的页面固定小标题，模糊常驻。
+        compactTitle = true,
+        persistentTopBarBlur = true,
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
+        bottomContent = tabBottomContent,
         overlay = { _ ->
             // 退出后得重新扫码，不可撤销，先弹窗确认一次。
             AppDialog(
@@ -250,82 +481,338 @@ fun BiliLoginScreen(onBack: () -> Unit) {
                     }
                 }
             }
-        },
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 12.dp,
-                bottom = padding.calculateBottomPadding() + 24.dp,
-            ),
-        ) {
-            if (loggedIn) {
-                item(key = "account") {
-                    AccountCard(
-                        userName = BiliAccount.userName,
-                        mid = BiliAccount.mid,
-                        avatarUrl = BiliAccount.avatar,
-                        loggingOut = loggingOut,
-                        // 扫码成功 / 退出登录时，账号卡与二维码区靠列表的进出动画交接。
-                        modifier = Modifier.animateItem(
-                            fadeInSpec = tween(RevealMillis),
-                            fadeOutSpec = tween(HideMillis),
-                        ),
-                    )
-                }
-                item(key = "logout") {
-                    // 「退出登录 / 正在退出…」也做交叉淡化：网络慢时能看到按钮自己在变。
-                    AnimatedContent(
-                        targetState = loggingOut,
-                        transitionSpec = { FadeEnter togetherWith FadeExit },
-                        modifier = Modifier.animateItem(
-                            fadeInSpec = tween(RevealMillis),
-                            fadeOutSpec = tween(HideMillis),
-                        ),
-                        label = "logoutButton",
-                    ) { busy ->
-                        // 与温馨礼包弹层「删除账号」同款配色：次要色实心底 + 勘误红文字。
-                        // 退出登录会清掉本机登录态，按破坏性操作着色，不用主色。
-                        Button(
-                            onClick = { confirmingLogout = true },
-                            enabled = !busy,
+
+            // 国际冠码选择：只保留中国大陆与港澳台四项，选中后写回手机号输入框的前缀。
+            AppDialog(
+                show = showCountryPicker,
+                title = "选择国际冠码",
+                onDismissRequest = { showCountryPicker = false },
+            ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    itemsIndexed(BiliDialPrefixes) { index, prefix ->
+                        val selected = index == countryIndex
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                // 左右跟卡片对齐（12dp）；底部留出与其它卡一致的 12dp，
-                                // 否则按钮会和下面的 Tips 卡贴在一起。
-                                .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-                            colors = ButtonDefaults.buttonColors(contentColor = warningCardContentColor()),
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    countryIndex = index
+                                    showCountryPicker = false
+                                }
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = if (busy) "正在退出…" else "退出登录",
-                                style = MiuixTheme.textStyles.button,
+                                text = prefix.name,
+                                modifier = Modifier.weight(1f),
+                                color = if (selected) {
+                                    MiuixTheme.colorScheme.primary
+                                } else {
+                                    MiuixTheme.colorScheme.onBackground
+                                },
+                                fontSize = MiuixTheme.textStyles.body1.fontSize,
+                            )
+                            Text(
+                                text = "+${prefix.code}",
+                                color = if (selected) {
+                                    MiuixTheme.colorScheme.primary
+                                } else {
+                                    MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                },
+                                fontSize = MiuixTheme.textStyles.body1.fontSize,
                             )
                         }
                     }
                 }
+            }
+
+            // 极验人机验证：发码接口要求验证时弹出，验证通过后带着结果自动重发。
+            val challenge = captchaChallenge
+            if (challenge != null) {
+                GeetestDialog(
+                    challenge = challenge,
+                    onSuccess = { proof ->
+                        captchaChallenge = null
+                        toaster.show("验证成功")
+                        sendCode(proof)
+                    },
+                    onFailed = { message ->
+                        captchaChallenge = null
+                        toaster.show(message)
+                    },
+                    onDismissRequest = { captchaChallenge = null },
+                )
+            }
+        },
+    ) { padding ->
+        // 登录前后用淡入淡出交接：扫码 / 短信成功后账号卡淡入，退出登录后表单页淡回。
+        AnimatedContent(
+            targetState = loggedIn,
+            transitionSpec = { FadeEnter togetherWith FadeExit },
+            label = "loginContent",
+        ) { isLoggedIn ->
+            if (isLoggedIn) {
+                LoginPageList(padding = padding) {
+                    item(key = "account") {
+                        AccountCard(
+                            userName = BiliAccount.userName,
+                            mid = BiliAccount.mid,
+                            avatarUrl = BiliAccount.avatar,
+                            loggingOut = loggingOut,
+                        )
+                    }
+                    item(key = "logout") {
+                        // 「退出登录 / 正在退出…」也做交叉淡化：网络慢时能看到按钮自己在变。
+                        AnimatedContent(
+                            targetState = loggingOut,
+                            transitionSpec = { FadeEnter togetherWith FadeExit },
+                            label = "logoutButton",
+                        ) { busy ->
+                            // 与温馨礼包弹层「删除账号」同款配色：次要色实心底 + 勘误红文字。
+                            // 退出登录会清掉本机登录态，按破坏性操作着色，不用主色。
+                            Button(
+                                onClick = { confirmingLogout = true },
+                                enabled = !busy,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    // 左右跟卡片对齐（12dp）；底部留出与其它卡一致的 12dp，
+                                    // 否则按钮会和下面的 Tips 卡贴在一起。
+                                    .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                                colors = ButtonDefaults.buttonColors(contentColor = warningCardContentColor()),
+                            ) {
+                                Text(
+                                    text = if (busy) "正在退出…" else "退出登录",
+                                    style = MiuixTheme.textStyles.button,
+                                )
+                            }
+                        }
+                    }
+                    item(key = "tips") {
+                        TipsCard(tips = LoggedInTips)
+                    }
+                }
             } else {
-                item(key = "qr") {
-                    QrSection(
-                        ticket = ticket,
-                        phase = phase,
-                        onRefresh = { reloadToken += 1 },
-                        modifier = Modifier.animateItem(
-                            fadeInSpec = tween(RevealMillis),
-                            fadeOutSpec = tween(HideMillis),
-                        ),
+                // 扫码 / 短信两个子页：点页签走弹簧动画，手指也可以左右滑动切换。
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize(),
+                    // 与全站其它分页一致：设置里关掉「左右滑动切换页面」后只留页签点击，
+                    // 程序化翻页不受 userScrollEnabled 影响。
+                    userScrollEnabled = settings.pageUserScroll,
+                    flingBehavior = PagerDefaults.flingBehavior(
+                        state = pagerState,
+                        snapAnimationSpec = PagerNavigationSpringSpec,
+                    ),
+                    key = { it },
+                ) { page ->
+                    when (page) {
+                        // 两个子页的 TipsCard 共用默认外边距（左右 12dp、底部 12dp），
+                        // 横滑切换时卡片左右边缘与底边位置不跳；列表底部不再另加留白。
+                        0 -> LoginPageList(padding = padding, bottomSpacing = 0.dp) {
+                            item(key = "qr") {
+                                QrSection(
+                                    ticket = ticket,
+                                    phase = phase,
+                                    onRefresh = { reloadToken += 1 },
+                                )
+                            }
+                            item(key = "tips") {
+                                TipsCard(tips = QrTips)
+                            }
+                        }
+
+                        else -> LoginPageList(padding = padding, bottomSpacing = 0.dp) {
+                            item(key = "sms") {
+                                SmsSection(
+                                    phoneState = phoneState,
+                                    codeState = codeState,
+                                    country = BiliDialPrefixes[countryIndex],
+                                    sendingCode = sendingCode,
+                                    cooldown = cooldown,
+                                    loggingIn = loggingIn,
+                                    onCountryClick = { showCountryPicker = true },
+                                    onSendCode = { sendCode() },
+                                    onLogin = { loginBySms() },
+                                )
+                            }
+                            item(key = "tips") {
+                                TipsCard(tips = SmsTips)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 登录页统一的纵向列表：顶部让出顶栏、底部让出系统导航栏。
+ * 已登录的账号页与未登录的两个子页共用，只负责摆放列表项，不关心页面内容。
+ * [bottomSpacing] 是系统导航栏安全区之上的额外底部留白：账号页用标准 24dp；
+ * 未登录两个子页的底部间距交给 TipsCard 自己的外边距，传 0 即可。
+ */
+@Composable
+private fun LoginPageList(
+    padding: PaddingValues,
+    bottomSpacing: Dp = 24.dp,
+    content: LazyListScope.() -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            top = padding.calculateTopPadding() + 12.dp,
+            bottom = padding.calculateBottomPadding() + bottomSpacing,
+        ),
+        content = content,
+    )
+}
+
+/**
+ * 短信验证码登录表单：手机号（带国际冠码选择）+ 验证码 + 获取验证码 + 登录。
+ *
+ * 不包卡片、直接放在页面背景上：左右各 12dp，与下方 TipsCard 左右对齐；顶部 20dp。
+ * 输入框走弹层输入框同款 [sheetTextFieldColors]，深浅色下都能分出边界。
+ * 标题、手机号框、验证码框、登录按钮之间的纵向间距统一 12dp，与下方 TipsCard 等距。
+ * 获取验证码按钮与验证码输入框等高，文案变化带来的宽度变化带平滑过渡；
+ * 登录按钮与「刷新二维码」同款主色实心。
+ */
+@Composable
+private fun SmsSection(
+    phoneState: TextFieldState,
+    codeState: TextFieldState,
+    country: BiliDialPrefix,
+    sendingCode: Boolean,
+    cooldown: Int,
+    loggingIn: Boolean,
+    onCountryClick: () -> Unit,
+    onSendCode: () -> Unit,
+    onLogin: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // 验证码输入框实测高度：获取验证码按钮跟着它等高，字体缩放变化也能对齐。
+    var codeFieldHeight by remember { mutableIntStateOf(0) }
+    val codeFieldHeightDp = with(LocalDensity.current) { codeFieldHeight.toDp() }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 12.dp),
+    ) {
+        Text(
+            text = "使用手机短信验证码登录",
+            modifier = Modifier.fillMaxWidth(),
+            color = MiuixTheme.colorScheme.onBackground,
+            fontSize = MiuixTheme.textStyles.headline1.fontSize,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center,
+        )
+        // 以下所有纵向间距统一 12dp：标题 → 手机号框 → 验证码框 → 登录按钮 → TipsCard → 页面底。
+        Spacer(modifier = Modifier.size(12.dp))
+        TextField(
+            state = phoneState,
+            modifier = Modifier.fillMaxWidth(),
+            colors = sheetTextFieldColors(),
+            label = "手机号",
+            useLabelAsPlaceholder = true,
+            inputTransformation = PhoneDigitsOnly,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            lineLimits = TextFieldLineLimits.SingleLine,
+            leadingIcon = {
+                // 国际冠码：点击换成别的国家 / 地区，右侧箭头朝下暗示可展开。
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onCountryClick)
+                        .padding(start = 12.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "+${country.code}",
+                        color = MiuixTheme.colorScheme.onBackground,
+                        fontSize = MiuixTheme.textStyles.body1.fontSize,
+                    )
+                    Icon(
+                        imageVector = MiuixIcons.Basic.ArrowRight,
+                        contentDescription = "选择国际冠码",
+                        modifier = Modifier
+                            .padding(start = 2.dp)
+                            .size(16.dp)
+                            .rotate(90f),
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
-            }
-            // 提示卡放在两个分支之外：登录态变化时只换文案，不换 item，整卡不会重新进入。
-            item(key = "tips") {
-                AnimatedContent(
-                    targetState = loggedIn,
-                    transitionSpec = { FadeEnter togetherWith FadeExit },
-                    label = "tips",
-                ) { logged ->
-                    TipsCard(tips = if (logged) LoggedInTips else QrTips)
+            },
+            trailingIcon = {
+                // 有内容时才显示清空按钮，避免空输入框右侧挂一个没用的叉。
+                if (phoneState.text.isNotEmpty()) {
+                    Icon(
+                        imageVector = MiuixIcons.Basic.Close,
+                        contentDescription = "清空手机号",
+                        modifier = Modifier
+                            .padding(end = 12.dp)
+                            .clip(CircleShape)
+                            .clickable { phoneState.setTextAndPlaceCursorAtEnd("") }
+                            .padding(8.dp)
+                            .size(18.dp),
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
                 }
-            }
+            },
+        )
+        Spacer(modifier = Modifier.size(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextField(
+                state = codeState,
+                modifier = Modifier
+                    .weight(1f)
+                    .onSizeChanged { codeFieldHeight = it.height },
+                colors = sheetTextFieldColors(),
+                label = "验证码",
+                useLabelAsPlaceholder = true,
+                inputTransformation = PhoneDigitsOnly,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                lineLimits = TextFieldLineLimits.SingleLine,
+            )
+            Spacer(modifier = Modifier.size(8.dp))
+            TextButton(
+                text = when {
+                    sendingCode -> "发送中…"
+                    cooldown > 0 -> "等待${cooldown}秒"
+                    else -> "获取验证码"
+                },
+                onClick = onSendCode,
+                enabled = !sendingCode && cooldown <= 0,
+                colors = ButtonDefaults.textButtonColorsPrimary(),
+                modifier = Modifier
+                    // 高度跟验证码输入框对齐；首帧量到高度之前先按按钮自身高度占位。
+                    .then(if (codeFieldHeight > 0) Modifier.height(codeFieldHeightDp) else Modifier)
+                    // 文案变化（获取验证码 / 发送中… / 等待N秒）时宽度平滑过渡，高度固定只动宽度。
+                    .then(
+                        if (codeFieldHeight > 0) {
+                            Modifier.animateContentSize(animationSpec = tween(RevealMillis))
+                        } else {
+                            Modifier
+                        },
+                    ),
+            )
+        }
+        Spacer(modifier = Modifier.size(12.dp))
+        Button(
+            onClick = onLogin,
+            enabled = !loggingIn,
+            modifier = Modifier.fillMaxWidth(),
+            // 与「刷新二维码」同款配色：主色实心底 + onPrimary 文字。
+            colors = ButtonDefaults.buttonColorsPrimary(),
+        ) {
+            Text(
+                text = if (loggingIn) "正在登录…" else "登录",
+                style = MiuixTheme.textStyles.button,
+            )
         }
     }
 }

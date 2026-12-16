@@ -96,6 +96,11 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             // WebView 文档起点注入：视口修补脚本要赶在首次排版之前就位。
             implementation(libs.androidx.webkit)
+            // 官方号投稿视频的站内播放：Media3 ExoPlayer 播渐进 MP4 / DASH，
+            // MediaSessionService 提供媒体通知与后台前台服务，PlayerView 管控制条。
+            implementation(libs.androidx.media3.exoplayer)
+            implementation(libs.androidx.media3.session)
+            implementation(libs.androidx.media3.ui)
         }
 
         val desktopMain by getting {

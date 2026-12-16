@@ -413,7 +413,7 @@ internal fun DashboardItemQueryCard(
     )
 }
 
-/** 更新公告卡：点一下进 App 内的公告页。 */
+/** 官方动态卡：点一下进 App 内的官方动态页（图文动态与投稿视频）。 */
 @Composable
 internal fun DashboardNoticeCard(
     status: String,

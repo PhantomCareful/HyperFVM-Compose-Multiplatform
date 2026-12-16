@@ -42,13 +42,8 @@ internal object AnnouncementSource {
 
     private const val OpusDetailUrl = "https://api.bilibili.com/x/polymer/web-dynamic/v1/opus/detail"
 
-    /** 「版本更新」图文合集（B 站 rl747016）：列表一次返回全部篇目，不分页。 */
-    private const val ReadlistId = "747016"
-
-    /** 合集里每一期的标题都以这类前缀开头，卡片上显示时统一削掉。 */
+    /** 老专栏正文的标题常以这类前缀开头，显示时统一削掉。 */
     private val TitlePrefixes = listOf("【版本更新】", "【更新公告】")
-
-    private const val ReadlistUrl = "https://api.bilibili.com/x/article/list/web/articles"
 
     /**
      * 老式 cv 专栏的正文接口。
@@ -357,45 +352,6 @@ internal object AnnouncementSource {
 
     /** 专栏号直接跟在 `cv` 后面（`read/cv26340084`），多一层斜杠就是 404。 */
     private fun articleUrl(cvId: String): String = "$ArticleWebBaseUrl$cvId"
-
-    /** 拉合集列表：每篇给 cv 号与 `dyn_id_str`（就是 opus id），正文留到点开时再拉。 */
-    fun fetchReadlistJson(): String = try {
-        getText("$ReadlistUrl?id=$ReadlistId")
-    } catch (e: Exception) {
-        throw AnnouncementException("公告合集获取失败：${e.message ?: "网络异常"}")
-    } ?: throw AnnouncementException("公告合集获取失败，请稍后重试。")
-
-    fun parseReadlist(body: String): AnnouncementArchive {
-        val root = try {
-            JSONObject(body)
-        } catch (_: Exception) {
-            throw AnnouncementException("公告合集解析失败。")
-        }
-        throwIfRateLimited(root)
-        val code = root.optInt("code")
-        if (code != 0) throw AnnouncementException("公告合集接口返回错误（$code）。")
-
-        val data = root.optJSONObject("data") ?: throw AnnouncementException("公告合集为空。")
-        val articles = data.optJSONArray("articles") ?: throw AnnouncementException("公告合集为空。")
-        val entries = buildList {
-            for (index in 0 until articles.length()) {
-                val item = articles.optJSONObject(index) ?: continue
-                val cvId = item.optString("id").takeIf { it.isNotEmpty() } ?: continue
-                add(
-                    AnnouncementEntry(
-                        cvId = cvId,
-                        opusId = item.optString("dyn_id_str"),
-                        title = stripTitlePrefix(item.optString("title")),
-                        publishedAt = item.optLong("publish_time"),
-                        summary = item.optString("summary"),
-                        coverUrl = item.optJSONArray("image_urls")?.optString(0).orEmpty(),
-                    ),
-                )
-            }
-        }
-        if (entries.isEmpty()) throw AnnouncementException("公告合集为空。")
-        return AnnouncementArchive(id = ReadlistId, entries = entries)
-    }
 
     /** 只削掉标题开头的「【版本更新】」/「【更新公告】」，剩下的日期与内容保持原样。 */
     private fun stripTitlePrefix(title: String): String {

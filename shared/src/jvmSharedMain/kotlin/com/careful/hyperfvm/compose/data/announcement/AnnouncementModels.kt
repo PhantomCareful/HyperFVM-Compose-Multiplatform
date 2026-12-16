@@ -53,14 +53,14 @@ sealed interface AnnouncementBlock {
 data class TextSpan(val start: Int, val end: Int)
 
 /**
- * 合集里的一期公告：列表页用，不含正文。
+ * 老专栏正文加载用的条目：不含正文。
  *
  * @param cvId 专栏号（cv 后面的数字），也是列表的唯一键。
  * @param opusId 对应的图文动态 id：新版公告能在 opus 详情接口里查到完整正文；
  *   老专栏这里只能查到跳转信息，要退回 cv 接口。
  * @param title 公告标题，已去掉每期都带的「【版本更新】」前缀。
- * @param publishedAt 发布时间（epoch 秒），列表页自己格式化成日期。
- * @param coverUrl 横版封面图（接口给的 `image_urls` 第一张）。
+ * @param publishedAt 发布时间（epoch 秒）。
+ * @param coverUrl 横版封面图。
  */
 @Immutable
 data class AnnouncementEntry(
@@ -70,15 +70,4 @@ data class AnnouncementEntry(
     val publishedAt: Long,
     val summary: String,
     val coverUrl: String,
-)
-
-/**
- * 「版本更新」合集：各期公告，保持接口原序（旧 → 新）。
- *
- * 接口一次就返回全部篇目（当前 139 篇），不分页，列表页按需自己倒序。
- */
-@Immutable
-data class AnnouncementArchive(
-    val id: String,
-    val entries: List<AnnouncementEntry>,
 )

@@ -24,7 +24,7 @@ import java.time.temporal.ChronoUnit
 enum class DashboardCardId(val title: String) {
     MonthEnd("月末提醒"),
     SweetGift("温馨礼包"),
-    UpdateNotice("更新公告"),
+    UpdateNotice("官方动态"),
     DoubleExplosion("双爆信息"),
     DailyCheckIn("每日签到"),
     Fertilization("施肥活动"),

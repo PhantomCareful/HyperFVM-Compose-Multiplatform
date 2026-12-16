@@ -93,8 +93,9 @@ import com.careful.hyperfvm.compose.screen.about.AboutScreen
 import com.careful.hyperfvm.compose.screen.about.CoContributorTeamScreen
 import com.careful.hyperfvm.compose.screen.about.ThanksAppScreen
 import com.careful.hyperfvm.compose.screen.about.ThanksGameScreen
-import com.careful.hyperfvm.compose.screen.announcement.AnnouncementArchiveScreen
 import com.careful.hyperfvm.compose.screen.announcement.AnnouncementScreen
+import com.careful.hyperfvm.compose.screen.announcement.BilibiliVideoScreen
+import com.careful.hyperfvm.compose.screen.announcement.OfficialSpaceScreen
 import com.careful.hyperfvm.compose.screen.bilibili.BiliLoginScreen
 import com.careful.hyperfvm.compose.screen.cardDetail.CardDetailScreen
 import com.careful.hyperfvm.compose.screen.DashboardScreen
@@ -780,7 +781,7 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                         AnnouncementScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.AnnouncementArchive>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
-                        AnnouncementArchiveScreen(onBack = { navigator.pop() })
+                        OfficialSpaceScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.AnnouncementArticle>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
                         AnnouncementScreen(
@@ -788,12 +789,19 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                             onBack = { navigator.pop() },
                         )
                     }
-                    // 任意一条 B 站图文动态（巅峰对决的赛季规则 / 赛季奖励），
+                    // 任意一条 B 站图文动态（官方号的图文动态、巅峰对决的赛季规则 / 赛季奖励），
                     // 与公告页共用同一套解析与阅读界面。
-                    entry<Route.BilibiliOpus>(swipeDismiss = swipeBackDirection) { route ->
+                    entry<Route.BilibiliOpus>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
                         AnnouncementScreen(
                             opusId = route.opusId,
                             title = route.title,
+                            onBack = { navigator.pop() },
+                        )
+                    }
+                    // 官方号的投稿视频：Android 端在 App 内直接播放，桌面端兜底交给浏览器。
+                    entry<Route.BilibiliVideo>(swipeDismiss = swipeBackDirection, transition = expansionTransition) { route ->
+                        BilibiliVideoScreen(
+                            bvid = route.bvid,
                             onBack = { navigator.pop() },
                         )
                     }
