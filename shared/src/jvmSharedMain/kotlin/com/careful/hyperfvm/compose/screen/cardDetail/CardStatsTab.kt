@@ -71,13 +71,13 @@ import top.yukonga.miuix.kmp.utils.overScrollHorizontal
 import kotlin.math.round
 
 /** 内容区的左右边距：与「基本资料」版块、页面其它卡片一致。 */
-private val StatsSidePadding = 12.dp
+internal val StatsSidePadding = 12.dp
 
 /** 表格左侧星级列的宽度：放得下 32dp 的星级图与 M / U。 */
 private val StatLevelWidth = 72.dp
 
 /** 单元格之间的横向 / 纵向间隙：每个数据格单独一张卡，用缝隙把格子分开。 */
-private val StatCellGap = 8.dp
+internal val StatCellGap = 8.dp
 
 /** 量格子宽度时在最长内容两侧预留的留白，避免文字贴着卡片边缘。 */
 private val StatCellTextPadding = 10.dp
@@ -86,7 +86,7 @@ private val StatCellTextPadding = 10.dp
 private val StatCellMinWidth = 64.dp
 
 /** 星级 / 技能表用 title4（18sp）字号，行高与表头相应加高。 */
-private val StatTableHeaderHeight = 40.dp
+internal val StatTableHeaderHeight = 40.dp
 
 /** 表头分两行时的高度：放得下 18sp 的数据名与 14sp 的限定说明。 */
 private val StatTableHeaderTwoLineHeight = 52.dp
@@ -98,7 +98,7 @@ private val StatTableHeaderThreeLineHeight = 68.dp
 private val StatHeaderMinFontSize = 12.sp
 private val StatHeaderDetailMinFontSize = 10.sp
 
-private val StatTableRowHeight = 46.dp
+internal val StatTableRowHeight = 46.dp
 
 /** 数据包里的星级图是 57×55，表格里画 32dp 就够看清星数。 */
 private val StatStarImageSize = 32.dp
@@ -125,7 +125,7 @@ private val DecomposeRowHeight = DecomposeImageSize + BasicComponentInsideMargin
 private const val SkillCostHeader = "技能点"
 
 /** 技能表首列（等级格）的表头标题：手机端首列表头、PAD 端左上角都用这个词。 */
-private const val SkillLevelHeader = "技能等级"
+internal const val SkillLevelHeader = "技能等级"
 
 /** 等级列里的技能书图标：与分解兑换表的物品图同为 40dp；图与 Lv 文字的间距也跟分解表一致。 */
 private val SkillBookCellImageSize = DecomposeImageSize
@@ -135,7 +135,7 @@ private val SkillBookCellGap = DecomposeNameGap
 private val SkillLevelWidth = 112.dp
 
 /** 技能表的行高：技能书 40dp 上下各留 16dp，与分解兑换表同高，三列齐平。 */
-private val SkillRowHeight = DecomposeImageSize + BasicComponentInsideMargin * 2
+internal val SkillRowHeight = DecomposeImageSize + BasicComponentInsideMargin * 2
 
 /**
  * 「各种数据」版块：星级数据 → 品阶数据 → 技能数据 → 分解兑换。
@@ -223,7 +223,7 @@ private fun useRowDirectionTable(): Boolean {
 
 /** 小节标题：与其它页面共用横线分节标题，表格自带 12dp 版心，标题跟着缩进。 */
 @Composable
-private fun StatSectionTitle(text: String) {
+internal fun StatSectionTitle(text: String) {
     LineSectionTitle(text = text, horizontalPadding = StatsSidePadding)
 }
 
@@ -583,7 +583,7 @@ private fun StatHorizontalScroll(
  * 与只写形态（「不转」「初级融合」）的列带 [detail] 作小标题；承载卡的「承受时长」列
  * 再带 [unit]（「单位为分钟」）作第三行——手机竖屏分三行写，[oneLineLabel] 再供 PAD 拼回一行。
  */
-private class StatColumn(
+internal class StatColumn(
     val title: String,
     val values: List<String>,
     val amplified: Boolean,
@@ -615,7 +615,7 @@ private class StatColumn(
  * 把它加在每一格上（先加附加、再乘食神谱的体力倍率）；标了 [StatRow.healthDrainPerSecond]
  * 的承受时长行再按棉花体力折算（体力 ÷ 每秒伤害，上限 [CottonLifetimeMinutes] 分钟）。
  */
-private fun buildColumns(
+internal fun buildColumns(
     blocks: List<StatBlock>,
     levels: List<Int>,
     amplifyBonus: Double,
@@ -695,7 +695,7 @@ private fun buildColumns(
  * 宽度贴着内容走，数据短的表就不会出现一张很宽、中间只有一个数的空卡。
  */
 @Composable
-private fun rememberStatCellWidth(labels: List<String>, values: List<String>): Dp {
+internal fun rememberStatCellWidth(labels: List<String>, values: List<String>): Dp {
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val fontSize = MiuixTheme.textStyles.title4.fontSize
@@ -720,7 +720,7 @@ private fun rememberStatCellWidth(labels: List<String>, values: List<String>): D
  * 转置表里行首的数据名也用它画，传数据行高才能与右侧数值格逐行对齐。
  */
 @Composable
-private fun StatHeaderText(
+internal fun StatHeaderText(
     text: String,
     modifier: Modifier = Modifier,
     height: Dp = StatTableHeaderHeight,
@@ -793,7 +793,7 @@ private fun StatHeaderLine(
  * 表示这一列已经吃过增幅加成，底色跟着换成强调色。
  */
 @Composable
-private fun StatValueCell(
+internal fun StatValueCell(
     text: String,
     modifier: Modifier = Modifier,
     colors: CardColors,
@@ -829,7 +829,7 @@ private fun StatValueCell(
  * 星级图与强卡成功率计算器同一套（`star_image_*`），不必另做图标。
  */
 @Composable
-private fun StatStarCell(level: StarLevel, modifier: Modifier = Modifier) {
+internal fun StatStarCell(level: StarLevel, modifier: Modifier = Modifier) {
     StatLabelCell(modifier = modifier) {
         when (level) {
             StarLevel.Max -> Text(
@@ -859,7 +859,7 @@ private fun StatStarCell(level: StarLevel, modifier: Modifier = Modifier) {
  * 品阶目前只到 XVI，没有星级那样的 M / U 文字回退。
  */
 @Composable
-private fun StatTierCell(level: Int, modifier: Modifier = Modifier) {
+internal fun StatTierCell(level: Int, modifier: Modifier = Modifier) {
     StatLabelCell(modifier = modifier) {
         PackImage(
             id = "fusion_image_${level + 1}",
@@ -875,7 +875,7 @@ private fun StatTierCell(level: Int, modifier: Modifier = Modifier) {
  * 带 Sink 按压反馈，左右两列才像同一张表格里的格子。
  */
 @Composable
-private fun StatLabelCell(
+internal fun StatLabelCell(
     modifier: Modifier = Modifier,
     height: Dp = StatTableRowHeight,
     contentAlignment: Alignment = Alignment.Center,
@@ -1006,7 +1006,7 @@ private fun SkillSection(
 
 /** 不支持技能的卡：与技能点总计卡同规格的一张单行卡，只写一句说明。 */
 @Composable
-private fun SkillUnsupportedCard() {
+internal fun SkillUnsupportedCard() {
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -1028,7 +1028,7 @@ private fun SkillUnsupportedCard() {
  *
  * [detail] 是第二行的限定说明（增幅列写它对应的一轮产量行名）；其余列留空。
  */
-private class SkillColumn(
+internal class SkillColumn(
     val title: String,
     val detail: String,
     val values: List<String>,
@@ -1077,7 +1077,7 @@ private fun productionSkillHeader(label: String): ProductionSkillHeader? {
  * 技能表的全部列：每行技能数值一列（冷却时间叠减免、攻击间隔叠攻速），
  * 一轮产量行后面紧跟一列增幅后的火苗产量，最后是技能点列。
  */
-private fun skillColumns(
+internal fun skillColumns(
     skill: CardSkill,
     showCosts: Boolean,
     cooldownReduction: Double,
@@ -1269,7 +1269,7 @@ private fun SkillValueTable(
  * 行高也用 [SkillRowHeight]，图在上下方向同样留 16dp。
  */
 @Composable
-private fun SkillLevelCell(level: Int, image: String?) {
+internal fun SkillLevelCell(level: Int, image: String?) {
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -1301,17 +1301,17 @@ private fun SkillLevelCell(level: Int, image: String?) {
  * 某一级升级用的技能书图：`costs` 第 i 格是「Lv i → Lv i+1」的消耗，
  * 四段共用一本书，按 [SkillCostGroups] 反查。Lv0 是起始等级，没有书。
  */
-private fun skillBookImageOf(skill: CardSkill, level: Int): String? {
+internal fun skillBookImageOf(skill: CardSkill, level: Int): String? {
     if (level <= 0) return null
     val group = SkillCostGroups.indexOfFirst { (level - 1) in it }
     return if (group >= 0) skill.costImages.getOrNull(group) else null
 }
 
 /** 没有数据的格子统一画这一横。 */
-private const val MissingCellText = "—"
+internal const val MissingCellText = "—"
 
 /** 表头只画有数据的等级列（取所有列的并集）；整块都没数据时退回全部等级。 */
-private fun visibleLevels(blocks: List<StatBlock>, levelCount: Int): List<Int> {
+internal fun visibleLevels(blocks: List<StatBlock>, levelCount: Int): List<Int> {
     val levels = (0 until levelCount).filter { index ->
         blocks.any { block -> block.rows.any { row -> row.hasValueAt(index) } }
     }
@@ -1456,7 +1456,7 @@ private fun DecomposeTable(card: DefenseCard) {
  * 内容居中放置（[centerContent]）。
  */
 @Composable
-private fun DecomposeItemCell(
+internal fun DecomposeItemCell(
     entry: DecomposeEntry,
     name: String,
     modifier: Modifier = Modifier,
@@ -1496,7 +1496,7 @@ private fun DecomposeItemCell(
 
 /** 分解 / 兑换的一列：裸表头 + 逐行数值格；格子高度与左列物品卡一致。 */
 @Composable
-private fun DecomposeValueColumn(
+internal fun DecomposeValueColumn(
     header: String,
     values: List<String>,
     width: Dp,
@@ -1554,10 +1554,10 @@ private fun rememberDecomposeNameAutoSize(): TextAutoSize {
 }
 
 /** 分解兑换的两列表头。 */
-private val DecomposeHeaders = listOf("分解", "兑换")
+internal val DecomposeHeaders = listOf("分解", "兑换")
 
 /** 分解 / 兑换的数量：0 表示这条路走不通，画禁止图标而不是 0。 */
-private fun decomposeText(value: Int): String = if (value == 0) "🚫" else value.toString()
+internal fun decomposeText(value: Int): String = if (value == 0) "🚫" else value.toString()
 
 /** 技能点的分段：与 Java 版一致，Lv0→3、Lv3→5、Lv5→7、Lv7→8 各一段。 */
 private val SkillCostGroups = listOf(0..2, 3..4, 5..6, 7..7)
@@ -1574,9 +1574,8 @@ private val SkillCostGroups = listOf(0..2, 3..4, 5..6, 7..7)
  * 与表格里的格子一样带 Sink 按压反馈：整张卡按下时会轻缩一下。
  */
 @Composable
-private fun SkillCostCard(skill: CardSkill) {
+internal fun SkillCostCard(skill: CardSkill, rowDirection: Boolean = useRowDirectionTable()) {
     val groupSums = SkillCostGroups.map { group -> group.sumOf { skill.costs[it] } }
-    val rowDirection = useRowDirectionTable()
     AppCard(
         modifier = Modifier
             .fillMaxWidth()

@@ -36,6 +36,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.TipsCard
@@ -163,7 +164,7 @@ private const val AmplifierStackSection = "叠加增幅"
 private const val AmplifierStackEmptyText = "未选叠加卡，不叠加倍率"
 
 /** 食神谱缩略图：数据包里的食神谱图是 44×44，与凭证图同规格。 */
-private val CookeryThumbSize = 44.dp
+internal val CookeryThumbSize = 44.dp
 
 /**
  * 攻击力公式小抄：涉及攻击力计算的卡，售后服务最顶上挂这一张。
@@ -171,7 +172,7 @@ private val CookeryThumbSize = 44.dp
  * 第二段的顺序就是售后版块与拐槽的排列顺序；「无需考虑战旗马是否同台」是游戏规则的说明，
  * 计算器直接把数据表里的值代入，不另设排除条件。
  */
-private const val AttackFormulaTips = "攻击力计算公式：\n" +
+internal const val AttackFormulaTips = "攻击力计算公式：\n" +
     "1.总攻击力 = (基础攻击力 × 自身叠加倍率 + 品阶附加攻击力) × 食神谱加成 × 真爱结晶加成 × 图鉴加成 + 金卡援护。" +
     "其中，每一步乘法运算都需要对结果向下取整。\n" +
     "2.最终攻击力 = (总攻击力 × 名单类增幅卡倍率 + 布丁反弹增伤) × 子弹类增幅卡倍率 + 总攻击力 × 战旗马增幅倍率。" +
@@ -184,7 +185,7 @@ private const val AttackFormulaTips = "攻击力计算公式：\n" +
  * 多条加成叠加后的实际表现没有可靠的参考公式（食神谱里就可能同时挂着两条攻速加成），
  * 所以只写「按帧衡量」这一条口径，并注明结果仅供参考，不再给出取整与先后顺序的规则。
  */
-private const val AttackSpeedTips = "攻速计算机制：\n" +
+internal const val AttackSpeedTips = "攻速计算机制：\n" +
     "1.由于游戏帧率为20帧，因此不能直接通过秒数来计算，而是需要转换为帧数。\n" +
     "2.通过“帧数的缩减量”来衡量各种加成对攻速提升的效果。" +
     "由于目前没有任何可供参考的计算公式，因此计算结果可能和实际表现不同，仅供参考。"
@@ -196,16 +197,16 @@ private const val AttackSpeedTips = "攻速计算机制：\n" +
  * 最后乘增幅倍率（炎焱兔），每一步向下取整，与攻击力的内部四段不是同一套链条。
  * 储能卡（烈火虎）没有一轮产量技能行，第 1 步直接用固定单朵值。
  */
-private const val ProductionFormulaTips = "产火计算公式：\n" +
+internal const val ProductionFormulaTips = "产火计算公式：\n" +
     "1.火苗单值 = 一轮产量 / 产火朵数（固定产量的储能卡直接用单朵值）。\n" +
     "2.增幅后火苗单值 = (火苗单值 + 真爱结晶附加 + 金卡援护附加) × 食神谱产量加成 × 炎焱兔增幅倍率。" +
     "每一步乘法运算都需要对结果向下取整。\n" +
     "3.增幅后一轮产量 = 增幅后火苗单值 × 产火朵数。"
 
 /** 图鉴标识图（数据包里的 handbook）：114×55 的横幅，按图片原始像素尺寸显示。 */
-private const val HandbookImageId = "handbook"
-private val HandbookBadgeWidth = 114.dp
-private val HandbookBadgeHeight = 55.dp
+internal const val HandbookImageId = "handbook"
+internal val HandbookBadgeWidth = 114.dp
+internal val HandbookBadgeHeight = 55.dp
 
 /**
  * 计算项弹层（标题按需求叫「售后服务」）：这张卡所有可开关的计算项，按来源分组逐项列出。
@@ -774,7 +775,7 @@ private fun FusionCard(
  * 一张卡同时有好几项时用「与」拼起来（「启用灵魂融合附加倍率与附加体力」）。
  * 深度融合段的按行附加攻击力（热狗耗油双菇 / 机枪咖啡杯）有单独的开关，不走这里。
  */
-private fun fusionStageTitle(fusion: CardFusion, firstStage: Boolean): String = "启用" + buildList {
+internal fun fusionStageTitle(fusion: CardFusion, firstStage: Boolean): String = "启用" + buildList {
     if (firstStage) {
         if (fusion.hasPrimaryAmplify) add("初级融合附加倍率")
         if (fusion.hasPrimaryAttack) add("初级融合附加攻击力")
@@ -789,7 +790,7 @@ private fun fusionStageTitle(fusion: CardFusion, firstStage: Boolean): String = 
 }.joinToString("与")
 
 /** 品阶状态行里当前生效的几段数值：只列这次真的开了的。 */
-private fun fusionActiveText(fusion: CardFusion, selection: FusionSelection): String = buildList {
+internal fun fusionActiveText(fusion: CardFusion, selection: FusionSelection): String = buildList {
     if (fusion.hasPrimaryAmplify) add("总附加倍率：${formatStatNumber(fusion.amplifyAt(selection))}")
     // 分行附加攻击力按行逐条列：热狗耗油双菇是「对地附加攻击力：X，对空附加攻击力：Y」；
     // 机枪咖啡杯与仙人球海星刺身只有一行，各段按开关相加后写成「附加攻击力：X」。
@@ -874,7 +875,7 @@ private fun CrystalCard(
 }
 
 /** 状态行里的数值：攻击型是倍率，带上「倍」；其余两类是固定加值，直接写数。 */
-private fun crystalLevelValueText(crystal: CardCrystal, level: Int): String {
+internal fun crystalLevelValueText(crystal: CardCrystal, level: Int): String {
     val value = formatStatNumber(crystal.valueAt(level))
     return if (crystal.kind == CrystalKind.Attack) "${value}倍" else value
 }
@@ -886,15 +887,16 @@ private fun crystalLevelValueText(crystal: CardCrystal, level: Int): String {
  * 卡片自己的固定规则只给一份文案，不再按形态细分。
  */
 @Composable
-private fun AmplifyToggleCard(
+internal fun AmplifyToggleCard(
     toggle: CardAmplifyToggle,
     enabled: Boolean,
     onEnabledChange: (Boolean) -> Unit,
+    horizontalPadding: Dp = SheetContentInset,
 ) {
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = SheetContentInset)
+            .padding(horizontal = horizontalPadding)
             .padding(bottom = SheetCardBottomPadding),
         cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(color = sheetCardColor()),
@@ -917,15 +919,16 @@ private fun AmplifyToggleCard(
  * 与其它独立开关一样只给一份文案，不再按形态细分（拐卡这一节本来就只在终转形态出现）。
  */
 @Composable
-private fun CrossRowBoostCard(
+internal fun CrossRowBoostCard(
     boost: CardCrossRowBoost,
     enabled: Boolean,
     onEnabledChange: (Boolean) -> Unit,
+    horizontalPadding: Dp = SheetContentInset,
 ) {
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = SheetContentInset)
+            .padding(horizontal = horizontalPadding)
             .padding(bottom = SheetCardBottomPadding),
         cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(color = sheetCardColor()),
@@ -949,16 +952,17 @@ private fun CrossRowBoostCard(
  * 游戏内一定会放满的自身叠加（雪球兔）不做滑杆，改用 [CrossRowBoostCard] 的开关。
  */
 @Composable
-private fun StackAmplifyCard(
+internal fun StackAmplifyCard(
     stack: CardStackAmplify,
     count: Int,
     onCountChange: (Int) -> Unit,
+    horizontalPadding: Dp = SheetContentInset,
 ) {
     val current = count.coerceIn(1, stack.maxCount)
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = SheetContentInset)
+            .padding(horizontal = horizontalPadding)
             .padding(bottom = SheetCardBottomPadding),
         cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(color = sheetCardColor()),
@@ -1220,7 +1224,7 @@ private fun AmplifierSlotCard(
  * 没选中的形态没有可调的倍率，不给这个手势。
  */
 @Composable
-private fun AmplifierChip(
+internal fun AmplifierChip(
     image: String,
     title: String,
     summary: String,
@@ -1280,16 +1284,16 @@ private fun AmplifierChip(
 private val AmplifierChipImageWidth = 32.dp
 private val AmplifierChipImageHeight = 40.dp
 private val AmplifierChipTextGap = 8.dp
-private val AmplifierChipGap = 8.dp
+internal val AmplifierChipGap = 8.dp
 
 /** 「不选」chip 的占位图：数据包里的通用卡位图 `card_data_x`。 */
-private const val PlaceholderCardImage = "card_data_x"
+internal const val PlaceholderCardImage = "card_data_x"
 
 /** 「不选」chip 的文案。 */
-private const val NoAmplifierLabel = "不选"
+internal const val NoAmplifierLabel = "不选"
 
 /** 「不选」chip 的第二行：与其它 chip 两行对齐，同时说明这一路不计入。 */
-private const val NoAmplifierSummary = "不计入"
+internal const val NoAmplifierSummary = "不计入"
 
 /**
  * 金卡援护卡：当前援护加值 + 两把技能等级滑杆。
@@ -1302,17 +1306,18 @@ private const val NoAmplifierSummary = "不计入"
  * 金卡援护那一段的固定加值。
  */
 @Composable
-private fun GoldenSupportCard(
+internal fun GoldenSupportCard(
     goldenSupport: CardGoldenSupport,
     amountTitle: String,
     selection: GoldenSupportSelection,
     onSelectionChange: (GoldenSupportSelection) -> Unit,
+    horizontalPadding: Dp = SheetContentInset,
 ) {
     val value = goldenSupport.valueAt(selection.horizontal, selection.vertical)
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = SheetContentInset)
+            .padding(horizontal = horizontalPadding)
             .padding(bottom = SheetCardBottomPadding),
         cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(color = sheetCardColor()),
@@ -1453,7 +1458,7 @@ private fun unselectedAmplifierText(slot: AmplifierSlot): String =
  * 选了拐卡时带上形态与拐卡自己的加成，一句话说清这一格是怎么来的。
  * 反弹写固定增伤；全能直接写附加小数值（0.76 即额外 76%）；其余写倍率。
  */
-private fun amplifierStateText(
+internal fun amplifierStateText(
     slot: AmplifierSlot,
     pick: AmplifierPick,
     bonus: Double,
@@ -1511,7 +1516,7 @@ private fun stackedAmplifierStateText(
  * 这一层从五谷的角度写「与第二张卡 Y 倍相加再减 1」；两层报的叠加后总和一致，
  * 也与攻击力表里那一路的数值同口径（两张卡先各自按星级与售后服务算好，再相加减 1）。
  */
-private fun stackedSlotStateText(
+internal fun stackedSlotStateText(
     slot: AmplifierSlot,
     pick: AmplifierPick,
     bonus: Double,

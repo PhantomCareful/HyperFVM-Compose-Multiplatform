@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.component.card.strongAccentCardColors
 import com.careful.hyperfvm.compose.component.image.PackImage
+import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerActionsSheet
+import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerItem
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierAdjustment
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierRef
@@ -85,11 +87,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.carriedAttack
 import com.careful.hyperfvm.compose.data.cardDetail.grainHarvestStackSlot
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialCooldown
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialHealth
+import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.navigation.rememberNavExpansionTarget
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
+import com.careful.hyperfvm.compose.platform.LocalToaster
+import com.careful.hyperfvm.compose.platform.rememberComposableImageRenderer
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppBottomBar
 import com.careful.hyperfvm.compose.ui.AppBottomBarItem
@@ -106,23 +111,27 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Album
+import top.yukonga.miuix.kmp.icon.extended.Image
 import top.yukonga.miuix.kmp.icon.extended.Notes
 import top.yukonga.miuix.kmp.icon.extended.Tune
 import top.yukonga.miuix.kmp.icon.glass.Album as GlassAlbum
+import top.yukonga.miuix.kmp.icon.glass.ImageOutline as GlassImageOutline
 import top.yukonga.miuix.kmp.icon.glass.NotesOutline as GlassNotesOutline
 import top.yukonga.miuix.kmp.icon.glass.Tune as GlassTune
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 /** 内容区的左右边距：卡片与整块内容（大图区）共用，卡片内部再留 16dp。 */
-private val ContentSidePadding = 12.dp
+internal val ContentSidePadding = 12.dp
 
 /** 大图单张的最大宽度，与 Java 版 `Image_View_Card_Big_*` 的 180dp 对齐。 */
 private val BigImageMaxWidth = 180.dp
@@ -131,8 +140,8 @@ private val BigImageMaxWidth = 180.dp
 private const val BigImageAspectRatio = 200f / 175f
 
 /** 形态小图按原始尺寸显示：数据包里的卡图本身就是 40×50，与目录页的 DefenseCardRow 一致。 */
-private val FormThumbWidth = 40.dp
-private val FormThumbHeight = 50.dp
+internal val FormThumbWidth = 40.dp
+internal val FormThumbHeight = 50.dp
 
 /** 转职凭证图同样是原始尺寸（44×44）。 */
 private val CertificateImageSize = 44.dp
@@ -196,6 +205,14 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     val calculationSources = remember(card) { card?.calculationSources().orEmpty() }
     val pagerState = rememberPagerState(pageCount = { CardDetailTab.entries.size })
     val scope = rememberCoroutineScope()
+    // 导出为图片：离屏渲染器、当前外观设置与失败提示。
+    val renderer = rememberComposableImageRenderer()
+    val appSettings = LocalAppSettings.current
+    val toaster = LocalToaster.current
+    // 导出进行中禁用按钮防重入；导出走完拉起与数据图查看器共用的保存 / 分享面板。
+    var exportBusy by remember(image) { mutableStateOf(false) }
+    var exportItem by remember(image) { mutableStateOf<DataImageViewerItem?>(null) }
+    var showExportActions by remember(image) { mutableStateOf(false) }
     // 三个弹层的开关：换卡（image 变化）时随 remember 一起重置。
     var showAttributes by remember(image) { mutableStateOf(false) }
     var showNotes by remember(image) { mutableStateOf(false) }
@@ -370,6 +387,68 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                         glass = MiuixIcons.Glass.GlassTune,
                         contentDescription = "参与计算",
                     )
+                }
+            }
+            if (card != null) {
+                AppTopBarIconButton(
+                    onClick = {
+                        if (!exportBusy) {
+                            exportBusy = true
+                            scope.launch {
+                                try {
+                                    val file = exportCardImage(
+                                        renderer = renderer,
+                                        env = env,
+                                        settings = appSettings,
+                                        card = card,
+                                        bonus = bonus,
+                                        amplifyBonus = amplifyBonus,
+                                        inputs = attackInputs,
+                                        productionInputs = productionInputs,
+                                        calculationSources = calculationSources,
+                                        enabledSources = enabledSources,
+                                        fusionSelection = fusionSelection,
+                                        crystalSelection = crystalSelection,
+                                        amplifyToggleEnabled = amplifyToggleEnabled,
+                                        stackCount = stackCount,
+                                        crossRowBoostEnabled = crossRowBoostEnabled,
+                                        amplifierSelection = amplifierSelection,
+                                        amplifierAdjustments = amplifierAdjustments,
+                                        goldenSupportSelection = goldenSupportSelection,
+                                        carrySelection = carrySelection,
+                                        carryAttack = carryAttack,
+                                    )
+                                    if (file != null) {
+                                        exportItem = DataImageViewerItem(
+                                            file = file,
+                                            title = card.primaryName,
+                                            name = file.name,
+                                        )
+                                        showExportActions = true
+                                    } else {
+                                        toaster.show("导出失败，请稍后重试")
+                                    }
+                                } catch (t: Throwable) {
+                                    env.log("CardExport", "export failed: ${t.stackTraceToString()}")
+                                    toaster.show("导出失败，请稍后重试")
+                                } finally {
+                                    exportBusy = false
+                                }
+                            }
+                        }
+                    },
+                    enabled = !exportBusy,
+                ) {
+                    if (exportBusy) {
+                        // 导出耗时较长：进行中把图标换成细环，与桌面端刷新按钮同一套做法。
+                        InfiniteProgressIndicator(color = LocalContentColor.current)
+                    } else {
+                        AppTopBarIcon(
+                            base = MiuixIcons.Image,
+                            glass = MiuixIcons.Glass.GlassImageOutline,
+                            contentDescription = "导出为图片",
+                        )
+                    }
                 }
             }
         },
@@ -758,6 +837,11 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                 title = carry.card.primaryName,
             )
         }
+        DataImageViewerActionsSheet(
+            item = exportItem,
+            show = showExportActions,
+            onDismiss = { showExportActions = false },
+        )
     }
 }
 
@@ -853,7 +937,7 @@ private fun CardBaseInfoTab(
  * 单张最大 180dp：一行放三张时按可用宽度等分，避免窄屏被裁掉。
  */
 @Composable
-private fun FormGallery(forms: List<CardForm>) {
+internal fun FormGallery(forms: List<CardForm>) {
     val rows = if (forms.size <= 3) listOf(forms) else forms.chunked(2)
     val nameMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -959,7 +1043,7 @@ private fun FormPoster(form: CardForm, width: Dp, nameSize: TextUnit) {
 
 /** 基础信息：一张卡里依次列出每个形态的名字、能力与卡图，末尾一行是耗能。 */
 @Composable
-private fun FormListCard(forms: List<CardForm>, profile: CardProfile) {
+internal fun FormListCard(forms: List<CardForm>, profile: CardProfile) {
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -1090,7 +1174,7 @@ private fun CertificateCardTablet(certificate: TransferCertificate) {
  * 价格与解锁层数也能各自完整显示。
  */
 @Composable
-private fun CertificateCardPhone(certificate: TransferCertificate) {
+internal fun CertificateCardPhone(certificate: TransferCertificate) {
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -1162,7 +1246,7 @@ private fun LabelValueRow(title: String, value: String) {
  * 关掉开关回到 7 秒又恢复。体力同理。
  */
 @Composable
-private fun ProfileCards(profile: CardProfile, bonus: CalculationBonus) {
+internal fun ProfileCards(profile: CardProfile, bonus: CalculationBonus, singleColumn: Boolean = false) {
     // 先算出实际展示的值，再拿它判断强调色，两处用的是同一份数。
     val healthValue = profile.health.applyHealthScale(bonus.healthScale)
     val cooldownValue = profile.cooldown.applyCooldownReduction(bonus.cooldownReduction)
@@ -1189,7 +1273,8 @@ private fun ProfileCards(profile: CardProfile, bonus: CalculationBonus) {
             ProfileCard(health, Modifier.weight(1f))
             ProfileCard(cooldown, Modifier.weight(1f))
         }
-        if (isTabletLayout()) {
+        // 导出图片按手机宽度渲染，没有窗口尺寸可读：singleColumn 强制分类与副卡各占一行。
+        if (!singleColumn && isTabletLayout()) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ProfileCard(category, Modifier.weight(1f))
                 ProfileCard(subCard, Modifier.weight(1f))
@@ -1269,7 +1354,7 @@ private val TraitSingleValuePattern = Regex("""单朵\d+(?:\.\d+)?""")
  * 没开任何加成时与原值相同。常规产火卡没有这个字段，正文原样展示。
  */
 @Composable
-private fun TraitCard(
+internal fun TraitCard(
     trait: CardTrait,
     productionInputs: ProductionInputs,
     productionSingle: Double?,

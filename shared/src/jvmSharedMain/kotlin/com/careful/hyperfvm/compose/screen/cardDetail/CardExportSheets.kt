@@ -1,0 +1,505 @@
+package com.careful.hyperfvm.compose.screen.cardDetail
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.careful.hyperfvm.compose.component.card.LineSectionTitle
+import com.careful.hyperfvm.compose.component.card.TipsCard
+import com.careful.hyperfvm.compose.component.image.PackImage
+import com.careful.hyperfvm.compose.data.cardDetail.AmplifierAdjustment
+import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
+import com.careful.hyperfvm.compose.data.cardDetail.AmplifierPick
+import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSelection
+import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
+import com.careful.hyperfvm.compose.data.cardDetail.CalculationSource
+import com.careful.hyperfvm.compose.data.cardDetail.CardCarry
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
+import com.careful.hyperfvm.compose.data.cardDetail.CardFusion
+import com.careful.hyperfvm.compose.data.cardDetail.CardLibrary
+import com.careful.hyperfvm.compose.data.cardDetail.CarrySelection
+import com.careful.hyperfvm.compose.data.cardDetail.CollectionSourceGroup
+import com.careful.hyperfvm.compose.data.cardDetail.CookerySourceGroup
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalSelection
+import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
+import com.careful.hyperfvm.compose.data.cardDetail.GoldenSupportSelection
+import com.careful.hyperfvm.compose.data.cardDetail.StarLevel
+import com.careful.hyperfvm.compose.data.cardDetail.affectsAttackCalculation
+import com.careful.hyperfvm.compose.data.cardDetail.affectsAttackSpeedCalculation
+import com.careful.hyperfvm.compose.data.cardDetail.affectsProductionCalculation
+import com.careful.hyperfvm.compose.data.cardDetail.amplifierBonus
+import com.careful.hyperfvm.compose.data.cardDetail.amplifierValue
+import com.careful.hyperfvm.compose.data.cardDetail.formOf
+import com.careful.hyperfvm.compose.data.cardDetail.inFormulaOrder
+import com.careful.hyperfvm.compose.data.cardDetail.selectedRef
+import com.careful.hyperfvm.compose.data.cardDetail.stackedGrainHarvestValue
+import com.careful.hyperfvm.compose.data.cardDetail.starLevelCount
+import com.careful.hyperfvm.compose.data.cardDetail.tierNumeral
+import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.sheetCardColor
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.preference.SliderPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/**
+ * 「售后服务」一整节：把页面上主弹层里的全部计算项按同样的顺序铺成静态长图。
+ *
+ * 与弹层不同，这里不收起任何未启用的组件：品阶的三段开关与滑杆、结晶 / 承载的滑杆、
+ * 拐卡当前选中的那一枚形态 chip 与星级滑杆、金卡援护的两把滑杆都直接打印出来，
+ * 当前选择体现为开关的 checked、滑杆的位置与选中 chip 的强调色。
+ * 所有回调都是空实现——图片只负责把当前状态画清楚。
+ */
+@Composable
+internal fun ExportServiceSection(
+    card: DefenseCard,
+    sources: List<CalculationSource>,
+    enabled: Set<String>,
+    fusionSelection: FusionSelection,
+    crystalSelection: CrystalSelection,
+    amplifyToggleEnabled: Boolean,
+    stackCount: Int,
+    crossRowBoostEnabled: Boolean,
+    amplifierSelection: AmplifierSelection,
+    amplifierServices: Map<String, AmplifierAdjustment>,
+    goldenSupportSelection: GoldenSupportSelection,
+    carrySelection: CarrySelection,
+    carryAttack: Int,
+) {
+    LineSectionTitle(text = "售后服务", horizontalPadding = ContentSidePadding)
+    // 组顺序按来源顺序（先食神谱、后图鉴）：groupBy 用的是 LinkedHashMap。
+    val groups = sources.groupBy { it.group }
+    val crossRowBoost = card.crossRowBoost?.takeIf { it.attackMultiplier != null }
+    if (!card.affectsAttackCalculation && !card.affectsAttackSpeedCalculation &&
+        !card.affectsProductionCalculation && groups.isEmpty() && card.fusion == null &&
+        card.crystal == null && card.amplifyToggle == null && card.stackAmplify == null &&
+        crossRowBoost == null && card.goldenSupport == null && card.carry == null &&
+        card.amplifierSlots.isEmpty()
+    ) {
+        Text(
+            text = "这张卡目前没有其它参与计算的项目",
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ContentSidePadding)
+                .padding(vertical = 32.dp),
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onBackgroundVariant,
+            textAlign = TextAlign.Center,
+        )
+        return
+    }
+
+    // 版块顺序与主弹层一致：公式小抄 → 品阶 → 档位增幅 → 叠加增幅 → 食神谱 →
+    // 真爱结晶 → 图鉴加成 → 金卡援护 → 承载 → 拐卡（按公式顺序）→ 独立开关 → 其他分组。
+    if (card.affectsAttackCalculation) {
+        TipsCard(tips = AttackFormulaTips)
+    }
+    if (card.affectsAttackSpeedCalculation) {
+        TipsCard(tips = AttackSpeedTips)
+    }
+    if (card.affectsProductionCalculation) {
+        TipsCard(tips = ProductionFormulaTips)
+    }
+    card.fusion?.let { fusion ->
+        SmallTitle("品阶")
+        ExportFusionCard(fusion, fusionSelection)
+    }
+    crossRowBoost?.let { boost ->
+        SmallTitle(boost.section)
+        CrossRowBoostCard(
+            boost = boost,
+            enabled = crossRowBoostEnabled,
+            onEnabledChange = {},
+            horizontalPadding = ContentSidePadding,
+        )
+    }
+    card.stackAmplify?.let { stack ->
+        SmallTitle(stack.section)
+        StackAmplifyCard(
+            stack = stack,
+            count = stackCount,
+            onCountChange = {},
+            horizontalPadding = ContentSidePadding,
+        )
+    }
+    groups[CookerySourceGroup]?.let { cookerySources ->
+        ExportCalculationGroup(CookerySourceGroup, cookerySources, enabled)
+    }
+    card.crystal?.let { crystal ->
+        SmallTitle("真爱结晶")
+        ExportCrystalCard(crystal, crystalSelection)
+    }
+    groups[CollectionSourceGroup]?.let { collectionSources ->
+        ExportCalculationGroup(CollectionSourceGroup, collectionSources, enabled)
+    }
+    card.goldenSupport?.let { goldenSupport ->
+        SmallTitle("金卡援护")
+        GoldenSupportCard(
+            goldenSupport = goldenSupport,
+            // 产能卡的援护加在火苗单值上，其余卡加在总攻击力上。
+            amountTitle = if (card.amplifierSlots.any { it.category == AmplifierCategory.Production }) {
+                "火苗单值提升"
+            } else {
+                "攻击力提升"
+            },
+            selection = goldenSupportSelection,
+            onSelectionChange = {},
+            horizontalPadding = ContentSidePadding,
+        )
+    }
+    card.carry?.let { carry ->
+        SmallTitle("承载")
+        ExportCarryCard(carry, carrySelection, carryAttack)
+    }
+    card.amplifierSlots.inFormulaOrder().forEach { slot ->
+        SmallTitle(slot.category.label)
+        ExportAmplifierSlotCard(
+            slot = slot,
+            pick = amplifierSelection.pickAt(slot.category),
+            services = amplifierServices,
+        )
+    }
+    card.amplifyToggle?.let { toggle ->
+        SmallTitle(toggle.section)
+        AmplifyToggleCard(
+            toggle = toggle,
+            enabled = amplifyToggleEnabled,
+            onEnabledChange = {},
+            horizontalPadding = ContentSidePadding,
+        )
+    }
+    // 来源里如果有未预置的分组，跟在最后，不至于悄悄漏掉。
+    groups.forEach { (group, groupSources) ->
+        if (group != CookerySourceGroup && group != CollectionSourceGroup) {
+            ExportCalculationGroup(group, groupSources, enabled)
+        }
+    }
+}
+
+/** 一组计算项：分节标题 + 每项一张开关卡（食神谱带卡图与跳转提示，图鉴带图鉴标识）。 */
+@Composable
+private fun ExportCalculationGroup(
+    group: String,
+    sources: List<CalculationSource>,
+    enabled: Set<String>,
+) {
+    SmallTitle(group)
+    sources.forEach { source ->
+        AppCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ContentSidePadding)
+                .padding(bottom = 10.dp),
+            cornerRadius = 20.dp,
+            colors = CardDefaults.defaultColors(color = sheetCardColor()),
+        ) {
+            if (group == CookerySourceGroup) {
+                BasicComponent(
+                    title = source.title,
+                    summary = source.summary.ifBlank { null },
+                    endActions = {
+                        PackImage(
+                            id = source.image,
+                            modifier = Modifier
+                                .padding(start = 12.dp)
+                                .size(CookeryThumbSize),
+                            contentDescription = source.title,
+                            contentScale = ContentScale.Fit,
+                        )
+                    },
+                )
+                SwitchPreference(
+                    title = "启用该食神谱",
+                    summary = "将自动计算出启用后的数据",
+                    checked = source.id in enabled,
+                    onCheckedChange = {},
+                )
+            } else {
+                BasicComponent(
+                    title = source.title,
+                    summary = source.summary.ifBlank { null },
+                    endActions = {
+                        PackImage(
+                            id = HandbookImageId,
+                            modifier = Modifier
+                                .padding(start = 12.dp)
+                                .size(width = HandbookBadgeWidth, height = HandbookBadgeHeight),
+                            contentDescription = CollectionSourceGroup,
+                            contentScale = ContentScale.Fit,
+                        )
+                    },
+                )
+                SwitchPreference(
+                    title = "启用图鉴加成",
+                    summary = "将自动计算出启用后的数据",
+                    checked = source.id in enabled,
+                    onCheckedChange = {},
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 品阶卡：三段开关与滑杆全部打印（不按启用状态收起），
+ * 滑杆标题直接写当前档位与「当前真的开了的几段」数据。
+ */
+@Composable
+private fun ExportFusionCard(fusion: CardFusion, selection: FusionSelection) {
+    val hasFirstStage = fusion.hasPrimaryAmplify || fusion.hasPrimaryAttack || fusion.hasDeepHealth
+    val hasSoulStage = fusion.hasSoulAmplify || fusion.hasSoulAttack || fusion.hasSoulAirAttack ||
+        fusion.hasSoulSingleAttack || fusion.hasSoulHealth
+    val level = selection.level.coerceIn(1, fusion.maxLevel)
+    val activeText = fusionActiveText(fusion, selection)
+    val levelText = if (activeText.isEmpty()) {
+        "当前品阶：${tierNumeral(level)}"
+    } else {
+        "当前品阶：${tierNumeral(level)}，$activeText"
+    }
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ContentSidePadding)
+            .padding(bottom = 10.dp),
+        cornerRadius = 20.dp,
+        colors = CardDefaults.defaultColors(color = sheetCardColor()),
+    ) {
+        if (hasFirstStage) {
+            SwitchPreference(
+                title = fusionStageTitle(fusion, firstStage = true),
+                summary = "将自动计算出启用后的数据",
+                checked = selection.primaryEnabled,
+                onCheckedChange = {},
+            )
+        }
+        if (fusion.hasDeepAttack) {
+            SwitchPreference(
+                title = "启用深度融合附加攻击力",
+                summary = "将自动计算出启用后的数据",
+                checked = selection.deepEnabled,
+                onCheckedChange = {},
+            )
+        }
+        if (hasSoulStage) {
+            SwitchPreference(
+                title = fusionStageTitle(fusion, firstStage = false),
+                summary = "将自动计算出启用后的数据",
+                checked = selection.soulEnabled,
+                onCheckedChange = {},
+            )
+        }
+        SliderPreference(
+            value = level.toFloat(),
+            onValueChange = {},
+            title = levelText,
+            // 没开任何一段时滑杆禁用：档位只在启用某段附加后才有意义。
+            enabled = selection.primaryEnabled || selection.soulEnabled,
+            valueRange = 1f..fusion.maxLevel.toFloat(),
+            // 1~16 共 16 档：两端之外再插 14 个离散档位。
+            steps = (fusion.maxLevel - 2).coerceAtLeast(0),
+            showKeyPoints = true,
+            keyPoints = (1..fusion.maxLevel).map { it.toFloat() },
+        )
+    }
+}
+
+/** 真爱结晶卡：说明行 + 开关 + 0~16 级滑杆全部常驻打印。 */
+@Composable
+private fun ExportCrystalCard(crystal: CardCrystal, selection: CrystalSelection) {
+    val level = selection.level.coerceIn(0, CardCrystal.LevelCount - 1)
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ContentSidePadding)
+            .padding(bottom = 10.dp),
+        cornerRadius = 20.dp,
+        colors = CardDefaults.defaultColors(color = sheetCardColor()),
+    ) {
+        BasicComponent(
+            title = crystal.name,
+            summary = crystal.summary,
+            endActions = {
+                PackImage(
+                    id = crystal.image,
+                    modifier = Modifier
+                        .padding(start = 12.dp)
+                        .size(CookeryThumbSize),
+                    contentDescription = crystal.name,
+                    contentScale = ContentScale.Fit,
+                )
+            },
+        )
+        SwitchPreference(
+            title = "启用该结晶",
+            summary = "将自动计算出启用后的数据",
+            checked = selection.enabled,
+            onCheckedChange = {},
+        )
+        SliderPreference(
+            value = level.toFloat(),
+            onValueChange = {},
+            title = "当前等级：$level，${crystal.kind.label}提升：" + crystalLevelValueText(crystal, level),
+            enabled = selection.enabled,
+            valueRange = 0f..(CardCrystal.LevelCount - 1).toFloat(),
+            // 0~16 共 17 档：两端之外再插 15 个离散档位。
+            steps = CardCrystal.LevelCount - 2,
+            showKeyPoints = true,
+            keyPoints = (0 until CardCrystal.LevelCount).map { it.toFloat() },
+        )
+    }
+}
+
+/** 承载卡：说明行（带被承载卡图）+ 开关 + 被承载卡星级滑杆全部常驻打印。 */
+@Composable
+private fun ExportCarryCard(carry: CardCarry, selection: CarrySelection, attack: Int) {
+    val starCount = carry.card.starLevelCount
+    val star = selection.star.coerceIn(0, starCount - 1)
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ContentSidePadding)
+            .padding(bottom = 10.dp),
+        cornerRadius = 20.dp,
+        colors = CardDefaults.defaultColors(color = sheetCardColor()),
+    ) {
+        BasicComponent(
+            title = carry.title,
+            summary = carry.summary,
+            endActions = {
+                // 小笼包 / 三向小笼包都没有转职形态，取第一个形态的卡图即可。
+                PackImage(
+                    id = carry.card.forms.first().image,
+                    modifier = Modifier
+                        .padding(start = 12.dp)
+                        .size(CookeryThumbSize),
+                    contentDescription = carry.title,
+                    contentScale = ContentScale.Fit,
+                )
+            },
+        )
+        SwitchPreference(
+            title = "启用此承载加成",
+            summary = "将自动计算出启用后的数据",
+            checked = selection.enabled,
+            onCheckedChange = {},
+        )
+        SliderPreference(
+            value = star.toFloat(),
+            onValueChange = {},
+            title = "${StarLevel.of(star).starText}：附加攻击力$attack",
+            enabled = selection.enabled,
+            valueRange = 0f..(starCount - 1).toFloat(),
+            steps = (starCount - 2).coerceAtLeast(0),
+            showKeyPoints = true,
+            keyPoints = (0 until starCount).map { it.toFloat() },
+        )
+    }
+}
+
+/**
+ * 拐卡槽位：状态行、当前选中的那一枚形态 chip、星级滑杆三张卡从上到下铺开。
+ *
+ * 页面里 chip 是一整排横滑的候选，导出图只打印当前选中的那一枚（没选则打印「不选」），
+ * 并让它与其他卡片一样撑满整栏宽度；选中态与页面同一套强调色。
+ */
+@Composable
+private fun ExportAmplifierSlotCard(
+    slot: AmplifierSlot,
+    pick: AmplifierPick,
+    services: Map<String, AmplifierAdjustment>,
+) {
+    val bonus = pick.cardId?.let { cardId ->
+        CardLibrary.cardOf(cardId)?.amplifierBonus(services[cardId] ?: AmplifierAdjustment())
+    } ?: 0.0
+    val current = slot.selectedRef(pick)?.let { ref -> amplifierValue(ref, pick, bonus) }
+    val ownStack = pick.cardId?.let { services[it]?.stack }
+    val stackResult = pick.cardId?.let { CardLibrary.cardOf(it) }?.let { card ->
+        current?.let { value -> card.stackedGrainHarvestValue(pick, value, ownStack) }
+    }
+    val starCount = pick.cardId?.let { CardLibrary.cardOf(it)?.starLevelCount } ?: StarLevel.Standard.size
+    val stateText = if (stackResult != null) {
+        stackedSlotStateText(
+            slot = slot,
+            pick = pick,
+            bonus = bonus,
+            current = current,
+            stack = stackResult,
+            stackPick = ownStack?.pick,
+        )
+    } else {
+        amplifierStateText(slot = slot, pick = pick, bonus = bonus, current = current)
+    }
+    Column {
+        AppCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ContentSidePadding)
+                .padding(bottom = 10.dp),
+            cornerRadius = 20.dp,
+            colors = CardDefaults.defaultColors(color = sheetCardColor()),
+        ) {
+            BasicComponent(title = stateText)
+        }
+        ExportSelectedAmplifierChip(slot = slot, pick = pick)
+        AppCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ContentSidePadding)
+                .padding(bottom = 10.dp),
+            cornerRadius = 20.dp,
+            colors = CardDefaults.defaultColors(color = sheetCardColor()),
+        ) {
+            SliderPreference(
+                value = pick.star.coerceIn(0, starCount - 1).toFloat(),
+                onValueChange = {},
+                title = "拐卡星级",
+                // 不选拐卡时滑杆禁用：星级只在选中某枚形态后才有意义。
+                enabled = pick.cardId != null,
+                valueRange = 0f..(starCount - 1).toFloat(),
+                steps = (starCount - 2).coerceAtLeast(0),
+                showKeyPoints = true,
+                keyPoints = (0 until starCount).map { it.toFloat() },
+            )
+        }
+    }
+}
+
+/** 当前选中的拐卡形态 chip：只画一枚，撑满栏宽与其他卡片对齐；没选时画「不选」。 */
+@Composable
+private fun ExportSelectedAmplifierChip(slot: AmplifierSlot, pick: AmplifierPick) {
+    val ref = slot.selectedRef(pick)
+    val card = ref?.let { CardLibrary.cardOf(it.cardId) }
+    val form = if (card != null) card.formOf(pick) else null
+    val modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = ContentSidePadding)
+        .padding(bottom = 10.dp)
+    if (form != null) {
+        AmplifierChip(
+            image = form.image,
+            title = form.name,
+            summary = form.stage.formText,
+            selected = true,
+            onClick = {},
+            modifier = modifier,
+        )
+    } else {
+        AmplifierChip(
+            image = PlaceholderCardImage,
+            title = NoAmplifierLabel,
+            summary = NoAmplifierSummary,
+            selected = true,
+            onClick = {},
+            modifier = modifier,
+        )
+    }
+}
