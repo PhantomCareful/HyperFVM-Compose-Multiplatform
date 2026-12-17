@@ -7,12 +7,15 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 官方账号「美食大战老鼠官方」的数据仓库：图文动态流、投稿视频分页、视频详情与播放地址。
+ * 官方账号「美食大战老鼠官方」的数据仓库：图文动态流与搜索、投稿视频分页与搜索、视频详情与播放地址。
  *
  * 列表第一页的原始 JSON 落在 `cacheDir/official/`（与公告正文的 `announcement/` 分开，
  * 互不干扰）：进页面先拿缓存上屏，再静默刷新；加载更多只留在内存里。
  * 投稿视频按排序方式各存一份缓存（按时间 `videos-pubdate`、按播放量 `videos-click`），
  * 视频详情同样落盘，同一支视频再看直接读本地；播放地址带时效，内存里只留 5 分钟。
+ *
+ * 搜索（图文动态 / 投稿视频）直接调空间搜索接口，在账号发表的全部内容里按键词查找；
+ * 搜索结果不落盘，只在内存里保留最近一次关键词的分页状态（换词即作废）。
  */
 object OfficialRepository {
 
@@ -37,6 +40,24 @@ object OfficialRepository {
         val order: OfficialVideoOrder,
     )
 
+    /**
+     * 动态搜索的内存态：当前关键词、已合并的条目，以及下一页的 page / offset 游标。
+     * 搜索接口同时按 page（递增页码）与 offset（上一页返回的游标）翻页。
+     */
+    private data class DynamicsSearchState(
+        val keyword: String,
+        val feed: OfficialFeed<OfficialOpus>,
+        val nextPage: Int,
+        val nextOffset: String?,
+    )
+
+    /** 视频搜索的内存态：带关键词校验，换词后自动作废；两种排序各存一份。 */
+    private data class VideoSearchState(
+        val keyword: String,
+        val feed: OfficialFeed<OfficialVideo>,
+        val nextPage: Int,
+    )
+
     private data class CachedPlayInfo(val info: OfficialPlayInfo, val expiresAt: Long)
 
     @Volatile
@@ -44,6 +65,12 @@ object OfficialRepository {
 
     /** 两种排序各记一份内存态，切换排序时来回不用重拉已翻过的页。 */
     private val videosStates = ConcurrentHashMap<OfficialVideoOrder, VideosState>()
+
+    @Volatile
+    private var dynamicsSearchState: DynamicsSearchState? = null
+
+    /** 视频搜索按排序各记一份内存态。 */
+    private val videoSearchStates = ConcurrentHashMap<OfficialVideoOrder, VideoSearchState>()
 
     private val videoDetails = ConcurrentHashMap<String, OfficialVideoDetail>()
 
@@ -104,6 +131,78 @@ object OfficialRepository {
         state.feed
     }
 
+    /** 只读内存里同关键词的动态搜索结果，不发起网络请求；没有或已换词时返回 null。 */
+    fun cachedDynamicsSearch(keyword: String): OfficialFeed<OfficialOpus>? =
+        dynamicsSearchState?.takeIf { it.keyword == keyword }?.feed
+
+    /**
+     * 搜索图文动态首页：调用空间动态搜索接口在账号发表的**全部**动态里搜 [keyword]，
+     * 不是只搜当前已加载的列表。返回结构与动态流一致，首页同样可能整页没有 opus，
+     * 最多连翻 [MaxSkipPages] 页去凑内容。
+     */
+    suspend fun searchDynamics(keyword: String): OfficialFeed<OfficialOpus> = withContext(Dispatchers.IO) {
+        if (keyword.isEmpty()) throw OfficialException("请输入搜索关键词。")
+        var state: DynamicsSearchState? = null
+        var page = 1
+        var offset: String? = null
+        var merged = emptyList<OfficialOpus>()
+        var attempts = 0
+        while (attempts < MaxSkipPages) {
+            attempts += 1
+            val body = OfficialAccountApi.fetchDynamicsSearchJson(keyword, page = page, offset = offset)
+            val parsed = OfficialAccountApi.parseDynamics(body)
+            merged = (merged + parsed.items).distinctBy { it.opusId }
+            val stillMore = parsed.hasMore && parsed.nextOffset != null && parsed.nextOffset != offset
+            state = DynamicsSearchState(
+                keyword = keyword,
+                feed = OfficialFeed(entries = merged, hasMore = stillMore),
+                nextPage = page + 1,
+                nextOffset = parsed.nextOffset,
+            )
+            if (parsed.items.isNotEmpty() || !stillMore || attempts >= MaxSkipPages) break
+            page += 1
+            offset = parsed.nextOffset
+        }
+        val result = state ?: throw OfficialException("官方动态为空。")
+        dynamicsSearchState = result
+        result.feed
+    }
+
+    /**
+     * 翻下一页动态搜索并合并进内存列表。
+     *
+     * 一页全是非 opus 时继续用下一页 page / offset 翻，最多连翻 [MaxSkipPages] 页；
+     * 合并按 opusId 去重，保留原有顺序；offset 不再变化时判定没有更多。
+     */
+    suspend fun loadMoreDynamicsSearch(keyword: String): OfficialFeed<OfficialOpus> =
+        withContext(Dispatchers.IO) {
+            var state = dynamicsSearchState?.takeIf { it.keyword == keyword }
+                ?: throw OfficialException("请先搜索动态。")
+            if (!state.feed.hasMore) return@withContext state.feed
+            var attempts = 0
+            while (attempts < MaxSkipPages) {
+                val offset = state.nextOffset ?: break
+                attempts += 1
+                val body = OfficialAccountApi.fetchDynamicsSearchJson(
+                    keyword,
+                    page = state.nextPage,
+                    offset = offset,
+                )
+                val page = OfficialAccountApi.parseDynamics(body)
+                val merged = (state.feed.entries + page.items).distinctBy { it.opusId }
+                val stillMore = page.hasMore && page.nextOffset != null && page.nextOffset != offset
+                state = DynamicsSearchState(
+                    keyword = keyword,
+                    feed = OfficialFeed(entries = merged, hasMore = stillMore),
+                    nextPage = state.nextPage + 1,
+                    nextOffset = page.nextOffset,
+                )
+                if (page.items.isNotEmpty() || !stillMore || attempts >= MaxSkipPages) break
+            }
+            dynamicsSearchState = state
+            state.feed
+        }
+
     /** 只读本地（内存 → 磁盘）的首页投稿视频，不发起网络请求；没有缓存时返回 null。 */
     suspend fun cachedVideos(
         env: AppEnv,
@@ -161,6 +260,57 @@ object OfficialRepository {
             order = order,
         )
         videosStates[order] = state
+        state.feed
+    }
+
+    /** 只读内存里同关键词的投稿视频搜索结果，不发起网络请求；没有或已换词时返回 null。 */
+    fun cachedVideosSearch(
+        order: OfficialVideoOrder,
+        keyword: String,
+    ): OfficialFeed<OfficialVideo>? = videoSearchStates[order]?.takeIf { it.keyword == keyword }?.feed
+
+    /**
+     * 搜索投稿视频首页：调用空间投稿接口的 `keyword` 参数，在账号的**全部**投稿里搜 [keyword]；
+     * 排序由 [order] 决定，与普通列表一致（按发布时间或按播放量）。
+     */
+    suspend fun searchVideos(
+        keyword: String,
+        order: OfficialVideoOrder = OfficialVideoOrder.PublishTime,
+    ): OfficialFeed<OfficialVideo> = withContext(Dispatchers.IO) {
+        if (keyword.isEmpty()) throw OfficialException("请输入搜索关键词。")
+        val body = OfficialAccountApi.fetchVideosJson(page = 1, order = order, keyword = keyword)
+        val page = OfficialAccountApi.parseVideos(body)
+        val feed = OfficialFeed(entries = page.items, hasMore = page.hasMore)
+        videoSearchStates[order] = VideoSearchState(
+            keyword = keyword,
+            feed = feed,
+            nextPage = if (page.hasMore) page.page + 1 else page.page,
+        )
+        feed
+    }
+
+    /** 翻下一页视频搜索并合并进内存列表；分页、排序与空页判定同 [loadMoreVideos]。 */
+    suspend fun loadMoreVideosSearch(
+        keyword: String,
+        order: OfficialVideoOrder = OfficialVideoOrder.PublishTime,
+    ): OfficialFeed<OfficialVideo> = withContext(Dispatchers.IO) {
+        val current = videoSearchStates[order]?.takeIf { it.keyword == keyword }
+            ?: throw OfficialException("请先搜索视频。")
+        if (!current.feed.hasMore) return@withContext current.feed
+        val body = OfficialAccountApi.fetchVideosJson(
+            page = current.nextPage,
+            order = order,
+            keyword = keyword,
+        )
+        val page = OfficialAccountApi.parseVideos(body)
+        val merged = (current.feed.entries + page.items).distinctBy { it.bvid }
+        val hasMore = page.hasMore && page.items.isNotEmpty()
+        val state = VideoSearchState(
+            keyword = keyword,
+            feed = OfficialFeed(entries = merged, hasMore = hasMore),
+            nextPage = if (hasMore) page.page + 1 else page.page,
+        )
+        videoSearchStates[order] = state
         state.feed
     }
 

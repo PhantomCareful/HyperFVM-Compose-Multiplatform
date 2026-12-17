@@ -5,9 +5,10 @@ import com.careful.hyperfvm.compose.data.bilibili.BiliWbi
 import org.json.JSONObject
 
 /**
- * 官方账号「美食大战老鼠官方」的数据接口：图文动态流、投稿视频列表、视频详情与播放地址。
+ * 官方账号「美食大战老鼠官方」的数据接口：图文动态流与动态搜索、投稿视频列表（含空间内搜索）、
+ * 视频详情与播放地址。
  *
- * 四个接口都要求 WBI 签名（见 [BiliWbi]），请求头还要带空间页 / 视频页的 Referer 与 Origin，
+ * 这些接口都要求 WBI 签名（见 [BiliWbi]），请求头还要带空间页 / 视频页的 Referer 与 Origin，
  * 缺了会被风控拦下。解析失败、接口返回错误码统一抛 [OfficialException]，
  * 消息已经写成可以直接展示给用户的中文提示。
  */
@@ -18,6 +19,9 @@ internal object OfficialAccountApi {
 
     private const val BaseUrl = "https://api.bilibili.com"
     private const val DynamicsUrl = "$BaseUrl/x/polymer/web-dynamic/v1/feed/space"
+
+    /** 空间动态搜索：与 PiliPlus 的空间搜索一致，在账号全部动态里按关键词查找。 */
+    private const val DynamicsSearchUrl = "$BaseUrl/x/polymer/web-dynamic/v1/feed/space/search"
     private const val ArcSearchUrl = "$BaseUrl/x/space/wbi/arc/search"
     private const val ViewUrl = "$BaseUrl/x/web-interface/wbi/view"
     private const val PlayUrl = "$BaseUrl/x/player/wbi/playurl"
@@ -79,7 +83,41 @@ internal object OfficialAccountApi {
     }
 
     /**
-     * 解析动态流：只留图文动态（`MAJOR_TYPE_OPUS`），投稿视频、转发之类的卡片直接跳过。
+     * 搜索官方号图文动态的一页原始 JSON：在账号发表的**全部**动态里搜 [keyword]（不是只搜已加载的列表）。
+     *
+     * 接口与参数同 PiliPlus 的空间搜索（`feed/space/search`），返回结构与动态流完全一致，
+     * 解析直接复用 [parseDynamics]。
+     *
+     * @param page 页码，首页传 1，翻页时递增。
+     * @param offset 下一页游标；首页传 null（签名时当空串参与），后续用上一页返回的 offset。
+     */
+    fun fetchDynamicsSearchJson(keyword: String, page: Int, offset: String?): String {
+        val params = linkedMapOf<String, Any?>(
+            "host_mid" to Mid,
+            "page" to page,
+            "offset" to offset.orEmpty(),
+            "keyword" to keyword,
+            "timezone_offset" to -480,
+            "features" to DynFeatures,
+            "platform" to "web",
+            "web_location" to "333.1387",
+            "dm_img_list" to "[]",
+            "dm_img_str" to DmImgStr,
+            "dm_cover_img_str" to DmCoverImgStr,
+            "dm_img_inter" to DmImgInter,
+        )
+        val referer = "$OfficialSpaceUrl/dynamic"
+        return request("官方动态搜索", referer = referer, origin = SpaceOrigin) {
+            BiliHttp.getText(
+                BiliWbi.signedUrl(DynamicsSearchUrl, params),
+                referer = referer,
+                origin = SpaceOrigin,
+            )
+        }
+    }
+
+    /**
+     * 解析动态流（与动态搜索共用）：只留图文动态（`MAJOR_TYPE_OPUS`），投稿视频、转发之类的卡片直接跳过。
      * 一页可能全是非 opus，此时 items 为空但 hasMore 仍可能为 true，由仓库翻下一页。
      */
     fun parseDynamics(body: String): OfficialDynamicPage {
@@ -122,17 +160,23 @@ internal object OfficialAccountApi {
         return OfficialDynamicPage(items = items, nextOffset = nextOffset, hasMore = hasMore)
     }
 
-    /** 拉官方号投稿视频列表的一页原始 JSON（每页 30 条，按 [order] 排序）。 */
+    /**
+     * 拉官方号投稿视频列表的一页原始 JSON（每页 30 条，按 [order] 排序）。
+     *
+     * [keyword] 非空时接口在账号的**全部**投稿里按关键词搜索（空间内搜索视频走的就是这个参数），
+     * 分页与返回结构不变。
+     */
     fun fetchVideosJson(
         page: Int,
         order: OfficialVideoOrder = OfficialVideoOrder.PublishTime,
+        keyword: String = "",
     ): String {
         val params = linkedMapOf<String, Any?>(
             "mid" to Mid,
             "ps" to 30,
             "tid" to 0,
             "pn" to page,
-            "keyword" to "",
+            "keyword" to keyword,
             "order" to order.apiValue,
             "platform" to "web",
             "web_location" to "333.1387",

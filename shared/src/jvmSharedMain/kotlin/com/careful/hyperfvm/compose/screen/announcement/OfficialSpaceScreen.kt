@@ -1,7 +1,13 @@
 package com.careful.hyperfvm.compose.screen.announcement
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,7 +33,9 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,7 +47,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -77,6 +87,7 @@ import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
 import com.careful.hyperfvm.compose.ui.AppPullToRefresh
+import com.careful.hyperfvm.compose.ui.AppSearchCancelAction
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import com.careful.hyperfvm.compose.ui.FilterCrossfade
@@ -92,8 +103,10 @@ import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -133,6 +146,9 @@ private val OfficialMaxWidth = 720.dp
 /** TabRow 在顶栏 bottomContent 里的上下留白，与食神谱目录页保持一致。 */
 private val TabRowVerticalPadding = 6.dp
 
+/** 搜索框上下的留白，与兑换清单、防御卡合集等页面的搜索框一致。 */
+private val SearchFieldVerticalPadding = 6.dp
+
 /** 投稿视频排序菜单：索引 0 按发布时间（最新在前，默认），索引 1 按播放量（最多播放）。 */
 private val VideoSortOptions = listOf("按时间（最新在前）", "按播放量")
 
@@ -150,6 +166,13 @@ private const val OfficialLoginExpiredTip =
 /** 底部自动加载连续拿到空页时的上限：到顶后改为手动点「加载更多」，避免无休止地翻页。 */
 private const val MaxAutoEmptyRounds = 2
 
+/**
+ * 刷新刷出新内容时的整列表过渡：先淡出旧列表、再淡入带新内容的列表。
+ * 两段合计 500ms，与筛选切换的 [FilterCrossfade] 时长一致。
+ */
+private const val OfficialListSwapOutMillis = 200
+private const val OfficialListSwapInMillis = 300
+
 /** 下拉刷新的四段文案：图文动态与投稿视频各用一套，说明正在刷新的内容。 */
 private val OfficialDynamicRefreshTexts = listOf("下拉刷新动态", "松开立即刷新", "正在刷新", "刷新完成")
 private val OfficialVideoRefreshTexts = listOf("下拉刷新视频", "松开立即刷新", "正在刷新", "刷新完成")
@@ -164,8 +187,8 @@ private sealed interface OfficialListUiState {
 /**
  * 一个列表的分页状态：缓存上屏、静默刷新、下拉刷新与加载更多都在这里。
  *
- * 图文动态与两种排序的投稿视频各持一份，切换时互不影响；`loadedLogin` 记住这份数据
- * 是在什么登录态下拿到的，登录 / 退出后重新进入需要刷新。
+ * 普通列表与搜索态各建一组（图文动态、两种排序的投稿视频各一份），切换时互不影响；
+ * `loadedLogin` 记住这份数据是在什么登录态下拿到的，登录 / 退出后重新进入需要刷新。
  */
 private class OfficialPane(
     private val loadCached: suspend () -> OfficialFeed<OfficialEntry>?,
@@ -182,6 +205,14 @@ private class OfficialPane(
         private set
 
     var loadMoreError by mutableStateOf<String?>(null)
+        private set
+
+    /**
+     * 刷新拿到与当前上屏不同的内容（例如顶部多了新动态）时 +1：
+     * 界面据此把整列表先淡出再淡入，新条目不会直接插到旧列表上方。
+     * 内容相同（仅 hasMore 等元数据变化）或加载更多追加条目时不递增。
+     */
+    var swapSequence by mutableIntStateOf(0)
         private set
 
     /** 每完成一次加载更多就 +1：作为底部加载行的 LaunchedEffect 键，驱动连续翻页。 */
@@ -221,6 +252,11 @@ private class OfficialPane(
                 state = OfficialListUiState.Loading
             }
             val fresh = loadFresh()
+            val previous = state as? OfficialListUiState.Ready
+            if (previous != null && previous.entries != fresh.entries) {
+                // 刷出与当前上屏不一样的内容：通知界面先淡出旧列表，再换上新内容淡入。
+                swapSequence += 1
+            }
             state = OfficialListUiState.Ready(fresh.entries, fresh.hasMore)
             consecutiveEmpty = 0
             loadMoreRound = 0
@@ -262,6 +298,16 @@ private class OfficialPane(
 }
 
 /**
+ * 搜索态的三份列表分页状态：图文动态、视频按时间、视频按播放量各一份。
+ * 搜索词一变整组重建，从第 1 页重新请求空间搜索接口。
+ */
+private class OfficialSearchPanes(
+    val dynamics: OfficialPane,
+    val timeVideos: OfficialPane,
+    val playVideos: OfficialPane,
+)
+
+/**
  * 官方动态页：直接抓取官方账号「美食大战老鼠官方」的图文动态与投稿视频。
  *
  * 顶栏下方用 TabRow 分「图文动态 / 投稿视频」两页签，页面间也可以左右滑动
@@ -269,6 +315,11 @@ private class OfficialPane(
  * App 内播放页、在桌面端交给浏览器打开。两个页签固定先显示最新内容，各自先上屏本地
  * 缓存再静默刷新，滑到底部自动翻下一页；不做年份筛选。投稿视频可由顶栏菜单在
  * 「按时间（最新在前）」与「按播放量」之间切换，图文动态固定按最新在前。
+ *
+ * TabRow 下方常驻搜索框：提交后按当前页签调用空间搜索接口（图文动态走 `feed/space/search`，
+ * 投稿视频走 `arc/search` 的 keyword 参数，与 PiliPlus 的空间内搜索同一套接口），
+ * 在账号发表的全部动态 / 视频里按关键词查找，而不是只搜已加载的列表；搜索词跨页签保留，
+ * 清空输入或点取消恢复默认列表。
  *
  * 接口已不再支持免登录获取（直接回 HTTP 412）：未登录时两个页签都只展示一张引导登录的
  * TipsCard，不发任何列表请求，登录后才恢复缓存上屏 + 静默刷新与分页。
@@ -280,23 +331,46 @@ fun OfficialSpaceScreen(onBack: () -> Unit) {
     val navigator = LocalNavigator.current
     val settings = LocalAppSettings.current
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
     val scrollBehavior = MiuixScrollBehavior()
 
     val pagerState = rememberPagerState(pageCount = { OfficialTabs.size })
     // 投稿视频排序：0 按时间（最新在前），1 按播放量。
     var videoSort by rememberSaveable { mutableIntStateOf(0) }
     val videoOrder = if (videoSort == 0) OfficialVideoOrder.PublishTime else OfficialVideoOrder.PlayCount
+    // 输入框文本与「已提交搜索」的关键词分开：敲字时不请求接口，按键盘搜索键才把 query 提交成
+    // searchKeyword（清空输入则立即退出搜索）。搜索词图文动态与投稿视频共用、跨页签保留。
+    var query by rememberSaveable { mutableStateOf("") }
+    var searchKeyword by rememberSaveable { mutableStateOf("") }
+    var searchExpanded by rememberSaveable { mutableStateOf(false) }
+
+    fun submitSearch() {
+        searchKeyword = query.trim()
+        focusManager.clearFocus()
+    }
+
+    fun closeSearch() {
+        query = ""
+        searchKeyword = ""
+        searchExpanded = false
+        focusManager.clearFocus()
+    }
+
     // 三份独立滚动位置：0 图文动态，1 视频按时间，2 视频按播放量。
     // 走 saveable，切页签、切排序再压详情页返回也能回到原处。
     val listStates = rememberLazyListStates(3)
+    // 搜索结果另配三份滚动位置：与普通列表互不串位，搜索词一变整组重置从头开始。
+    val searchListStates = rememberLazyListStates(3, resetKey = searchKeyword)
+    // 当前生效的滚动状态组：搜索中换成搜索结果那三份。
+    val visibleListStates = if (searchKeyword.isEmpty()) listStates else searchListStates
     // 顶栏折叠按当前页列表的真实位置现算：横向滑动过程中 currentPage 一变就切到那一页的列表。
     val topBarSync = rememberTopBarScrollSync(
         scrollBehavior = scrollBehavior,
         topItem = {
             val state = if (pagerState.currentPage == 0) {
-                listStates[0]
+                visibleListStates[0]
             } else {
-                listStates[1 + videoSort.coerceIn(VideoSortOptions.indices)]
+                visibleListStates[1 + videoSort.coerceIn(VideoSortOptions.indices)]
             }
             state.topItemPosition()
         },
@@ -326,10 +400,40 @@ fun OfficialSpaceScreen(onBack: () -> Unit) {
     }
     val videosPane = if (videoOrder == OfficialVideoOrder.PublishTime) timeVideosPane else playVideosPane
 
+    // 搜索态三份列表的分页状态：按服务端关键词搜索账号已发布的全部图文动态 / 投稿视频。
+    // 搜索词一变整组重建（三份都从第 1 页重新请求），清空搜索词回到上面那三份普通列表。
+    val searchPanes = remember(searchKeyword) {
+        if (searchKeyword.isEmpty()) {
+            null
+        } else {
+            OfficialSearchPanes(
+                dynamics = OfficialPane(
+                    loadCached = { OfficialRepository.cachedDynamicsSearch(searchKeyword) },
+                    loadFresh = { OfficialRepository.searchDynamics(searchKeyword) },
+                    loadMore = { OfficialRepository.loadMoreDynamicsSearch(searchKeyword) },
+                ),
+                timeVideos = OfficialPane(
+                    loadCached = { OfficialRepository.cachedVideosSearch(OfficialVideoOrder.PublishTime, searchKeyword) },
+                    loadFresh = { OfficialRepository.searchVideos(searchKeyword, OfficialVideoOrder.PublishTime) },
+                    loadMore = { OfficialRepository.loadMoreVideosSearch(searchKeyword, OfficialVideoOrder.PublishTime) },
+                ),
+                playVideos = OfficialPane(
+                    loadCached = { OfficialRepository.cachedVideosSearch(OfficialVideoOrder.PlayCount, searchKeyword) },
+                    loadFresh = { OfficialRepository.searchVideos(searchKeyword, OfficialVideoOrder.PlayCount) },
+                    loadMore = { OfficialRepository.loadMoreVideosSearch(searchKeyword, OfficialVideoOrder.PlayCount) },
+                ),
+            )
+        }
+    }
+
     // 点击 Tab 立即切到目标页（弹簧动画还没开始 currentPage 仍是旧值），
-    // 加载、顶栏菜单、桌面刷新都按目标页算。
+    // 加载、顶栏菜单、桌面刷新都按目标页算；搜索中当前生效的是对应排序的搜索列表。
     val activePage = pagerState.targetPage.coerceIn(OfficialTabs.indices)
-    val activePane = if (activePage == 0) dynamicsPane else videosPane
+    val activePane = if (activePage == 0) {
+        searchPanes?.dynamics ?: dynamicsPane
+    } else {
+        searchPanes?.let { if (videoOrder == OfficialVideoOrder.PublishTime) it.timeVideos else it.playVideos } ?: videosPane
+    }
     // 正在刷新的是哪份列表：下拉刷新只让那一份转圈，切页签不会把旧列表的转圈带过去。
     var reloadToken by remember { mutableIntStateOf(0) }
     var refreshingPane by remember { mutableStateOf<OfficialPane?>(null) }
@@ -353,16 +457,21 @@ fun OfficialSpaceScreen(onBack: () -> Unit) {
         }
     }
 
-    LaunchedEffect(reloadToken, BiliAccount.isLoggedIn, activePage, videoOrder) {
-        val pane = if (activePage == 0) dynamicsPane else videosPane
+    LaunchedEffect(reloadToken, BiliAccount.isLoggedIn, activePage, videoOrder, searchKeyword) {
+        val pane = activePane
         val userRefresh = reloadToken > 0 && refreshingPane === pane
         if (userRefresh) refreshingPane = null
         // 未登录时接口固定返回 HTTP 412，不再发请求：两个子页都只展示登录引导。
-        // 三份列表的登录态标记都清掉，重新登录后一定会重新拉取。
+        // 普通列表与搜索列表的登录态标记都清掉，重新登录后一定会重新拉取。
         if (!BiliAccount.isLoggedIn) {
             dynamicsPane.invalidate()
             timeVideosPane.invalidate()
             playVideosPane.invalidate()
+            searchPanes?.let {
+                it.dynamics.invalidate()
+                it.timeVideos.invalidate()
+                it.playVideos.invalidate()
+            }
             return@LaunchedEffect
         }
         // 已按同一个登录态加载过的列表不重复拉（切回已加载的页签直接展示）。
@@ -370,9 +479,10 @@ fun OfficialSpaceScreen(onBack: () -> Unit) {
         pane.load(userRefresh) { toaster.show(it) }
     }
 
-    // 页签与视频排序的完整参数：任何一项变化都把顶栏展开（新页从顶部开始看），
+    // 页签、视频排序与搜索词的完整参数：任何一项变化都把顶栏展开（新页从顶部开始看），
     // 首次组合跳过，从详情页返回时保留恢复出来的滚动位置。
-    val viewKey: Pair<Int, Int> = activePage to (if (activePage == 1) videoSort else 0)
+    val viewKey: Triple<Int, Int, String> =
+        Triple(activePage, if (activePage == 1) videoSort else 0, searchKeyword)
     val lastViewKey = remember { mutableStateOf(viewKey) }
     LaunchedEffect(viewKey) {
         if (lastViewKey.value == viewKey) return@LaunchedEffect
@@ -381,15 +491,16 @@ fun OfficialSpaceScreen(onBack: () -> Unit) {
     }
 
     // 切换排序：列表换一份结果，滚动位置从头开始（与全站筛选 / 排序切换的语义一致）。
+    // 搜索中同样换到对应排序的搜索结果滚动状态（搜索词变化时该组状态已由 resetKey 重置）。
     val selectVideoSort: (Int) -> Unit = { sort ->
         val next = sort.coerceIn(VideoSortOptions.indices)
         if (videoSort != next) {
             videoSort = next
-            scope.launch { listStates[1 + next].scrollToItem(0) }
+            scope.launch { visibleListStates[1 + next].scrollToItem(0) }
         }
     }
     // 投稿视频排序菜单：按时间（最新在前）或按播放量互斥。
-    val sortMenuEntries = remember(videoSort) {
+    val sortMenuEntries = remember(videoSort, searchKeyword) {
         listOf(
             DropdownEntry(
                 items = VideoSortOptions.mapIndexed { index, label ->
@@ -443,45 +554,65 @@ fun OfficialSpaceScreen(onBack: () -> Unit) {
             }
         },
         bottomContent = {
-            Box(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = TabRowVerticalPadding),
-            ) {
-                Crossfade(
-                    targetState = settings.isGlassStyle,
-                    animationSpec = tween(ThemeStyleFadeMillis),
-                    label = "officialTabRowStyle",
-                ) { glassStyle ->
-                    // 选中态跟 targetPage 而不是 currentPage：弹簧动画跨页时 currentPage 会
-                    // 途经中间页，targetPage 在动画启动时就是终点。
-                    val onSelectTab: (Int) -> Unit = { index ->
-                        scope.launch { pagerState.springAnimateToPage(index) }
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = TabRowVerticalPadding),
+                ) {
+                    Crossfade(
+                        targetState = settings.isGlassStyle,
+                        animationSpec = tween(ThemeStyleFadeMillis),
+                        label = "officialTabRowStyle",
+                    ) { glassStyle ->
+                        // 选中态跟 targetPage 而不是 currentPage：弹簧动画跨页时 currentPage 会
+                        // 途经中间页，targetPage 在动画启动时就是终点。
+                        val onSelectTab: (Int) -> Unit = { index ->
+                            scope.launch { pagerState.springAnimateToPage(index) }
+                        }
+                        if (glassStyle) {
+                            // 柔光玻璃：每个 Tab 一枚玻璃胶囊，材质自动继承顶栏（GlassTabRow 读顶栏上下文）。
+                            GlassTabRow(
+                                tabs = OfficialTabs,
+                                selectedIndex = activePage,
+                                onSelect = onSelectTab,
+                                backdrop = LocalBlurBackdrop.current,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        } else {
+                            // 取样层必须在这里读：LocalBlurBackdrop 由 ScreenScaffold 在自己的子组合里提供。
+                            val blurAvailable = if (settings.enableBlur) LocalBlurBackdrop.current != null else false
+                            val colors = TabRowDefaults.tabRowColors(
+                                backgroundColor = if (blurAvailable) {
+                                    Color.Transparent
+                                } else {
+                                    MiuixTheme.colorScheme.surface
+                                },
+                            )
+                            TabRow(
+                                tabs = OfficialTabs,
+                                selectedTabIndex = activePage,
+                                onTabSelected = onSelectTab,
+                                colors = colors,
+                            )
+                        }
                     }
-                    if (glassStyle) {
-                        // 柔光玻璃：每个 Tab 一枚玻璃胶囊，材质自动继承顶栏（GlassTabRow 读顶栏上下文）。
-                        GlassTabRow(
-                            tabs = OfficialTabs,
-                            selectedIndex = activePage,
-                            onSelect = onSelectTab,
-                            backdrop = LocalBlurBackdrop.current,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    } else {
-                        // 取样层必须在这里读：LocalBlurBackdrop 由 ScreenScaffold 在自己的子组合里提供。
-                        val blurAvailable = if (settings.enableBlur) LocalBlurBackdrop.current != null else false
-                        val colors = TabRowDefaults.tabRowColors(
-                            backgroundColor = if (blurAvailable) {
-                                Color.Transparent
-                            } else {
-                                MiuixTheme.colorScheme.surface
-                            },
-                        )
-                        TabRow(
-                            tabs = OfficialTabs,
-                            selectedTabIndex = activePage,
-                            onTabSelected = onSelectTab,
-                            colors = colors,
-                        )
-                    }
+                }
+                // 搜索框固定在 TabRow 下方（与兑换清单同款）：按键盘搜索键提交后，按当前页签在
+                // 账号发表的全部图文动态 / 投稿视频里按关键词搜索；清空输入立即恢复默认列表。
+                // 未登录时只展示登录引导、没有可搜索的内容，搜索框一并收起。
+                if (BiliAccount.isLoggedIn) {
+                    OfficialSearchField(
+                        query = query,
+                        expanded = searchExpanded,
+                        label = if (activePage == 0) "搜索图文动态" else "搜索投稿视频",
+                        onQueryChange = { text ->
+                            query = text
+                            // 清空输入立即退出搜索，回到默认列表。
+                            if (text.isBlank()) searchKeyword = ""
+                        },
+                        onSearch = { submitSearch() },
+                        onExpandedChange = { searchExpanded = it },
+                        onCancel = { closeSearch() },
+                    )
                 }
             }
         },
@@ -499,27 +630,35 @@ fun OfficialSpaceScreen(onBack: () -> Unit) {
             key = { it },
         ) { page ->
             when (page) {
-                0 -> OfficialPaneContent(
-                    pane = dynamicsPane,
-                    listState = listStates[0],
-                    padding = padding,
-                    loadingLabel = "动态加载中",
-                    refreshTexts = OfficialDynamicRefreshTexts,
-                    topAppBarScrollBehavior = scrollBehavior,
-                    onRefresh = { requestRefresh(dynamicsPane) },
-                    onRetry = {
-                        // 先清掉 loadedLogin，否则 LaunchedEffect 的守卫会跳过这次重试。
-                        dynamicsPane.invalidate()
-                        reloadToken += 1
-                    },
-                )
+                0 -> {
+                    val pane = searchPanes?.dynamics ?: dynamicsPane
+                    OfficialPaneContent(
+                        pane = pane,
+                        listState = visibleListStates[0],
+                        padding = padding,
+                        loadingLabel = if (searchKeyword.isEmpty()) "动态加载中" else "正在搜索动态",
+                        refreshTexts = OfficialDynamicRefreshTexts,
+                        keyword = searchKeyword,
+                        emptyNoun = "图文动态",
+                        topAppBarScrollBehavior = scrollBehavior,
+                        onRefresh = { requestRefresh(pane) },
+                        onRetry = {
+                            // 先清掉 loadedLogin，否则 LaunchedEffect 的守卫会跳过这次重试。
+                            pane.invalidate()
+                            reloadToken += 1
+                        },
+                    )
+                }
 
                 else -> OfficialVideosPage(
                     videoSort = videoSort,
                     timePane = timeVideosPane,
                     playPane = playVideosPane,
-                    listStates = listStates,
+                    searchTimePane = searchPanes?.timeVideos,
+                    searchPlayPane = searchPanes?.playVideos,
+                    listStates = visibleListStates,
                     padding = padding,
+                    keyword = searchKeyword,
                     topAppBarScrollBehavior = scrollBehavior,
                     onRefresh = requestRefresh,
                     onRetry = { pane ->
@@ -535,8 +674,9 @@ fun OfficialSpaceScreen(onBack: () -> Unit) {
 /**
  * 一份列表的完整内容：未登录引导 / 加载中 / 失败重试 / 已拿到（下拉刷新 + 列表 + 尾部分页加载行）。
  *
- * 图文动态与投稿视频两页共用；每页只渲染自己那份 [OfficialPane]，
- * 切页签不影响另一页的加载与滚动状态。
+ * 图文动态与投稿视频两页共用；[pane] 由调用方按「普通列表 / 搜索结果」选好，
+ * 切页签不影响另一页的加载与滚动状态。[keyword] 非空表示当前是服务端搜索结果，
+ * 结果为空时用 [emptyNoun] 与关键词拼提示文案。
  */
 @Composable
 private fun OfficialPaneContent(
@@ -545,6 +685,8 @@ private fun OfficialPaneContent(
     padding: PaddingValues,
     loadingLabel: String,
     refreshTexts: List<String>,
+    keyword: String,
+    emptyNoun: String,
     topAppBarScrollBehavior: ScrollBehavior,
     onRefresh: () -> Unit,
     onRetry: () -> Unit,
@@ -581,26 +723,67 @@ private fun OfficialPaneContent(
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 // 宽屏（平板）把列表收窄居中；手机上两侧不会缩。
                 val sideGutter = if (maxWidth > OfficialMaxWidth) (maxWidth - OfficialMaxWidth) / 2 else 0.dp
-                OfficialEntryList(
-                    pane = pane,
-                    entries = current.entries,
-                    listState = listState,
-                    sideGutter = sideGutter,
-                    listTopPadding = listTopPadding,
-                    listBottomPadding = listBottomPadding,
-                    showLoadMore = showLoadMore,
-                )
+                // 刷新刷出与当前上屏不同的内容时，整列表先淡出再淡入：淡出完成前继续按旧内容
+                // 渲染，淡入时直接就是带新内容的列表，新条目不会突兀地插到旧列表上方。
+                // 过渡状态都按 [pane] 归位：搜索词变化或进入 / 退出搜索换到另一份 pane 时
+                // 重新初始化，不会把上一份列表残留的淡出进度与旧条目带过来。
+                val listAlpha = remember(pane) { Animatable(1f) }
+                // 最近一次过渡前展示的条目：淡出期间仍按它渲染。
+                var shownEntries by remember(pane) { mutableStateOf(current.entries) }
+                // 已处理到哪一次刷新过渡：首次进入与重组时对齐当前值，不重播已完成的过渡。
+                var handledSwap by remember(pane) { mutableIntStateOf(pane.swapSequence) }
+                SideEffect {
+                    // 没有进行中的过渡（含加载更多追加）时展示内容始终跟随最新状态，
+                    // 下一次过渡才能从完整的旧列表开始淡出。
+                    if (handledSwap == pane.swapSequence) shownEntries = current.entries
+                }
+                LaunchedEffect(pane, pane.swapSequence) {
+                    if (handledSwap == pane.swapSequence) return@LaunchedEffect
+                    val sequence = pane.swapSequence
+                    listAlpha.animateTo(0f, tween(OfficialListSwapOutMillis))
+                    // 淡出完成再换上最新列表：先回顶，再从顶部淡入新内容。
+                    listState.scrollToItem(0)
+                    val latest = pane.state as? OfficialListUiState.Ready ?: return@LaunchedEffect
+                    shownEntries = latest.entries
+                    handledSwap = sequence
+                    listAlpha.animateTo(1f, tween(OfficialListSwapInMillis))
+                }
+                val swapping = handledSwap != pane.swapSequence
+                val shownList = if (swapping) shownEntries else current.entries
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = listAlpha.value },
+                ) {
+                    // 过渡换数据时按序号重建整列，避免项级 animateItem 继续做位移让位动画。
+                    key(handledSwap) {
+                        OfficialEntryList(
+                            pane = pane,
+                            entries = shownList,
+                            listState = listState,
+                            keyword = keyword,
+                            emptyNoun = emptyNoun,
+                            sideGutter = sideGutter,
+                            listTopPadding = listTopPadding,
+                            listBottomPadding = listBottomPadding,
+                            // 淡出期间不挂加载行：避免旧列在新数据已就绪时又触发翻页。
+                            showLoadMore = showLoadMore && !swapping,
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-/** 列表本体：内容卡片 + 尾部加载行（[showLoadMore] 为 false 时不挂加载行；未登录引导在外层处理）。 */
+/** 列表本体：内容卡片 + 搜索空态 + 尾部加载行（[showLoadMore] 为 false 时不挂加载行；未登录引导在外层处理）。 */
 @Composable
 private fun OfficialEntryList(
     pane: OfficialPane,
     entries: List<OfficialEntry>,
     listState: LazyListState,
+    keyword: String,
+    emptyNoun: String,
     sideGutter: Dp,
     listTopPadding: Dp,
     listBottomPadding: Dp,
@@ -620,14 +803,22 @@ private fun OfficialEntryList(
         items(items = entries, key = { it.key }) { entry ->
             OfficialEntryCard(
                 entry = entry,
-                // 加载更多追加条目时新卡顺势入场；整份替换由外层 FilterCrossfade 负责。
+                // 加载更多追加条目时新卡顺势入场；整份替换由外层淡出淡入负责。
                 modifier = Modifier.animateItem(),
             )
         }
-        if (showLoadMore) {
+        if (entries.isEmpty() && keyword.isNotEmpty()) {
+            item(key = "empty") {
+                OfficialSearchEmpty(keyword = keyword, noun = emptyNoun)
+            }
+        }
+        val hasMore = (pane.state as? OfficialListUiState.Ready)?.hasMore == true
+        // 搜索空结果且已没有更多时不再挂尾部行：空态文案已经说明了结果。
+        if (showLoadMore && !(entries.isEmpty() && keyword.isNotEmpty() && !hasMore)) {
             item(key = "loadMore") {
                 LoadMoreFooter(
-                    hasMore = (pane.state as? OfficialListUiState.Ready)?.hasMore == true,
+                    hasMore = hasMore,
+                    // 搜索结果与普通列表一样滑到底自动翻页；连续空页到上限改为手动按钮。
                     autoLoad = pane.consecutiveEmpty < MaxAutoEmptyRounds,
                     loading = pane.loadingMore,
                     error = pane.loadMoreError,
@@ -639,19 +830,93 @@ private fun OfficialEntryList(
     }
 }
 
+/** 服务端搜索没有命中任何内容时的占位。 */
+@Composable
+private fun OfficialSearchEmpty(keyword: String, noun: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 48.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = "没有包含「$keyword」的$noun",
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onBackgroundVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/**
+ * TabRow 下方的搜索框：输入框 + 展开时从右侧滑出的取消动作，与兑换清单、防御卡合集同款。
+ *
+ * `expanded` 只决定取消按钮出不出现，不喂给 [InputField]：它拿到 true 会主动 requestFocus，
+ * 页面从上层返回时会自己把键盘弹出来。
+ */
+@Composable
+private fun OfficialSearchField(
+    query: String,
+    expanded: Boolean,
+    label: String,
+    onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    onExpandedChange: (Boolean) -> Unit,
+    onCancel: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .padding(
+                    horizontal = SearchBarDefaults.InsideMargin.width,
+                    vertical = SearchFieldVerticalPadding,
+                ),
+        ) {
+            InputField(
+                query = query,
+                onQueryChange = onQueryChange,
+                // 键盘搜索键触发提交：由外层把当前输入作为关键词发空间搜索并收起键盘。
+                onSearch = { onSearch() },
+                expanded = false,
+                // 点击输入框获得焦点时由 InputField 回调 true，取消按钮随之滑出。
+                onExpandedChange = onExpandedChange,
+                label = label,
+            )
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandHorizontally() + slideInHorizontally(initialOffsetX = { it }),
+            exit = shrinkHorizontally() + slideOutHorizontally(targetOffsetX = { it }),
+        ) {
+            AppSearchCancelAction(
+                onCancel = onCancel,
+                modifier = Modifier.padding(end = 16.dp),
+            )
+        }
+    }
+}
+
 /**
  * 投稿视频页：在「按时间（最新在前）」与「按播放量」两份排序结果之间淡入淡出。
  *
  * 两份结果各自持有分页状态与滚动位置（[listStates] 的 1 / 2 号槽位），
  * 过渡期间旧排序淡出、旧列不挂加载行，避免两个列表同时触发翻页。
+ * 搜索中 [searchTimePane] / [searchPlayPane] 不为空，两份排序改渲染各自的搜索结果。
  */
 @Composable
 private fun OfficialVideosPage(
     videoSort: Int,
     timePane: OfficialPane,
     playPane: OfficialPane,
+    searchTimePane: OfficialPane?,
+    searchPlayPane: OfficialPane?,
     listStates: List<LazyListState>,
     padding: PaddingValues,
+    keyword: String,
     topAppBarScrollBehavior: ScrollBehavior,
     onRefresh: (OfficialPane) -> Unit,
     onRetry: (OfficialPane) -> Unit,
@@ -662,13 +927,15 @@ private fun OfficialVideosPage(
         label = "officialVideoSort",
     ) { key ->
         val sort = key.coerceIn(VideoSortOptions.indices)
-        val pane = if (sort == 0) timePane else playPane
+        val pane = if (sort == 0) searchTimePane ?: timePane else searchPlayPane ?: playPane
         OfficialPaneContent(
             pane = pane,
             listState = listStates[1 + sort],
             padding = padding,
-            loadingLabel = "视频加载中",
+            loadingLabel = if (keyword.isEmpty()) "视频加载中" else "正在搜索视频",
             refreshTexts = OfficialVideoRefreshTexts,
+            keyword = keyword,
+            emptyNoun = "投稿视频",
             topAppBarScrollBehavior = topAppBarScrollBehavior,
             onRefresh = { onRefresh(pane) },
             onRetry = { onRetry(pane) },

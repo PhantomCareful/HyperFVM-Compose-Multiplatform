@@ -19,9 +19,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
  * 与保存时不一致（数据版本更新），多出的格子补新的空状态，缺的格子直接丢弃。
  *
  * @param count 分组数量，与调用处 Pager 的页数、`listStates[page]` 的下标范围一致。
+ * @param resetKey 变化时整组重建（例如搜索结果换词后从头开始）；页面被压走再返回时，
+ *   相同 resetKey 仍能从保存槽位恢复位置。
  */
 @Composable
-fun rememberLazyListStates(count: Int): List<LazyListState> {
+fun rememberLazyListStates(count: Int, resetKey: Any? = Unit): List<LazyListState> {
     val saver = remember(count) {
         listSaver<List<LazyListState>, Int>(
             save = { states ->
@@ -35,7 +37,7 @@ fun rememberLazyListStates(count: Int): List<LazyListState> {
             },
         )
     }
-    return rememberSaveable(saver = saver) { List(count) { LazyListState() } }
+    return rememberSaveable(resetKey, saver = saver) { List(count) { LazyListState() } }
 }
 
 /**
