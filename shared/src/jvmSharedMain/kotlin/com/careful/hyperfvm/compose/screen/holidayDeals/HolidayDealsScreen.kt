@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,7 @@ import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
+import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.about.AboutContentCard
 import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImageEntryCard
@@ -43,6 +45,7 @@ import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
@@ -52,6 +55,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Blocklist
 import top.yukonga.miuix.kmp.icon.extended.Refresh
 import top.yukonga.miuix.kmp.icon.glass.Blocklist as GlassBlocklist
+import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -506,6 +510,24 @@ private fun BubbleTag(
     onClick: () -> Unit,
 ) {
     val colors = bubbleCardColors()
+    // 桌面端（Skiko）下，气泡与大卡各自起一层超椭圆离屏层，两层嵌套时部分气泡的文字会被
+    // 再叠一遍（花屏）。气泡回退到 miuix 在运行时着色器不可用时的普通圆角分支；
+    // 大卡与手机 / PAD 上的气泡仍保留超椭圆轮廓。
+    if (isDesktopPlatform) {
+        CompositionLocalProvider(LocalSquircleEnabled provides false) {
+            BubbleCard(title = title, onClick = onClick, colors = colors)
+        }
+    } else {
+        BubbleCard(title = title, onClick = onClick, colors = colors)
+    }
+}
+
+@Composable
+private fun BubbleCard(
+    title: String,
+    onClick: () -> Unit,
+    colors: CardColors,
+) {
     AppCard(
         onClick = onClick,
         pressFeedbackType = PressFeedbackType.Sink,
