@@ -2,7 +2,6 @@ package com.careful.hyperfvm.compose.data.cardDetail.cards
 
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -36,7 +35,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 「加成采用四舍五入取整」（与咕咕鸡的向下取整不同）。
  * 真爱结晶是生产型，直接加固定值；食神谱一栏 CSV 没有记录。
  * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」。
- * 「不支持任何秒产」收进属性；二转前的劝退提示单独放在基本资料顶部的警告卡。
+ * 「不支持任何秒产」记在人话解释里；二转前的劝退提示单独放在基本资料顶部的警告卡。
  */
 internal object WarmChickenCard : DefenseCard {
 
@@ -145,6 +144,10 @@ internal object WarmChickenCard : DefenseCard {
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "产火朵数", content = "3/4/5"),
         CardTrait(title = "二转", content = "产能加成采用四舍五入取整"),
+        CardTrait(
+            title = "不支持任何秒产",
+            content = "既没有延迟秒产，也没有落地秒产",
+        ),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -160,13 +163,6 @@ internal object WarmChickenCard : DefenseCard {
         image = "x14900033",
         kind = CrystalKind.Production,
         values = CrystalValues.Production,
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(
-            title = "不支持任何秒产",
-            content = "既没有延迟秒产，也没有落地秒产",
-        ),
     )
 
     // 劝退提示：CSV transfer_change 里的两条提醒合成一段，作基本资料顶部警告卡的摘要。

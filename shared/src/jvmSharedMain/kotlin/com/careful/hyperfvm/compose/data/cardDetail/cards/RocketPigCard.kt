@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -40,7 +39,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 没有食神谱；图鉴记在 [collections]。
  * 真爱结晶按 `card_desc.xml` 的「火箭猪结晶」补，「嵌入真爱谱中，可以加强火箭猪的攻击力」→
  * 攻击力 ×1.01~×1.5。
- * CSV 的 🤔 附加说明与 💡 讲故事小节记进 [notes]；🎯 定身小节记进 [attributes]。
+ * 定身记在人话解释的一转条目里；CSV 的 🤔 附加说明与 💡 讲故事小节记进 [notes]。
  *
  * 售后服务：全屏追踪导弹，索敌单个目标、3×3 群体伤害、可对空
  * （[AttackRoutes.GroupBombardTracking]）；拐卡名单是香料虎（不限形态）与塔利亚神使
@@ -166,11 +165,6 @@ internal object RocketPigCard : DefenseCard {
         image = "x14900061",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    // 「定身」取自 CSV additional_info 的 🎯 小节。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "定身", content = "一转后，炮弹附带定身效果，定身2秒"),
     )
 
     override val notes: String = """

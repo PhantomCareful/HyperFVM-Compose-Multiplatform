@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -32,8 +31,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * （400→1600 逐级 +200，最高级 8000），比常规卡便宜。
  * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
  * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。
- * 人话解释取自 `transfer_change`（二转减速 12 秒）；`additional_info` 里 🤔 之前的
- * 「需要底座」「减速」两小节进 [attributes]，附加说明进 [notes]。
+ * 人话解释含一转无需底座、二转减速 12 秒与「需要底座」，附加说明进 [notes]。
  * 没有食神谱、图鉴与真爱结晶。
  *
  * 售后服务：刺破路过老鼠的双脚，没有子弹飞行过程，CSV 拐卡名单是「无」，走近战路线
@@ -137,17 +135,12 @@ internal object SteelFishboneCard : DefenseCard {
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "一转", content = "无需底座"),
         CardTrait(title = "二转", content = "攻击附带减速效果，减速12秒"),
+        CardTrait(title = "需要底座", content = "不转时，以鱼刺为底座\n一转后，无需底座"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
 
     override val collections: List<String> = emptyList()
-
-    // 卡片属性：additional_info 里 🤔 之前的两个小节。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "需要底座", content = "不转时，以鱼刺为底座\n一转后，无需底座"),
-        CardAttribute(title = "减速", content = "二转后，攻击附带减速效果，减速12秒"),
-    )
 
     override val notes: String = """
         ## 附加说明

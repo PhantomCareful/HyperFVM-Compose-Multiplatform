@@ -60,7 +60,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /** 「游戏小百科」大卡的摘要：与其他大卡保持一致的刷新说明。 */
-private const val EncyclopediaSummary = "跟随主界面下拉刷新操作同步更新内容"
+private const val EncyclopediaSummary = "跟随主界面刷新操作同步进行内容更新"
 
 // —— 排序用的稳定 id：改名会让用户存过的顺序失效 ——
 
@@ -390,7 +390,7 @@ private fun DealsCard(
     AboutContentCard(modifier = modifier) {
         BasicComponent(
             title = "假期特惠",
-            summary = "跟随主界面下拉刷新操作同步更新内容"
+            summary = EncyclopediaSummary
         )
         BubbleFlowRow(bubbles = bubbles)
     }
@@ -440,7 +440,7 @@ private fun TotalPayCard(
     AboutContentCard(modifier = modifier) {
         BasicComponent(
             title = "💸💸专区",
-            summary = "跟随主界面下拉刷新操作同步更新内容"
+            summary = EncyclopediaSummary
         )
         BubbleFlowRow(bubbles = bubbles)
     }
@@ -461,7 +461,7 @@ private fun NewYearCard(
     AboutContentCard(modifier = modifier) {
         BasicComponent(
             title = title,
-            summary = "跟随主界面下拉刷新操作同步更新内容"
+            summary = EncyclopediaSummary
         )
         BubbleFlowRow(bubbles = bubbles)
     }

@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -112,17 +111,12 @@ internal object EvilAvocadoCard : DefenseCard {
         CardTrait(title = "子弹数量(单方向)", content = "1/1/2"),
         CardTrait(title = "子弹方向", content = "0°、±35.26°"),
         CardTrait(title = "一转", content = "子弹附带减速效果，减速1.5秒"),
+        CardTrait(title = "穿透", content = "子弹附带穿透效果"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
 
     override val collections: List<String> = emptyList()
-
-    // 「穿透」「减速」取自 CSV additional_info 的 🪡 / 🧊 小节。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "穿透", content = "子弹附带穿透效果"),
-        CardAttribute(title = "减速", content = "一转后，子弹附带减速效果，减速1.5秒"),
-    )
 
     override val notes: String = """
         ## 附加说明

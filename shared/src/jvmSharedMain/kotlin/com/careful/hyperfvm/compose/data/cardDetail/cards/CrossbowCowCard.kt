@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -37,7 +36,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
  * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
  * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`get_*` 非 0，说明这张卡可以在商店兑换。
- * `additional_info` 分三段：「穿透」收进 [attributes]，附加说明与「讲故事」照抄进 [notes]。
+ * `additional_info` 分三段：「穿透」记在 [traits]，附加说明与「讲故事」照抄进 [notes]。
  *
  * 售后服务：前方三行、后方一发共四发子弹，全部沿水平线直飞，吃平射增幅；
  * CSV 的拐卡名单同时写了「平射增幅卡」与「五向增幅卡」（x1112258a，即弗雷神使），
@@ -134,6 +133,7 @@ internal object CrossbowCowCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量(正后方+前方3路)", content = "1+3/1+5/1+5"),
+        CardTrait(title = "二转", content = "子弹附带穿透效果"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -147,10 +147,6 @@ internal object CrossbowCowCard : DefenseCard {
         image = "x14900072",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "穿透", content = "二转后，子弹附带穿透效果"),
     )
 
     override val notes: String = """

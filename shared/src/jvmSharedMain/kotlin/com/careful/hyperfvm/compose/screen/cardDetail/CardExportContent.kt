@@ -2,10 +2,8 @@ package com.careful.hyperfvm.compose.screen.cardDetail
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,7 +31,6 @@ import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSelection
 import com.careful.hyperfvm.compose.data.cardDetail.AttackInputs
 import com.careful.hyperfvm.compose.data.cardDetail.CalculationBonus
 import com.careful.hyperfvm.compose.data.cardDetail.CalculationSource
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CarrySelection
 import com.careful.hyperfvm.compose.data.cardDetail.CrystalSelection
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
@@ -41,14 +38,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.GoldenSupportSelection
 import com.careful.hyperfvm.compose.data.cardDetail.ProductionInputs
 import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
-import com.careful.hyperfvm.compose.data.cardDetail.affectsAttackCalculation
-import com.careful.hyperfvm.compose.data.cardDetail.affectsAttackSpeedCalculation
-import com.careful.hyperfvm.compose.data.cardDetail.affectsProductionCalculation
+import com.careful.hyperfvm.compose.data.cardDetail.hasCalculationItems
+import com.careful.hyperfvm.compose.data.cardDetail.toNoteSections
 import com.careful.hyperfvm.compose.shared.Res
 import com.careful.hyperfvm.compose.shared.app_icon
 import com.careful.hyperfvm.compose.ui.AppCard
-import com.careful.hyperfvm.compose.ui.MarkdownText
-import com.careful.hyperfvm.compose.ui.TagLabel
 import org.jetbrains.compose.resources.painterResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -77,29 +71,24 @@ private val ExportWatermarkSidePadding = 24.dp
 private val ExportWatermarkVerticalPadding = 14.dp
 
 /**
- * 这张卡导出时「基本资料」是否有第二列：人话解释、相关卡片、卡片属性、小贴士全都没有时只画一列。
+ * 这张卡导出时「基本资料」是否有第二列：人话解释、相关卡片、小贴士全都没有时只画一列。
  */
 internal fun DefenseCard.hasExportBaseSecondColumn(): Boolean =
-    traits.isNotEmpty() || relatedCards.isNotEmpty() || attributes.isNotEmpty() || notes.isNotBlank()
+    traits.isNotEmpty() || relatedCards.isNotEmpty() || notes.isNotBlank()
 
 /** 基本资料实际占用的宽度：有第二列时两列并排，没有时只占一列。 */
 internal fun exportBaseColumnWidth(card: DefenseCard): Dp =
     if (card.hasExportBaseSecondColumn()) ExportBaseColumnWidth else ExportSideColumnWidth
 
 /**
- * 这张卡导出时是否要画「售后服务」列：与 [ExportServiceSection] 的空态判断同一口径，
- * 没有任何参与计算的项目时整列不出现，画布宽度也相应收窄。
+ * 按这张卡实际要画的列（基本资料一或两列、有没有售后服务）取导出画布的逻辑宽度。
+ *
+ * 售后服务只看有没有可调计算项，与页面右上角入口同一口径（[hasCalculationItems]）；
+ * 公式小抄只是已有项目之后的附加提示，不单独撑起一列。
  */
-internal fun DefenseCard.hasExportService(sources: List<CalculationSource>): Boolean =
-    affectsAttackCalculation || affectsAttackSpeedCalculation || affectsProductionCalculation ||
-        sources.isNotEmpty() || fusion != null || crystal != null || amplifyToggle != null ||
-        stackAmplify != null || crossRowBoost?.attackMultiplier != null ||
-        goldenSupport != null || carry != null || amplifierSlots.isNotEmpty()
-
-/** 按这张卡实际要画的列（基本资料一或两列、有没有售后服务）取导出画布的逻辑宽度。 */
 internal fun exportCanvasWidth(card: DefenseCard, calculationSources: List<CalculationSource>): Dp {
     val baseWidth = exportBaseColumnWidth(card)
-    val serviceWidth = if (card.hasExportService(calculationSources)) {
+    val serviceWidth = if (card.hasCalculationItems(calculationSources)) {
         ExportColumnGap + ExportSideColumnWidth
     } else {
         0.dp
@@ -138,7 +127,7 @@ internal fun CardExportContent(
     carrySelection: CarrySelection,
     carryAttack: Int,
 ) {
-    val hasService = card.hasExportService(calculationSources)
+    val hasService = card.hasCalculationItems(calculationSources)
     val baseColumnWidth = exportBaseColumnWidth(card)
     Column(
         modifier = Modifier
@@ -246,9 +235,9 @@ private fun ExportBrandBar() {
  * 「基本资料」一整节：大标题横跨两列（没有第二列时只占一列），下面并排两列。
  *
  * 左列到「人话解释」之前：劝退提示 → 大图墙 → 基础信息 → 转职凭证 → 固定属性；
- * 右列从「人话解释」开始到基本资料结束：人话解释 → 相关卡片 → 卡片属性 → 小贴士。
+ * 右列从「人话解释」开始到基本资料结束：人话解释 → 相关卡片 → 小贴士。
  * 右列没有任何内容时不画第二列，避免留下空白。
- * 页面里收进「更多」两张入口卡的属性与小贴士，在导出图上直接铺开正文，读者不点也能看全。
+ * 页面与导出图都直接铺开人话解释与小贴士的正文，小贴士按 `## ` 小节各放一张卡，读者不点也能看全。
  */
 @Composable
 private fun ExportBaseInfoSection(
@@ -257,6 +246,8 @@ private fun ExportBaseInfoSection(
     productionInputs: ProductionInputs,
 ) {
     val hasSecondColumn = card.hasExportBaseSecondColumn()
+    val explanationEntries = card.traits
+    val noteSections = card.notes.toNoteSections()
     // 大标题横跨基本资料的两列，居中在左列 + 间隙 + 右列的整体上方；只有一列时居中在左列上方。
     LineSectionTitle(text = "基本资料", horizontalPadding = ContentSidePadding)
     Row(modifier = Modifier.fillMaxWidth()) {
@@ -275,9 +266,9 @@ private fun ExportBaseInfoSection(
         if (hasSecondColumn) {
             Spacer(modifier = Modifier.width(ExportColumnGap))
             Column(modifier = Modifier.width(ExportSideColumnWidth)) {
-                if (card.traits.isNotEmpty()) {
+                if (explanationEntries.isNotEmpty()) {
                     SmallTitle("人话解释")
-                    card.traits.forEach { trait ->
+                    explanationEntries.forEach { trait ->
                         TraitCard(
                             trait = trait,
                             productionInputs = productionInputs,
@@ -291,13 +282,11 @@ private fun ExportBaseInfoSection(
                         ExportRelatedCard(relation)
                     }
                 }
-                if (card.attributes.isNotEmpty()) {
-                    SmallTitle("卡片属性")
-                    ExportAttributesCard(card.attributes)
-                }
-                if (card.notes.isNotBlank()) {
+                if (noteSections.isNotEmpty()) {
                     SmallTitle("小贴士")
-                    ExportNotesCard(card.notes)
+                    noteSections.forEach { section ->
+                        NoteSectionCard(section)
+                    }
                 }
             }
         }
@@ -328,62 +317,6 @@ private fun ExportRelatedCard(relation: RelatedCard) {
                     contentScale = ContentScale.Fit,
                 )
             },
-        )
-    }
-}
-
-/** 卡片属性：复刻「查看卡片属性」弹层的行布局（标签 + 正文），直接铺在一张卡里。 */
-@Composable
-private fun ExportAttributesCard(attributes: List<CardAttribute>) {
-    AppCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = ContentSidePadding)
-            .padding(bottom = 10.dp),
-        insideMargin = PaddingValues(0.dp),
-        cornerRadius = 20.dp,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            attributes.forEach { attribute ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TagLabel(text = attribute.title)
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = attribute.content,
-                        modifier = Modifier.weight(1f),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceContainer,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** 小贴士：与弹层正文同源，直接按 Markdown 渲染在一张卡里。 */
-@Composable
-private fun ExportNotesCard(notes: String) {
-    AppCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = ContentSidePadding)
-            .padding(bottom = 10.dp),
-        insideMargin = PaddingValues(0.dp),
-        cornerRadius = 20.dp,
-    ) {
-        MarkdownText(
-            markdown = notes,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
         )
     }
 }

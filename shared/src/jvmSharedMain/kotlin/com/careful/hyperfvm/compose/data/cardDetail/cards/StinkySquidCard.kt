@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -142,6 +141,9 @@ internal object StinkySquidCard : DefenseCard {
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量(单方向)", content = "1/1/2"),
         CardTrait(title = "子弹方向", content = "0°、±45°、±90°、±135°、180°"),
+        CardTrait(title = "不可过火", content = "子弹不可过火"),
+        CardTrait(title = "需要底座", content = "以章鱼烧为底座"),
+        CardTrait(title = "一转", content = "子弹可以被反弹"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -157,14 +159,6 @@ internal object StinkySquidCard : DefenseCard {
         image = "x14900113",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    // 「子弹不可过火」「反弹」「需要底座」取自 CSV additional_info 的 🚫 / 🍮 / 🥣 小节；
-    // 「子弹不可过火」原文只有标题、没有正文，内容留空。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "不可过火", content = "子弹不可过火"),
-        CardAttribute(title = "反弹", content = "一转后，子弹可以被反弹"),
-        CardAttribute(title = "需要底座", content = "以章鱼烧为底座"),
     )
 
     override val notes: String = ""

@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -146,8 +145,6 @@ internal object HoneySlimeCard : DefenseCard {
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
     )
-
-    override val attributes: List<CardAttribute> = emptyList()
 
     // 附加说明与「小史莱姆生成说明」取自 CSV additional_info 的两个 🤔 小节；
     // 文案已按实际规则修正：狂暴小史莱姆去掉没有数值的「在场时间」，

@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -35,7 +34,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
  * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。
  * 人话解释取自 `transfer_change`（二转眩晕与死亡爆炸）；`additional_info` 里 🤔 之前的
- * 食神谱「营地炖肉」（冷却时间减少 3 秒）进 [cookeries]、「眩晕」小节进 [attributes]，
+ * 食神谱「营地炖肉」（冷却时间减少 3 秒）进 [cookeries]，
  * 附加说明进 [notes]。没有图鉴与真爱结晶。
  *
  * 售后服务：刺破路过老鼠的双脚，没有子弹飞行过程，CSV 拐卡名单是「无」，走近战路线
@@ -160,11 +159,6 @@ internal object CandiedCactusCard : DefenseCard {
     )
 
     override val collections: List<String> = emptyList()
-
-    // 卡片属性：additional_info 里 🤔 之前的「眩晕」小节。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "眩晕", content = "二转后，攻击附带眩晕效果，10%概率眩晕1.5秒"),
-    )
 
     override val notes: String = """
         ## 附加说明

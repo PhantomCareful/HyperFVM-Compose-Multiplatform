@@ -3,7 +3,6 @@ package com.careful.hyperfvm.compose.data.cardDetail.cards
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -96,8 +95,6 @@ internal object MugwortCakeCard : DefenseCard {
     override val cookeries: List<CardCookery> = emptyList()
 
     override val collections: List<String> = emptyList()
-
-    override val attributes: List<CardAttribute> = emptyList()
 
     // 劝退提示：CSV transfer_change 里的提醒，纯文本，进基本资料顶部警告卡的摘要。
     override val warning: String = "艾草粑粑的增伤数值较为感人，并且冷却方面依赖技能，故不推荐使用"

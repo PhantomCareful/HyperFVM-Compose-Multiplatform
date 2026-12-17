@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -48,7 +47,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书沿用炭烧海星那一套。
  * 没有可展示的分解兑换数据，没有图鉴与真爱结晶；附加说明为空（[notes] 不写）。
  * 食神谱「海鲜大咖」攻击力提升 10%，记在 [cookeries]；
- * CSV `additional_info` 的 🫧 / 🍮 小节（无需气泡、反弹）记进 [attributes]。
+ * 人话解释里另有「无需气泡」「反弹」两条。
  *
  * 售后服务：五向子弹（[AttackRoutes.SeaStarFiveWay]），五个方向对增幅卡一视同仁、不分方向；
  * CSV 的拐卡名单是「五向增幅卡」，与其它海星类卡一样挂五向 / 反弹 / 全能三个槽位。
@@ -171,6 +170,8 @@ internal object CactusBallSeaStarSashimiCard : DefenseCard {
             title = "灵魂融合",
             content = "±35.26°方向的子弹触碰第1行或第7行的上下边框后转变为追踪子弹，攻击距离触碰位置最近的鼠军",
         ),
+        CardTrait(title = "无需气泡", content = "卡片可直接在海底生存"),
+        CardTrait(title = "反弹", content = "子弹可以被反弹"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -178,12 +179,6 @@ internal object CactusBallSeaStarSashimiCard : DefenseCard {
     )
 
     override val collections: List<String> = emptyList()
-
-    // 「无需气泡」与「反弹」取自 CSV additional_info 的 🫧 / 🍮 小节；没有附加说明。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "无需气泡", content = "卡片可直接在海底生存"),
-        CardAttribute(title = "反弹", content = "子弹可以被反弹"),
-    )
 
     override val notes: String = ""
 

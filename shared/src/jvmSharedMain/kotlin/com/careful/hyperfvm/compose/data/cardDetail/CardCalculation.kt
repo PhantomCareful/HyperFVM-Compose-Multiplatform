@@ -108,6 +108,20 @@ internal fun DefenseCard.calculationSources(): List<CalculationSource> = buildLi
 }
 
 /**
+ * 这张卡的「售后服务」是否有可调内容：页面右上角入口与导出图的售后服务列都按这一口径判断。
+ *
+ * 只看真实存在的计算项（食神谱 / 图鉴、品阶、结晶、独立开关、档位增幅、叠加增幅、
+ * 金卡援护、承载、拐槽）。[affectsAttackCalculation] 这类公式小抄只是已有计算项之后的附加提示，
+ * 不能单独作为有售后服务的依据——像艾草粑粑只登记为反弹增幅卡，本身一项能调的都没有；
+ * 拐卡的档位增幅只在长按嵌套的售后服务里出现（[crossRowBoost] 不带 [CardCrossRowBoost.attackMultiplier]），
+ * 自卡这里同样不算。
+ */
+internal fun DefenseCard.hasCalculationItems(sources: List<CalculationSource>): Boolean =
+    sources.isNotEmpty() || fusion != null || crystal != null || amplifyToggle != null ||
+        stackAmplify != null || crossRowBoost?.attackMultiplier != null ||
+        goldenSupport != null || carry != null || amplifierSlots.isNotEmpty()
+
+/**
  * 「参与计算」里勾选出来的加成。
  *
  * 能落到界面上的有九类：体力倍率（基础资料的属性卡与星级表的体力行）、冷却时间减免

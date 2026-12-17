@@ -2,7 +2,6 @@ package com.careful.hyperfvm.compose.data.cardDetail.cards
 
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -43,7 +42,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * 棉花那两行同样把「万」换成实际数值。CSV 的「木盘总附加 / 棉花总附加」是两段相加的结果，
  * 不迁移，界面上按开关与滑杆现算。`star_fusion_M` / `star_fusion_U`（XVII / XVIII）没开放，不迁移。
  * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
- * 没有可展示的分解兑换数据、食神谱与图鉴，也没有卡片属性。
+ * 没有可展示的分解兑换数据、食神谱与图鉴。
  *
  * 这张卡既当木盘又当棉花，和材料里「承载类」不分细分类别的魔法软糖一样；拐槽留空。
  */
@@ -234,8 +233,6 @@ internal object GrapeGummyCard : DefenseCard {
     override val cookeries: List<CardCookery> = emptyList()
 
     override val collections: List<String> = emptyList()
-
-    override val attributes: List<CardAttribute> = emptyList()
 
     override val notes: String = """
         ## 附加说明

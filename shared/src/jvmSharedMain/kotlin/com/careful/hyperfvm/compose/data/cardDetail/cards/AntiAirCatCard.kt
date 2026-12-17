@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -148,11 +147,6 @@ internal object AntiAirCatCard : DefenseCard {
     override val cookeries: List<CardCookery> = emptyList()
 
     override val collections: List<String> = emptyList()
-
-    // 卡片属性：CSV additional_info 的「减速」小节。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "减速", content = "一转后，子弹附带减速效果，减速3秒"),
-    )
 
     override val notes: String = """
         ## 附加说明

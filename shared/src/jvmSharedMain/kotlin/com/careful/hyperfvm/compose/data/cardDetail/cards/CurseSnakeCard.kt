@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -168,8 +167,6 @@ internal object CurseSnakeCard : DefenseCard {
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
     )
-
-    override val attributes: List<CardAttribute> = emptyList()
 
     // 附加说明取自 CSV 的 🤔 小节；星级口径已移到 [starTableWarning]。
     override val notes: String = """

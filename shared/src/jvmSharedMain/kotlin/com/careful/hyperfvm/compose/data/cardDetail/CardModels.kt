@@ -350,8 +350,8 @@ internal class CardCrossRowBoost(
 /**
  * 人话解释的一条。
  *
- * 详情页把 [title] 做成带底色的标签（与卡片属性的标题同一枚），[content] 排在右侧；
- * 整句没有冒号时只有正文。CSV 里「X转后，……」这类按转职阶段解锁的说明，
+ * 详情页与导出图把 [title] 做成带底色的标签（[com.careful.hyperfvm.compose.ui.TagLabel]），
+ * [content] 排在右侧；整句没有冒号时只有正文。CSV 里「X转后，……」这类按转职阶段解锁的说明，
  * 把阶段（「一转」「二转」）放进 [title]，剩余部分作正文。
  */
 internal class CardTrait(
@@ -364,17 +364,28 @@ internal class CardTrait(
 }
 
 /**
- * 卡片属性的一节（CSV `additional_info` 里「食神谱 / 图鉴 / 附加说明」之外的小节）。
+ * 把附加说明（[DefenseCard.notes]）按 `## ` 小节拆开：每个小节连同它的标题行原样保留。
  *
- * 形如 `## 🧊减速` + `- 减速10秒`：标题去掉 emoji 后做标签，正文排在标签右侧。
- * 详情页不直接铺开，而是收进「查看卡片属性」的弹层里。
+ * 每个小节是独立的小版块，详情页与导出图都按小节各放一张卡；
+ * 不以 `## ` 开头的开头段落（若有）单独作为一段。
  */
-internal class CardAttribute(
-    /** 属性名，如「减速」「穿透」，已去掉标题前的 emoji。 */
-    val title: String,
-    /** 这一节的具体说明；多行时逐行展示。 */
-    val content: String,
-)
+internal fun String.toNoteSections(): List<String> {
+    if (isBlank()) return emptyList()
+    val sections = mutableListOf<String>()
+    val current = StringBuilder()
+    fun flush() {
+        val text = current.toString().trim()
+        if (text.isNotEmpty()) sections += text
+        current.clear()
+    }
+    for (line in lineSequence()) {
+        if (line.startsWith("## ") && current.isNotBlank()) flush()
+        if (current.isNotEmpty()) current.append('\n')
+        current.append(line)
+    }
+    flush()
+    return sections
+}
 
 /**
  * 基础信息的五个固定属性。体力 50、冷却 7 秒是基准值，详情页据此决定两张卡要不要
@@ -493,16 +504,10 @@ internal interface DefenseCard {
     val stackAmplify: CardStackAmplify? get() = null
 
     /**
-     * 卡片属性小节（如「减速」「穿透」）；为空表示这张卡没有可列出的属性。
-     *
-     * 详情页只在非空时出一张「查看卡片属性」入口卡，内容在弹层里以标签 + 正文展示。
-     */
-    val attributes: List<CardAttribute>
-
-    /**
      * 附加说明（Markdown）：CSV `additional_info` 里第一个以 🤔 开头的小节起的全部内容。
      *
      * 每个小节都保留为 `## ` 标题行（emoji 已去掉），正文里的 emoji 与 `**` 粗体标记保留；
+     * 详情页与导出图按小节各放一张卡直接展示（见 [toNoteSections]）；
      * 空串表示不展示这一节。图鉴加成不在这里，留给「各种数据」版块。
      */
     val notes: String

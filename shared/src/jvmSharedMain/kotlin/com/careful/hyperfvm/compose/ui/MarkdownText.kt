@@ -42,11 +42,18 @@ fun MarkdownText(markdown: String, modifier: Modifier = Modifier) {
     // 强调色：正文里的 `**XXXX**` 与 `[XXXX]` 都换成这个颜色。
     val accent = MiuixTheme.colorScheme.primary
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        blocks.forEach { block ->
+        blocks.forEachIndexed { index, block ->
             when (block) {
                 is MarkdownBlock.Heading -> Text(
                     text = inlineMarkdown(block.text, accent),
-                    modifier = Modifier.padding(top = if (block.level <= 2) 6.dp else 2.dp),
+                    // 首块的标题顶上不再额外留白，卡片上下边距才对称。
+                    modifier = Modifier.padding(
+                        top = when {
+                            index == 0 -> 0.dp
+                            block.level <= 2 -> 6.dp
+                            else -> 2.dp
+                        },
+                    ),
                     // 一级 / 二级标题用 title4，`###` 起降一档，跟正文拉开层次。
                     style = if (block.level <= 2) {
                         MiuixTheme.textStyles.title4

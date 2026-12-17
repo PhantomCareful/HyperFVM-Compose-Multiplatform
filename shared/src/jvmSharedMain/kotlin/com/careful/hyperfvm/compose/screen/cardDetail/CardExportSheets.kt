@@ -36,6 +36,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.affectsProductionCalculation
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierBonus
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierValue
 import com.careful.hyperfvm.compose.data.cardDetail.formOf
+import com.careful.hyperfvm.compose.data.cardDetail.hasCalculationItems
 import com.careful.hyperfvm.compose.data.cardDetail.inFormulaOrder
 import com.careful.hyperfvm.compose.data.cardDetail.selectedRef
 import com.careful.hyperfvm.compose.data.cardDetail.stackedGrainHarvestValue
@@ -76,15 +77,9 @@ internal fun ExportServiceSection(
     carryAttack: Int,
 ) {
     LineSectionTitle(text = "售后服务", horizontalPadding = ContentSidePadding)
-    // 组顺序按来源顺序（先食神谱、后图鉴）：groupBy 用的是 LinkedHashMap。
-    val groups = sources.groupBy { it.group }
-    val crossRowBoost = card.crossRowBoost?.takeIf { it.attackMultiplier != null }
-    if (!card.affectsAttackCalculation && !card.affectsAttackSpeedCalculation &&
-        !card.affectsProductionCalculation && groups.isEmpty() && card.fusion == null &&
-        card.crystal == null && card.amplifyToggle == null && card.stackAmplify == null &&
-        crossRowBoost == null && card.goldenSupport == null && card.carry == null &&
-        card.amplifierSlots.isEmpty()
-    ) {
+    // 与服务右上角入口、导出列显隐同一口径：只有真实存在的计算项才算有售后服务，
+    // 公式小抄只是已有项目之后的附加提示，不能单独撑起这一列。
+    if (!card.hasCalculationItems(sources)) {
         Text(
             text = "这张卡目前没有其它参与计算的项目",
             modifier = Modifier
@@ -100,6 +95,9 @@ internal fun ExportServiceSection(
 
     // 版块顺序与主弹层一致：公式小抄 → 品阶 → 档位增幅 → 叠加增幅 → 食神谱 →
     // 真爱结晶 → 图鉴加成 → 金卡援护 → 承载 → 拐卡（按公式顺序）→ 独立开关 → 其他分组。
+    // 组顺序按来源顺序（先食神谱、后图鉴）：groupBy 用的是 LinkedHashMap。
+    val groups = sources.groupBy { it.group }
+    val crossRowBoost = card.crossRowBoost?.takeIf { it.attackMultiplier != null }
     if (card.affectsAttackCalculation) {
         TipsCard(tips = AttackFormulaTips)
     }

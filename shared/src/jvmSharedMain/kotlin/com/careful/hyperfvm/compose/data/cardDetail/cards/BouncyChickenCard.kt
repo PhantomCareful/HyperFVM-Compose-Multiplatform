@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -167,10 +166,6 @@ internal object BouncyChickenCard : DefenseCard {
         image = "x14900031",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "减速", content = "一转后，子弹附带减速效果，减速10秒"),
     )
 
     override val notes: String = ""

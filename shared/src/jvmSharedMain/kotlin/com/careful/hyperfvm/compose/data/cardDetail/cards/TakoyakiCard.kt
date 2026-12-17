@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -147,6 +146,7 @@ internal object TakoyakiCard : DefenseCard {
         CardTrait(title = "子弹数量", content = "2/2/4"),
         CardTrait(title = "攻击间隔", content = "3秒"),
         CardTrait(title = "索敌方式", content = "全屏索敌单个目标，造成单体伤害，可对空，飞镖会被岩浆阻挡"),
+        CardTrait(title = "需要底座", content = "不转时，以木盘子为底座\n一转后，无需底座"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -162,11 +162,6 @@ internal object TakoyakiCard : DefenseCard {
         image = "x14900013",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    // 「需要底座」取自 CSV additional_info 的 🥣 小节。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "需要底座", content = "不转时，以木盘子为底座\n一转后，无需底座"),
     )
 
     override val notes: String = ""

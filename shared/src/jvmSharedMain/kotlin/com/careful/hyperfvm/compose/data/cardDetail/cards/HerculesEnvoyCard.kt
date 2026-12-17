@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -198,11 +197,6 @@ internal object HerculesEnvoyCard : DefenseCard {
         image = "x14900070",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    // 卡片属性：CSV additional_info 的「定身」小节。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "定身", content = "子弹附带定身效果，定身时间：4/6/6/6秒"),
     )
 
     override val notes: String = """

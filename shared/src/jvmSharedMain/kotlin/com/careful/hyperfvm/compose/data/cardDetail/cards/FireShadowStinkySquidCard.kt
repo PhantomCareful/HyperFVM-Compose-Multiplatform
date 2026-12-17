@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -170,6 +169,7 @@ internal object FireShadowStinkySquidCard : DefenseCard {
         CardTrait(title = "初级融合", content = "无需底座"),
         CardTrait(title = "深度融合", content = "前后各3发，中路子弹可过火"),
         CardTrait(title = "灵魂融合", content = "子弹方向 0°、±30°、±60°、±90°、±135°、180°"),
+        CardTrait(title = "反弹", content = "子弹可以被反弹"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -177,11 +177,6 @@ internal object FireShadowStinkySquidCard : DefenseCard {
     )
 
     override val collections: List<String> = emptyList()
-
-    // 「反弹」取自 CSV additional_info 的 🍮 小节
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute("反弹", "子弹可以被反弹"),
-    )
 
     override val notes: String = """
         ## 过火说明

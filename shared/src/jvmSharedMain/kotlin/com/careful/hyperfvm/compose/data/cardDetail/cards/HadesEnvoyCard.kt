@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -178,6 +177,8 @@ internal object HadesEnvoyCard : DefenseCard {
         CardTrait(title = "三转", content = "第一圈的蓝色子弹伤害只有20%**（是设定不是bug）**，且**不受加成**"),
         CardTrait(title = "四转", content = "内圈的2发紫红色子弹附带减速效果，减速1秒"),
         CardTrait(title = "终转", content = "移除**蓝子弹**，三发子弹伤害均正常，附加穿透效果，并且贴脸时子弹可全部命中"),
+        CardTrait(title = "无需气泡", content = "卡片可直接在海底生存"),
+        CardTrait(title = "反弹", content = "子弹可以被反弹"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -193,14 +194,6 @@ internal object HadesEnvoyCard : DefenseCard {
         image = "x14900064",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    // 「无需气泡」「减速」「反弹」取自 CSV additional_info 的 🫧 / 🧊 / 🍮 小节。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "无需气泡", content = "卡片可直接在海底生存"),
-        CardAttribute(title = "减速", content = "**四转时**，内圈的2发紫红色子弹附带减速效果，减速1秒"),
-        CardAttribute(title = "反弹", content = "子弹可以被反弹"),
-        CardAttribute(title = "穿透", content = "终转后，子弹附带穿透效果"),
     )
 
     override val notes: String = ""

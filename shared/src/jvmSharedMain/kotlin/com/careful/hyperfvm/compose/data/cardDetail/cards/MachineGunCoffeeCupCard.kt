@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -47,7 +46,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书沿用咖啡杯那一套。
  * 融合卡没有转职凭证；没有真爱结晶。
  * 食神谱「咖啡奶茶」冷却时间减少 1 秒、「猫屎咖啡」攻击力 +10%。
- * CSV 的 🪡 小节（穿透）记进 [attributes]；附加说明记进 [notes]。
+ * 穿透记在人话解释的深度融合条目里；附加说明记进 [notes]。
  *
  * 售后服务：CSV 的 `corresponding_auxiliary_card` 是「无」：与普通卡咖啡杯一样，
  * 没有任何名单类 / 子弹类增幅卡对它生效，但战旗马的全能增幅仍然生效（实机确认），
@@ -177,11 +176,7 @@ internal object MachineGunCoffeeCupCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute("穿透", "深度融合后，子弹附带穿透效果"),
-    )
-
-    // CSV 的 🪡 小节记进 [attributes]；附加说明记进 [notes]；食神谱已记在 [cookeries]。
+    // 附加说明记进 [notes]；食神谱已记在 [cookeries]。
     override val notes: String = """
         ## 附加说明
         - 灵魂融合后，放下直接就是3个咖啡杯，而不是要1个1个放3次

@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -134,6 +133,8 @@ internal object IceEggBoilerCard : DefenseCard {
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "1"),
         CardTrait(title = "溅射伤害", content = "二转后，5×5范围25%"),
+        CardTrait(title = "需要底座", content = "以煮蛋器投手为底座"),
+        CardTrait(title = "减速", content = "子弹附带减速效果"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -147,11 +148,6 @@ internal object IceEggBoilerCard : DefenseCard {
         image = "x14900008",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "需要底座", content = "以煮蛋器投手为底座"),
-        CardAttribute(title = "减速", content = "子弹附带减速效果"),
     )
 
     override val notes: String = ""

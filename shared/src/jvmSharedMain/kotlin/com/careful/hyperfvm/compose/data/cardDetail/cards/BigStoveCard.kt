@@ -2,7 +2,6 @@ package com.careful.hyperfvm.compose.data.cardDetail.cards
 
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -33,7 +32,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * 技能「火苗产量」分两行：不转一轮（双朵）与一转一轮（三朵）
  * 是整轮产量，后面各跟一列增幅产量。
  * 食神谱一栏 CSV 没有记录；真爱结晶是生产型，直接加固定值。
- * 「需要放在小火炉上」是底座要求，收进卡片属性；售后服务的拐卡槽位只有产能增幅（炎焱兔）。
+ * 「需要放在小火炉上」是底座要求，记在人话解释里；售后服务的拐卡槽位只有产能增幅（炎焱兔）。
  */
 internal object BigStoveCard : DefenseCard {
 
@@ -137,6 +136,11 @@ internal object BigStoveCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "产火朵数", content = "2/3/3"),
+        CardTrait(title = "需要底座", content = "以小火炉为底座"),
+        CardTrait(
+            title = "支持延迟秒产",
+            content = "关卡开始至卡片产火间隔后，放置卡片约2秒后会立即产一次火（无生产动画）",
+        ),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -148,14 +152,6 @@ internal object BigStoveCard : DefenseCard {
         image = "x14900003",
         kind = CrystalKind.Production,
         values = CrystalValues.Production,
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "需要底座", content = "以小火炉为底座"),
-        CardAttribute(
-            title = "支持延迟秒产",
-            content = "关卡开始至卡片产火间隔后，放置卡片约2秒后会立即产一次火（无生产动画）",
-        ),
     )
 
     override val notes: String = ProductionCrystalNote

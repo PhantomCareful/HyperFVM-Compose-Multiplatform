@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -37,7 +36,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
  * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`decompose_*` 全是 0、`get_*` 非 0，
  * 说明这张卡不能在商店兑换，只能分解成宝珠。
- * 溅射收进 [attributes]，子弹索敌机制照抄进 [notes]。
+ * 溅射记在 [traits]，子弹索敌机制照抄进 [notes]。
  *
  * 售后服务：投掷物在 3 行（金盔幻影蛇 5 行）范围内追踪老鼠（[AttackRoutes.TrackingThrow]）。
  * 「追踪」只是索敌方式，这张卡不属于追踪类，CSV 的拐卡名单只有「投手增幅卡」，
@@ -142,7 +141,7 @@ internal object PhantomSnakeCard : DefenseCard {
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "3/3/6"),
         CardTrait(title = "索敌范围", content = "3/3/5行"),
-        CardTrait(title = "溅射伤害", content = "3×3范围30%/45%/45%"),
+        CardTrait(title = "溅射伤害", content = "3×3范围30%/45%/45%（吃投掷增幅）"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -156,10 +155,6 @@ internal object PhantomSnakeCard : DefenseCard {
         image = "x14900126",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "溅射", content = "溅射吃投掷增幅"),
     )
 
     override val notes: String = """

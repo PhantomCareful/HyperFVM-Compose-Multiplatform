@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -37,7 +36,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 分解兑换用金卡模板：本体 4 形态 + 4 本技能书 + 三 / 四 / 终转凭证各 3 张 + 进化凭证；
  * 进化凭证的图在 CSV 里是占位符 `card_data_x`，照录。
  * 食神谱与图鉴记在 [cookeries] / [collections]；CSV 没有真爱结晶记录。
- * CSV 的 🤔 附加说明小节记进 [notes]；🎯 定身小节记进 [attributes]。
+ * CSV 的 🤔 附加说明小节记进 [notes]；定身记在人话解释的三转条目里。
  * 定身的触发时点 CSV 自相矛盾：`transfer_change` 写「一转后」，但 `base_info` 把定身写在
  * 三转形态的能力里、`additional_info` 也写「三转后」——按三转记录。
  *
@@ -192,11 +191,6 @@ internal object ZeusEnvoyCard : DefenseCard {
 
     override val collections: List<String> = listOf(
         "攻击力提升5%，金卡收集点≥180可激活",
-    )
-
-    // 「定身」取自 CSV additional_info 的 🎯 小节（时点按三转，见 [traits] 注释）。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "定身", content = "三转后，闪电附带定身效果，定身2秒"),
     )
 
     override val notes: String = """

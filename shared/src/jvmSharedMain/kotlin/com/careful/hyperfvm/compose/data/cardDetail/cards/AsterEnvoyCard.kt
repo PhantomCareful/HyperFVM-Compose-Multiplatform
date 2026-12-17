@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.CardAmplifyToggle
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -236,8 +235,6 @@ internal object AsterEnvoyCard : DefenseCard {
         summary = "启用后，表中所有倍率+2.1，将自动计算出启用后的数据",
         bonus = 2.1,
     )
-
-    override val attributes: List<CardAttribute> = emptyList()
 
     override val notes: String = ""
 

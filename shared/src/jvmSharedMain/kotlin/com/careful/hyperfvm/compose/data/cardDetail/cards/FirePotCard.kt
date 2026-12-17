@@ -3,7 +3,6 @@ package com.careful.hyperfvm.compose.data.cardDetail.cards
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -136,8 +135,6 @@ internal object FirePotCard : DefenseCard {
 
     /** CSV 的 `additional_info` 里没有「图鉴」小节。 */
     override val collections: List<String> = emptyList()
-
-    override val attributes: List<CardAttribute> = emptyList()
 
     // CSV 的 🤔附加说明 两条，按 Markdown 原样存：`**` 是粗体标记，「0🤯」的 emoji 照旧；
     // 标题行保留——弹层标题叫「小贴士」，正文里的小标题仍是「附加说明」。

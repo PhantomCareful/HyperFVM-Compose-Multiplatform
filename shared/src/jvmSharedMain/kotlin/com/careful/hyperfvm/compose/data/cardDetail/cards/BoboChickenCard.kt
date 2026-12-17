@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -111,7 +110,7 @@ internal object BoboChickenCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "2/2/3"),
-        CardTrait(title = "溅射伤害", content = "溅射45%(吃投掷增幅)"),
+        CardTrait(title = "溅射伤害", content = "溅射45%（吃投掷增幅）"),
         CardTrait(title = "攻击间隔", content = "2.5秒"),
         CardTrait(title = "召唤小鸡", content = "每隔 [小鸡时间] 秒召唤1/1/3行小鸡冲击陆军（无视幽灵鼠&非主流鼠），对BOSS造成450伤害；一转后，小鸡可对空对地"),
     )
@@ -127,10 +126,6 @@ internal object BoboChickenCard : DefenseCard {
         image = "x14900134",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "溅射", content = "溅射吃投掷增幅"),
     )
 
     override val notes: String = ""

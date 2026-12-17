@@ -3,7 +3,6 @@ package com.careful.hyperfvm.compose.data.cardDetail.cards
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrossRowBoost
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
@@ -247,8 +246,6 @@ internal object AuroraEnvoyCard : DefenseCard {
         kind = CrystalKind.Amplify,
         values = CrystalValues.Aurora,
     )
-
-    override val attributes: List<CardAttribute> = emptyList()
 
     override val notes: String = """
         ## 附加说明

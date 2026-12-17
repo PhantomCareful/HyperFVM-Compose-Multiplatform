@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -42,7 +41,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  *
  * 售后服务：向前方三行分别投掷两个金瓜锤（[AttackRoutes.ThreeLaneThrow]），
  * 投掷物是抛物线，吃的是投掷增幅而不是平射；投掷物不会被反弹，所以不挂反弹槽。
- * 溅射伤害同样受投掷增幅加成，见 [attributes] 与 [notes]。
+ * 溅射伤害同样受投掷增幅加成，见 [traits] 与 [notes]。
  */
 internal object YmirEnvoyCard : DefenseCard {
 
@@ -146,7 +145,8 @@ internal object YmirEnvoyCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "6/7/9/12"),
-        CardTrait(title = "溅射伤害", content = "3×3范围45%/45%/45%/50%"),
+        CardTrait(title = "溅射伤害", content = "3×3范围45%/45%/45%/50%（吃投掷增幅）"),
+        CardTrait(title = "击杀灰烬", content = "四转后、金瓜锤附带击杀灰烬效果"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -162,11 +162,6 @@ internal object YmirEnvoyCard : DefenseCard {
         image = "x14900093",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "溅射", content = "溅射吃投掷增幅"),
-        CardAttribute(title = "击杀灰烬", content = "四转后、金瓜锤附带击杀灰烬效果"),
     )
 
     override val notes: String = """

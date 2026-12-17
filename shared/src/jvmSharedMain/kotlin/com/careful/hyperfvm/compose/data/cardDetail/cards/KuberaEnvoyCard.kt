@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -170,6 +169,7 @@ internal object KuberaEnvoyCard : DefenseCard {
         CardTrait(title = "四转", content = "子弹可攻击地鼠"),
         CardTrait(title = "终转", content = "对BOSS造成**基础形态**攻击力的2倍伤害"),
         CardTrait(title = "索敌方式", content = "全屏索敌**最近**目标，穿透攻击沿途陆、空鼠军，四转后追加地鼠，命中后直线飞出"),
+        CardTrait(title = "定身", content = "音波附带定身效果，15%概率定身1.5秒"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -182,11 +182,6 @@ internal object KuberaEnvoyCard : DefenseCard {
         image = "x14900141",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    // 「定身」取自 CSV additional_info 的 🎯 小节。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "定身", content = "音波附带定身效果，15%概率定身1.5秒"),
     )
 
     override val notes: String = """

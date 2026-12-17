@@ -3,7 +3,6 @@ package com.careful.hyperfvm.compose.data.cardDetail.cards
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -138,8 +137,6 @@ internal object CherryPuddingCard : DefenseCard {
     )
 
     override val collections: List<String> = emptyList()
-
-    override val attributes: List<CardAttribute> = emptyList()
 
     override val notes: String = """
         ## 附加伤害说明

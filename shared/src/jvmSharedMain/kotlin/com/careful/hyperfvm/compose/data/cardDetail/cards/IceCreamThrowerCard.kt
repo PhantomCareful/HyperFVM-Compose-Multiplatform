@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -143,6 +142,7 @@ internal object IceCreamThrowerCard : DefenseCard {
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "1/1/2"),
         CardTrait(title = "溅射伤害", content = "冰冻子弹3×3范围20%（含命中单位）"),
+        CardTrait(title = "冰冻", content = "冰冻子弹的效果为：单格冰冻1.5秒"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -156,10 +156,6 @@ internal object IceCreamThrowerCard : DefenseCard {
         image = "x14900109",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "冰冻", content = "冰冻子弹的效果为：单格冰冻1.5秒"),
     )
 
     override val notes: String = """

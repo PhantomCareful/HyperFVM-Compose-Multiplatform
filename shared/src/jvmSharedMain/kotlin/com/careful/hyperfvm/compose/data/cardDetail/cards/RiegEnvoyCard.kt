@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrossRowBoost
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -168,6 +167,7 @@ internal object RiegEnvoyCard : DefenseCard {
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量(单方向)", content = "1/1/1/2"),
         CardTrait(title = "子弹方向", content = "0°、±22.5°、±45°"),
+        CardTrait(title = "穿透", content = "子弹附带穿透效果"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -175,11 +175,6 @@ internal object RiegEnvoyCard : DefenseCard {
     )
 
     override val collections: List<String> = emptyList()
-
-    // 「穿透」取自 CSV additional_info 的 🪡 小节；「同类卡伤害叠加说明」是 🤔 小节，归入 [notes]。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "穿透", content = "子弹附带穿透效果"),
-    )
 
     override val notes: String = """
         ## 同类卡伤害叠加说明

@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrossRowBoost
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
@@ -182,8 +181,6 @@ internal object DianaEnvoyCard : DefenseCard {
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
     )
-
-    override val attributes: List<CardAttribute> = emptyList()
 
     // 附加说明取自 CSV 的 🤔 小节：终转叠加说明在前，其余两条在后。
     override val notes: String = """

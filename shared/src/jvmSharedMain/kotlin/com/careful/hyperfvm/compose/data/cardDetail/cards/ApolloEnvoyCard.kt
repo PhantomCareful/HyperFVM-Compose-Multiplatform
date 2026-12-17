@@ -2,7 +2,6 @@ package com.careful.hyperfvm.compose.data.cardDetail.cards
 
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -192,8 +191,6 @@ internal object ApolloEnvoyCard : DefenseCard {
         kind = CrystalKind.Production,
         values = CrystalValues.Production,
     )
-
-    override val attributes: List<CardAttribute> = emptyList()
 
     override val notes: String = ProductionCrystalNote
 

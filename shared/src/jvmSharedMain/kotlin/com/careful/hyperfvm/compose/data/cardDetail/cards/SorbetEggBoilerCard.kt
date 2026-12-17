@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -42,7 +41,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 品阶数据取自 CSV 的 `star_fusion`：定身概率与定身时间（初级融合）、毒气伤害（深度融合）
  * 只展示；灵魂融合的附加攻击力参与「售后服务」里的攻击力计算（[FusionEffect.SoulAttack]）。
  * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
- * 没有可展示的分解兑换数据，也没有结晶与卡片属性。
+ * 没有可展示的分解兑换数据，也没有结晶。
  * 食神谱记在 [cookeries]；图鉴的攻速加成参与技能表的攻速计算。
  *
  * 售后服务：三种融合形态投出的都是抛物线投掷物，吃投掷增幅而不是平射
@@ -167,7 +166,7 @@ internal object SorbetEggBoilerCard : DefenseCard {
 
     // 人话解释：CSV 的 transfer_change，按三种融合形态各一条。
     override val traits: List<CardTrait> = listOf(
-        CardTrait(title = "溅射", content = "3×3范围35%"),
+        CardTrait(title = "溅射伤害", content = "3×3范围35%"),
         CardTrait(title = "初级融合", content = "[定身概率] 定身 [定身时间] 秒"),
         CardTrait(title = "深度融合", content = "溅射造成3次 [毒气伤害] 投掷伤害"),
         CardTrait(title = "灵魂融合", content = "同时发射3行子弹，每行2发"),
@@ -181,10 +180,6 @@ internal object SorbetEggBoilerCard : DefenseCard {
     )
 
     override val collections: List<String> = emptyList()
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "定身", content = "[定身概率] 定身 [定身时间] 秒"),
-    )
 
     override val notes: String = ""
 

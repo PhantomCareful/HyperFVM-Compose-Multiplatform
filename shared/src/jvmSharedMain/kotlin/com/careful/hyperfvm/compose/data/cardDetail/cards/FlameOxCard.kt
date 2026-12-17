@@ -2,7 +2,6 @@ package com.careful.hyperfvm.compose.data.cardDetail.cards
 
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -140,6 +139,7 @@ internal object FlameOxCard : DefenseCard {
         CardTrait(title = "产火朵数", content = "2/3/3"),
         CardTrait(title = "不转、一转", content = "支持延迟秒产：关卡开始至卡片产火间隔后，放置卡片约2秒后会立即产一次火（无生产动画）"),
         CardTrait(title = "二转", content = "支持落地秒产：不受开局时间影响，任何时间放下后都会立即产一次火"),
+        CardTrait(title = "需要底座", content = "以小火炉为底座"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -152,10 +152,6 @@ internal object FlameOxCard : DefenseCard {
         image = "x14900073",
         kind = CrystalKind.Production,
         values = CrystalValues.Production,
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "需要底座", content = "以小火炉为底座"),
     )
 
     override val notes: String = ProductionCrystalNote

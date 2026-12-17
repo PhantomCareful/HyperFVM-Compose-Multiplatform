@@ -3,7 +3,6 @@ package com.careful.hyperfvm.compose.data.cardDetail.cards
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -192,8 +191,6 @@ internal object PuddingDogCard : DefenseCard {
     override val collections: List<String> = listOf(
         "冷却时间减少3秒，狗年生肖卡收集点≥40可激活",
     )
-
-    override val attributes: List<CardAttribute> = emptyList()
 
     override val notes: String = """
         ## 附加伤害说明

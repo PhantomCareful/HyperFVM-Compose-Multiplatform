@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -131,6 +130,7 @@ internal object PigHunterCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "3/4/6（一转加中路，二转加侧路）"),
+        CardTrait(title = "穿透", content = "子弹附带穿透效果"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -148,10 +148,6 @@ internal object PigHunterCard : DefenseCard {
         image = "x14900060",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "穿透", content = "子弹附带穿透效果"),
     )
 
     override val notes: String = ""

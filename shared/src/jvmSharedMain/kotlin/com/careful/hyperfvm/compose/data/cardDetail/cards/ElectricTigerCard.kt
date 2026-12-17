@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -156,8 +155,6 @@ internal object ElectricTigerCard : DefenseCard {
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
     )
-
-    override val attributes: List<CardAttribute> = emptyList()
 
     override val warning: String =
         "1.当电流虎在场数量较多时，攻击容易造成卡顿\n2.电流虎经过三番五次的加强后仍然是这幅局面"

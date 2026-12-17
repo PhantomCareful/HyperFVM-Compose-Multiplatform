@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -154,6 +153,7 @@ internal object RotatingCoffeeKettleCard : DefenseCard {
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击间隔", content = "2.1秒"),
         CardTrait(title = "攻击范围", content = "3×3/3×3/5×5"),
+        CardTrait(title = "需要底座", content = "以咖啡喷壶、关东煮喷锅、焦油喷壶为底座"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -166,11 +166,6 @@ internal object RotatingCoffeeKettleCard : DefenseCard {
         image = "x14900016",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    // 卡片属性：CSV additional_info 的「需要底座」小节。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "需要底座", content = "以咖啡喷壶、关东煮喷锅、焦油喷壶为底座"),
     )
 
     override val notes: String = ""

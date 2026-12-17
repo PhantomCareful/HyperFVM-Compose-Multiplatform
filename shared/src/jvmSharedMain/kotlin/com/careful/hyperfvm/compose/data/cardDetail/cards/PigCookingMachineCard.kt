@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -155,6 +154,8 @@ internal object PigCookingMachineCard : DefenseCard {
         CardTrait(title = "子弹数量(单方向)", content = "1/1/2"),
         CardTrait(title = "子弹方向", content = "±35.26°，±90°，180°"),
         CardTrait(title = "一转", content = "子弹附带减速效果，减速1.5秒"),
+        CardTrait(title = "反弹", content = "子弹可以被反弹"),
+        CardTrait(title = "可过火", content = "后方子弹可以过火"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -174,13 +175,6 @@ internal object PigCookingMachineCard : DefenseCard {
         image = "x14900063",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    // 「减速」与「反弹」取自 CSV additional_info 的 🧊 / 🍮 小节。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "减速", content = "一转后，子弹附带减速效果，减速1.5秒"),
-        CardAttribute(title = "反弹", content = "子弹可以被反弹"),
-        CardAttribute(title = "可过火", content = "后方子弹可以过火"),
     )
 
     override val notes: String = """

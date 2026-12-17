@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -49,7 +48,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
  * 融合卡没有转职凭证；没有结晶。
  * 食神谱「奇境下午茶」攻击力 +15%。
- * CSV 的 🪡 小节（穿透）记进 [attributes]；🤔 / 💡 小节记进 [notes]。
+ * 穿透记在人话解释的深度融合条目里；🤔 / 💡 小节记进 [notes]。
  *
  * 售后服务：对地子弹来自耗油双菇——直线飞行、能过火，吃平射增幅；对空子弹来自
  * 热狗大炮（CSV 拐卡名单是「无」），吃不到任何外部倍率，所以只有对地行吃平射增幅
@@ -195,11 +194,7 @@ internal object HotdogMushroomCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute("穿透", "深度融合后，对地子弹附带穿透效果"),
-    )
-
-    // CSV 的 🪡 小节记进 [attributes]；附加说明取自 🤔 / 💡 小节；食神谱已记在 [cookeries]。
+    // 附加说明取自 🤔 / 💡 小节；食神谱已记在 [cookeries]。
     override val notes: String = """
         ## 附加说明
         - 可同时发射对空对地的子弹

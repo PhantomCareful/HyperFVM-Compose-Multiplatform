@@ -3,7 +3,6 @@ package com.careful.hyperfvm.compose.data.cardDetail.cards
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -28,7 +27,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
  * CSV 的 `skill` 写的是「该防御卡不支持技能」，技能一栏不展示。
  * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；技能书一格在数据包里只有占位图。
- * 「减速」是卡片属性，收进「查看卡片属性」弹层；「讲故事」跟在 🤔 小节之后，算小贴士。
+ * 「讲故事」跟在 🤔 小节之后，算小贴士。
  */
 internal object JellyCowCard : DefenseCard {
 
@@ -190,10 +189,6 @@ internal object JellyCowCard : DefenseCard {
     override val cookeries: List<CardCookery> = emptyList()
 
     override val collections: List<String> = emptyList()
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "减速", content = "一转后，为反弹的子弹附加减速效果，持续15秒"),
-    )
 
     override val notes: String = """
         ## 附加伤害说明

@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -31,7 +30,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 星级表「攻击力(不转、一转)」两条行分别对应不转与一转形态（二转没有独立倍率行）。
  * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
  * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
- * 「穿透」是卡片属性，收进「查看卡片属性」弹层；没有附加说明与真爱结晶。
+ * 没有附加说明与真爱结晶。
  *
  * 售后服务：子弹只往正前方一条直线飞（[AttackRoutes.StraightLine]），吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤。
@@ -144,10 +143,6 @@ internal object StoneMillSoyMilkCard : DefenseCard {
     override val cookeries: List<CardCookery> = emptyList()
 
     override val collections: List<String> = emptyList()
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "穿透", content = "一转后，子弹可穿透障碍"),
-    )
 
     override val notes: String = ""
 

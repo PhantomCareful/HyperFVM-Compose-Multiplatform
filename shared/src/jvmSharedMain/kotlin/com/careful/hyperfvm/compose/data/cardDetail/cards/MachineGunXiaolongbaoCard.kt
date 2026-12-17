@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -36,7 +35,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 冷却时间由技能提升（CSV 的 `cooldown` 写「技能可提升」），技能数据 Lv0~Lv8 共 9 级。
  * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
  * 真爱结晶按 `card_desc.xml` 的「机枪小笼包结晶」（0x14900012）补，攻击力 ×1.01~×1.5。
- * 「以双层小笼包为底座」是卡片属性，收进「查看卡片属性」弹层；CSV 没有附加说明。
+ * 「以双层小笼包为底座」记在人话解释里；CSV 没有附加说明。
  * CSV 的 `corresponding_fusion_card_name` 是「机枪菠萝面包」「机枪咖啡杯」：二转形态格林机枪笼包
  * 参与机枪咖啡杯的初级融合，已通过「相关卡片」互跳（[MachineGunCoffeeCupCard]）；
  * 机枪菠萝面包还没迁。
@@ -137,6 +136,7 @@ internal object MachineGunXiaolongbaoCard : DefenseCard {
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "4/4/6"),
         CardTrait(title = "攻速", content = "固定1.3秒"),
+        CardTrait(title = "需要底座", content = "以双层小笼包为底座"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -152,10 +152,6 @@ internal object MachineGunXiaolongbaoCard : DefenseCard {
         image = "x14900012",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "需要底座", content = "以双层小笼包为底座"),
     )
 
     override val notes: String = ""

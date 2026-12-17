@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -162,11 +161,6 @@ internal object MagicPigCard : DefenseCard {
         image = "x14900059",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    // 「减速」取自 CSV additional_info 的 🧊 小节。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "减速", content = "二转后，雪球附带减速效果，减速2秒"),
     )
 
     override val notes: String = """

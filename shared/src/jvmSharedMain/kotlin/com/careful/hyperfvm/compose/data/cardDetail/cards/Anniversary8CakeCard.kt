@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -124,6 +123,7 @@ internal object Anniversary8CakeCard : DefenseCard {
         CardTrait(title = "子弹数量", content = "1"),
         CardTrait(title = "蜡烛子弹", content = "第3n次（n∈N+）投掷蜡烛子弹，效果为间隔1秒造成共3次单格 **50%攻击力** 的燃烧，击杀灰烬（不吃增幅）"),
         CardTrait(title = "可乐炸弹", content = "二转后，额外在第10n次（n∈N+）投掷可乐炸弹，效果为3×3范围900灰烬爆炸"),
+        CardTrait(title = "需要底座", content = "可作为巧克力大炮的底座"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -131,10 +131,6 @@ internal object Anniversary8CakeCard : DefenseCard {
     override val collections: List<String> = emptyList()
 
     override val crystal: CardCrystal? = null
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "底座", content = "可作为巧克力大炮的底座"),
-    )
 
     override val notes: String = """
         ## 附加说明

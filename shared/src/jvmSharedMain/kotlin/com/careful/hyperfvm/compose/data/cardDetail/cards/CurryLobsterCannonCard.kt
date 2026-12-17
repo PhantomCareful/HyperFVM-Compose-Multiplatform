@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -155,6 +154,7 @@ internal object CurryLobsterCannonCard : DefenseCard {
         CardTrait(title = "一转", content = "炮弹附带减速效果，减速10秒"),
         CardTrait(title = "二转", content = "可在非海底携带"),
         CardTrait(title = "索敌方式", content = "全屏索敌单个目标，造成3×3群体伤害，可对空"),
+        CardTrait(title = "无需气泡", content = "卡片可直接在海底生存"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -170,12 +170,6 @@ internal object CurryLobsterCannonCard : DefenseCard {
         image = "x14900053",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    // 「无需气泡」「减速」取自 CSV additional_info 的 🫧 / 🧊 小节。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "无需气泡", content = "卡片可直接在海底生存"),
-        CardAttribute(title = "减速", content = "一转后，炮弹附带减速效果，减速10秒"),
     )
 
     override val notes: String = """

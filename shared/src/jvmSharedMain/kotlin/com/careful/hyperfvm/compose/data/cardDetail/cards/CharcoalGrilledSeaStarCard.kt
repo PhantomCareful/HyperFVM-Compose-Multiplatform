@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -145,6 +144,7 @@ internal object CharcoalGrilledSeaStarCard : DefenseCard {
         CardTrait(title = "子弹方向", content = "±35.26°，±90°，180°"),
         CardTrait(title = "一转", content = "可在非海底携带"),
         CardTrait(title = "二转", content = "子弹可以被反弹"),
+        CardTrait(title = "无需气泡", content = "卡片可直接在海底生存"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -160,12 +160,6 @@ internal object CharcoalGrilledSeaStarCard : DefenseCard {
         image = "x14900054",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    // 「无需气泡」与「反弹」取自 CSV additional_info 的 🫧 / 🍮 小节。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "无需气泡", content = "卡片可直接在海底生存"),
-        CardAttribute(title = "反弹", content = "二转后，子弹可以被反弹"),
     )
 
     override val notes: String = """

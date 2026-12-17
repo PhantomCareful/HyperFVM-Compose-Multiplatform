@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -166,11 +165,6 @@ internal object ColaDogCard : DefenseCard {
     // 图鉴加成：冷却时间减少 5 秒，狗年生肖卡收集点≥12 可激活。
     override val collections: List<String> = listOf(
         "冷却时间减少5秒，狗年生肖卡收集点≥12可激活",
-    )
-
-    // 卡片属性：CSV additional_info 的「减速」小节。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "减速", content = "一转后，攻击附带减速效果，减速10秒"),
     )
 
     override val notes: String = ""

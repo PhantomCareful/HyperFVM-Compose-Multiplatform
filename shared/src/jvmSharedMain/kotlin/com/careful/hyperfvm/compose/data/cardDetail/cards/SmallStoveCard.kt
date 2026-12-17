@@ -2,7 +2,6 @@ package com.careful.hyperfvm.compose.data.cardDetail.cards
 
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -143,6 +142,10 @@ internal object SmallStoveCard : DefenseCard {
     // 人话解释：CSV 的 transfer_change 一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "产火朵数", content = "1/1/2"),
+        CardTrait(
+            title = "支持延迟秒产",
+            content = "关卡开始至卡片产火间隔后，放置卡片约2秒后会立即产一次火（无生产动画）",
+        ),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -157,13 +160,6 @@ internal object SmallStoveCard : DefenseCard {
         image = "x14900002",
         kind = CrystalKind.Production,
         values = CrystalValues.Production,
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(
-            title = "支持延迟秒产",
-            content = "关卡开始至卡片产火间隔后，放置卡片约2秒后会立即产一次火（无生产动画）",
-        ),
     )
 
     override val notes: String = ProductionCrystalNote

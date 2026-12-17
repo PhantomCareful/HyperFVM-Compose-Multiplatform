@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrossRowBoost
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
@@ -161,8 +160,6 @@ internal object SnowballRabbitCard : DefenseCard {
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
     )
-
-    override val attributes: List<CardAttribute> = emptyList()
 
     // 附加说明：伤害为单体、可索敌并攻击地鼠；一转叠加说明收进 [crossRowBoost] 的开关。
     override val notes: String = """

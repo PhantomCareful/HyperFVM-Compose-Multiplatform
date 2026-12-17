@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -147,10 +146,11 @@ internal object ThorEnvoyCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "2/3/3/3"),
-        CardTrait(title = "溅射伤害", content = "3×3范围40%/40%/45%/100%"),
+        CardTrait(title = "溅射伤害", content = "3×3范围40%/40%/45%/100%**（可对空）**"),
         CardTrait(title = "三转", content = "降攻击力加锤子数，实际输出能力往上走"),
         CardTrait(title = "四转", content = "第4n+1轮（n∈N）攻击的首发子弹为2倍伤害的超级子弹，受投掷增幅（即首轮攻击发射后间隔3轮发射1次）"),
         CardTrait(title = "终转", content = "每轮攻击首发均为2倍伤害的超级子弹"),
+        CardTrait(title = "减速", content = "子弹附带减速效果"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -170,11 +170,6 @@ internal object ThorEnvoyCard : DefenseCard {
         image = "x14900040",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "减速", content = "子弹附带减速效果"),
-        CardAttribute(title = "溅射", content = "溅射可对空"),
     )
 
     override val notes: String = """

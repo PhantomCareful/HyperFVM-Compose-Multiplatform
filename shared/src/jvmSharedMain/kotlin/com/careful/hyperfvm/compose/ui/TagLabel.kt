@@ -17,7 +17,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /**
  * 小圆角底色标签，默认就是 Card 规范里的「气泡」样式（[bubbleBackgroundColor] / [bubbleContentColor]）。
  *
- * 道具查询里标道具类型、卡片属性弹层里标属性名、防御卡详情页「人话解释」的每一条标题，
+ * 道具查询里标道具类型、防御卡详情页「人话解释」的每一条标题，
  * 都用这一枚：低饱和 tertiaryContainer 底 + 同系深色文字，Monet 与静态色板都跟着主题走。
  *
  * 需要别的语义时用 [containerColor] / [contentColor] 换色（如商城抢购「已绑定」用 WarningCard 配色），

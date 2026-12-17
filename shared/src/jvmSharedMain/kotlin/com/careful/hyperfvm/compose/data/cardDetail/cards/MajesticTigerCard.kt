@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -142,6 +141,7 @@ internal object MajesticTigerCard : DefenseCard {
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量(每个方向)", content = "1/1/2"),
         CardTrait(title = "子弹方向", content = "0°、180°、±90°"),
+        CardTrait(title = "穿透", content = "子弹附带穿透效果"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -155,10 +155,6 @@ internal object MajesticTigerCard : DefenseCard {
         image = "x14900085",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "穿透", content = "子弹附带穿透效果"),
     )
 
     override val notes: String = """

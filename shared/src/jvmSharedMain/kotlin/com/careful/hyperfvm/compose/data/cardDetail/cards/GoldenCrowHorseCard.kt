@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -35,7 +34,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`decompose_*` 与 `get_*` 都非 0，
  * 说明这张卡既能分解也能在商店兑换。
  * `card_desc.xml` 里没有金乌马结晶，真爱结晶一栏不写。
- * 溅射与击杀灰烬收进 [attributes]，子弹分配规则照抄进 [notes]。
+ * 溅射与击杀灰烬记在 [traits]，子弹分配规则照抄进 [notes]。
  *
  * 售后服务：投掷物在 3 行范围内追踪老鼠（[AttackRoutes.TrackingThrow]）。
  * 「追踪」只是索敌方式，这张卡不属于追踪类，CSV 的拐卡名单只有「投手增幅卡」，
@@ -140,17 +139,13 @@ internal object GoldenCrowHorseCard : DefenseCard {
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "3/4/5"),
         CardTrait(title = "索敌范围", content = "3行"),
-        CardTrait(title = "溅射伤害", content = "3×3范围35%"),
+        CardTrait(title = "溅射伤害", content = "3×3范围35%（吃投掷增幅）"),
+        CardTrait(title = "二转", content = "击杀灰烬"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
 
     override val collections: List<String> = emptyList()
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "溅射", content = "溅射吃投掷增幅"),
-        CardAttribute(title = "击杀灰烬", content = "二转后，击杀老鼠变灰烬"),
-    )
 
     override val notes: String = """
         ## 附加说明

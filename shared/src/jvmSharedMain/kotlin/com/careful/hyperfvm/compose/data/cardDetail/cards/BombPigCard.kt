@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -140,6 +139,7 @@ internal object BombPigCard : DefenseCard {
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "2/2/3"),
         CardTrait(title = "溅射伤害", content = "单体无溅射"),
+        CardTrait(title = "定身", content = "子弹附带定身效果，定身4秒"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -157,10 +157,6 @@ internal object BombPigCard : DefenseCard {
         image = "x14900057",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "定身", content = "子弹附带定身效果，定身4秒"),
     )
 
     override val notes: String = ""

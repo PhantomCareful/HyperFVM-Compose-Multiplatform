@@ -2,7 +2,6 @@ package com.careful.hyperfvm.compose.data.cardDetail.cards
 
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -37,7 +36,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * CSV 的行名把小值写在前，这里按实际数据把 25 那行改叫「(大)」、15 那行改叫「(小)」。
  * 食神谱「太阳饼」同时减 2 秒生产时间、提升 35% 火苗产量；真爱结晶是生产型。
  * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」。
- * 「需要放在酒杯灯上」是底座要求，收进卡片属性。
+ * 「需要放在酒杯灯上」是底座要求，记在人话解释里。
  */
 internal object GuguChickenCard : DefenseCard {
 
@@ -161,6 +160,12 @@ internal object GuguChickenCard : DefenseCard {
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "产火朵数", content = "3/4/5"),
         CardTrait(title = "二转", content = "产能加成采用向下取整"),
+        CardTrait(title = "需要底座", content = "以酒杯灯为底座"),
+        CardTrait(title = "成长时间", content = "90秒"),
+        CardTrait(
+            title = "支持延迟秒产",
+            content = "关卡开始至卡片产火间隔后，放置卡片约2秒后会立即产一次火（无生产动画）",
+        ),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -178,15 +183,6 @@ internal object GuguChickenCard : DefenseCard {
         image = "x14900036",
         kind = CrystalKind.Production,
         values = CrystalValues.Production,
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "需要底座", content = "以酒杯灯为底座"),
-        CardAttribute(title = "成长时间", content = "90秒"),
-        CardAttribute(
-            title = "支持延迟秒产",
-            content = "关卡开始至卡片产火间隔后，放置卡片约2秒后会立即产一次火（无生产动画）",
-        ),
     )
 
     override val notes: String = ProductionCrystalNote

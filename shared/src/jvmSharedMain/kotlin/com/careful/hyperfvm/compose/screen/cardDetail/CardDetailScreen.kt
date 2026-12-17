@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
@@ -85,8 +86,10 @@ import com.careful.hyperfvm.compose.data.cardDetail.calculationBonus
 import com.careful.hyperfvm.compose.data.cardDetail.calculationSources
 import com.careful.hyperfvm.compose.data.cardDetail.carriedAttack
 import com.careful.hyperfvm.compose.data.cardDetail.grainHarvestStackSlot
+import com.careful.hyperfvm.compose.data.cardDetail.hasCalculationItems
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialCooldown
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialHealth
+import com.careful.hyperfvm.compose.data.cardDetail.toNoteSections
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
@@ -102,6 +105,7 @@ import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
+import com.careful.hyperfvm.compose.ui.MarkdownText
 import com.careful.hyperfvm.compose.ui.TagLabel
 import com.careful.hyperfvm.compose.ui.emphasizedText
 import com.careful.hyperfvm.compose.ui.isTabletLayout
@@ -123,7 +127,6 @@ import top.yukonga.miuix.kmp.icon.glass.Album as GlassAlbum
 import top.yukonga.miuix.kmp.icon.glass.ImageOutline as GlassImageOutline
 import top.yukonga.miuix.kmp.icon.glass.NotesOutline as GlassNotesOutline
 import top.yukonga.miuix.kmp.icon.glass.Tune as GlassTune
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
@@ -213,9 +216,7 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     var exportBusy by remember(image) { mutableStateOf(false) }
     var exportItem by remember(image) { mutableStateOf<DataImageViewerItem?>(null) }
     var showExportActions by remember(image) { mutableStateOf(false) }
-    // 三个弹层的开关：换卡（image 变化）时随 remember 一起重置。
-    var showAttributes by remember(image) { mutableStateOf(false) }
-    var showNotes by remember(image) { mutableStateOf(false) }
+    // 参与计算弹层的开关：换卡（image 变化）时随 remember 一起重置。
     var showCalculation by remember(image) { mutableStateOf(false) }
     // 记录「打开」而不是「关掉」：没存过的卡就是空集合。
     var enabledSources by remember(image) { mutableStateOf(savedConfig.enabledSources) }
@@ -365,11 +366,9 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     }
 
     // 售后服务里至少要有一项能调，右上角入口才有意义：食神谱 / 图鉴、品阶、结晶、独立开关、
-    // 金卡援护、承载、拐。一项都没有的卡（如能量喵）不显示按钮，否则点开只剩一句空态。
-    val hasCalculationItems = calculationSources.isNotEmpty() ||
-        card?.fusion != null || card?.crystal != null || card?.amplifyToggle != null ||
-        card?.crossRowBoost != null || card?.goldenSupport != null || card?.carry != null ||
-        card?.stackAmplify != null || !card?.amplifierSlots.isNullOrEmpty()
+    // 金卡援护、承载、拐。与导出图的售后服务列同一口径（公式小抄不算独立的售后服务项），
+    // 一项都没有的卡（如能量喵、艾草粑粑）不显示按钮，否则点开只剩一句空态。
+    val hasCalculationItems = card?.hasCalculationItems(calculationSources) == true
 
     ScreenScaffold(
         title = card?.primaryName ?: "防御卡",
@@ -500,8 +499,6 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                     bonus = bonus,
                     // 人话解释里的「单朵XX」按产火公式换成增幅后的单值（储能卡专属）。
                     productionInputs = productionInputs,
-                    onOpenAttributes = { showAttributes = true },
-                    onOpenNotes = { showNotes = true },
                 )
                 CardDetailTab.Stats -> CardStatsTab(
                     card = card,
@@ -518,21 +515,6 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             }
         }
 
-        // 两个入口卡的弹层：弹层里不套卡，直接铺属性标签 / Markdown。
-        if (card.attributes.isNotEmpty()) {
-            CardAttributesSheet(
-                show = showAttributes,
-                attributes = card.attributes,
-                onDismissRequest = { showAttributes = false },
-            )
-        }
-        if (card.notes.isNotBlank()) {
-            CardNotesSheet(
-                show = showNotes,
-                notes = card.notes,
-                onDismissRequest = { showNotes = false },
-            )
-        }
         CardCalculationSheet(
             show = showCalculation,
             // 自己走攻击路线、或会作为拐参与别人计算的卡，弹层最顶上挂一张攻击力公式小抄。
@@ -847,7 +829,7 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
 
 /**
  * 「基本资料」版块：劝退提示（若有）→ 大图墙 → 基础信息（各形态 + 耗能）→ 转职凭证 → 固定属性 → 人话解释
- * → 相关卡片 → 附加说明（查看卡片属性、小贴士两张入口卡）。
+ * → 相关卡片 → 小贴士。
  *
  * 劝退提示放在最顶部（[WarningCard] 的标题 + 摘要版本）：「劝退提示」作标题，CSV 原文作摘要，
  * 淡粉底 + 亮红字比小贴士里的正文显眼，用户一进页面就能看到。
@@ -856,9 +838,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
  * （储能产火卡专属，结晶 / 食神谱 / 炎焱兔都参与）。
  *
  * 食神谱的开关项已搬到「售后服务」弹层（与图鉴、品阶放在一起按来源分组），
- * 这里不再铺食神谱卡；卡片属性（减速、穿透这类）与小贴士都收进「附加说明」小节的
- * 入口卡弹层，前者用标签 + 正文展示，后者按 Markdown 渲染。图鉴加成也不在这里，
- * 留给「各种数据」版块。
+ * 这里不再铺食神谱卡；图鉴加成也不在这里，留给「各种数据」版块。
+ * 人话解释直接铺开正文；小贴士每个 `## ` 小节单独一张卡，按 Markdown 渲染。
  *
  * 相关卡片按合成关系的两个方向展示：金卡页列两张原材料（二转形态），原材料页反过来列
  * 它合成的那张金卡（不转形态）；融合卡页列四张材料卡（二转形态），材料卡页反过来列
@@ -870,9 +851,9 @@ private fun CardBaseInfoTab(
     padding: PaddingValues,
     bonus: CalculationBonus,
     productionInputs: ProductionInputs,
-    onOpenAttributes: () -> Unit,
-    onOpenNotes: () -> Unit,
 ) {
+    val explanationEntries = remember(card) { card.traits }
+    val noteSections = remember(card) { card.notes.toNoteSections() }
     LazyColumn(
         // 铺满内容区：内容不满一屏时空白处的手势也能进列表，顶栏折叠与回弹才会响应。
         modifier = Modifier.fillMaxSize(),
@@ -893,9 +874,13 @@ private fun CardBaseInfoTab(
             CertificateCard(certificate)
         }
         item(key = "profile") { ProfileCards(card.profile, bonus) }
-        if (card.traits.isNotEmpty()) {
+        if (explanationEntries.isNotEmpty()) {
             item(key = "traitsTitle") { SmallTitle("人话解释") }
-            items(card.traits, key = { "trait-${it.fullText}" }) { trait ->
+            // 人话解释的条目用下标进 key：同一张卡可能出现同名条目。
+            itemsIndexed(
+                explanationEntries,
+                key = { index, trait -> "trait-$index-${trait.fullText}" },
+            ) { _, trait ->
                 TraitCard(
                     trait = trait,
                     productionInputs = productionInputs,
@@ -910,21 +895,11 @@ private fun CardBaseInfoTab(
                 RelatedCardItem(relation)
             }
         }
-        // 「更多」小节收两张入口卡：查看卡片属性在前，小贴士在后；
-        // 任一存在就出小节标题，两张卡的内容都在弹层里，页面上不铺正文。
-        if (card.attributes.isNotEmpty() || card.notes.isNotBlank()) {
-            item(key = "notesTitle") { SmallTitle("更多") }
-            if (card.attributes.isNotEmpty()) {
-                // 属性小节不在页面上铺开：弹层里用标签 + 正文展示。
-                item(key = "attributes") {
-                    DetailEntryCard(title = "查看卡片属性", onClick = onOpenAttributes)
-                }
-            }
-            if (card.notes.isNotBlank()) {
-                // 入口卡与弹层标题用「小贴士」，小节名仍是「附加说明」。
-                item(key = "notes") {
-                    DetailEntryCard(title = "小贴士", onClick = onOpenNotes)
-                }
+        if (noteSections.isNotEmpty()) {
+            item(key = "notesTitle") { SmallTitle("小贴士") }
+            // 每个 `## ` 小节单独一张卡，不把多段说明挤进同一张卡。
+            itemsIndexed(noteSections, key = { index, _ -> "note-$index" }) { _, section ->
+                NoteSectionCard(section)
             }
         }
     }
@@ -1080,6 +1055,7 @@ internal fun FormListCard(forms: List<CardForm>, profile: CardProfile) {
  * 金卡页是两张原材料（二转形态），原材料页是合成出的那张金卡（不转形态）；
  * 融合卡页是四张材料卡（二转形态），材料卡页反过来是融合卡对应的融合形态（初级融合 / 深度融合 / 灵魂融合）。
  * 右侧是这一条要展示的形态卡图，点整行进它自己的数据详情页（新开一页，返回回到本卡）。
+ * 点击与 Sink 按压反馈挂在卡片本身，与目录页的防御卡行同一套手感。
  */
 @Composable
 private fun RelatedCardItem(relation: RelatedCard) {
@@ -1094,12 +1070,14 @@ private fun RelatedCardItem(relation: RelatedCard) {
             .padding(bottom = 10.dp)
             // 「一镜到底」的起点直接挂在卡片上：一条一行，卡片本身就是那一行，圆角用默认的 20dp。
             .navExpansionSource(target),
+        pressFeedbackType = PressFeedbackType.Sink,
+        showIndication = true,
+        onClick = { navigator.push(target) },
         cornerRadius = 20.dp,
     ) {
         BasicComponent(
             title = form.name,
             summary = relation.summary,
-            onClick = { navigator.push(target) },
             endActions = {
                 PackImage(
                     id = form.image,
@@ -1340,12 +1318,12 @@ private fun ProfileCard(entry: ProfileEntry, modifier: Modifier = Modifier) {
 private val TraitSingleValuePattern = Regex("""单朵\d+(?:\.\d+)?""")
 
 /**
- * 人话解释：每一条一张卡，冒号前的标题做成与卡片属性同一枚标签（[TagLabel]），
- * 正文排在标签右侧；标签在整行里垂直居中，与卡片属性弹层同一套对齐，
- * 正文折行时标签跟着落到中间，不会贴在第一行上缘显得偏高。
+ * 人话解释：每一条一张卡，冒号前的标题做成标签（[TagLabel]），
+ * 正文排在标签右侧；标签在整行里垂直居中，正文折行时标签跟着落到中间，
+ * 不会贴在第一行上缘显得偏高。
  *
- * 原文是 CSV 的 `transfer_change`（如「- 体力：50/250/250」），去掉列表符号后
- * 由 [CardTrait] 拆成标题与正文；没有冒号的条目（如整句说明）只排正文。
+ * 原文来自 CSV（如「- 体力：50/250/250」），去掉列表符号后由 [CardTrait] 拆成标题与正文；
+ * 没有冒号的条目（如整句说明）只排正文。
  * 文案里的 `[寒气间隔]` 与 `**重点**` 是强调标记，
  * 由 [emphasizedText] 去掉标记、换成强调色。
  *
@@ -1371,11 +1349,14 @@ internal fun TraitCard(
             .fillMaxWidth()
             .padding(horizontal = ContentSidePadding)
             .padding(bottom = 10.dp),
+        pressFeedbackType = PressFeedbackType.Sink,
+        showIndication = true,
+        // showIndication = true 时必须给一个 onClick，按压反馈才会出现；这一条没有跳转目标。
+        onClick = {},
         cornerRadius = 20.dp,
     ) {
-        // 空 onClick 只为拿按压反馈：这一条没有跳转目标。
         // 用 content 重载代替 title：标题换成带底色的标签，正文保持 17sp 的富文本。
-        BasicComponent(onClick = {}) {
+        BasicComponent {
             // 标签最多占 60%：更长的标题在这里折行，正文仍留得下位置，不会被挤成一条缝。
             BoxWithConstraints {
                 val tagMaxWidth = maxWidth * 0.6f
@@ -1403,13 +1384,13 @@ internal fun TraitCard(
 }
 
 /**
- * 弹层入口卡：标题 + 行尾箭头，整卡下沉，点了打开对应弹层。
+ * 小贴士：每个 `## ` 小节单独一张卡，标题行与列表结构原样交给 [MarkdownText] 排版。
  *
- * 点击域放在 AppCard 这一层，内部 ArrowPreference 不传 onClick，
- * 否则内层会再挂一层 clickable，把整卡的按压反馈和点击都挡掉。
+ * 导出图片复用同一张卡，页面与长图的视觉保持一致；卡片本身没有跳转目标，
+ * 空 onClick 只为拿 Sink 按压与触摸反馈。
  */
 @Composable
-private fun DetailEntryCard(title: String, onClick: () -> Unit) {
+internal fun NoteSectionCard(section: String) {
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -1417,10 +1398,17 @@ private fun DetailEntryCard(title: String, onClick: () -> Unit) {
             .padding(bottom = 10.dp),
         pressFeedbackType = PressFeedbackType.Sink,
         showIndication = true,
-        onClick = onClick,
+        // showIndication = true 时必须给一个 onClick，按压反馈才会出现；这一条没有跳转目标。
+        onClick = {},
+        insideMargin = PaddingValues(0.dp),
         cornerRadius = 20.dp,
     ) {
-        ArrowPreference(title = title)
+        MarkdownText(
+            markdown = section,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+        )
     }
 }
 

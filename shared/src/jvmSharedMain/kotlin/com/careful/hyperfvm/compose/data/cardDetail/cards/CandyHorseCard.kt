@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -166,17 +165,13 @@ internal object CandyHorseCard : DefenseCard {
         CardTrait(title = "糖人马子弹数量", content = "3/3/3+3，二转后，前后各3发子弹"),
         CardTrait(title = "小糖马子弹数量", content = "1/1/3"),
         CardTrait(title = "小糖马溅射伤害", content = "3×3范围50%/100%/100%（可被增幅）"),
+        CardTrait(title = "穿透", content = "糖人马子弹附带穿透效果"),
+        CardTrait(title = "反弹", content = "糖人马子弹可被反弹"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
 
     override val collections: List<String> = emptyList()
-
-    // 「穿透」「反弹」取自 CSV additional_info 的 🪡 / 🍮 小节，按效果拆成两条属性；
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "穿透", content = "糖人马子弹附带穿透效果"),
-        CardAttribute(title = "反弹", content = "糖人马子弹可被反弹"),
-    )
 
     // 小糖马召唤说明：按实际召唤规则整理（每 10 秒召唤 2 只、星级跟随母体、
     // 在场 25 秒后消失、不会在已占用格召唤）。

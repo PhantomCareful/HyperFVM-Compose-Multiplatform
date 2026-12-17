@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -28,7 +27,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  *
  * 形态：只有不转「机枪冰冻小笼包」（需要放在双层冰冻小笼包上）。
  * 冷却时间由技能提升，技能数据 Lv0~Lv8 共 9 级；CSV 没有凭证、分解兑换与真爱结晶。
- * 「需要底座」「减速」都是卡片属性，收进「查看卡片属性」弹层；没有附加说明。
+ * 「需要底座」「减速」都记在人话解释里；没有附加说明。
  *
  * 售后服务：子弹只往正前方一条直线飞（[AttackRoutes.StraightLine]），吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤。
@@ -93,6 +92,8 @@ internal object MachineGunFrozenXiaolongbaoCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻速", content = "固定1.3秒"),
+        CardTrait(title = "需要底座", content = "以双层冰冻小笼包为底座"),
+        CardTrait(title = "减速", content = "子弹附带减速效果"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -102,11 +103,6 @@ internal object MachineGunFrozenXiaolongbaoCard : DefenseCard {
     )
 
     override val collections: List<String> = emptyList()
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "需要底座", content = "以双层冰冻小笼包为底座"),
-        CardAttribute(title = "减速", content = "子弹附带减速效果"),
-    )
 
     override val notes: String = ""
 

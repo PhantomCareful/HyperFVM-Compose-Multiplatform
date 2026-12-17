@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrossRowBoost
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -177,11 +176,6 @@ internal object HestiaEnvoyCard : DefenseCard {
     )
 
     override val collections: List<String> = emptyList()
-
-    // 「眩晕」取自 CSV additional_info 的 🎯 小节；「穿透」不在本卡，这里只有眩晕。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "眩晕", content = "三转后，20%概率附带眩晕效果，眩晕2秒"),
-    )
 
     // 附加说明取自 CSV 的 🤔 小节；食神谱已记在 [cookeries]。
     override val notes: String = """

@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -110,6 +109,7 @@ internal object ChocolateThrowerCard : DefenseCard {
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "1/1/2"),
         CardTrait(title = "巧克力", content = "单体定身4/7/7秒"),
+        CardTrait(title = "需要底座", content = "可作为巧克力大炮的底座"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -117,10 +117,6 @@ internal object ChocolateThrowerCard : DefenseCard {
     override val collections: List<String> = emptyList()
 
     override val crystal: CardCrystal? = null
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute("底座", "可作为巧克力大炮的底座"),
-    )
 
     override val notes: String = ""
 

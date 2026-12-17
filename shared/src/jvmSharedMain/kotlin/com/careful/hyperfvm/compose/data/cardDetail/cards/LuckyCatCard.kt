@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -160,11 +159,6 @@ internal object LuckyCatCard : DefenseCard {
         image = "x14900069",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    // 「定身」取自 CSV additional_info 的 🎯 小节，两行分别记一转与二转。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "定身", content = "金币附带定身效果，0/20%/**2%**概率定身1.5秒"),
     )
 
     override val notes: String = """

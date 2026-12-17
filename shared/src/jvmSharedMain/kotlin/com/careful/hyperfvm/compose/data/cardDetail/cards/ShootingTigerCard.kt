@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -132,6 +131,7 @@ internal object ShootingTigerCard : DefenseCard {
         CardTrait(title = "子弹数量", content = "1/1/2"),
         CardTrait(title = "溅射伤害-普通子弹", content = "3×3范围30%，**吃投掷增幅**"),
         CardTrait(title = "溅射伤害-炸弹", content = "3×3范围100%，**吃投掷增幅**"),
+        CardTrait(title = "溅射", content = "各形态的炸弹和不转普通子弹的溅射可以对空、吃投掷增幅"),
         CardTrait(title = "一转", content = "炸弹击杀灰烬，**可被增幅**"),
         CardTrait(title = "二转", content = "炸弹秒杀不防爆老鼠，但固定900伤害，不可被增幅"),
     )
@@ -147,10 +147,6 @@ internal object ShootingTigerCard : DefenseCard {
         image = "x14900078",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "溅射", content = "各形态的炸弹和不转普通子弹的溅射可以对空、吃投掷增幅"),
     )
 
     override val notes: String = ""

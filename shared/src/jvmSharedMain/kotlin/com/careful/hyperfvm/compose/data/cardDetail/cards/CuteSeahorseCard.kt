@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -141,16 +140,12 @@ internal object CuteSeahorseCard : DefenseCard {
             title = "索敌方式",
             content = "优先攻击BOSS，后优先攻击最高血量的鼠军；仅在发射子弹时索敌，目标死亡子弹不会转换目标",
         ),
+        CardTrait(title = "无需气泡", content = "卡片可直接在海底生存"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
 
     override val collections: List<String> = emptyList()
-
-    // 「无需气泡」取自 CSV additional_info 的 🫧 小节。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "无需气泡", content = "卡片可直接在海底生存"),
-    )
 
     override val notes: String = ""
 

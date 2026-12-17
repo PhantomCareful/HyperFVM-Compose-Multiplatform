@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -160,6 +159,8 @@ internal object WindmillDragonCard : DefenseCard {
             title = "子弹初始方向(二转)",
             content = "160°、200°、240°、280°、320°、0°、40°、80°、120°",
         ),
+        CardTrait(title = "不可过火", content = "子弹不可过火"),
+        CardTrait(title = "不可反弹", content = "子弹不可被反弹"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -173,13 +174,6 @@ internal object WindmillDragonCard : DefenseCard {
         image = "x14900102",
         kind = CrystalKind.Attack,
         values = CrystalValues.Attack,
-    )
-
-    // 「子弹不可过火」「子弹不可反弹」取自 CSV additional_info 的 🚫 小节；
-    // 两节原文都只有标题、没有正文，内容留空。
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "不可过火", content = "子弹不可过火"),
-        CardAttribute(title = "不可反弹", content = "子弹不可被反弹"),
     )
 
     override val notes: String = """

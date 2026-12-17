@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -28,7 +27,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  *
  * 形态：只有不转「冰冻小笼包」，一转 / 二转暂未开放。
  * 星级曲线、技能与食神谱都与小笼包同一套口径；CSV 没有凭证、分解兑换与真爱结晶。
- * 「子弹附带减速效果」是卡片属性，收进「查看卡片属性」弹层；没有附加说明。
+ * 「子弹附带减速效果」记在人话解释里；没有附加说明。
  *
  * 售后服务：子弹只往正前方一条直线飞（[AttackRoutes.StraightLine]），吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤。
@@ -91,7 +90,9 @@ internal object FrozenXiaolongbaoCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    override val traits: List<CardTrait> = emptyList()
+    override val traits: List<CardTrait> = listOf(
+        CardTrait(title = "减速", content = "子弹附带减速效果"),
+    )
 
     override val cookeries: List<CardCookery> = listOf(
         CardCookery(name = "南翔小笼包", effect = "体力提升20%", image = "card_data_cookery_1_1"),
@@ -100,10 +101,6 @@ internal object FrozenXiaolongbaoCard : DefenseCard {
     )
 
     override val collections: List<String> = emptyList()
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "减速", content = "子弹附带减速效果"),
-    )
 
     override val notes: String = ""
 

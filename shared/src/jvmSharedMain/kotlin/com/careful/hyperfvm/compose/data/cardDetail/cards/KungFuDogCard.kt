@@ -4,7 +4,6 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
@@ -144,6 +143,7 @@ internal object KungFuDogCard : DefenseCard {
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击格数", content = "3/3/4（包含自身所在格）"),
         CardTrait(title = "二转", content = "攻击附加3×3十字20%溅射"),
+        CardTrait(title = "定身", content = "攻击附带定身效果，20%概率定身3秒"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -151,10 +151,6 @@ internal object KungFuDogCard : DefenseCard {
     // 图鉴加成：冷却时间减少 2 秒，狗年生肖卡收集点≥72 可激活（只参与冷却计算）。
     override val collections: List<String> = listOf(
         "冷却时间减少2秒，狗年生肖卡收集点≥72可激活",
-    )
-
-    override val attributes: List<CardAttribute> = listOf(
-        CardAttribute(title = "定身", content = "攻击附带定身效果，20%概率定身3秒"),
     )
 
     override val notes: String = """

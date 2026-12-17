@@ -51,7 +51,6 @@ import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierStack
 import com.careful.hyperfvm.compose.data.cardDetail.CalculationSource
 import com.careful.hyperfvm.compose.data.cardDetail.CardAmplifyToggle
-import com.careful.hyperfvm.compose.data.cardDetail.CardAttribute
 import com.careful.hyperfvm.compose.data.cardDetail.CardCarry
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrossRowBoost
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
@@ -84,7 +83,6 @@ import com.careful.hyperfvm.compose.data.cardDetail.tierNumeral
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppCardSummaryAlpha
-import com.careful.hyperfvm.compose.ui.MarkdownText
 import com.careful.hyperfvm.compose.ui.TagLabel
 import com.careful.hyperfvm.compose.ui.desktopHorizontalScroll
 import com.careful.hyperfvm.compose.ui.sheetCardColor
@@ -98,52 +96,6 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.pressable
-
-/**
- * 「查看卡片属性」弹层：一行一条属性。
- *
- * 属性名做成带底色的标签（与道具查询的类型标签同一枚 [TagLabel]），
- * 在整行里垂直居中；具体说明直接排在标签右侧，不用 Markdown——这里都是短句，
- * 标签 + 正文最清楚。
- */
-@Composable
-internal fun CardAttributesSheet(
-    show: Boolean,
-    attributes: List<CardAttribute>,
-    onDismissRequest: () -> Unit,
-) {
-    // 弹层内容会一直铺到手势条底下，最后一行下面补出导航栏高度。
-    val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    AppBottomSheet(
-        show = show,
-        title = "卡片属性",
-        onDismissRequest = onDismissRequest,
-        // 属性条数不多，列表拖到尽头继续下滑就收起弹层，不用长列表那套防护。
-        enableNestedScroll = true,
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(bottom = 16.dp + navigationBarBottom),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            // 下标进 key：同一张卡可能出现同名属性小节，不能拿标题当 key。
-            itemsIndexed(attributes, key = { index, _ -> "attribute-$index" }) { _, attribute ->
-                // 标签按整行居中：属性说明经常折成两行（「一转后，为反弹的子弹附加
-                // 减速效果，持续15秒」），顶对齐时标签会贴在第一行上缘、看着偏高。
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TagLabel(text = attribute.title)
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = attribute.content,
-                        modifier = Modifier.weight(1f),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceContainer,
-                    )
-                }
-            }
-        }
-    }
-}
 
 /**
  * 弹层内容与面板左右缘的留白：本弹层的 `insideMargin` 设为 0，横滑的 chip 行才能铺到面板两侧，
@@ -1534,35 +1486,4 @@ internal fun stackedSlotStateText(
     } ?: "叠加卡"
     return "$head：增幅倍率 ${formatStatNumber(current)} 倍，" +
         "与$stackName ${formatStatNumber(stack.value)} 倍相加再减 1，叠加后 ${formatStatNumber(stack.total)} 倍"
-}
-
-/**
- * 附加说明弹层（标题用「小贴士」）：不套卡，整段直接按 Markdown 渲染。
- *
- * 数据是 CSV 里第一个 🤔 标题往后的全部小节（含之后出现的其它小节），
- * 所以这里必须保留 `## 标题` 与列表结构，交给 [MarkdownText] 排版。
- */
-@Composable
-internal fun CardNotesSheet(
-    show: Boolean,
-    notes: String,
-    onDismissRequest: () -> Unit,
-) {
-    val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    AppBottomSheet(
-        show = show,
-        title = "小贴士",
-        onDismissRequest = onDismissRequest,
-        // 说明再长也不该一滑到底就把弹层带下去。
-        enableNestedScroll = false,
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(bottom = 16.dp + navigationBarBottom),
-        ) {
-            item(key = "notes") {
-                MarkdownText(markdown = notes, modifier = Modifier.fillMaxWidth())
-            }
-        }
-    }
 }
