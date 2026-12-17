@@ -39,8 +39,8 @@ object DataIndexBuilding {
      */
     fun weightOf(chars: Int): Float = (chars.toFloat() / CharsPerWeight).coerceAtLeast(MinWeight)
 
-    /** 一个在跑的任务：权重决定它在平均值里占多大分量。 */
-    private class Task(val weight: Float) {
+    /** 一个在跑的任务：权重决定它在平均值里占多大分量；[token] 区分同一 key 的先后两次登记。 */
+    private class Task(val token: Long, val weight: Float) {
         var progress = 0f
     }
 
@@ -49,24 +49,38 @@ object DataIndexBuilding {
     /** 在跑的任务：key 用于重复登记时覆盖，正常流程不会重名。 */
     private val tasks = LinkedHashMap<String, Task>()
 
+    /** 登记序号：同一 key 被后一次 start 覆盖后，旧句柄的 finish / progress 不再影响新任务。 */
+    private var nextToken = 0L
+
     private val _state = MutableStateFlow<DataIndexBuildState?>(null)
     val state: StateFlow<DataIndexBuildState?> = _state.asStateFlow()
 
     /** 登记一个重建任务，返回的句柄用来报进度、结束时注销。 */
     fun start(key: String, weight: Float = 1f): Session = synchronized(lock) {
-        tasks[key] = Task(weight)
+        val token = ++nextToken
+        tasks[key] = Task(token, weight)
         publish()
-        Session(key)
+        Session(key, token)
     }
 
-    private fun update(key: String, value: Float) = synchronized(lock) {
-        tasks[key]?.progress = value.coerceIn(0f, 1f)
-        publish()
+    private fun update(key: String, token: Long, value: Float) {
+        synchronized(lock) {
+            val task = tasks[key] ?: return
+            // 同一 key 已被更晚的登记覆盖：旧会话的进度上报直接忽略。
+            if (task.token != token) return
+            task.progress = value.coerceIn(0f, 1f)
+            publish()
+        }
     }
 
-    private fun finish(key: String) = synchronized(lock) {
-        tasks.remove(key)
-        publish()
+    private fun finish(key: String, token: Long) {
+        synchronized(lock) {
+            val task = tasks[key] ?: return
+            // 只注销自己这一条：旧任务完成时不能把覆盖它的新任务一起删掉，否则进度卡会提前收起。
+            if (task.token != token) return
+            tasks.remove(key)
+            publish()
+        }
     }
 
     /** 重算加权平均并发布；没有任务时发 null，仪表盘据此收起进度卡。 */
@@ -90,10 +104,10 @@ object DataIndexBuilding {
      * 用法固定为 `try { … } finally { session.finish() }`：解析抛异常（文件缺失、被取消）
      * 时也要把任务注销，否则进度卡会永远挂在仪表盘上。
      */
-    class Session internal constructor(private val key: String) {
+    class Session internal constructor(private val key: String, private val token: Long) {
 
-        fun progress(value: Float) = DataIndexBuilding.update(key, value)
+        fun progress(value: Float) = DataIndexBuilding.update(key, token, value)
 
-        fun finish() = DataIndexBuilding.finish(key)
+        fun finish() = DataIndexBuilding.finish(key, token)
     }
 }

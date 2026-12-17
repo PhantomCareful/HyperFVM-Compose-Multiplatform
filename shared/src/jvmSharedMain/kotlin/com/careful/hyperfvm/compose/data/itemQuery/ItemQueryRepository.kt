@@ -5,6 +5,7 @@ import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
 import com.careful.hyperfvm.compose.platform.AppEnv
 import com.careful.hyperfvm.compose.platform.lowerCurrentThreadPriority
 import com.careful.hyperfvm.compose.platform.restoreThreadPriority
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -208,52 +209,61 @@ object ItemQueryRepository {
         // 先算来源标记：包没换时只是读一下内存里的包状态，不碰 5 MB 的 XML。
         val stamp = GameConfigSource.stamp(env, CardDescFileName)
         entries?.let { if (loadedStamp == stamp) return@withContext it }
-        mutex.withLock {
-            val currentStamp = GameConfigSource.stamp(env, CardDescFileName)
-            entries?.let { if (loadedStamp == currentStamp) return@withLock it }
-            val source = GameConfigSource.read(env, CardDescFileName)
-                ?: error("没有找到 card_desc.xml，请检查网络后重试")
-            val epoch = cacheEpoch
-            // 来源没换：上次编好的索引直接读回，跳过整次 XML 解析。
-            val cached = ItemQueryCache.read(env, source.stamp)
-            if (cached != null) {
-                if (epoch == cacheEpoch) {
-                    entries = cached
-                    loadedStamp = source.stamp
-                }
-                return@withLock cached
-            }
-            // 礼包内容修正用发放端的 market_goods.xml：只在真要解析时读一次，
-            // 命中磁盘缓存就完全不碰这份 12 MB 的配置。
-            val market = GameConfigSource.read(env, MarketGoodsFileName)
-            // 真解析：登记到重建台账，仪表盘顶部据此弹进度卡并暂时锁住卡片点击。
-            // 解析可能被取消（换包 / 退出），finish 必须放 finally，否则卡会一直挂着。
-            val build = DataIndexBuilding.start(
-                IndexBuildTaskKey,
-                DataIndexBuilding.weightOf(source.body.length + (market?.body?.length ?: 0)),
-            )
-            try {
-                val parsed = if (lowPriority) {
-                    lowerCurrentThreadPriority()
-                    try {
-                        parse(source.body, market?.body) { build.progress(it) }
-                    } finally {
-                        restoreThreadPriority()
+        // 解析期间配置包可能被换掉（刷新完成）或缓存被清理：这份结果作废、不写回，
+        // 释放锁后按新的来源重新加载；否则会把旧包的表当成当前包留在内存与磁盘缓存里。
+        var loaded: List<ItemEntry>? = null
+        while (loaded == null) {
+            loaded = mutex.withLock {
+                val currentStamp = GameConfigSource.stamp(env, CardDescFileName)
+                entries?.let { if (loadedStamp == currentStamp) return@withLock it }
+                val source = GameConfigSource.read(env, CardDescFileName)
+                    ?: error("没有找到 card_desc.xml，请检查网络后重试")
+                val epoch = cacheEpoch
+                // 来源没换：上次编好的索引直接读回，跳过整次 XML 解析。
+                val cached = ItemQueryCache.read(env, source.stamp)
+                if (cached != null) {
+                    if (epoch == cacheEpoch && GameConfigSource.stamp(env, CardDescFileName) == source.stamp) {
+                        entries = cached
+                        loadedStamp = source.stamp
+                        return@withLock cached
                     }
-                } else {
-                    parse(source.body, market?.body) { build.progress(it) }
+                    return@withLock null
                 }
-                // 解析期间配置包被换掉（刷新完成 / clear），这份结果作废，也不写回缓存。
-                if (epoch == cacheEpoch) {
-                    entries = parsed
-                    loadedStamp = source.stamp
-                    ItemQueryCache.write(env, source.stamp, parsed)
+                // 礼包内容修正用发放端的 market_goods.xml：只在真要解析时读一次，
+                // 命中磁盘缓存就完全不碰这份 12 MB 的配置。
+                val market = GameConfigSource.read(env, MarketGoodsFileName)
+                // 真解析：登记到重建台账，仪表盘顶部据此弹进度卡并暂时锁住卡片点击。
+                // 解析可能被取消（换包 / 退出），finish 必须放 finally，否则卡会一直挂着。
+                val build = DataIndexBuilding.start(
+                    IndexBuildTaskKey,
+                    DataIndexBuilding.weightOf(source.body.length + (market?.body?.length ?: 0)),
+                )
+                try {
+                    val parsed = if (lowPriority) {
+                        lowerCurrentThreadPriority()
+                        try {
+                            parse(source.body, market?.body) { build.progress(it) }
+                        } finally {
+                            restoreThreadPriority()
+                        }
+                    } else {
+                        parse(source.body, market?.body) { build.progress(it) }
+                    }
+                    // 解析期间配置包被换掉（刷新完成）或被 clear：这份结果作废，也不写回缓存。
+                    if (epoch == cacheEpoch && GameConfigSource.stamp(env, CardDescFileName) == source.stamp) {
+                        entries = parsed
+                        loadedStamp = source.stamp
+                        ItemQueryCache.write(env, source.stamp, parsed)
+                        return@withLock parsed
+                    }
+                    return@withLock null
+                } finally {
+                    build.finish()
                 }
-                return@withLock parsed
-            } finally {
-                build.finish()
             }
         }
+        // 循环只在拿到非空结果时退出。
+        checkNotNull(loaded)
     }
 
     /** 只按道具名称检索，忽略大小写；空白关键词返回空列表。 */
@@ -271,16 +281,26 @@ object ItemQueryRepository {
      * [loadedStamp] 缓存：换包重新加载后自动重建，各页面共用同一份。
      */
     suspend fun index(env: AppEnv): Map<String, ItemEntry> = withContext(Dispatchers.Default) {
-        val all = ensureLoaded(env)
-        val stamp = loadedStamp
-        index?.let { if (indexStamp == stamp) return@withContext it }
-        val built = all.associateBy { it.id.lowercase() }
-        // 构建期间配置包被换掉（loadedStamp 变了）就不写回，下一次重新建。
-        if (loadedStamp == stamp) {
-            index = built
-            indexStamp = stamp
+        var built: Map<String, ItemEntry>? = null
+        while (built == null) {
+            val all = ensureLoaded(env)
+            val stamp = loadedStamp
+            // ensureLoaded 返回后别的协程刚好换包重载：stamp 与 all 对不上，重新取一份。
+            if (entries !== all || loadedStamp != stamp) continue
+            val cached = index
+            if (cached != null && indexStamp == stamp) {
+                built = cached
+            } else {
+                val candidate = all.associateBy { it.id.lowercase() }
+                // 构建期间配置包被换掉（loadedStamp 变了）：这份 index 作废，用新的表重新建。
+                if (entries === all && loadedStamp == stamp) {
+                    index = candidate
+                    indexStamp = stamp
+                    built = candidate
+                }
+            }
         }
-        built
+        checkNotNull(built)
     }
 
     /**
@@ -313,7 +333,13 @@ object ItemQueryRepository {
     fun warmUp(env: AppEnv) {
         warmUpScope.launch {
             delay(WarmUpDelayMillis)
-            runCatching { load(env, lowPriority = true) }
+            try {
+                load(env, lowPriority = true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // 失败（如包内缺文件）静默忽略，留给真正的查询去报错。
+            }
         }
     }
 
@@ -322,10 +348,17 @@ object ItemQueryRepository {
      *
      * 与 [warmUp] 的区别是优先级：这里「反正马上会用到」，用正常优先级一次做完，
      * 就绪后第一次检索就是读盘命中，而不是等 2 s 后再后台补。
-     * 失败（如包内缺文件）静默忽略，留给真正的查询去报错。
+     * 失败（如包内缺文件）静默忽略，留给真正的查询去报错；取消照常抛出，
+     * 让调用方的协程及时停下。
      */
     suspend fun prebuild(env: AppEnv) {
-        runCatching { load(env, lowPriority = false) }
+        try {
+            load(env, lowPriority = false)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // 失败（如包内缺文件）静默忽略，留给真正的查询去报错。
+        }
     }
 
     /**
@@ -378,13 +411,18 @@ object ItemQueryRepository {
         }
         onProgress(ItemIndexShare)
         val size = result.size.coerceAtLeast(1)
-        return result.mapIndexed { position, entry ->
+        val withBags = ArrayList<ItemEntry>(result.size)
+        for ((position, entry) in result.withIndex()) {
+            // 第二段同样要定期让出：否则页面退出 / 换包的取消要等整段跑完才生效，
+            // 解析会在后台继续跑完并写回结果，返回仪表盘时又看到一次构建。
+            if (position % ParseYieldInterval == 0) yield()
             if (position % ParseProgressInterval == 0) {
                 onProgress(ItemIndexShare + position.toFloat() / size * (1f - ItemIndexShare))
             }
             val bag = repairBag(parseBag(entry.description, byName), marketBags?.get(entry.id.lowercase()))
-            entry.copy(bag = bag)
+            withBags += entry.copy(bag = bag)
         }
+        return withBags
     }
 
     /**

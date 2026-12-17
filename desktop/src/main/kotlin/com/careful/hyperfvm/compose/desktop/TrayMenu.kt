@@ -87,7 +87,17 @@ internal class TrayMenuHost {
     var transformOrigin by mutableStateOf(TransformOrigin(1f, 1f))
         private set
 
+    /**
+     * 菜单窗口是否已经请求挂载：首次右键时置 true，主窗口据此延迟组合 [TrayMenuWindow]。
+     * 启动时不为一个还没人用的隐藏窗口白付一整套主题与窗口创建的成本。
+     */
+    var mounted by mutableStateOf(false)
+        private set
+
     private var window: Component? = null
+
+    /** 窗口尚未挂载时记下的鼠标位置，等 attach 回填句柄后补弹。 */
+    private var pendingAnchor: Pair<Int, Int>? = null
 
     /** 卡片的尺寸，Compose 布局像素（物理像素，200% 缩放下是逻辑像素的两倍）。 */
     private var sizePx = IntSize.Zero
@@ -113,15 +123,36 @@ internal class TrayMenuHost {
     fun attach(component: Component, size: IntSize) {
         window = component
         sizePx = size
+        // 首次右键发生在窗口挂载之前：现在句柄与尺寸都齐了，立刻把待弹出的菜单补上。
+        val anchor = pendingAnchor
+        if (anchor != null) {
+            pendingAnchor = null
+            // 首次挂载的这一轮里，DialogWindow 还会按 DialogState 的初始位置（屏幕居中）
+            // 在 update 里摆一次窗口；推到本轮应用完再定位，才不会被它盖回屏幕中间。
+            SwingUtilities.invokeLater { present(component, anchor.first, anchor.second) }
+        }
     }
 
     /**
      * 在鼠标位置弹出。
      *
-     * 先把窗口挪到位再显示：直接切可见性会让窗口先在前一帧的位置闪一下。
+     * 窗口还没挂载（首次右键）：先记下位置并请求主界面挂载 [TrayMenuWindow]，
+     * 等它 attach 后再走 [present]；已挂载时照旧直接弹。
      */
     fun showAt(anchorX: Int, anchorY: Int) {
-        val component = window ?: return
+        val component = window
+        if (component == null || sizePx == IntSize.Zero) {
+            pendingAnchor = anchorX to anchorY
+            mounted = true
+            return
+        }
+        present(component, anchorX, anchorY)
+    }
+
+    /**
+     * 把窗口挪到位再显示：直接切可见性会让窗口先在前一帧的位置闪一下。
+     */
+    private fun present(component: Component, anchorX: Int, anchorY: Int) {
         if (sizePx == IntSize.Zero) return
 
         // Compose 的布局像素是**物理**像素，AWT 的 setBounds 收**逻辑**像素，200% 缩放下差一倍。
@@ -150,6 +181,11 @@ internal class TrayMenuHost {
 
     /** 触发收起动画；窗口等动画播完由 [onCollapsed] 隐藏。 */
     fun dismiss() {
+        // 窗口还没挂载完就被收起（极短窗口内的点外）：取消这次待弹出的请求。
+        if (window == null) {
+            pendingAnchor = null
+            return
+        }
         if (!visible) return
         dismissHook.stop()
         safetyTimer.stop()

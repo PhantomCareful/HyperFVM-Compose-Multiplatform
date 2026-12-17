@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,9 +35,11 @@ fun PackImage(
     onIntrinsicSize: ((IntSize) -> Unit)? = null,
 ) {
     // 缓存里已有就同步出图，避免滚动时闪一下空位。
-    // 位图状态按 id 记住：id 一变就换成新图（或重新解码），不会沿用上一张。
-    var bitmap by remember(id) { mutableStateOf<ImageBitmap?>(id?.let(PackImages::peek)) }
-    LaunchedEffect(id) {
+    // 位图状态按 id 与数据包版本记住：id 或数据包一变就换成新图（或重新解码），不会沿用上一张。
+    // 首次启动先进入主界面再下载数据包时，包装好后索引版本递增，已组合的图片会自己重试加载。
+    val packVersion by PackImages.version.collectAsState()
+    var bitmap by remember(id, packVersion) { mutableStateOf<ImageBitmap?>(id?.let(PackImages::peek)) }
+    LaunchedEffect(id, packVersion) {
         if (id != null && bitmap == null) bitmap = PackImages.load(id)
     }
     val current = bitmap

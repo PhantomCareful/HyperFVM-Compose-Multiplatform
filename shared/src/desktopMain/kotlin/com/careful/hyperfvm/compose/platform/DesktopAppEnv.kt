@@ -82,18 +82,30 @@ class DesktopKeyValueStore(private val file: File) : KeyValueStore {
  */
 class DesktopAppEnv : AppEnv {
 
+    /**
+     * 数据根目录覆盖：安装包用 `--cds-train` 预热 AppCDS 归档时经 `hyperfvm.dataDir` 指向
+     * 临时目录，训练跑的是一套干净数据，不读写用户的真实配置与缓存。
+     */
+    private val dataRoot: File? by lazy {
+        System.getProperty("hyperfvm.dataDir")?.takeIf { it.isNotBlank() }?.let(::File)
+    }
+
     private val appDataDir: File by lazy {
-        val appData = System.getenv("APPDATA")
-        if (!appData.isNullOrBlank()) File(appData, "HyperFVM")
-        else File(System.getProperty("user.home"), ".hyperfvm")
+        dataRoot ?: run {
+            val appData = System.getenv("APPDATA")
+            if (!appData.isNullOrBlank()) File(appData, "HyperFVM")
+            else File(System.getProperty("user.home"), ".hyperfvm")
+        }
     }
 
     override val filesDir: File get() = appDataDir
 
     override val cacheDir: File by lazy {
-        val local = System.getenv("LOCALAPPDATA")
-        if (!local.isNullOrBlank()) File(local, "HyperFVM\\cache")
-        else File(appDataDir, "cache")
+        dataRoot?.let { File(it, "cache") } ?: run {
+            val local = System.getenv("LOCALAPPDATA")
+            if (!local.isNullOrBlank()) File(local, "HyperFVM\\cache")
+            else File(appDataDir, "cache")
+        }
     }
 
     override val capabilities: PlatformCapabilities = PlatformCapabilities(

@@ -16,6 +16,7 @@ import com.careful.hyperfvm.compose.data.totalPay.TotalPayRepository
 import com.careful.hyperfvm.compose.data.vip.VipRepository
 import com.careful.hyperfvm.compose.data.wedding.WeddingRepository
 import com.careful.hyperfvm.compose.platform.AppEnv
+import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -137,6 +138,10 @@ object DataPackRepository {
     @Volatile
     private var initialized = false
 
+    /** 图片索引是否已在本进程建好：启动时建过就不再重复列目录，避免清空缓存后又重解一遍。 */
+    @Volatile
+    private var imageIndexBuilt = false
+
     fun packDir(env: AppEnv): File = File(env.filesDir, "datapack")
 
     /** 放进 files 根目录的这个 zip，会在下次启动时被 [check] 自动安装掉。 */
@@ -160,16 +165,22 @@ object DataPackRepository {
 
     /**
      * 在首帧之前同步定下初始状态：本地已安装就是 [DataPackState.Ready]，否则是
-     * [DataPackState.Missing]。只做 manifest 存在性检查与图片索引（列一次文件名），
-     * 不碰网络也不解析概率表；那些交给后台的 [check]。
+     * [DataPackState.Missing]。只做 manifest 存在性检查与图片索引，不碰网络也不解析概率表；
+     * 那些交给后台的 [check]。
      *
      * 没有这一步时状态永远是 [DataPackState.Checking]，日常启动会先闪一帧「正在检查」；
-     * 图片索引也一并建好，否则主界面首帧会有一瞬看到包里图片没加载出来。
+     * Android 端在这里顺便建好图片索引，否则主界面首帧会有一瞬看到包里图片没加载出来。
+     * 桌面端首帧不等列目录：状态先就绪，索引交给紧随其后的 [check] 在 IO 线程建，
+     * 建好后由 [PackImages.version] 通知已组合的图片重新取图，窗口与启动页更早出现。
      */
     fun prime(env: AppEnv) {
         if (_state.value != DataPackState.Checking) return
         if (!isInstalled(env)) {
             _state.value = DataPackState.Missing
+            return
+        }
+        if (isDesktopPlatform) {
+            _state.value = DataPackState.Ready
             return
         }
         installImageIndex(env)
@@ -201,12 +212,12 @@ object DataPackRepository {
         withContext(Dispatchers.IO) {
             if (!isInstalled(env)) {
                 // 索引与概率表都清空：首次启动时它们本来就是空的，走到这里多是为了兼容数据被清理。
-                installIndex(env)
+                syncIndex(env)
                 _state.value = DataPackState.Missing
                 initialized = true
                 return@withContext
             }
-            installIndex(env)
+            syncIndex(env)
             // 道具表与合集条目都来自 config.data：先把磁盘上的包装进内存，
             // 后台准备才能用包时间；这里不联网，没缓存就留到进页面时再拉。
             ConfigPackageRepository.peek(env)
@@ -307,13 +318,20 @@ object DataPackRepository {
         OddsDataRepository.load(env)
     }
 
-    /** 只重建图片索引：列一遍 images 目录的文件名，不解析概率表，启动首帧前也能跑。 */
+    /** 启动检查用：图片索引已在 [prime] 建过就不再重复列目录，只补概率公示解析。 */
+    private fun syncIndex(env: AppEnv) {
+        if (!imageIndexBuilt) installImageIndex(env)
+        OddsDataRepository.load(env)
+    }
+
+    /** 只重建图片索引：列一遍 images 目录的文件名，不解析概率表。 */
     private fun installImageIndex(env: AppEnv) {
         val index = imageDir(env).listFiles()
             ?.filter { it.isFile }
             ?.associateBy { it.name.substringBeforeLast('.') }
             ?: emptyMap()
         PackImages.install(index)
+        imageIndexBuilt = true
     }
 
     /**

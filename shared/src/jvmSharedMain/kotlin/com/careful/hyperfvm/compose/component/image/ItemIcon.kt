@@ -1,6 +1,8 @@
 package com.careful.hyperfvm.compose.component.image
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -30,7 +32,9 @@ fun ItemIcon(
     contentScale: ContentScale = ContentScale.Fit,
     onIntrinsicSize: ((IntSize) -> Unit)? = null,
 ) {
-    val inPack = remember(id) { id != null && PackImages.file(id) != null }
+    // 数据包安装 / 替换后重新判断：缺包时先走了图床的图标，包装好后要改回读包。
+    val packVersion by PackImages.version.collectAsState()
+    val inPack = remember(id, packVersion) { id != null && PackImages.file(id) != null }
     if (inPack) {
         PackImage(
             id = id,

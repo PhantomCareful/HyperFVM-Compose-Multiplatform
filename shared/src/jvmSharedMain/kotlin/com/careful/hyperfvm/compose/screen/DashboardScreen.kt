@@ -62,6 +62,7 @@ import com.careful.hyperfvm.compose.data.dashboard.isMonthEnd
 import com.careful.hyperfvm.compose.data.dashboard.isVisible
 import com.careful.hyperfvm.compose.data.dashboard.token
 import com.careful.hyperfvm.compose.data.datapack.DataPackRepository
+import com.careful.hyperfvm.compose.data.datapack.PackImages
 import com.careful.hyperfvm.compose.data.image.DataImageUpdateChecker
 import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
 import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggState
@@ -299,11 +300,21 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     // 本地已装的数据包版本：更新页装完返回时靠它发现「包换了」。初始为 null，
     // 首次只记录不刷新——首屏那一轮 refresh 本身就会读到最新包。
     var installedPackVersion by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(atDashboard, resumeTick, reloadToken) {
+    // 数据包图片索引的版本：首次启动先进入主界面、随后引导页下载安装完数据包时，
+    // 版本号递增会让本效果重跑，补上本地版本从 0 变成真实版本后的自动刷新与更新检查。
+    val packImagesVersion by PackImages.version.collectAsState()
+    LaunchedEffect(atDashboard, resumeTick, reloadToken, packImagesVersion) {
         if (renderWarmup || !atDashboard) return@LaunchedEffect
         // 数据包换过（更新页下载安装完返回）：欢乐扭蛋这类读包内文件的数据不能等
         // 用户手动下拉，这里直接自动刷一轮；刷新会让本效果重跑，那时版本已一致，不会重复触发。
         val installed = withContext(Dispatchers.IO) { DataPackRepository.installedVersion(env) }
+        // 本地还没装包（首次启动先进入主界面，引导页随后才下载）：没有可比较的本地版本，
+        // 云端版本号必然更大，不能据此弹「有新版本」卡；装好后索引换代会让本效果重跑。
+        if (installed == 0) {
+            installedPackVersion = 0
+            dataPackUpdate = false
+            return@LaunchedEffect
+        }
         val previous = installedPackVersion
         installedPackVersion = installed
         if (previous != null && installed != previous) requestRefresh()

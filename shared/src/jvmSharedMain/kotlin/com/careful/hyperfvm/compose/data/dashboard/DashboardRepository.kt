@@ -5,6 +5,7 @@ import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRepository
 import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
 import com.careful.hyperfvm.compose.data.foodContest.FoodContestRepository
 import com.careful.hyperfvm.compose.data.image.DashboardDataImageSync
+import com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository
 import com.careful.hyperfvm.compose.data.limitShop.LimitShopRepository
 import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggRepository
 import com.careful.hyperfvm.compose.data.meishi.MeishiAccounts
@@ -50,6 +51,8 @@ import java.time.LocalDate
  * （假期特惠 / 累计充值 / 年活动 / 兑换商店）带着重新解析，二级页与三级页读到的
  * 都是这份新数据。美食大赛、欢乐扭蛋、婚礼、商城抢购与积分商城也在这里跟进：已解析过就按新包重建，
  * 没解析过就顺手预热（与道具表、合集共用仪表盘顶部那张「正在构建数据索引」进度卡）。
+ * 确认换包时整张道具表的索引也在这里并行重建：进度卡要等它一起跑完才收起，
+ * 否则卡片消失后内容直达各页的道具详情还读着旧包，查不到新出的道具。
  */
 object DashboardRepository {
 
@@ -72,11 +75,15 @@ object DashboardRepository {
         DashboardDataImageSync.requestSync(env)
         val backup = DashboardBackup(env)
         // 游戏配置统一读官方包：与内容直达各页共用一次下载与同一条刷新基线。
-        val packageState = when (val result = ConfigPackageRepository.refresh(env)) {
-            is ConfigPackageRefreshResult.Unchanged -> result.state
-            is ConfigPackageRefreshResult.Updated -> result.state
-            is ConfigPackageRefreshResult.Failed -> result.fallback
+        val refreshResult = ConfigPackageRepository.refresh(env)
+        val packageState = when (refreshResult) {
+            is ConfigPackageRefreshResult.Unchanged -> refreshResult.state
+            is ConfigPackageRefreshResult.Updated -> refreshResult.state
+            is ConfigPackageRefreshResult.Failed -> refreshResult.fallback
         }
+        // 确实换了包：道具表索引必须跟着按新包重建，否则内容直达的配置解析完、
+        // 进度卡收起后，各页的道具详情仍读到旧包甚至空表，查不到新出的道具。
+        val packageUpdated = refreshResult is ConfigPackageRefreshResult.Updated
 
         fun packageEntry(name: String): String? = ConfigPackageRepository.entry(packageState, name)
 
@@ -98,6 +105,14 @@ object DashboardRepository {
                     ScoreShopRepository.warmUp(env, ready)
                     VipRepository.warmUp(env, ready)
                 }
+            }
+            // 换包时与内容直达的配置并行重建整张道具表：解析会登记到重建台账，
+            // 仪表盘顶部的进度卡要等它一起跑完才收起，期间卡片点击保持锁定，
+            // 进入内容直达各页时道具详情就是现成的。
+            val itemIndex = if (packageUpdated) {
+                async { ItemQueryRepository.prebuild(env) }
+            } else {
+                null
             }
             // 各请求互相独立，并行发出去。全部在 Dispatchers.IO 上跑，
             // 阻塞式的 HttpURLConnection 不会占用主线程。
@@ -143,6 +158,7 @@ object DashboardRepository {
             daily.await()?.let { result[DashboardCardId.DailyRecharge] = it }
             result[DashboardCardId.DailyCheckIn] = dailyCheckIn()
             contentDirect.await()
+            itemIndex?.await()
             result to egg.await()
         }
         // 全部拿到再落盘：本轮成功的报文替换旧备份，失败的沿用旧值。

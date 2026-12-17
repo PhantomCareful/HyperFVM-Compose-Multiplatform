@@ -45,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
@@ -214,7 +215,12 @@ import top.yukonga.miuix.kmp.utils.springAnimateToPage
  * 提示统一走 [LocalToaster]：桌面端是 miuix Snackbar，Android 端直接弹 Toast。
  */
 @Composable
-fun HyperFVMApp(env: AppEnv, store: SettingsStore, pendingRoute: MutableStateFlow<Route?>) {
+fun HyperFVMApp(
+    env: AppEnv,
+    store: SettingsStore,
+    pendingRoute: MutableStateFlow<Route?>,
+    onBootComplete: () -> Unit = {},
+) {
     val settings = store.settings
     // 界面缩放：只乘在 density.density 上，fontScale 保持系统的值。
     // 这样 dp 和 sp 一起缩放，而系统「字体大小」设置依旧叠加在上面。
@@ -248,30 +254,42 @@ fun HyperFVMApp(env: AppEnv, store: SettingsStore, pendingRoute: MutableStateFlo
                 LocalSquircleEnabled provides true,
             ) {
                 // 所有图片与概率公示数据都在数据包里。正式启动前先同步摸底：本地已装包
-                // 就是 Ready，主界面首帧直接出，不会先闪一下「正在检查」；没装才是 Missing，
-                // 由引导页接管整个界面。下载与索引建立继续交给 check 在后台跑。
+                // 就是 Ready，主界面首帧直接出，不会先闪一下「正在检查」；没装才是 Missing。
+                // 桌面端图片索引交给 check 在后台建，窗口与启动页不用等列目录。
                 remember(env) { DataPackRepository.prime(env) }
                 // 哔哩哔哩登录态（扫码登录留下的 Cookie）：启动时从磁盘读回，
                 // 公告请求与账号页都直接读它，不必各自再碰一次存储。
                 remember(env) { BiliAccount.init(env) }
                 val packState by DataPackRepository.state.collectAsState()
                 LaunchedEffect(Unit) { DataPackRepository.check(env) }
-                // 只有本地缺包时才停在引导页；数据包更新走主界面里的二级页（Route.DataPackUpdate），
-                // 下载期间的 Downloading / Preparing 状态不会把整页门禁重新拉起来。
-                // 首次安装后停在「一切就绪」，用户点按钮才进主界面并播整页转场。
-                val gateInitially = remember(env) { !DataPackRepository.isInstalled(env) }
-                var gateActive by remember { mutableStateOf(gateInitially) }
+                // 本地缺包时的两种流程：
+                // - 运行启动预热（Windows 开高级材质）：启动转场直接以数据包引导页为目标层，
+                //   预热完成后从启动页滑到引导页，不再先露出主界面再推引导页；点「开启新世界」后
+                //   引导页右滑退出露出主界面。启动不必等网络与解压；
+                // - 其它情况（Android / Windows 关闭高级材质）：引导页先接管整页，点「开启新世界」
+                //   后主界面再推入。数据包更新仍走主界面里的二级页（Route.DataPackUpdate）。
+                val installedInitially = remember(env) { DataPackRepository.isInstalled(env) }
+                val warmupActive = remember { isRenderWarmupActive(settings) }
+                var gateActive by remember { mutableStateOf(!installedInitially) }
+                val downloadPack: () -> Unit = { scope.launch { DataPackRepository.download(env) } }
+                val enterMain: () -> Unit = { gateActive = false }
                 PackGate(
                     state = packState,
-                    showMain = !gateActive,
-                    animateEntry = gateInitially,
-                    onDownload = { scope.launch { DataPackRepository.download(env) } },
-                    onEnter = { gateActive = false },
+                    setupActive = gateActive,
+                    setupFirst = !installedInitially && !warmupActive,
+                    onDownload = downloadPack,
+                    onEnter = enterMain,
                 ) { modifier ->
                     StartupGate(
+                        packState = packState,
+                        setupOnStartup = !installedInitially && warmupActive,
+                        setupActive = gateActive,
                         pendingRoute = pendingRoute,
                         snackbarState = snackbarState,
                         modifier = modifier,
+                        onDownload = downloadPack,
+                        onEnter = enterMain,
+                        onBootComplete = onBootComplete,
                     )
                 }
             }
@@ -283,14 +301,22 @@ fun HyperFVMApp(env: AppEnv, store: SettingsStore, pendingRoute: MutableStateFlo
  * 启动遮挡与启动完成转场。
  *
  * 预热期间用不透明的启动页盖住正在预热的主界面；预热完成后借设置里的全局转场
- * （miuix 滑动 / 跨活动两档）把主界面压上来，手感与数据包引导页进入主界面一致。
+ * （miuix 滑动 / 跨活动两档）把目标层压上来，手感与数据包引导页进入主界面一致。
+ * 缺包且运行预热时（[setupOnStartup]）目标层直接是数据包引导页，不经过主界面：
+ * 启动页一步滑到引导页，用户点「开启新世界」后引导页再右滑退出，露出垫在下面的主界面。
  * 不运行预热（非 Windows OpenGL 或关闭高级材质）时直接显示主界面，不播转场。
  */
 @Composable
 private fun StartupGate(
+    packState: DataPackState,
+    setupOnStartup: Boolean,
+    setupActive: Boolean,
     pendingRoute: MutableStateFlow<Route?>,
     snackbarState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    onDownload: () -> Unit = {},
+    onEnter: () -> Unit = {},
+    onBootComplete: () -> Unit = {},
 ) {
     val settings = LocalAppSettings.current
     val env = LocalAppEnv.current
@@ -298,6 +324,33 @@ private fun StartupGate(
     var warmupDone by remember { mutableStateOf(!warmupActive) }
     // 转场结束后启动层彻底撤出组合，动态背景与玻璃节点不再后台运行。
     var coverGone by remember { mutableStateOf(!warmupActive) }
+    // 首帧只画启动页：预热与主界面分帧挂载，窗口和「正在启动」不用等两棵重树一起组合完
+    // 才出现。非预热路径照旧直接挂主界面。
+    var warmupMounted by remember { mutableStateOf(false) }
+    var mainMounted by remember { mutableStateOf(!warmupActive) }
+    // 缺包且运行预热时，引导页作为启动转场的进入层：预热完成后才挂载，先等两帧完成组合
+    // 与布局再开始转场。落定后主界面切到「被引导页覆盖」的静止姿态垫在下面，用户点
+    // 「开启新世界」时引导页右滑退出，主界面直接复位成栈顶。
+    var setupMounted by remember { mutableStateOf(false) }
+    var setupSettled by remember { mutableStateOf(false) }
+    LaunchedEffect(warmupActive) {
+        if (!warmupActive) return@LaunchedEffect
+        // 等启动页先落一帧，再把预热和主界面依次挂到它下面。
+        // withFrameNanos 只表示这一帧开始，写入后还要等 Recomposer 下一帧才生效，
+        // 所以挂预热前多等一帧，确保启动页单独成帧。
+        withFrameNanos { }
+        withFrameNanos { }
+        warmupMounted = true
+        withFrameNanos { }
+        mainMounted = true
+    }
+    // 不运行预热时没有启动遮挡：主界面自己落稳一帧后同样报一次启动完成。
+    LaunchedEffect(Unit) {
+        if (warmupActive) return@LaunchedEffect
+        withFrameNanos { }
+        withFrameNanos { }
+        onBootComplete()
+    }
     // 预热进度只被启动遮挡层的进度条读取，写入不会让主界面整棵树重组。
     val warmupProgress = remember { mutableFloatStateOf(0f) }
     val startupProgress: () -> Float = remember { { warmupProgress.floatValue } }
@@ -309,12 +362,33 @@ private fun StartupGate(
     val layoutDirection = LocalLayoutDirection.current
     val layoutSize = LocalWindowInfo.current.containerSize
 
-    // 0 = 启动页在栈顶，1 = 主界面在栈顶，与 PackGate / NavDisplay 同一口径。
+    // 0 = 启动页在栈顶，1 = 目标层（主界面或引导页）在栈顶，与 PackGate / NavDisplay 同一口径。
     val top = remember { Animatable(0f) }
+    // 引导页叠在主界面上方时的栈顶深度：1 = 引导页在栈顶，0 = 主界面复位。
+    val setupTop = remember { Animatable(1f) }
     LaunchedEffect(warmupDone) {
         if (!warmupDone || !warmupActive) return@LaunchedEffect
+        val showSetup = setupOnStartup && !DataPackRepository.isInstalled(env)
+        if (showSetup) {
+            setupTop.snapTo(1f)
+            setupMounted = true
+            // 此时引导页停在窗口右侧的进入层位置、启动页还盖在最上面：等它完成组合、
+            // 测量与首次绘制再开始转场，免得启动转场的第一帧目标层还是空白。
+            withFrameNanos { }
+            withFrameNanos { }
+        }
         top.animateTo(1f, motion)
         coverGone = true
+        // 引导页已经完全不透明地盖住主界面，此时把主界面切成「被覆盖」姿态（看不见，
+        // 不会有跳变）；点「开启新世界」后它从这里复位到栈顶。
+        if (showSetup) setupSettled = true
+        withFrameNanos { }
+        onBootComplete()
+    }
+    LaunchedEffect(setupActive, setupSettled) {
+        if (!setupSettled || setupActive || !setupMounted) return@LaunchedEffect
+        setupTop.animateTo(0f, motion)
+        setupMounted = false
     }
 
     // 启动页：被覆盖的一层，转场结束才撤掉，免得动态背景在后台继续跑。
@@ -337,35 +411,76 @@ private fun StartupGate(
             density = density,
         )
     }
+    // 缺包 + 预热时的两层：主界面改为读 [setupTop]（启动落定后被引导页覆盖，点进入时复位到栈顶）。
+    val setupCoveredScope = remember(navTransition, layoutDirection, density, layoutSize) {
+        GateTransitionScope(
+            depth = { setupTop.value },
+            roleOf = { d -> if (d > 0f) NavRole.Covered else NavRole.Top },
+            layoutSize = layoutSize,
+            layoutDirection = layoutDirection,
+            density = density,
+        )
+    }
+    // 引导页：启动转场期间深度跟 [top] 从右侧进入；落定后跟 [setupTop] 走，
+    // 点「开启新世界」时从 0 退到 -1、向右滑出。
+    val setupIncomingScope = remember(navTransition, layoutDirection, density, layoutSize) {
+        GateTransitionScope(
+            depth = { minOf(top.value, setupTop.value) - 1f },
+            roleOf = { d -> if (d < 0f) NavRole.Incoming else NavRole.Top },
+            layoutSize = layoutSize,
+            layoutDirection = layoutDirection,
+            density = density,
+        )
+    }
 
     Box(modifier = modifier.background(MiuixTheme.colorScheme.surface)) {
         // 预热在启动页下方进行，完成后立刻撤下，转场期间不再占用渲染。
-        if (!warmupDone) {
+        if (warmupMounted && !warmupDone) {
             RenderWarmup(
                 onProgress = { warmupProgress.floatValue = it },
                 onDone = { warmupDone = true },
             )
         }
-        val mainModifier = if (warmupActive) {
-            with(navTransition) { Modifier.fillMaxSize().transformEntry(mainScope) }
-        } else {
-            Modifier.fillMaxSize()
+        if (mainMounted) {
+            val mainModifier = when {
+                !warmupActive -> Modifier.fillMaxSize()
+                // 启动转场期间主界面和引导页同深度进入，但画在引导页下面（被它完全盖住）；
+                // 启动落定后改读 setupTop，引导页退场时再被露出来。
+                setupSettled -> with(navTransition) { Modifier.fillMaxSize().transformEntry(setupCoveredScope) }
+                else -> with(navTransition) { Modifier.fillMaxSize().transformEntry(mainScope) }
+            }
+            // 预热期间启动页压在最上层遮住主界面；预热完成后的推入转场里主界面是进入层，
+            // 必须画在启动页（被覆盖层）之上，进入页才会从右侧滑上来盖住启动页。
+            Box(modifier = mainModifier.zIndex(if (warmupDone) 2f else 0f)) {
+                MainFrame(pendingRoute)
+            }
+            // Snackbar 宿主放在导航宿主之上：二级页面与图查看器展开时提示依旧可见。
+            // 底部留出一级页面的悬浮底栏高度，避免提示被遮住。
+            SnackbarHost(
+                state = snackbarState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(bottom = if (env.capabilities.snackbarHints) 92.dp else 0.dp)
+                    .zIndex(if (warmupDone) 4f else 1f),
+            )
         }
-        // 预热期间启动页压在最上层遮住主界面；预热完成后的推入转场里主界面是进入层，
-        // 必须画在启动页（被覆盖层）之上，进入页才会从右侧滑上来盖住启动页。
-        Box(modifier = mainModifier.zIndex(if (warmupDone) 2f else 0f)) {
-            MainFrame(pendingRoute)
+        // 数据包引导页作为启动转场的进入层：压在启动页与主界面之上、Snackbar 之下。
+        // 启动落定后一直留在主界面上方，直到用户点「开启新世界」右滑退场。
+        if (setupMounted) {
+            Box(
+                modifier = with(navTransition) {
+                    Modifier.fillMaxSize().transformEntry(setupIncomingScope)
+                }.zIndex(3f),
+            ) {
+                DataPackSetupScreen(
+                    state = packState,
+                    onDownload = onDownload,
+                    onEnter = onEnter,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
-        // Snackbar 宿主放在导航宿主之上：二级页面与图查看器展开时提示依旧可见。
-        // 底部留出一级页面的悬浮底栏高度，避免提示被遮住。
-        SnackbarHost(
-            state = snackbarState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(bottom = if (env.capabilities.snackbarHints) 92.dp else 0.dp)
-                .zIndex(if (warmupDone) 4f else 1f),
-        )
         if (!coverGone) {
             Box(
                 modifier = with(navTransition) {
@@ -550,24 +665,28 @@ private fun StartupPercent(animatedProgress: State<Float>) {
 }
 
 /**
- * 数据包引导页 ⇄ 主界面。
+ * 数据包引导页 ⇄ 主界面（非预热路径）。
  *
- * 用户点「进入」时的整页转场直接借 [NavDisplay] 的那套 [NavTransition]（设置里选的
- * miuix 滑动 / 跨活动两档），只是自己驱动一条 0→1 的栈顶深度：引导页是被覆盖的一层
- * （深度 top），主界面是从右侧压上来的一层（深度 top - 1），几何公式与二级页面 push
- * 完全一致，手感不会有出入。
+ * 只在缺包且没有启动预热（Android、Windows 关闭高级材质）时使用：引导页先接管整页，
+ * 用户点「进入」时主界面从右侧压上来（引导页被覆盖、转场结束后撤掉）。缺包且运行启动
+ * 预热时由 [StartupGate] 把引导页直接作为启动转场的进入层，不经过这里。
  *
  * 日常启动（本次会话没出现过引导页）不播转场，直接换内容。
  */
 @Composable
 private fun PackGate(
     state: DataPackState,
-    showMain: Boolean,
-    animateEntry: Boolean,
+    setupActive: Boolean,
+    setupFirst: Boolean,
     onDownload: () -> Unit,
     onEnter: () -> Unit,
     main: @Composable (Modifier) -> Unit,
 ) {
+    // 数据包已就绪（启动时已装包）或走预热启动：不经过引导页门闸，也不额外套一层 Box。
+    if (!setupFirst) {
+        main(Modifier.fillMaxSize())
+        return
+    }
     val settings = LocalAppSettings.current
     val navTransition = if (settings.navTransitionStyle == 1) CrossActivityTransition else NavTransitions.MiuixDefault
     // 时长与曲线跟着这套转场自己的 motion 走（miuix 是短补间，跨活动是 450ms 的曲线）。
@@ -578,15 +697,18 @@ private fun PackGate(
 
     // 0 = 引导页在栈顶，1 = 主界面在栈顶，与 NavDisplay 内部的 relativeDepth 同一口径。
     val top = remember { Animatable(0f) }
-    var entryDone by remember { mutableStateOf(false) }
-    LaunchedEffect(showMain) {
-        if (!showMain || !animateEntry) return@LaunchedEffect
+    // 引导页起始挂载，点「进入」时才挂主界面并推上来。
+    var setupMounted by remember { mutableStateOf(true) }
+    var mainMounted by remember { mutableStateOf(false) }
+    LaunchedEffect(setupActive) {
+        if (setupActive) return@LaunchedEffect
+        mainMounted = true
         top.animateTo(1f, motion)
-        entryDone = true
+        setupMounted = false
     }
 
-    // 引导页：被覆盖的一层，转场结束才撤掉，免得它的动态背景在后台继续跑。
-    val setupScope = remember(navTransition, layoutDirection, density, layoutSize) {
+    // 被覆盖的一层（push 时留在下面、轻微后退）：引导页。
+    val coveredScope = remember(navTransition, layoutDirection, density, layoutSize) {
         GateTransitionScope(
             depth = { top.value },
             roleOf = { d -> if (d > 0f) NavRole.Covered else NavRole.Top },
@@ -595,8 +717,8 @@ private fun PackGate(
             density = density,
         )
     }
-    // 主界面：压上来的一层。
-    val mainScope = remember(navTransition, layoutDirection, density, layoutSize) {
+    // 压上来的一层（从右侧进入）：主界面。
+    val incomingScope = remember(navTransition, layoutDirection, density, layoutSize) {
         GateTransitionScope(
             depth = { top.value - 1f },
             roleOf = { d -> if (d < 0f) NavRole.Incoming else NavRole.Top },
@@ -608,11 +730,9 @@ private fun PackGate(
 
     Box(modifier = Modifier.fillMaxSize()) {
         // 先画引导页，主界面后画：转场时压上来的一层盖在它上面。
-        // 只有真的需要引导页（门禁未解除）或「点进入」的转场还没播完时才继续组合它，
-        // 日常启动不经过引导页，不会在背后白跑一层动态背景。
-        val setupVisible = !showMain || (animateEntry && !entryDone)
-        if (setupVisible) {
-            Box(modifier = with(navTransition) { Modifier.fillMaxSize().transformEntry(setupScope) }) {
+        // 引导页只在真的需要或「点进入」的转场还没播完时继续组合，免得动态背景在后台空跑。
+        if (setupMounted) {
+            Box(modifier = with(navTransition) { Modifier.fillMaxSize().transformEntry(coveredScope) }) {
                 DataPackSetupScreen(
                     state = state,
                     onDownload = onDownload,
@@ -621,13 +741,8 @@ private fun PackGate(
                 )
             }
         }
-        if (showMain) {
-            val modifier = if (animateEntry) {
-                with(navTransition) { Modifier.fillMaxSize().transformEntry(mainScope) }
-            } else {
-                Modifier.fillMaxSize()
-            }
-            main(modifier)
+        if (mainMounted) {
+            main(with(navTransition) { Modifier.fillMaxSize().transformEntry(incomingScope) })
         }
     }
 }

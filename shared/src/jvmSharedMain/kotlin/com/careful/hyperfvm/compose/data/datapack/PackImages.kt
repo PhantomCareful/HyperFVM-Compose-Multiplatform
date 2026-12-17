@@ -8,8 +8,13 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -34,6 +39,14 @@ object PackImages {
     /** 图片 id（文件名去扩展名）→ 文件。数据包未就绪时为空表。 */
     private val files = AtomicReference<Map<String, File>>(emptyMap())
 
+    /** 索引换代计数：install 时递增，换代前开始的解码任务不再把结果写回新缓存。 */
+    private val generation = AtomicLong(0L)
+
+    private val _version = MutableStateFlow(0)
+
+    /** 图片索引的版本号：每次 [install] 递增，界面据此重新判断 / 重新取图。 */
+    val version: StateFlow<Int> = _version.asStateFlow()
+
     /** 解码任务表：同一张图只解一次。 */
     private val jobs = ConcurrentHashMap<String, Deferred<ImageBitmap?>>()
 
@@ -43,6 +56,9 @@ object PackImages {
     fun install(index: Map<String, File>) {
         files.set(index)
         cache.evictAll()
+        jobs.clear()
+        generation.incrementAndGet()
+        _version.update { it + 1 }
     }
 
     /** 数据包未安装时返回 false，界面据此提示「先下载数据包」。 */
@@ -57,12 +73,14 @@ object PackImages {
     suspend fun load(id: String): ImageBitmap? {
         cache.get(id)?.let { return it }
         val target = file(id) ?: return null
+        val installedAt = generation.get()
         val job = jobs.computeIfAbsent(id) {
             scope.async {
                 try {
                     cache.get(id) ?: runCatching { decoder.decodeBytes(target.readBytes()) }
                         .getOrNull()?.let { bitmap ->
-                            cache.put(id, bitmap)
+                            // 解码期间数据包换了：旧图不写回新缓存（同名文件内容可能已变）。
+                            if (generation.get() == installedAt) cache.put(id, bitmap)
                             bitmap
                         }
                 } finally {
