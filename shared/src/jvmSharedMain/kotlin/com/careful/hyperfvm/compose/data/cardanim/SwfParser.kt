@@ -1,0 +1,1169 @@
+package com.careful.hyperfvm.compose.data.cardanim
+
+import java.io.ByteArrayOutputStream
+import java.util.zip.Inflater
+
+/**
+ * SWF 资源提取器：
+ *
+ * 1. 解压文件体并扫描顶层标签，只记录角色定义与 SymbolClass；
+ * 2. 从 SymbolClass 中挑出卡片本体动画对应的根精灵（排除子弹、资源等其它 Movie）；
+ * 3. 沿根精灵的放置引用做可达性遍历，只解析被用到的形状 / 变形形状 / 位图。
+ *
+ * 解析规则与 Flash 文件格式一致：位域按大端（MSB first）读取，RECT / MATRIX 等以字节对齐收尾。
+ */
+internal object SwfParser {
+
+    /** 根精灵的优先后缀：越靠前越优先作为卡片本体。 */
+    private val BodySuffixes = listOf(
+        "AttackFighterMovie",
+        "AuxiliaryFighterMovie",
+        "DefenseMovie",
+        "DefenceMovie",
+        "FlowerMovie",
+        "FighterMovie",
+        "Movie",
+    )
+
+    private data class TagRef(val code: Int, val off: Int, val len: Int) {
+        val end: Int get() = off + len
+    }
+
+    fun parse(bytes: ByteArray): SwfMovie {
+        if (bytes.size < 8) throw SwfFormatException("SWF 文件过短")
+        val signature = String(bytes, 0, 3, Charsets.US_ASCII)
+        val body = when (signature) {
+            "CWS" -> inflateZlib(bytes, 8, bytes.size - 8)
+            "FWS" -> bytes.copyOfRange(8, bytes.size)
+            else -> throw SwfFormatException("不支持的 SWF 签名 $signature")
+        }
+
+        val header = BitReader(body, 0, body.size)
+        readRect(header)
+        val frameRateRaw = header.u16()
+        val frameRate = (frameRateRaw shr 8) + (frameRateRaw and 0xFF) / 256f
+        header.u16() // 主时间轴帧数，卡片动画以根精灵的帧数为准
+        val tagsStart = header.pos
+
+        val shapeTags = HashMap<Int, TagRef>()
+        val morphTags = HashMap<Int, TagRef>()
+        val spriteTags = HashMap<Int, TagRef>()
+        val bitmapTags = HashMap<Int, TagRef>()
+        val symbols = ArrayList<Pair<Int, String>>()
+        var jpegTables: ByteArray? = null
+
+        forEachTag(body, tagsStart, body.size) { tag ->
+            when (tag.code) {
+                2, 22, 32, 83 -> if (tag.len >= 2) shapeTags[u16le(body, tag.off)] = tag
+                46, 84 -> if (tag.len >= 2) morphTags[u16le(body, tag.off)] = tag
+                39 -> if (tag.len >= 4) spriteTags[u16le(body, tag.off)] = tag
+                6, 21, 35, 36 -> if (tag.len >= 2) bitmapTags[u16le(body, tag.off)] = tag
+                8 -> jpegTables = body.copyOfRange(tag.off, tag.end)
+                76 -> parseSymbolClass(body, tag, symbols)
+            }
+        }
+
+        var rootId: Int? = null
+        var rootScore = Int.MAX_VALUE
+        for ((id, name) in symbols) {
+            val score = symbolScore(name) ?: continue
+            if (score < rootScore) {
+                rootScore = score
+                rootId = id
+            }
+        }
+        val resolvedRoot = rootId
+            ?: spriteTags.keys.firstOrNull()
+            ?: shapeTags.keys.firstOrNull()
+            ?: morphTags.keys.firstOrNull()
+            ?: throw SwfFormatException("没有可用的角色定义")
+
+        val sprites = HashMap<Int, SwfSprite>()
+        val shapes = HashMap<Int, SwfShapeCharacter>()
+        val morphs = HashMap<Int, SwfMorphCharacter>()
+        val bitmaps = HashMap<Int, SwfBitmapDef>()
+        val visited = HashSet<Int>()
+        val queue = ArrayDeque<Int>()
+        queue.add(resolvedRoot)
+        while (queue.isNotEmpty()) {
+            val id = queue.removeFirst()
+            if (!visited.add(id)) continue
+            val shapeTag = shapeTags[id]
+            if (shapeTag != null) {
+                val shape = runCatching { parseShape(body, shapeTag) }.getOrNull()
+                if (shape != null) {
+                    shapes[id] = shape
+                    for (fill in shape.fills) {
+                        if (fill is SwfFill.Bitmap) queue.add(fill.bitmapId)
+                    }
+                }
+                continue
+            }
+            val morphTag = morphTags[id]
+            if (morphTag != null) {
+                val morph = runCatching { parseMorph(body, morphTag) }.getOrNull()
+                if (morph != null) {
+                    morphs[id] = morph
+                    for (fill in morph.fills) {
+                        val start = fill.start
+                        val end = fill.end
+                        if (start is SwfFill.Bitmap) queue.add(start.bitmapId)
+                        if (end is SwfFill.Bitmap) queue.add(end.bitmapId)
+                    }
+                }
+                continue
+            }
+            val bitmapTag = bitmapTags[id]
+            if (bitmapTag != null) {
+                bitmaps[id] = SwfBitmapDef(id, bitmapTag.code, body.copyOfRange(bitmapTag.off, bitmapTag.end))
+                continue
+            }
+            val spriteTag = spriteTags[id]
+            if (spriteTag != null) {
+                val sprite = runCatching { parseSprite(body, spriteTag) }.getOrNull() ?: continue
+                sprites[id] = sprite
+                for (frame in sprite.frames) {
+                    for (op in frame) {
+                        if (op is SwfPlaceOp) {
+                            val cid = op.charId
+                            if (cid != null && cid != 0) queue.add(cid)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (resolvedRoot in shapes || resolvedRoot in morphs) {
+            val synthetic = SwfSprite(
+                id = resolvedRoot,
+                frames = listOf(
+                    listOf(
+                        SwfPlaceOp(
+                            depth = 1,
+                            move = false,
+                            charId = resolvedRoot,
+                            matrix = null,
+                            colorTransform = null,
+                            ratio = null,
+                            clipDepth = null,
+                        ),
+                    ),
+                ),
+            )
+            sprites[resolvedRoot] = synthetic
+        }
+
+        return SwfMovie(
+            frameRate = frameRate,
+            rootCharId = resolvedRoot,
+            sprites = sprites,
+            shapes = shapes,
+            morphs = morphs,
+            bitmaps = bitmaps,
+            jpegTables = jpegTables,
+        )
+    }
+
+    private fun symbolScore(fullName: String): Int? {
+        val simple = fullName.substringAfterLast('.').substringAfterLast('/')
+        if (simple.endsWith("Resource") || simple.endsWith("Bitmapdata")) return null
+        for (i in BodySuffixes.indices) {
+            if (simple.endsWith(BodySuffixes[i])) return i
+        }
+        return null
+    }
+
+    private fun parseSymbolClass(body: ByteArray, tag: TagRef, out: MutableList<Pair<Int, String>>) {
+        if (tag.len < 2) return
+        val count = u16le(body, tag.off)
+        var p = tag.off + 2
+        val end = tag.end
+        repeat(count) {
+            if (p + 2 > end) return
+            val id = u16le(body, p)
+            p += 2
+            var e = p
+            while (e < end && body[e] != 0.toByte()) e++
+            val name = String(body, p, e - p, Charsets.UTF_8)
+            out.add(id to name)
+            p = if (e < end) e + 1 else end
+        }
+    }
+
+    private fun parseSprite(body: ByteArray, tag: TagRef): SwfSprite {
+        if (tag.len < 4) throw SwfFormatException("DefineSprite 过短")
+        val id = u16le(body, tag.off)
+        val frames = ArrayList<List<SwfTimelineOp>>()
+        var current = ArrayList<SwfTimelineOp>()
+        forEachTag(body, tag.off + 4, tag.end) { t ->
+            when (t.code) {
+                1 -> {
+                    frames.add(current)
+                    current = ArrayList()
+                }
+                4, 26, 70 -> runCatching { parsePlace(body, t) }.getOrNull()?.let { current.add(it) }
+                5 -> if (t.len >= 4) current.add(SwfRemoveOp(u16le(body, t.off + 2)))
+                28 -> if (t.len >= 2) current.add(SwfRemoveOp(u16le(body, t.off)))
+            }
+        }
+        if (current.isNotEmpty()) frames.add(current)
+        if (frames.isEmpty()) frames.add(emptyList())
+        return SwfSprite(id, frames)
+    }
+
+    private fun parsePlace(body: ByteArray, tag: TagRef): SwfPlaceOp {
+        val off = tag.off
+        val end = tag.end
+        if (tag.code == 4) {
+            if (tag.len < 4) throw SwfFormatException("PlaceObject 过短")
+            val charId = u16le(body, off)
+            val depth = u16le(body, off + 2)
+            val r = BitReader(body, off + 4, end)
+            val matrix = readMatrix(r)
+            r.align()
+            val cx = if (r.pos < end) runCatching { readCxform(r) }.getOrNull() else null
+            return SwfPlaceOp(
+                depth = depth,
+                move = false,
+                charId = charId,
+                matrix = matrix,
+                colorTransform = cx,
+                ratio = null,
+                clipDepth = null,
+            )
+        }
+        if (tag.len < 3) throw SwfFormatException("PlaceObject2 过短")
+        val flags = body[off].toInt() and 0xFF
+        val flags2 = if (tag.code == 70) body[off + 1].toInt() and 0xFF else 0
+        var p = off + if (tag.code == 70) 2 else 1
+        if (p + 2 > end) throw SwfFormatException("PlaceObject 缺少 depth")
+        val depth = u16le(body, p)
+        p += 2
+        val charId: Int?
+        if (flags and 0x02 != 0) {
+            if (p + 2 > end) throw SwfFormatException("PlaceObject 缺少 characterId")
+            charId = u16le(body, p)
+            p += 2
+        } else {
+            charId = null
+        }
+        val hasMatrix = flags and 0x04 != 0
+        val hasCx = flags and 0x08 != 0
+        val hasRatio = flags and 0x10 != 0
+        val hasName = flags and 0x20 != 0
+        val hasClip = flags and 0x40 != 0
+        val r = BitReader(body, p, end)
+        val matrix = if (hasMatrix) readMatrix(r) else null
+        // MATRIX 与 CXFORMWITHALPHA 各自以字节边界收尾，但两者不共享位流：MATRIX 后必须对齐再读 CXFORM。
+        r.align()
+        val cx = if (hasCx) readCxform(r) else null
+        r.align()
+        var q = r.pos
+        val ratio = if (hasRatio) {
+            if (q + 2 > end) throw SwfFormatException("PlaceObject 缺少 ratio")
+            val raw = u16le(body, q)
+            q += 2
+            raw / 65535f
+        } else {
+            null
+        }
+        if (hasName) {
+            while (q < end && body[q] != 0.toByte()) q++
+            if (q < end) q++
+        }
+        val clip = if (hasClip) {
+            if (q + 2 > end) throw SwfFormatException("PlaceObject 缺少 clipDepth")
+            val v = u16le(body, q)
+            q += 2
+            v
+        } else {
+            null
+        }
+        var filters: List<SwfFilter>? = null
+        var blendMode: Int? = null
+        if (tag.code == 70) {
+            if (flags2 and 0x01 != 0) {
+                val parsed = readFilterList(body, q, end)
+                filters = parsed.first
+                q = parsed.second
+            }
+            if (flags2 and 0x02 != 0) {
+                if (q >= end) throw SwfFormatException("PlaceObject3 缺少 blendMode")
+                blendMode = body[q].toInt() and 0xFF
+                q += 1
+            }
+            if (flags2 and 0x04 != 0) q += 1 // cacheAsBitmap
+            if (flags2 and 0x08 != 0) q += 3 // backgroundColor
+            if (flags2 and 0x10 != 0) q += 1 // visible
+        }
+        return SwfPlaceOp(
+            depth = depth,
+            move = flags and 0x01 != 0,
+            charId = charId,
+            matrix = matrix,
+            colorTransform = cx,
+            ratio = ratio,
+            clipDepth = clip,
+            filters = filters,
+            blendMode = blendMode,
+        )
+    }
+
+    // ---- 滤镜（PlaceObject3 FilterList） ----
+
+    private fun readFilterList(body: ByteArray, start: Int, end: Int): Pair<List<SwfFilter>, Int> {
+        var p = start
+        if (p >= end) throw SwfFormatException("FilterList 为空")
+        var count = body[p].toInt() and 0xFF
+        p++
+        if (count == 0xFF) {
+            if (p + 2 > end) throw SwfFormatException("FilterList 缺少数量")
+            count = u16le(body, p)
+            p += 2
+        }
+        val filters = ArrayList<SwfFilter>(count)
+        repeat(count) {
+            if (p >= end) throw SwfFormatException("FilterList 截断")
+            val id = body[p].toInt() and 0xFF
+            p++
+            when (id) {
+                0 -> { // DropShadow
+                    requireBytes(p, 23, end)
+                    val argb = readRgbaArgb(body, p); p += 4
+                    val blurX = fixed16(body, p); p += 4
+                    val blurY = fixed16(body, p); p += 4
+                    val angle = fixed16(body, p); p += 4
+                    val distance = fixed16(body, p); p += 4
+                    val strength = u16le(body, p) / 256f; p += 2
+                    val flags = body[p].toInt() and 0xFF; p += 1
+                    filters.add(
+                        SwfFilter.DropShadow(
+                            argb = argb,
+                            blurX = blurX,
+                            blurY = blurY,
+                            angle = angle,
+                            distance = distance,
+                            strength = strength,
+                            inner = flags and 0x80 != 0,
+                            knockout = flags and 0x40 != 0,
+                            compositeSource = flags and 0x20 != 0,
+                            passes = flags and 0x1F,
+                        ),
+                    )
+                }
+                1 -> { // Blur
+                    requireBytes(p, 9, end)
+                    val blurX = fixed16(body, p); p += 4
+                    val blurY = fixed16(body, p); p += 4
+                    val flags = body[p].toInt() and 0xFF; p += 1
+                    // 规范：Blur 的 flags 高 5 位为 passes，低 3 位保留（与阴影/发光类滤镜相反）。
+                    filters.add(SwfFilter.Blur(blurX = blurX, blurY = blurY, passes = (flags ushr 3) and 0x1F))
+                }
+                2 -> { // Glow
+                    requireBytes(p, 15, end)
+                    val argb = readRgbaArgb(body, p); p += 4
+                    val blurX = fixed16(body, p); p += 4
+                    val blurY = fixed16(body, p); p += 4
+                    val strength = u16le(body, p) / 256f; p += 2
+                    val flags = body[p].toInt() and 0xFF; p += 1
+                    filters.add(
+                        SwfFilter.Glow(
+                            argb = argb,
+                            blurX = blurX,
+                            blurY = blurY,
+                            strength = strength,
+                            inner = flags and 0x80 != 0,
+                            knockout = flags and 0x40 != 0,
+                            compositeSource = flags and 0x20 != 0,
+                            passes = flags and 0x1F,
+                        ),
+                    )
+                }
+                3 -> { // Bevel
+                    requireBytes(p, 27, end)
+                    val shadow = readRgbaArgb(body, p); p += 4
+                    val highlight = readRgbaArgb(body, p); p += 4
+                    val blurX = fixed16(body, p); p += 4
+                    val blurY = fixed16(body, p); p += 4
+                    val angle = fixed16(body, p); p += 4
+                    val distance = fixed16(body, p); p += 4
+                    val strength = u16le(body, p) / 256f; p += 2
+                    val flags = body[p].toInt() and 0xFF; p += 1
+                    filters.add(
+                        SwfFilter.Bevel(
+                            shadowArgb = shadow,
+                            highlightArgb = highlight,
+                            blurX = blurX,
+                            blurY = blurY,
+                            angle = angle,
+                            distance = distance,
+                            strength = strength,
+                            inner = flags and 0x80 != 0,
+                            knockout = flags and 0x40 != 0,
+                            compositeSource = flags and 0x20 != 0,
+                            onTop = flags and 0x10 != 0,
+                            passes = flags and 0x0F,
+                        ),
+                    )
+                }
+                4, 7 -> { // GradientGlow / GradientBevel
+                    if (p >= end) throw SwfFormatException("梯度滤镜截断")
+                    val n = body[p].toInt() and 0xFF
+                    p++
+                    requireBytes(p, n * 5 + 19, end)
+                    val colors = ArrayList<Int>(n)
+                    repeat(n) {
+                        colors.add(readRgbaArgb(body, p))
+                        p += 4
+                    }
+                    val ratios = ArrayList<Float>(n)
+                    repeat(n) {
+                        ratios.add((body[p].toInt() and 0xFF) / 255f)
+                        p++
+                    }
+                    val blurX = fixed16(body, p); p += 4
+                    val blurY = fixed16(body, p); p += 4
+                    val angle = fixed16(body, p); p += 4
+                    val distance = fixed16(body, p); p += 4
+                    val strength = u16le(body, p) / 256f; p += 2
+                    val flags = body[p].toInt() and 0xFF; p += 1
+                    if (id == 4) {
+                        filters.add(
+                            SwfFilter.GradientGlow(
+                                colors = colors,
+                                ratios = ratios,
+                                blurX = blurX,
+                                blurY = blurY,
+                                angle = angle,
+                                distance = distance,
+                                strength = strength,
+                                inner = flags and 0x80 != 0,
+                                knockout = flags and 0x40 != 0,
+                                compositeSource = flags and 0x20 != 0,
+                                onTop = flags and 0x10 != 0,
+                                passes = flags and 0x0F,
+                            ),
+                        )
+                    } else {
+                        filters.add(
+                            SwfFilter.GradientBevel(
+                                colors = colors,
+                                ratios = ratios,
+                                blurX = blurX,
+                                blurY = blurY,
+                                angle = angle,
+                                distance = distance,
+                                strength = strength,
+                                inner = flags and 0x80 != 0,
+                                knockout = flags and 0x40 != 0,
+                                compositeSource = flags and 0x20 != 0,
+                                onTop = flags and 0x10 != 0,
+                                passes = flags and 0x0F,
+                            ),
+                        )
+                    }
+                }
+                5 -> { // Convolution：按规范消耗字节，渲染层暂不支持
+                    if (p + 2 > end) throw SwfFormatException("Convolution 滤镜截断")
+                    val mx = body[p].toInt() and 0xFF
+                    val my = body[p + 1].toInt() and 0xFF
+                    p += 2
+                    val rest = 8 + mx * my * 4 + 4 + 1
+                    requireBytes(p, rest, end)
+                    p += rest
+                }
+                6 -> { // ColorMatrix
+                    requireBytes(p, 80, end)
+                    val values = ArrayList<Float>(20)
+                    repeat(20) {
+                        values.add(f32le(body, p))
+                        p += 4
+                    }
+                    filters.add(SwfFilter.ColorMatrix(values))
+                }
+                else -> throw SwfFormatException("未知滤镜 $id")
+            }
+        }
+        return filters to p
+    }
+
+    private fun readRgbaArgb(data: ByteArray, off: Int): Int {
+        val r = data[off].toInt() and 0xFF
+        val g = data[off + 1].toInt() and 0xFF
+        val b = data[off + 2].toInt() and 0xFF
+        val a = data[off + 3].toInt() and 0xFF
+        return (a shl 24) or (r shl 16) or (g shl 8) or b
+    }
+
+    private fun fixed16(data: ByteArray, off: Int): Float = i32le(data, off) / 65536f
+
+    private fun f32le(data: ByteArray, off: Int): Float = Float.fromBits(i32le(data, off))
+
+    private fun i32le(data: ByteArray, off: Int): Int =
+        (data[off].toInt() and 0xFF) or
+            ((data[off + 1].toInt() and 0xFF) shl 8) or
+            ((data[off + 2].toInt() and 0xFF) shl 16) or
+            ((data[off + 3].toInt() and 0xFF) shl 24)
+
+    private fun requireBytes(pos: Int, count: Int, end: Int) {
+        if (pos < 0 || count < 0 || pos + count > end) throw SwfFormatException("滤镜数据截断")
+    }
+
+    // ---- 形状 ----
+
+    private fun parseShape(body: ByteArray, tag: TagRef): SwfShapeCharacter {
+        val id = u16le(body, tag.off)
+        val r = BitReader(body, tag.off + 2, tag.end)
+        val bounds = readRect(r)
+        var evenOdd = true
+        if (tag.code == 83) {
+            readRect(r) // EdgeBounds
+            val flags = r.u8()
+            evenOdd = (flags and 0x04) == 0
+        }
+        r.align()
+        val fills = readFillStyles(r, tag.code)
+        val lines = readLineStyles(r, tag.code)
+        val allFills = fills.toMutableList()
+        val allLines = lines.toMutableList()
+        var fillBits = r.ub(4)
+        var lineBits = r.ub(4)
+        var fillBase = 0
+        var lineBase = 0
+        var curFill0 = 0
+        var curFill1 = 0
+        var curLine = 0
+        var curX = 0f
+        var curY = 0f
+        val edges = ArrayList<SwfShapeEdge>()
+        while (r.pos < tag.end) {
+            val typeFlag = r.ub(1)
+            if (typeFlag == 0) {
+                val newStyles = r.ub(1) == 1
+                val lineStyle = r.ub(1) == 1
+                val fill1 = r.ub(1) == 1
+                val fill0 = r.ub(1) == 1
+                val move = r.ub(1) == 1
+                if (!newStyles && !lineStyle && !fill1 && !fill0 && !move) break
+                if (move) {
+                    val mb = r.ub(5)
+                    curX = if (mb > 0) r.sb(mb).toFloat() else 0f
+                    curY = if (mb > 0) r.sb(mb).toFloat() else 0f
+                }
+                if (fill0) curFill0 = r.ub(fillBits)
+                if (fill1) curFill1 = r.ub(fillBits)
+                if (lineStyle) curLine = r.ub(lineBits)
+                if (newStyles) {
+                    r.align()
+                    val nf = readFillStyles(r, tag.code)
+                    val nl = readLineStyles(r, tag.code)
+                    fillBase = allFills.size
+                    allFills.addAll(nf)
+                    lineBase = allLines.size
+                    allLines.addAll(nl)
+                    fillBits = r.ub(4)
+                    lineBits = r.ub(4)
+                }
+            } else {
+                val straight = r.ub(1) == 1
+                val nb = r.ub(4) + 2
+                val sx = curX
+                val sy = curY
+                val segment: SwfSegment
+                if (straight) {
+                    if (r.ub(1) == 1) {
+                        curX += r.sb(nb)
+                        curY += r.sb(nb)
+                    } else if (r.ub(1) == 1) {
+                        curY += r.sb(nb)
+                    } else {
+                        curX += r.sb(nb)
+                    }
+                    segment = SwfSegment.Line(curX, curY)
+                } else {
+                    val cx = curX + r.sb(nb)
+                    val cy = curY + r.sb(nb)
+                    val ax = cx + r.sb(nb)
+                    val ay = cy + r.sb(nb)
+                    curX = ax
+                    curY = ay
+                    segment = SwfSegment.Quad(cx, cy, ax, ay)
+                }
+                edges.add(
+                    SwfShapeEdge(
+                        startX = sx,
+                        startY = sy,
+                        segment = segment,
+                        fill0 = resolveStyleRef(curFill0, fillBase),
+                        fill1 = resolveStyleRef(curFill1, fillBase),
+                        line = resolveStyleRef(curLine, lineBase),
+                    ),
+                )
+            }
+        }
+        return SwfShapeCharacter(id, bounds, evenOdd, allFills, allLines, edges)
+    }
+
+    /** 形状记录里的 1-based 参考值 → 累计数组里的 1-based 下标；0 表示无。 */
+    private fun resolveStyleRef(value: Int, base: Int): Int = if (value == 0) 0 else base + value
+
+    private fun parseMorph(body: ByteArray, tag: TagRef): SwfMorphCharacter {
+        val id = u16le(body, tag.off)
+        val r = BitReader(body, tag.off + 2, tag.end)
+        val startBounds = readRect(r)
+        val endBounds = readRect(r)
+        var evenOdd = true
+        if (tag.code == 84) {
+            readRect(r) // StartEdgeBounds
+            readRect(r) // EndEdgeBounds
+            val flags = r.u8()
+            evenOdd = (flags and 0x04) == 0
+        }
+        r.align()
+        val offset = r.u32()
+        val stylesStart = r.pos
+        val morphFills = readMorphFillStyles(r, tag.code)
+        val morphLines = readMorphLineStyles(r, tag.code)
+        val startFillBits = r.ub(4)
+        val startLineBits = r.ub(4)
+        val startRaw = parseMorphEdges(r, startFillBits, startLineBits, withRefs = true)
+        val startEdges = startRaw.map {
+            SwfShapeEdge(it.startX, it.startY, it.segment, it.fill0, it.fill1, it.line)
+        }
+
+        var morphEdges: List<SwfMorphEdge>? = null
+        val endPos = stylesStart.toLong() + offset
+        if (endPos in stylesStart.toLong()..tag.end.toLong()) {
+            runCatching {
+                val er = BitReader(body, endPos.toInt(), tag.end)
+                val endFillBits = er.ub(4)
+                val endLineBits = er.ub(4)
+                val endRaw = parseMorphEdges(er, endFillBits, endLineBits, withRefs = false)
+                val matched = endRaw.size == startRaw.size && startRaw.indices.all { i ->
+                    val a = startRaw[i].segment
+                    val b = endRaw[i].segment
+                    (a is SwfSegment.Line && b is SwfSegment.Line) ||
+                        (a is SwfSegment.Quad && b is SwfSegment.Quad)
+                }
+                if (matched) {
+                    morphEdges = startRaw.mapIndexed { i, s ->
+                        val e = endRaw[i]
+                        SwfMorphEdge(
+                            startX = s.startX,
+                            startY = s.startY,
+                            startSegment = s.segment,
+                            endX = e.startX,
+                            endY = e.startY,
+                            endSegment = e.segment,
+                            fill0 = s.fill0,
+                            fill1 = s.fill1,
+                            line = s.line,
+                        )
+                    }
+                }
+            }
+        }
+
+        val fallback = SwfShapeCharacter(
+            id = id,
+            bounds = startBounds,
+            evenOdd = evenOdd,
+            fills = morphFills.map { it.start },
+            lines = morphLines.map {
+                SwfLineStyle(it.startWidth, it.startFill, it.startCap, it.endCap, it.join, it.miterLimit)
+            },
+            edges = startEdges,
+        )
+        return SwfMorphCharacter(
+            id = id,
+            startBounds = startBounds,
+            endBounds = endBounds,
+            evenOdd = evenOdd,
+            fills = morphFills,
+            lines = morphLines,
+            edges = morphEdges,
+            fallbackShape = fallback,
+        )
+    }
+
+    private data class RawMorphEdge(
+        val startX: Float,
+        val startY: Float,
+        val segment: SwfSegment,
+        val fill0: Int,
+        val fill1: Int,
+        val line: Int,
+    )
+
+    private fun parseMorphEdges(
+        r: BitReader,
+        fillBitsIn: Int,
+        lineBitsIn: Int,
+        withRefs: Boolean,
+    ): List<RawMorphEdge> {
+        val fillBits = fillBitsIn
+        val lineBits = lineBitsIn
+        var curFill0 = 0
+        var curFill1 = 0
+        var curLine = 0
+        var curX = 0f
+        var curY = 0f
+        val result = ArrayList<RawMorphEdge>()
+        while (r.pos < r.end) {
+            val typeFlag = r.ub(1)
+            if (typeFlag == 0) {
+                val newStyles = r.ub(1) == 1
+                val lineStyle = r.ub(1) == 1
+                val fill1 = r.ub(1) == 1
+                val fill0 = r.ub(1) == 1
+                val move = r.ub(1) == 1
+                if (!newStyles && !lineStyle && !fill1 && !fill0 && !move) break
+                if (move) {
+                    val mb = r.ub(5)
+                    curX = if (mb > 0) r.sb(mb).toFloat() else 0f
+                    curY = if (mb > 0) r.sb(mb).toFloat() else 0f
+                }
+                if (fill0) curFill0 = r.ub(fillBits)
+                if (fill1) curFill1 = r.ub(fillBits)
+                if (lineStyle) curLine = r.ub(lineBits)
+                if (newStyles) throw SwfFormatException("变形形状不支持中途追加风格")
+            } else {
+                val straight = r.ub(1) == 1
+                val nb = r.ub(4) + 2
+                val sx = curX
+                val sy = curY
+                val segment: SwfSegment
+                if (straight) {
+                    if (r.ub(1) == 1) {
+                        curX += r.sb(nb)
+                        curY += r.sb(nb)
+                    } else if (r.ub(1) == 1) {
+                        curY += r.sb(nb)
+                    } else {
+                        curX += r.sb(nb)
+                    }
+                    segment = SwfSegment.Line(curX, curY)
+                } else {
+                    val cx = curX + r.sb(nb)
+                    val cy = curY + r.sb(nb)
+                    val ax = cx + r.sb(nb)
+                    val ay = cy + r.sb(nb)
+                    curX = ax
+                    curY = ay
+                    segment = SwfSegment.Quad(cx, cy, ax, ay)
+                }
+                result.add(
+                    RawMorphEdge(
+                        startX = sx,
+                        startY = sy,
+                        segment = segment,
+                        fill0 = if (withRefs) curFill0 else 0,
+                        fill1 = if (withRefs) curFill1 else 0,
+                        line = if (withRefs) curLine else 0,
+                    ),
+                )
+            }
+        }
+        return result
+    }
+
+    // ---- 填充 / 线型 ----
+
+    private fun readFillStyles(r: BitReader, code: Int): List<SwfFill> {
+        r.align()
+        var count = r.ub(8)
+        if (count == 0xFF && code != 2) {
+            r.align()
+            count = r.u16()
+        }
+        val list = ArrayList<SwfFill>(count)
+        repeat(count) {
+            r.align()
+            list.add(readFillStyle(r, code))
+        }
+        r.align()
+        return list
+    }
+
+    private fun readFillStyle(r: BitReader, code: Int): SwfFill {
+        val type = r.u8()
+        val alpha = code == 32 || code == 83
+        return when {
+            type == 0x00 -> SwfFill.Solid(readColor(r, alpha))
+            type == 0x10 || type == 0x12 || type == 0x13 -> {
+                val matrix = readMatrix(r)
+                r.align()
+                val spread = r.ub(2)
+                r.ub(2) // interpolation mode
+                val stopCount = r.ub(4)
+                r.align()
+                val stops = ArrayList<SwfGradientStop>(stopCount)
+                repeat(stopCount) {
+                    val ratio = r.u8() / 255f
+                    val argb = readColor(r, alpha)
+                    stops.add(SwfGradientStop(ratio, argb))
+                }
+                val focal = if (type == 0x13) readFocalPoint(r) else 0f
+                SwfFill.Gradient(
+                    linear = type == 0x10,
+                    focal = type == 0x13,
+                    spread = spread,
+                    matrix = matrix,
+                    stops = stops,
+                    focalPoint = focal,
+                )
+            }
+            type in 0x40..0x43 -> {
+                val bitmapId = r.u16()
+                val matrix = readMatrix(r)
+                r.align()
+                SwfFill.Bitmap(
+                    bitmapId = bitmapId,
+                    matrix = matrix,
+                    repeat = (type and 1) == 0,
+                    smoothed = (type and 2) == 0,
+                )
+            }
+            else -> throw SwfFormatException("未知填充类型 ${type.toString(16)}")
+        }
+    }
+
+    private fun readMorphFillStyles(r: BitReader, code: Int): List<SwfMorphFill> {
+        r.align()
+        var count = r.ub(8)
+        if (count == 0xFF) {
+            r.align()
+            count = r.u16()
+        }
+        val list = ArrayList<SwfMorphFill>(count)
+        repeat(count) {
+            r.align()
+            list.add(readMorphFillStyle(r))
+        }
+        r.align()
+        return list
+    }
+
+    private fun readMorphFillStyle(r: BitReader): SwfMorphFill {
+        val type = r.u8()
+        return when {
+            type == 0x00 -> {
+                val start = readColor(r, true)
+                val end = readColor(r, true)
+                SwfMorphFill(SwfFill.Solid(start), SwfFill.Solid(end))
+            }
+            type == 0x10 || type == 0x12 || type == 0x13 -> {
+                val matrix1 = readMatrix(r)
+                r.align()
+                val matrix2 = readMatrix(r)
+                r.align()
+                val spread = r.ub(2)
+                r.ub(2)
+                val stopCount = r.ub(4)
+                r.align()
+                val stops1 = ArrayList<SwfGradientStop>(stopCount)
+                val stops2 = ArrayList<SwfGradientStop>(stopCount)
+                repeat(stopCount) {
+                    val ratio1 = r.u8() / 255f
+                    val ratio2 = r.u8() / 255f
+                    val c1 = readColor(r, true)
+                    val c2 = readColor(r, true)
+                    stops1.add(SwfGradientStop(ratio1, c1))
+                    stops2.add(SwfGradientStop(ratio2, c2))
+                }
+                val focal = if (type == 0x13) readFocalPoint(r) else 0f
+                SwfMorphFill(
+                    SwfFill.Gradient(type == 0x10, type == 0x13, spread, matrix1, stops1, focal),
+                    SwfFill.Gradient(type == 0x10, type == 0x13, spread, matrix2, stops2, focal),
+                )
+            }
+            type in 0x40..0x43 -> {
+                val bitmapId = r.u16()
+                val matrix1 = readMatrix(r)
+                r.align()
+                val matrix2 = readMatrix(r)
+                r.align()
+                val repeat = (type and 1) == 0
+                val smoothed = (type and 2) == 0
+                SwfMorphFill(
+                    SwfFill.Bitmap(bitmapId, matrix1, repeat, smoothed),
+                    SwfFill.Bitmap(bitmapId, matrix2, repeat, smoothed),
+                )
+            }
+            else -> throw SwfFormatException("未知变形填充类型 ${type.toString(16)}")
+        }
+    }
+
+    private fun readLineStyles(r: BitReader, code: Int): List<SwfLineStyle> {
+        r.align()
+        var count = r.ub(8)
+        if (count == 0xFF && code != 2) {
+            r.align()
+            count = r.u16()
+        }
+        val list = ArrayList<SwfLineStyle>(count)
+        repeat(count) {
+            r.align()
+            if (code == 83) {
+                val width = r.u16().toFloat()
+                val startCap = r.ub(2)
+                val join = r.ub(2)
+                val hasFill = r.ub(1) == 1
+                r.ub(1) // noHScale
+                r.ub(1) // noVScale
+                r.ub(1) // pixelHinting
+                r.ub(5) // reserved
+                r.ub(1) // noClose
+                val endCap = r.ub(2)
+                r.align()
+                var miter = 1f
+                if (join == 2) miter = (r.u16() / 256f).coerceAtLeast(1f)
+                val fill = if (hasFill) readFillStyle(r, code) else SwfFill.Solid(readColor(r, true))
+                list.add(SwfLineStyle(width, fill, startCap, endCap, join, miter))
+            } else {
+                val width = r.u16().toFloat()
+                val argb = readColor(r, alpha = code == 32)
+                list.add(SwfLineStyle(width, SwfFill.Solid(argb)))
+            }
+            r.align()
+        }
+        r.align()
+        return list
+    }
+
+    private fun readMorphLineStyles(r: BitReader, code: Int): List<SwfMorphLine> {
+        r.align()
+        var count = r.ub(8)
+        if (count == 0xFF) {
+            r.align()
+            count = r.u16()
+        }
+        val list = ArrayList<SwfMorphLine>(count)
+        repeat(count) {
+            r.align()
+            val width1 = r.u16().toFloat()
+            val width2 = r.u16().toFloat()
+            if (code == 46) {
+                val c1 = readColor(r, true)
+                val c2 = readColor(r, true)
+                list.add(SwfMorphLine(width1, width2, SwfFill.Solid(c1), SwfFill.Solid(c2)))
+            } else {
+                val startCap = r.ub(2)
+                val join = r.ub(2)
+                val hasFill = r.ub(1) == 1
+                r.ub(1)
+                r.ub(1)
+                r.ub(1)
+                r.ub(5)
+                r.ub(1)
+                val endCap = r.ub(2)
+                r.align()
+                var miter = 1f
+                if (join == 2) miter = (r.u16() / 256f).coerceAtLeast(1f)
+                val fill = if (hasFill) readMorphFillStyle(r) else {
+                    val c1 = readColor(r, true)
+                    val c2 = readColor(r, true)
+                    SwfMorphFill(SwfFill.Solid(c1), SwfFill.Solid(c2))
+                }
+                list.add(SwfMorphLine(width1, width2, fill.start, fill.end, startCap, endCap, join, miter))
+            }
+            r.align()
+        }
+        r.align()
+        return list
+    }
+
+    private fun readColor(r: BitReader, alpha: Boolean): Int {
+        val red = r.u8()
+        val green = r.u8()
+        val blue = r.u8()
+        val a = if (alpha) r.u8() else 0xFF
+        return (a shl 24) or (red shl 16) or (green shl 8) or blue
+    }
+
+    private fun readFocalPoint(r: BitReader): Float {
+        r.align()
+        val raw = r.u16()
+        return raw.toShort().toInt() / 256f
+    }
+
+    // ---- 基础结构 ----
+
+    private fun readRect(r: BitReader): SwfRect {
+        val nbits = r.ub(5)
+        val xMin = r.sb(nbits).toFloat()
+        val xMax = r.sb(nbits).toFloat()
+        val yMin = r.sb(nbits).toFloat()
+        val yMax = r.sb(nbits).toFloat()
+        r.align()
+        return SwfRect(xMin, xMax, yMin, yMax)
+    }
+
+    private fun readMatrix(r: BitReader): SwfMatrix {
+        var scaleX = 1f
+        var scaleY = 1f
+        var rotateSkew0 = 0f
+        var rotateSkew1 = 0f
+        var tx = 0f
+        var ty = 0f
+        if (r.ub(1) == 1) {
+            val n = r.ub(5)
+            if (n > 0) {
+                scaleX = r.sb(n) / 65536f
+                scaleY = r.sb(n) / 65536f
+            }
+        }
+        if (r.ub(1) == 1) {
+            val n = r.ub(5)
+            if (n > 0) {
+                rotateSkew0 = r.sb(n) / 65536f
+                rotateSkew1 = r.sb(n) / 65536f
+            }
+        }
+        val n = r.ub(5)
+        if (n > 0) {
+            tx = r.sb(n).toFloat()
+            ty = r.sb(n).toFloat()
+        }
+        // MATRIX 按 ScaleX、ScaleY、RotateSkew0、RotateSkew1 顺序存储；对应 x' = x * ScaleX + y * RotateSkew1 + tx、
+        // y' = x * RotateSkew0 + y * ScaleY + ty，先读到的 RotateSkew0 是 c，后读到的 RotateSkew1 是 b。
+        return SwfMatrix(a = scaleX, b = rotateSkew1, c = rotateSkew0, d = scaleY, tx = tx, ty = ty)
+    }
+
+    private fun readCxform(r: BitReader): SwfColorTransform {
+        val hasAdd = r.ub(1) == 1
+        val hasMul = r.ub(1) == 1
+        val nbits = r.ub(4)
+        val mul = floatArrayOf(1f, 1f, 1f, 1f)
+        val add = floatArrayOf(0f, 0f, 0f, 0f)
+        if (hasMul) {
+            for (i in 0 until 4) mul[i] = r.sb(nbits) / 256f
+        }
+        if (hasAdd) {
+            for (i in 0 until 4) add[i] = r.sb(nbits) / 255f
+        }
+        return SwfColorTransform(
+            mulR = mul[0],
+            mulG = mul[1],
+            mulB = mul[2],
+            mulA = mul[3],
+            addR = add[0],
+            addG = add[1],
+            addB = add[2],
+            addA = add[3],
+        )
+    }
+
+    // ---- 字节层 ----
+
+    private inline fun forEachTag(
+        body: ByteArray,
+        start: Int,
+        end: Int,
+        onTag: (TagRef) -> Unit,
+    ) {
+        var p = start
+        while (p + 2 <= end) {
+            val hdr = u16le(body, p)
+            p += 2
+            val code = hdr ushr 6
+            var len = hdr and 0x3F
+            if (len == 0x3F) {
+                if (p + 4 > end) return
+                val ext = u32le(body, p)
+                p += 4
+                if (ext > Int.MAX_VALUE) return
+                len = ext.toInt()
+            }
+            if (len < 0 || p + len > end) return
+            onTag(TagRef(code, p, len))
+            p += len
+            if (code == 0) return
+        }
+    }
+
+    private fun u16le(data: ByteArray, off: Int): Int =
+        (data[off].toInt() and 0xFF) or ((data[off + 1].toInt() and 0xFF) shl 8)
+
+    private fun u32le(data: ByteArray, off: Int): Long =
+        (data[off].toLong() and 0xFF) or
+            ((data[off + 1].toLong() and 0xFF) shl 8) or
+            ((data[off + 2].toLong() and 0xFF) shl 16) or
+            ((data[off + 3].toLong() and 0xFF) shl 24)
+
+    private fun inflateZlib(data: ByteArray, offset: Int, length: Int): ByteArray {
+        val inflater = Inflater()
+        val out = ByteArrayOutputStream(length * 4)
+        try {
+            inflater.setInput(data, offset, length)
+            val buf = ByteArray(16 * 1024)
+            while (!inflater.finished()) {
+                val n = inflater.inflate(buf)
+                if (n > 0) {
+                    out.write(buf, 0, n)
+                } else if (inflater.needsInput() || inflater.needsDictionary()) {
+                    break
+                }
+            }
+        } finally {
+            inflater.end()
+        }
+        return out.toByteArray()
+    }
+
+    private class BitReader(private val data: ByteArray, var pos: Int, val end: Int) {
+        private var bit = 0
+
+        fun align() {
+            if (bit != 0) {
+                bit = 0
+                pos++
+            }
+        }
+
+        fun ub(nBits: Int): Int {
+            if (nBits <= 0) return 0
+            var v = 0
+            for (i in 0 until nBits) {
+                if (pos >= end) throw SwfFormatException("位流越界")
+                val b = data[pos].toInt() and 0xFF
+                v = (v shl 1) or ((b ushr (7 - bit)) and 1)
+                bit++
+                if (bit == 8) {
+                    bit = 0
+                    pos++
+                }
+            }
+            return v
+        }
+
+        fun sb(nBits: Int): Int {
+            if (nBits <= 0) return 0
+            val v = ub(nBits).toLong()
+            val sign = 1L shl (nBits - 1)
+            return if (v and sign != 0L) (v - (1L shl nBits)).toInt() else v.toInt()
+        }
+
+        fun u8(): Int {
+            align()
+            if (pos >= end) throw SwfFormatException("字节流越界")
+            return data[pos++].toInt() and 0xFF
+        }
+
+        fun u16(): Int {
+            align()
+            if (pos + 2 > end) throw SwfFormatException("字节流越界")
+            val v = u16le(data, pos)
+            pos += 2
+            return v
+        }
+
+        fun u32(): Long {
+            align()
+            if (pos + 4 > end) throw SwfFormatException("字节流越界")
+            val v = u32le(data, pos)
+            pos += 4
+            return v
+        }
+    }
+}

@@ -6,6 +6,7 @@ import com.careful.hyperfvm.compose.platform.createDataImageDecoder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,10 +37,13 @@ object PackImages {
         override fun sizeOf(key: String, value: ImageBitmap): Int = value.width * value.height * 4
     }
 
+    /** androidx.collection.LruCache 非线程安全：界面线程查缓存、解码线程写缓存与释放统一加锁。 */
+    private val cacheLock = Any()
+
     /** 图片 id（文件名去扩展名）→ 文件。数据包未就绪时为空表。 */
     private val files = AtomicReference<Map<String, File>>(emptyMap())
 
-    /** 索引换代计数：install 时递增，换代前开始的解码任务不再把结果写回新缓存。 */
+    /** 索引换代计数：install / clearCache 时递增，换代前开始的解码任务不再把结果写回新缓存。 */
     private val generation = AtomicLong(0L)
 
     private val _version = MutableStateFlow(0)
@@ -55,10 +59,26 @@ object PackImages {
     /** 安装（或替换）图片索引并清空旧缓存；随后所有 PackImage 立即改读新文件。 */
     fun install(index: Map<String, File>) {
         files.set(index)
-        cache.evictAll()
-        jobs.clear()
-        generation.incrementAndGet()
+        clearCache()
         _version.update { it + 1 }
+    }
+
+    /**
+     * 清空已解码的图片缓存（详情页关闭时调用，释放内存）。
+     *
+     * 磁盘上的数据包文件保留，下次用到时按需重新解码；同时递增换代计数，
+     * 让还没解完的在途任务不再写回，避免刚释放又被填回内存。
+     */
+    fun clearCache() {
+        generation.incrementAndGet()
+        synchronized(cacheLock) { cache.evictAll() }
+        jobs.clear()
+    }
+
+    private fun cacheGet(id: String): ImageBitmap? = synchronized(cacheLock) { cache.get(id) }
+
+    private fun cachePut(id: String, bitmap: ImageBitmap) {
+        synchronized(cacheLock) { cache.put(id, bitmap) }
     }
 
     /** 数据包未安装时返回 false，界面据此提示「先下载数据包」。 */
@@ -67,24 +87,26 @@ object PackImages {
     fun file(id: String): File? = files.get()[id]
 
     /** 同步取已解码的图，不解码；没命中返回 null。 */
-    fun peek(id: String): ImageBitmap? = cache.get(id)
+    fun peek(id: String): ImageBitmap? = cacheGet(id)
 
     /** 读取一张数据包图片；失败返回 null，由界面显示空位。 */
     suspend fun load(id: String): ImageBitmap? {
-        cache.get(id)?.let { return it }
+        cacheGet(id)?.let { return it }
         val target = file(id) ?: return null
         val installedAt = generation.get()
         val job = jobs.computeIfAbsent(id) {
             scope.async {
+                val self = coroutineContext[Job]
                 try {
-                    cache.get(id) ?: runCatching { decoder.decodeBytes(target.readBytes()) }
+                    cacheGet(id) ?: runCatching { decoder.decodeBytes(target.readBytes()) }
                         .getOrNull()?.let { bitmap ->
-                            // 解码期间数据包换了：旧图不写回新缓存（同名文件内容可能已变）。
-                            if (generation.get() == installedAt) cache.put(id, bitmap)
+                            // 解码期间数据包换了或缓存被清：旧图不写回新缓存（同名文件内容可能已变）。
+                            if (generation.get() == installedAt) cachePut(id, bitmap)
                             bitmap
                         }
                 } finally {
-                    jobs.remove(id)
+                    // 只移除自己：清缓存后新建的同 id 任务不能被先结束的旧任务移除。
+                    if (self != null) jobs.values.remove(self)
                 }
             }
         }

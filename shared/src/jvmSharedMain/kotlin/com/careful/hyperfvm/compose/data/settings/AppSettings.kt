@@ -59,6 +59,14 @@ data class AppSettings(
     val useFloatingNavigationBar: Boolean = false,
     /** 选项见 [FloatingBarStyle]：数值固定，名字与外观随「高级材质 + 主题风格」变化。 */
     val floatingNavigationBarStyle: Int = 0,
+    // 防御卡全能数据库
+    /** 防御卡形态大图的展示偏好，取值见 [CardFormImageMode]：0 = 静态图，1 = 动态图。 */
+    val cardFormImageMode: Int = CardFormImageMode.Static,
+    /**
+     * 动态图画布尺寸偏好，取值见 [CardFormCanvasMode]：0 = 固定尺寸，1 = 自适应；
+     * 仅 [cardFormImageMode] 选动态图时生效。
+     */
+    val cardFormCanvasMode: Int = CardFormCanvasMode.Fixed,
     // 安全
     /** 保护锁：进入温馨礼包链接管理前是否先验证身份；默认关闭，设备没有可用验证手段时这一项不生效。 */
     val contentBiometricAuth: Boolean = false,
@@ -73,6 +81,20 @@ data class AppSettings(
 object CloseAction {
     const val MinimizeToTray = 0
     const val Exit = 1
+}
+
+/** 防御卡形态大图的展示偏好。 */
+object CardFormImageMode {
+    const val Static = 0
+    const val Animated = 1
+}
+
+/** 动态图画布尺寸偏好。 */
+object CardFormCanvasMode {
+    /** 固定 200×175 画布，与静态大图同尺寸。 */
+    const val Fixed = 0
+    /** 宽度固定为单张宽度，高度按动图公共画布比例自适应。 */
+    const val Adaptive = 1
 }
 
 /**
@@ -188,6 +210,10 @@ class SettingsStore(env: AppEnv) {
             navigationBarMode = prefs.getInt(KEY_NAV_MODE, d.navigationBarMode),
             useFloatingNavigationBar = prefs.getBoolean(KEY_NAV_FLOATING, d.useFloatingNavigationBar),
             floatingNavigationBarStyle = prefs.getInt(KEY_NAV_FLOATING_STYLE, d.floatingNavigationBarStyle),
+            cardFormImageMode = prefs.getInt(KEY_CARD_FORM_IMAGE_MODE, d.cardFormImageMode)
+                .coerceIn(CardFormImageMode.Static, CardFormImageMode.Animated),
+            cardFormCanvasMode = prefs.getInt(KEY_CARD_FORM_CANVAS_MODE, d.cardFormCanvasMode)
+                .coerceIn(CardFormCanvasMode.Fixed, CardFormCanvasMode.Adaptive),
             contentBiometricAuth = prefs.getBoolean(KEY_BIOMETRIC, d.contentBiometricAuth),
         )
     }
@@ -210,6 +236,8 @@ class SettingsStore(env: AppEnv) {
         prefs.putInt(KEY_NAV_MODE, s.navigationBarMode)
         prefs.putBoolean(KEY_NAV_FLOATING, s.useFloatingNavigationBar)
         prefs.putInt(KEY_NAV_FLOATING_STYLE, s.floatingNavigationBarStyle)
+        prefs.putInt(KEY_CARD_FORM_IMAGE_MODE, s.cardFormImageMode)
+        prefs.putInt(KEY_CARD_FORM_CANVAS_MODE, s.cardFormCanvasMode)
         prefs.putBoolean(KEY_BIOMETRIC, s.contentBiometricAuth)
         prefs.commit()
     }
@@ -234,6 +262,8 @@ class SettingsStore(env: AppEnv) {
         private const val KEY_NAV_MODE = "navigationBarMode"
         private const val KEY_NAV_FLOATING = "useFloatingNavigationBar"
         private const val KEY_NAV_FLOATING_STYLE = "floatingNavigationBarStyle"
+        private const val KEY_CARD_FORM_IMAGE_MODE = "cardFormImageMode"
+        private const val KEY_CARD_FORM_CANVAS_MODE = "cardFormCanvasMode"
 
         /**
          * 保护锁的存储键。

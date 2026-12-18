@@ -1,0 +1,834 @@
+package com.careful.hyperfvm.compose.data.cardanim
+
+import androidx.collection.LruCache
+import androidx.compose.ui.graphics.ImageBitmap
+import com.careful.hyperfvm.compose.platform.AppEnv
+import com.careful.hyperfvm.compose.platform.createDataImageDecoder
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.BufferedInputStream
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URI
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sqrt
+import kotlin.random.Random
+
+/** 动图帧在公共画布里的归一化位置（单位：公共画布宽/高，落在 0..1 范围内）。 */
+internal data class FrameBox(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+) {
+    val isEmpty: Boolean get() = right <= left || bottom <= top
+
+    fun isFinite(): Boolean =
+        left.isFinite() && top.isFinite() && right.isFinite() && bottom.isFinite()
+
+    companion object {
+        val Empty = FrameBox(0f, 0f, 0f, 0f)
+    }
+}
+
+/**
+ * 一张防御卡形态的动图数据。
+ *
+ * 帧图片按顺序存放在 [framesDir] 下的 `f_000.png` 起；所有帧都用同一套全局变换渲染，
+ * [canvasWidth] × [canvasHeight] 是所有帧可见像素并集大小的公共画布，每帧只保留 alpha
+ * 非空的裁剪区域，显示时按 [boxes] 里对应的归一化位置贴回公共画布。
+ */
+internal class CardAnimation(
+    val formId: String,
+    /** 版本标识：形态 id + 缓存版本目录名，换版本后帧缓存自动失效。 */
+    val versionKey: String,
+    val versionDirName: String,
+    val framesDir: File,
+    val frameRate: Float,
+    val canvasWidth: Int,
+    val canvasHeight: Int,
+    val boxes: List<FrameBox>,
+) {
+    val frameCount: Int get() = boxes.size
+}
+
+/** 动图加载状态：加载中显示进度占位，失败回退静态图。 */
+internal sealed interface CardAnimState {
+    data object Loading : CardAnimState
+    data class Ready(val animation: CardAnimation) : CardAnimState
+    data object Unavailable : CardAnimState
+}
+
+/**
+ * 防御卡动态形象的下载、渲染缓存与帧解码。
+ *
+ * 流程：按形态小图 id 拼出 CDN 上的 SWF 地址 → 带随机 query 破 CDN 长期缓存并附
+ * `If-Modified-Since` 感知内容更新 → 后台解析 SWF、把每帧渲染成 PNG 落到缓存目录的
+ * 版本子目录 → 写出 `state.bin` 后对界面发布 [CardAnimState.Ready]。
+ *
+ * 布局：整段动画使用同一套全局变换（统一缩放与原点），各帧按自身可见区域裁剪保存，
+ * 公共画布取所有帧可见像素并集；界面按公共画布宽高比 Fit 居中显示，任意一帧都不会
+ * 被裁切，也不会因为与静态图尺寸不同而错位。
+ *
+ * 所有网络、渲染、磁盘操作都在后台 dispatcher 上执行；界面主线程只读取状态与解码好的帧。
+ */
+internal object CardAnimations {
+
+    private const val Tag = "CardAnimations"
+
+    private const val CacheDirName = "card_anim"
+    private const val StateFileName = "state.bin"
+    private const val FramesDirName = "frames"
+    private const val VersionDirPrefix = "v_"
+    private const val FrameFilePrefix = "f_"
+
+    private const val StateMagic = 0x48464131
+    private const val StateSchema = 3
+
+    /**
+     * 公共画布（几何包围盒）最长边的目标像素数，决定动图清晰度。
+     *
+     * 详情页动图最宽 180dp（4x 屏约 720px），常见形态的公共画布可见区域约占场景 7 成，
+     * 960 渲染出约 700px，在 4x 屏上仍接近 1:1 不会放大（场景占满全幅时也有 960px）；
+     * 相比 1280 每帧内存降到约 56%，多个形态同时播放时可常驻帧缓存、不再反复读盘解码，
+     * 纹理上传量也更低。
+     */
+    private const val TargetOutputDimPx = 960f
+
+    /** 输出像素 / twip 的上限，避免极小的画面被过度放大。 */
+    private const val MaxOutputPxPerTwip = 0.5f
+
+    /** 输出帧裁剪时保留一切非全透明像素（阈值 0）。 */
+    private const val CropAlphaThreshold = 0
+
+    private const val CanvasPaddingPx = 4f
+    private const val MaxOutputDim = 2048
+    private const val MaxOutputArea = 4_000_000L
+    private const val MaxFrameCount = 512
+    private const val FrameBoxEpsilon = 1e-4f
+    private const val DefaultFrameRate = 24f
+    private const val MinFrameRate = 1f
+    private const val MaxFrameRate = 60f
+
+    private const val ConnectTimeoutMs = 10_000
+    private const val ReadTimeoutMs = 20_000
+    private const val OldVersionDeleteDelayMs = 2_000L
+    private const val SwfUrlPrefix = "https://cdn-qq-ms.123u.com/cdn.qq.123u.com/resource/"
+
+    private val SafeDirName = Regex("[A-Za-z0-9_.-]+")
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val renderDispatcher = Dispatchers.Default.limitedParallelism(1)
+    private val decodeDispatcher = Dispatchers.IO.limitedParallelism(2)
+
+    /**
+     * 帧渲染并行度：帧与帧之间互相独立，可按 worker 数并行。每个 worker 需要一整套离屏画布
+     * 与滤镜中间缓冲（峰值约 100MB），按 CPU 核数和可用堆上限裁剪，最多 4 路。
+     */
+    private val renderWorkers: Int = run {
+        val cores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
+        val byHeap = (Runtime.getRuntime().maxMemory() / (128L * 1024 * 1024)).coerceIn(1L, 4L).toInt()
+        min(min(cores, 4), byHeap)
+    }
+    private val renderWorkerDispatcher = Dispatchers.Default.limitedParallelism(renderWorkers)
+
+    private val states = ConcurrentHashMap<String, MutableStateFlow<CardAnimState>>()
+
+    private val jobLock = Any()
+    private val jobs = HashMap<String, Job>()
+
+    private val decoder = createDataImageDecoder()
+
+    /** 帧缓存预算：取可用堆的 1/4（32~96MB），尽量容纳同时播放的多个形态，避免 LRU 抖动反复解码。 */
+    private val frameCacheBytes: Int = run {
+        val heap = Runtime.getRuntime().maxMemory()
+        (heap / 4).coerceIn(32L * 1024 * 1024, 96L * 1024 * 1024).toInt()
+    }
+    private val frameCacheLock = Any()
+    private val frameCache = object : LruCache<String, ImageBitmap>(frameCacheBytes) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int = value.width * value.height * 4
+    }
+    private val inFlightFrames = ConcurrentHashMap<String, Deferred<ImageBitmap?>>()
+    private val failedFrames = ConcurrentHashMap.newKeySet<String>()
+
+    /** 各形态的帧缓存换代计数：页面关闭释放缓存后递增，在此之前的在途解码不再写回。 */
+    private val frameCacheGenerations = ConcurrentHashMap<String, AtomicLong>()
+
+    // androidx.collection.LruCache 非线程安全：界面线程查缓存、解码线程写缓存与释放统一加锁
+    private fun cacheGet(key: String): ImageBitmap? = synchronized(frameCacheLock) { frameCache.get(key) }
+
+    private fun cachePut(key: String, bitmap: ImageBitmap) {
+        synchronized(frameCacheLock) { frameCache.put(key, bitmap) }
+    }
+
+    private fun frameCacheGeneration(formId: String): Long = frameCacheGenerations[formId]?.get() ?: 0L
+
+    // ==================== 界面接口 ====================
+
+    fun stateFlow(formId: String): StateFlow<CardAnimState> =
+        stateFlowInternal(formId.trim()).asStateFlow()
+
+    /**
+     * 确保某个形态的动图可用：首次调用开始下载 / 渲染，已有缓存时立即发布并顺带检查 CDN 更新。
+     * 非阻塞，任务在后台执行；同一形态并发调用只保留一个任务。
+     */
+    fun ensure(env: AppEnv, formId: String) {
+        val id = formId.trim()
+        if (id.isEmpty()) {
+            fallbackToUnavailable(stateFlowInternal(id))
+            return
+        }
+        synchronized(jobLock) {
+            if (jobs[id]?.isActive == true) return
+            val job = scope.launch(start = CoroutineStart.LAZY) {
+                try {
+                    syncForm(env, id)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    env.log(Tag, "sync $id failed: ${e.message}")
+                    fallbackToUnavailable(stateFlowInternal(id))
+                } finally {
+                    val current = coroutineContext[Job]
+                    synchronized(jobLock) {
+                        if (jobs[id] === current) jobs.remove(id)
+                    }
+                }
+            }
+            jobs[id] = job
+            job.start()
+        }
+    }
+
+    /** 同步取已解码的帧；没命中或该帧为空帧时返回 null。 */
+    fun peekFrame(animation: CardAnimation, index: Int): ImageBitmap? {
+        if (index !in animation.boxes.indices) return null
+        if (animation.boxes[index].isEmpty) return null
+        return cacheGet(frameKey(animation, index))
+    }
+
+    /** 读取并解码一帧；空帧、文件缺失或解码失败返回 null。同一帧并发请求只解码一次。 */
+    suspend fun loadFrame(animation: CardAnimation, index: Int): ImageBitmap? {
+        if (index !in animation.boxes.indices) return null
+        if (animation.boxes[index].isEmpty) return null
+        val key = frameKey(animation, index)
+        cacheGet(key)?.let { return it }
+        if (key in failedFrames) return null
+        val deferred = inFlightFrames.computeIfAbsent(key) {
+            val generation = frameCacheGeneration(animation.formId)
+            scope.async(decodeDispatcher) {
+                try {
+                    val file = File(animation.framesDir, frameFileName(index))
+                    val bytes = runCatching { if (file.isFile) file.readBytes() else null }.getOrNull()
+                    val bitmap = bytes?.let { decoder.decodeBytes(it) }
+                    if (bitmap == null) {
+                        failedFrames.add(key)
+                        null
+                    } else {
+                        // 解码期间页面关闭释放过缓存：结果不再写回，避免刚释放又被填回内存
+                        if (frameCacheGeneration(animation.formId) == generation) cachePut(key, bitmap)
+                        bitmap
+                    }
+                } finally {
+                    inFlightFrames.remove(key)
+                }
+            }
+        }
+        return deferred.await()
+    }
+
+    /** 从 [from] 起顺序预取接下来 [window] 帧，跳过空帧、已缓存与解码失败的帧。 */
+    suspend fun prefetch(animation: CardAnimation, from: Int, window: Int) {
+        val count = animation.frameCount
+        if (count <= 0 || window <= 0) return
+        for (offset in 0 until window) {
+            val index = Math.floorMod(from + offset, count)
+            if (animation.boxes[index].isEmpty) continue
+            val key = frameKey(animation, index)
+            if (cacheGet(key) != null || key in failedFrames) continue
+            loadFrame(animation, index) ?: continue
+        }
+    }
+
+    /**
+     * 释放指定形态已解码的帧内存缓存（详情页关闭时调用）。
+     *
+     * 只清内存里的解码帧，磁盘上的渲染结果保留，下次进入页面按需重新解码；
+     * 同时递增换代计数，让还没解完的在途任务不再写回，避免刚释放又被填回。
+     */
+    fun release(formIds: Collection<String>) {
+        for (raw in formIds) {
+            val id = raw.trim()
+            if (id.isEmpty()) continue
+            releaseFrames(id)
+        }
+    }
+
+    private fun releaseFrames(formId: String) {
+        frameCacheGenerations.computeIfAbsent(formId) { AtomicLong() }.incrementAndGet()
+        val animation = (states[formId]?.value as? CardAnimState.Ready)?.animation ?: return
+        val prefix = "${animation.versionKey}#"
+        synchronized(frameCacheLock) {
+            for (index in 0 until animation.frameCount) {
+                frameCache.remove(prefix + index)
+            }
+        }
+    }
+
+    // ==================== 同步主流程 ====================
+
+    private fun stateFlowInternal(formId: String): MutableStateFlow<CardAnimState> =
+        states.computeIfAbsent(formId) { MutableStateFlow(CardAnimState.Loading) }
+
+    private fun fallbackToUnavailable(flow: MutableStateFlow<CardAnimState>) {
+        if (flow.value !is CardAnimState.Ready) flow.value = CardAnimState.Unavailable
+    }
+
+    private fun publishReady(flow: MutableStateFlow<CardAnimState>, animation: CardAnimation) {
+        val current = flow.value
+        if (current is CardAnimState.Ready) {
+            if (current.animation.versionKey == animation.versionKey) return
+            // 版本更新：旧版本的帧不再使用，连同在途解码一起作废，避免继续占内存缓存
+            releaseFrames(animation.formId)
+        }
+        flow.value = CardAnimState.Ready(animation)
+    }
+
+    private suspend fun syncForm(env: AppEnv, formId: String) {
+        val flow = stateFlowInternal(formId)
+        val rootDir = formDir(env, formId)
+        val disk = withContext(Dispatchers.IO) { readDiskState(rootDir) }
+        if (disk != null) {
+            // 已有当前格式的缓存：先立即出图，再在后台检查 CDN 是否有更新
+            publishReady(flow, disk.toAnimation(formId, rootDir))
+            schedulePrune(env, formId, rootDir)
+        }
+        val url = swfUrl(formId)
+        if (url == null) {
+            if (disk == null) fallbackToUnavailable(flow)
+            return
+        }
+        when (val result = fetchSwf(url, disk?.lastModified)) {
+            FetchResult.NotModified -> {
+                if (disk == null) fallbackToUnavailable(flow)
+            }
+            is FetchResult.Fetched -> handleFetched(env, flow, formId, rootDir, disk, result)
+            FetchResult.Failed -> {
+                env.log(Tag, "fetch $formId failed, cached=${disk != null}")
+                if (disk == null) fallbackToUnavailable(flow)
+            }
+        }
+    }
+
+    private suspend fun handleFetched(
+        env: AppEnv,
+        flow: MutableStateFlow<CardAnimState>,
+        formId: String,
+        rootDir: File,
+        disk: DiskState?,
+        result: FetchResult.Fetched,
+    ) {
+        val body = result.body
+        val hash = sha256Hex(body)
+        if (disk != null && disk.sourceHash == hash) {
+            // 源文件没变，只更新 Last-Modified（供下次 If-Modified-Since 使用）
+            val updated = disk.copy(lastModified = result.lastModified)
+            if (updated != disk) {
+                withContext(Dispatchers.IO) { writeDiskState(rootDir, updated) }
+            }
+            return
+        }
+        if (!renderAndCommit(env, flow, formId, rootDir, body, result.lastModified)) {
+            fallbackToUnavailable(flow)
+        }
+    }
+
+    // ==================== 下载 ====================
+
+    private sealed interface FetchResult {
+        data object NotModified : FetchResult
+        class Fetched(val body: ByteArray, val lastModified: String?) : FetchResult
+        data object Failed : FetchResult
+    }
+
+    /** 形态 id → CDN 上的 SWF 地址；id 里的十六进制字母统一转大写。 */
+    private fun swfUrl(formId: String): String? {
+        val trimmed = formId.trim()
+        val raw = when {
+            trimmed.startsWith("0x", ignoreCase = true) -> trimmed.substring(2)
+            trimmed.startsWith("x", ignoreCase = true) -> trimmed.substring(1)
+            else -> trimmed
+        }
+        if (raw.isEmpty() || raw.length > 16 || raw.any { !it.isHexDigit() }) return null
+        return SwfUrlPrefix + "0x" + raw.uppercase() + ".swf"
+    }
+
+    private fun Char.isHexDigit(): Boolean =
+        this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
+
+    /**
+     * 请求 SWF。CDN 对无 query 的地址会缓存十年，所以必须每次带随机 query 打回源站，
+     * 再靠 `If-Modified-Since` 让源站回答 304 省下重复下载。
+     */
+    private suspend fun fetchSwf(url: String, ifModifiedSince: String?): FetchResult = withContext(Dispatchers.IO) {
+        val separator = if (url.contains('?')) '&' else '?'
+        val requestUrl = "$url${separator}t=${Random.nextInt(1, 1_000_000_000)}"
+        var connection: HttpURLConnection? = null
+        try {
+            connection = (URI.create(requestUrl).toURL().openConnection() as HttpURLConnection).apply {
+                connectTimeout = ConnectTimeoutMs
+                readTimeout = ReadTimeoutMs
+                requestMethod = "GET"
+                instanceFollowRedirects = true
+                useCaches = false
+                setRequestProperty("Accept", "*/*")
+                setRequestProperty("User-Agent", "Mozilla/5.0")
+                if (!ifModifiedSince.isNullOrBlank()) {
+                    setRequestProperty("If-Modified-Since", ifModifiedSince)
+                }
+            }
+            when (connection.responseCode) {
+                HttpURLConnection.HTTP_NOT_MODIFIED -> FetchResult.NotModified
+                in 200..299 -> {
+                    val body = connection.inputStream.use { it.readBytes() }
+                    val lastModified = connection.getHeaderField("Last-Modified")?.takeIf { it.isNotBlank() }
+                    FetchResult.Fetched(body, lastModified)
+                }
+                else -> FetchResult.Failed
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            FetchResult.Failed
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    private fun sha256Hex(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    // ==================== 渲染与写入 ====================
+
+    private suspend fun renderAndCommit(
+        env: AppEnv,
+        flow: MutableStateFlow<CardAnimState>,
+        formId: String,
+        rootDir: File,
+        source: ByteArray,
+        lastModified: String?,
+    ): Boolean {
+        val versionName = withContext(Dispatchers.IO) { createVersionName(rootDir) }
+        val versionDir = File(rootDir, versionName)
+        val framesDir = File(versionDir, FramesDirName)
+        var committed = false
+        try {
+            withContext(Dispatchers.IO) { framesDir.mkdirs() }
+            val rendered = withContext(renderDispatcher) {
+                renderFrames(source, framesDir)
+            } ?: return false
+            val state = DiskState(
+                lastModified = lastModified,
+                sourceHash = sha256Hex(source),
+                versionDirName = versionName,
+                frameRate = rendered.frameRate,
+                frameCount = rendered.boxes.size,
+                canvasWidth = rendered.canvasWidth,
+                canvasHeight = rendered.canvasHeight,
+                boxes = rendered.boxes,
+            )
+            withContext(Dispatchers.IO) { writeDiskState(rootDir, state) }
+            committed = true
+            publishReady(flow, state.toAnimation(formId, rootDir))
+            schedulePrune(env, formId, rootDir)
+            return true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            env.log(Tag, "render $formId failed: ${e.message}")
+            return false
+        } finally {
+            if (!committed) {
+                // 未提交的版本目录（半成品帧）在后台清掉，不占调用线程
+                scope.launch { runCatching { versionDir.deleteRecursively() } }
+            }
+        }
+    }
+
+    private suspend fun renderFrames(
+        source: ByteArray,
+        framesDir: File,
+    ): RenderedFrames? {
+        val movie = SwfParser.parse(source)
+        val frameCount = movie.frameCount
+        if (frameCount !in 1..MaxFrameCount) return null
+        val renderer = SwfMovieRenderer(movie)
+        val frameRate = movie.frameRate.takeIf { it.isFinite() && it in MinFrameRate..MaxFrameRate }
+            ?: DefaultFrameRate
+
+        // 1. 全局统一变换：以整段动画所有帧的几何包围盒（含描边、滤镜外扩）为基准，
+        // 取对所有帧都相同的缩放与原点，保证帧与帧之间逐像素对齐、不发生错位。
+        val scene = renderer.computeSceneBounds() ?: return null
+        if (!scene.width.isFinite() || !scene.height.isFinite() || scene.width <= 0f || scene.height <= 0f) return null
+        val sceneArea = scene.width.toDouble() * scene.height.toDouble()
+        if (!sceneArea.isFinite() || sceneArea <= 0.0) return null
+        var scale = min(
+            TargetOutputDimPx / max(scene.width, scene.height),
+            sqrt(MaxOutputArea.toDouble() / sceneArea).toFloat(),
+        )
+        scale = min(scale, MaxOutputPxPerTwip)
+        if (!scale.isFinite() || scale <= 0f) return null
+        var width = 0
+        var height = 0
+        var attempts = 0
+        while (true) {
+            width = ceil(scene.width * scale + CanvasPaddingPx * 2f).toInt()
+            height = ceil(scene.height * scale + CanvasPaddingPx * 2f).toInt()
+            if (width <= 0 || height <= 0) return null
+            if (fitsOutputCanvas(width, height)) break
+            if (++attempts > 8) return null
+            val dimFactor = min(
+                MaxOutputDim.toFloat() / max(width, height),
+                sqrt(MaxOutputArea.toDouble() / (width.toLong() * height)).toFloat(),
+            )
+            scale *= min(0.95f, dimFactor)
+            if (!scale.isFinite() || scale <= 0f) return null
+        }
+        val baseTx = CanvasPaddingPx - scene.xMin * scale
+        val baseTy = CanvasPaddingPx - scene.yMin * scale
+        if (!baseTx.isFinite() || !baseTy.isFinite()) return null
+        val base = SwfMatrix(a = scale, d = scale, tx = baseTx, ty = baseTy)
+
+        // 2. 逐帧用同一变换渲染，按实际可见像素（alpha > 0）裁剪保存，并记录在公共画布里的位置。
+        //    帧与帧之间互不依赖：按 worker 数并行渲染，每个 worker 持有独立的渲染器实例
+        //    （形状/位图/画刷缓存互不共享），并复用同一组离屏画布与像素缓冲，各自写不同的帧文件。
+        if (!framesDir.isDirectory && !framesDir.mkdirs()) return null
+        val crops = arrayOfNulls<PixelBox>(frameCount)
+        val workerCount = min(frameCount, renderWorkers)
+        if (workerCount <= 1) {
+            val bitmap = ImageBitmap(width, height)
+            val pixels = IntArray(width * height)
+            for (frame in 0 until frameCount) {
+                currentCoroutineContext().ensureActive()
+                renderer.renderFrameInto(frame, width, height, base, bitmap, pixels)
+                crops[frame] = cropAndWriteFrame(pixels, width, height, frame, framesDir)
+            }
+        } else {
+            val nextFrame = AtomicInteger(0)
+            coroutineScope {
+                val jobs = ArrayList<Deferred<Unit>>(workerCount)
+                for (worker in 0 until workerCount) {
+                    // 主渲染器已经算过场景包围盒并缓存了快照，交给 0 号 worker 复用
+                    val workerRenderer = if (worker == 0) renderer else SwfMovieRenderer(movie)
+                    jobs.add(
+                        async(renderWorkerDispatcher) {
+                            val bitmap = ImageBitmap(width, height)
+                            val pixels = IntArray(width * height)
+                            while (true) {
+                                val frame = nextFrame.getAndIncrement()
+                                if (frame >= frameCount) break
+                                currentCoroutineContext().ensureActive()
+                                workerRenderer.renderFrameInto(frame, width, height, base, bitmap, pixels)
+                                crops[frame] = cropAndWriteFrame(pixels, width, height, frame, framesDir)
+                            }
+                        },
+                    )
+                }
+                jobs.awaitAll()
+            }
+        }
+
+        // 3. 公共画布取所有帧可见区域的并集：帧坐标全部相对这块公共画布归一化
+        var unionLeft = Int.MAX_VALUE
+        var unionTop = Int.MAX_VALUE
+        var unionRight = -1
+        var unionBottom = -1
+        for (box in crops) {
+            if (box == null) continue
+            if (box.left < unionLeft) unionLeft = box.left
+            if (box.top < unionTop) unionTop = box.top
+            if (box.right > unionRight) unionRight = box.right
+            if (box.bottom > unionBottom) unionBottom = box.bottom
+        }
+        if (unionRight <= unionLeft || unionBottom <= unionTop) return null
+        val unionWidth = unionRight - unionLeft
+        val unionHeight = unionBottom - unionTop
+        val boxes = ArrayList<FrameBox>(frameCount)
+        for (box in crops) {
+            if (box == null) {
+                boxes.add(FrameBox.Empty)
+                continue
+            }
+            boxes.add(
+                FrameBox(
+                    left = (box.left - unionLeft).toFloat() / unionWidth,
+                    top = (box.top - unionTop).toFloat() / unionHeight,
+                    right = (box.right - unionLeft).toFloat() / unionWidth,
+                    bottom = (box.bottom - unionTop).toFloat() / unionHeight,
+                ),
+            )
+        }
+        return RenderedFrames(frameRate, unionWidth, unionHeight, boxes)
+    }
+
+    private fun fitsOutputCanvas(width: Int, height: Int): Boolean =
+        width in 1..MaxOutputDim && height in 1..MaxOutputDim && width.toLong() * height <= MaxOutputArea
+
+    /** 把一帧像素按实际可见范围（alpha > 阈值）裁剪并写成 PNG，返回裁剪框；空帧返回 null。 */
+    private fun cropAndWriteFrame(
+        pixels: IntArray,
+        width: Int,
+        height: Int,
+        frame: Int,
+        framesDir: File,
+    ): PixelBox? {
+        val box = alphaBBox(pixels, width, height, CropAlphaThreshold) ?: return null
+        val cropWidth = box.right - box.left
+        val cropHeight = box.bottom - box.top
+        val cropped = IntArray(cropWidth * cropHeight)
+        for (row in 0 until cropHeight) {
+            System.arraycopy(
+                pixels,
+                (box.top + row) * width + box.left,
+                cropped,
+                row * cropWidth,
+                cropWidth,
+            )
+        }
+        File(framesDir, frameFileName(frame)).writeBytes(PngEncoder.encodeArgb(cropWidth, cropHeight, cropped))
+        return box
+    }
+
+    private fun frameFileName(index: Int): String = FrameFilePrefix + index.toString().padStart(3, '0') + ".png"
+
+    // ==================== 像素范围工具 ====================
+
+    /** [right] / [bottom] 为开区间（最大可见像素 + 1）。 */
+    private class PixelBox(
+        val left: Int,
+        val top: Int,
+        val right: Int,
+        val bottom: Int,
+    )
+
+    private fun alphaBBox(argb: IntArray, width: Int, height: Int, threshold: Int): PixelBox? {
+        var minX = Int.MAX_VALUE
+        var minY = Int.MAX_VALUE
+        var maxX = -1
+        var maxY = -1
+        for (y in 0 until height) {
+            val row = y * width
+            for (x in 0 until width) {
+                val alpha = argb[row + x] ushr 24
+                if (alpha > threshold) {
+                    if (x < minX) minX = x
+                    if (x > maxX) maxX = x
+                    if (y < minY) minY = y
+                    if (y > maxY) maxY = y
+                }
+            }
+        }
+        if (maxX < 0) return null
+        return PixelBox(minX, minY, maxX + 1, maxY + 1)
+    }
+
+    // ==================== 磁盘缓存 ====================
+
+    private data class DiskState(
+        val lastModified: String?,
+        val sourceHash: String,
+        val versionDirName: String,
+        val frameRate: Float,
+        val frameCount: Int,
+        val canvasWidth: Int,
+        val canvasHeight: Int,
+        val boxes: List<FrameBox>,
+    ) {
+        fun toAnimation(formId: String, rootDir: File): CardAnimation = CardAnimation(
+            formId = formId,
+            versionKey = "$formId/$versionDirName",
+            versionDirName = versionDirName,
+            framesDir = File(File(rootDir, versionDirName), FramesDirName),
+            frameRate = frameRate,
+            canvasWidth = canvasWidth,
+            canvasHeight = canvasHeight,
+            boxes = boxes,
+        )
+    }
+
+    private class RenderedFrames(
+        val frameRate: Float,
+        val canvasWidth: Int,
+        val canvasHeight: Int,
+        val boxes: List<FrameBox>,
+    )
+
+    private fun formDir(env: AppEnv, formId: String): File {
+        val name = formId.lowercase().map { ch ->
+            if (ch.isLetterOrDigit() || ch == '_' || ch == '-') ch else '_'
+        }.joinToString("").ifEmpty { "_" }
+        return File(File(env.cacheDir, CacheDirName), name)
+    }
+
+    private fun createVersionName(rootDir: File): String {
+        val base = System.currentTimeMillis()
+        var candidate = "$VersionDirPrefix$base"
+        var suffix = 1
+        while (File(rootDir, candidate).exists()) {
+            candidate = "${VersionDirPrefix}${base}_$suffix"
+            suffix++
+        }
+        return candidate
+    }
+
+    private fun writeDiskState(rootDir: File, state: DiskState) {
+        val buffer = ByteArrayOutputStream()
+        DataOutputStream(buffer).use { data ->
+            data.writeInt(StateMagic)
+            data.writeInt(StateSchema)
+            val lastModified = state.lastModified
+            data.writeBoolean(lastModified != null)
+            if (lastModified != null) data.writeUTF(lastModified)
+            data.writeUTF(state.sourceHash)
+            data.writeUTF(state.versionDirName)
+            data.writeFloat(state.frameRate)
+            data.writeInt(state.frameCount)
+            data.writeInt(state.canvasWidth)
+            data.writeInt(state.canvasHeight)
+            for (box in state.boxes) {
+                data.writeFloat(box.left)
+                data.writeFloat(box.top)
+                data.writeFloat(box.right)
+                data.writeFloat(box.bottom)
+            }
+        }
+        rootDir.mkdirs()
+        val target = File(rootDir, StateFileName)
+        val temp = File(rootDir, "$StateFileName.tmp")
+        try {
+            temp.writeBytes(buffer.toByteArray())
+            moveFile(temp, target)
+        } finally {
+            if (temp.exists()) temp.delete()
+        }
+    }
+
+    private fun moveFile(source: File, target: File) {
+        try {
+            Files.move(
+                source.toPath(),
+                target.toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE,
+            )
+        } catch (_: AtomicMoveNotSupportedException) {
+            Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        } catch (_: IOException) {
+            Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+
+    private fun readDiskState(rootDir: File): DiskState? {
+        val file = File(rootDir, StateFileName)
+        if (!file.isFile) return null
+        return try {
+            DataInputStream(BufferedInputStream(file.inputStream())).use { data ->
+                if (data.readInt() != StateMagic) return null
+                if (data.readInt() != StateSchema) return null
+                val lastModified = if (data.readBoolean()) data.readUTF() else null
+                val sourceHash = data.readUTF()
+                val versionDirName = data.readUTF()
+                val frameRate = data.readFloat()
+                val frameCount = data.readInt()
+                val canvasWidth = data.readInt()
+                val canvasHeight = data.readInt()
+                if (!isSafeDirName(versionDirName)) return null
+                if (sourceHash.isEmpty()) return null
+                if (frameCount !in 1..MaxFrameCount) return null
+                if (!frameRate.isFinite() || frameRate !in MinFrameRate..MaxFrameRate) return null
+                if (canvasWidth !in 1..MaxOutputDim || canvasHeight !in 1..MaxOutputDim) return null
+                if (canvasWidth.toLong() * canvasHeight > MaxOutputArea) return null
+                val boxes = ArrayList<FrameBox>(frameCount)
+                repeat(frameCount) {
+                    val box = FrameBox(data.readFloat(), data.readFloat(), data.readFloat(), data.readFloat())
+                    if (!box.isFinite()) return null
+                    if (!box.isEmpty && (box.left < -FrameBoxEpsilon || box.top < -FrameBoxEpsilon ||
+                            box.right > 1f + FrameBoxEpsilon || box.bottom > 1f + FrameBoxEpsilon)
+                    ) {
+                        return null
+                    }
+                    boxes.add(box)
+                }
+                val framesDir = File(File(rootDir, versionDirName), FramesDirName)
+                if (!framesDir.isDirectory) return null
+                for (index in 0 until frameCount) {
+                    if (!boxes[index].isEmpty && !File(framesDir, frameFileName(index)).isFile) return null
+                }
+                DiskState(
+                    lastModified = lastModified?.takeIf { it.isNotBlank() },
+                    sourceHash = sourceHash,
+                    versionDirName = versionDirName,
+                    frameRate = frameRate,
+                    frameCount = frameCount,
+                    canvasWidth = canvasWidth,
+                    canvasHeight = canvasHeight,
+                    boxes = boxes,
+                )
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun isSafeDirName(name: String): Boolean =
+        name.isNotEmpty() && name != "." && name != ".." && SafeDirName.matches(name)
+
+    /** 延迟清理旧版本目录：等界面切到新版本后再删，避免正在显示的帧文件被提前删掉。 */
+    private fun schedulePrune(env: AppEnv, formId: String, rootDir: File) {
+        scope.launch {
+            delay(OldVersionDeleteDelayMs)
+            val active = (stateFlowInternal(formId).value as? CardAnimState.Ready)?.animation?.versionDirName
+            val keep = active ?: readDiskState(rootDir)?.versionDirName ?: return@launch
+            val versions = rootDir.listFiles { f -> f.isDirectory && f.name.startsWith(VersionDirPrefix) } ?: return@launch
+            for (dir in versions) {
+                if (dir.name == keep) continue
+                if (!dir.deleteRecursively()) {
+                    env.log(Tag, "delete old version ${dir.name} failed for $formId")
+                }
+            }
+            val temp = File(rootDir, "$StateFileName.tmp")
+            if (temp.exists()) temp.delete()
+        }
+    }
+
+    private fun frameKey(animation: CardAnimation, index: Int): String = "${animation.versionKey}#$index"
+}

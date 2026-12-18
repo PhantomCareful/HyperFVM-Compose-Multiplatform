@@ -1,5 +1,6 @@
 package com.careful.hyperfvm.compose.screen.cardDetail
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,7 +26,9 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -46,9 +50,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.component.card.strongAccentCardColors
+import com.careful.hyperfvm.compose.component.image.AnimatedCardImage
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerActionsSheet
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerItem
+import com.careful.hyperfvm.compose.data.cardanim.CardAnimState
+import com.careful.hyperfvm.compose.data.cardanim.CardAnimations
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierAdjustment
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierRef
@@ -90,6 +97,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.hasCalculationItems
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialCooldown
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialHealth
 import com.careful.hyperfvm.compose.data.cardDetail.toNoteSections
+import com.careful.hyperfvm.compose.data.datapack.PackImages
+import com.careful.hyperfvm.compose.data.settings.CardFormCanvasMode
+import com.careful.hyperfvm.compose.data.settings.CardFormImageMode
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
@@ -112,6 +122,7 @@ import com.careful.hyperfvm.compose.ui.isTabletLayout
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -141,6 +152,12 @@ private val BigImageMaxWidth = 180.dp
 
 /** 大图宽高比：数据包里的 `_big` 图统一是 200×175。 */
 private const val BigImageAspectRatio = 200f / 175f
+
+/**
+ * 动态图画布从静态占位比例展开到实际比例时的弹簧：临界阻尼无回弹，
+ * 参数沿用项目里结果区显隐的 miuix 弹簧常用组合。
+ */
+private val FormCanvasExpandSpec = folmeSpring<Float>(damping = 1.0f, response = 0.35f)
 
 /** 形态小图按原始尺寸显示：数据包里的卡图本身就是 40×50，与目录页的 DefenseCardRow 一致。 */
 internal val FormThumbWidth = 40.dp
@@ -300,6 +317,10 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             // 退出页面（返回上一页、切到别的卡）把还没落盘的改动补写：
             // 防抖窗口里改的最后一下不会丢。
             if (touched) card?.let { serviceConfigStore.flush(it.id) }
+            // 详情页关闭后这些图不再显示：释放本卡各形态的动图帧缓存与数据包图片缓存，
+            // 避免离开后仍把解码位图留在内存里；磁盘上的帧与图片保留，下次进入按需重新解码。
+            card?.let { CardAnimations.release(it.forms.map { form -> form.image }) }
+            PackImages.clearCache()
         }
     }
     // 星级倍率表实际叠的加值：食神谱 / 图鉴的增幅 + 品阶附加倍率 + 结晶的增幅倍率
@@ -854,6 +875,8 @@ private fun CardBaseInfoTab(
 ) {
     val explanationEntries = remember(card) { card.traits }
     val noteSections = remember(card) { card.notes.toNoteSections() }
+    val settings = LocalAppSettings.current
+    val formImageMode = settings.cardFormImageMode
     LazyColumn(
         // 铺满内容区：内容不满一屏时空白处的手势也能进列表，顶栏折叠与回弹才会响应。
         modifier = Modifier.fillMaxSize(),
@@ -867,7 +890,13 @@ private fun CardBaseInfoTab(
         if (card.warning.isNotBlank()) {
             item(key = "warning") { WarningCard(title = "劝退提示", summary = card.warning) }
         }
-        item(key = "gallery") { FormGallery(card.forms) }
+        item(key = "gallery") {
+            FormGallery(
+                forms = card.forms,
+                animated = formImageMode == CardFormImageMode.Animated,
+                adaptiveCanvas = settings.cardFormCanvasMode == CardFormCanvasMode.Adaptive,
+            )
+        }
         item(key = "baseInfoTitle") { SmallTitle("基础信息") }
         item(key = "baseInfo") { FormListCard(card.forms, card.profile) }
         items(card.certificates, key = { "certificate-${it.title}" }) { certificate ->
@@ -910,9 +939,17 @@ private fun CardBaseInfoTab(
  *
  * 1-3 种形态排一行，4 种（金卡）排两行，与 Java 版的四格容器一致。
  * 单张最大 180dp：一行放三张时按可用宽度等分，避免窄屏被裁掉。
+ *
+ * [animated] 为 true 时大图展示动态形象（加载失败回退静态图）；数据导出沿用默认的静态图。
+ * [adaptiveCanvas] 默认为 false（与设置里的默认「固定尺寸」一致），仅在启用动态形象且为 true 时
+ * 画布宽度固定、高度按公共画布比例自适应；否则动态图仍限制在 200×175 的固定画布里。
  */
 @Composable
-internal fun FormGallery(forms: List<CardForm>) {
+internal fun FormGallery(
+    forms: List<CardForm>,
+    animated: Boolean = false,
+    adaptiveCanvas: Boolean = false,
+) {
     val rows = if (forms.size <= 3) listOf(forms) else forms.chunked(2)
     val nameMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -943,17 +980,85 @@ internal fun FormGallery(forms: List<CardForm>) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             rows.forEach { rowForms ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
-                ) {
-                    rowForms.forEach { form ->
-                        FormPoster(form = form, width = itemWidth, nameSize = nameSize)
-                    }
-                }
+                FormRow(
+                    forms = rowForms,
+                    itemWidth = itemWidth,
+                    gap = gap,
+                    nameSize = nameSize,
+                    animated = animated,
+                    adaptiveCanvas = adaptiveCanvas,
+                )
             }
         }
     }
+}
+
+/**
+ * 一行形态大图。
+ *
+ * 静态图模式与动态图的「固定尺寸」偏好沿用 200×175 固定画布；
+ * 动态图选了「自适应」时不限制画布高度：宽度固定为 [itemWidth]，每个形态按公共画布宽高比
+ * 算出自然高度，同一行统一取最高值当画布高度，较矮的动图靠下摆放，一行内底边与形态名对齐。
+ */
+@Composable
+private fun FormRow(
+    forms: List<CardForm>,
+    itemWidth: Dp,
+    gap: Dp,
+    nameSize: TextUnit,
+    animated: Boolean,
+    adaptiveCanvas: Boolean,
+) {
+    // 只有动态图 + 自适应画布时才按公共画布宽高比放开高度，其余情况一律 200×175 固定画布。
+    val adaptive = animated && adaptiveCanvas
+    val aspectRatios = if (adaptive) {
+        forms.map { form ->
+            key(form.image) { rememberFormAnimAspectRatio(form.image) }
+        }
+    } else {
+        List(forms.size) { BigImageAspectRatio }
+    }
+    // 固定宽度下高度 = 宽度 / 宽高比；取最小宽高比得到行内最高值。
+    val imageHeight = aspectRatios.minOrNull()?.let { itemWidth / it } ?: (itemWidth / BigImageAspectRatio)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+    ) {
+        forms.forEachIndexed { index, form ->
+            FormPoster(
+                form = form,
+                width = itemWidth,
+                imageHeight = imageHeight,
+                imageAspectRatio = aspectRatios[index],
+                nameSize = nameSize,
+                animated = animated,
+            )
+        }
+    }
+}
+
+/**
+ * 形态动图公共画布的宽高比；加载中或不可用（回退静态图）时按静态大图比例占位。
+ *
+ * 动图就绪后比例变化用弹簧平滑过渡，避免首次加载完成时画布高度突然跳开。
+ */
+@Composable
+private fun rememberFormAnimAspectRatio(formId: String): Float {
+    val stateFlow = remember(formId) { CardAnimations.stateFlow(formId) }
+    val state by stateFlow.collectAsState()
+    val target = (state as? CardAnimState.Ready)?.animation?.let { animation ->
+        if (animation.canvasWidth > 0 && animation.canvasHeight > 0) {
+            animation.canvasWidth.toFloat() / animation.canvasHeight
+        } else {
+            BigImageAspectRatio
+        }
+    } ?: BigImageAspectRatio
+    val aspectRatio by animateFloatAsState(
+        targetValue = target,
+        animationSpec = FormCanvasExpandSpec,
+        label = "formAnimAspectRatio",
+    )
+    return aspectRatio
 }
 
 /**
@@ -988,21 +1093,51 @@ private fun unifiedFormNameSize(
     return FormNameMinSize
 }
 
-/** 一张大图 + 形态名。 */
+/**
+ * 一张大图 + 形态名；[animated] 为 true 时大图走动态形象。
+ *
+ * 动态图模式下画布高度取本行统一值 [imageHeight]，动图按自身公共画布宽高比 [imageAspectRatio]
+ * 算出实际高度，靠下摆放在画布里，与同行的其他形态底边对齐。
+ */
 @Composable
-private fun FormPoster(form: CardForm, width: Dp, nameSize: TextUnit) {
+private fun FormPoster(
+    form: CardForm,
+    width: Dp,
+    imageHeight: Dp,
+    imageAspectRatio: Float,
+    nameSize: TextUnit,
+    animated: Boolean,
+) {
     Column(
         modifier = Modifier.width(width),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        PackImage(
-            id = form.bigImage,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(BigImageAspectRatio),
-            contentDescription = form.name,
-            contentScale = ContentScale.Fit,
-        )
+        if (animated) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(imageHeight),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                AnimatedCardImage(
+                    formId = form.image,
+                    staticImageId = form.bigImage,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(imageAspectRatio),
+                    contentDescription = form.name,
+                )
+            }
+        } else {
+            PackImage(
+                id = form.bigImage,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(BigImageAspectRatio),
+                contentDescription = form.name,
+                contentScale = ContentScale.Fit,
+            )
+        }
         Text(
             text = form.name,
             modifier = Modifier.padding(top = 4.dp),

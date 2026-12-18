@@ -34,6 +34,12 @@ interface DataImageDecoder {
 
     /** 从内存字节解码（Compose 资源里的动图帧等）。 */
     fun decodeBytes(bytes: ByteArray, sampleSize: Int = 1): ImageBitmap?
+
+    /**
+     * 由 non-premultiplied ARGB 像素直接构建图片（行优先），
+     * 用于渲染管线内部的离屏图层与滤镜结果，避免走 PNG 编解码。
+     */
+    fun decodeArgb(width: Int, height: Int, argb: IntArray): ImageBitmap?
 }
 
 expect fun createDataImageDecoder(): DataImageDecoder

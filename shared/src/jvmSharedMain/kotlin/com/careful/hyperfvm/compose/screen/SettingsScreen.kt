@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.careful.hyperfvm.compose.data.settings.CardFormImageMode
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.LocalUpdateSettings
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
@@ -54,6 +55,10 @@ import kotlin.math.roundToInt
 private val PagerGestureOptions = listOf("默认", "跨轴拦截")
 /** 下标与 [com.careful.hyperfvm.compose.data.settings.CloseAction] 对应。 */
 private val CloseActionOptions = listOf("最小化至托盘", "直接退出")
+/** 下标与 [com.careful.hyperfvm.compose.data.settings.CardFormImageMode] 对应。 */
+private val CardFormImageModeOptions = listOf("静态图", "动态图")
+/** 下标与 [com.careful.hyperfvm.compose.data.settings.CardFormCanvasMode] 对应。 */
+private val CardFormCanvasModeOptions = listOf("固定尺寸", "自适应")
 
 /** 缩放输入的过滤：只放行纯数字，留空是合法中间态；粘贴进来的其它字符整段回退。 */
 private val ScaleDigitsOnly = InputTransformation {
@@ -216,6 +221,27 @@ fun SettingsScreen(outerPadding: PaddingValues) {
                                 onSelectedIndexChange = { index -> update { it.copy(pagerInterceptionMode = index) } },
                             )
                         }
+                    }
+                }
+            }
+
+            item(key = "cardDatabase") {
+                SmallTitle("防御卡全能数据库")
+                AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    AppDropdownPreference(
+                        title = "防御卡形象展示偏好",
+                        items = CardFormImageModeOptions,
+                        selectedIndex = settings.cardFormImageMode,
+                        onSelectedIndexChange = { index -> update { it.copy(cardFormImageMode = index) } },
+                    )
+                    // 仅动态图才有画布尺寸可选：静态图固定是 200×175。
+                    AnimatedVisibility(visible = settings.cardFormImageMode == CardFormImageMode.Animated) {
+                        AppDropdownPreference(
+                            title = "画布尺寸偏好",
+                            items = CardFormCanvasModeOptions,
+                            selectedIndex = settings.cardFormCanvasMode,
+                            onSelectedIndexChange = { index -> update { it.copy(cardFormCanvasMode = index) } },
+                        )
                     }
                 }
             }

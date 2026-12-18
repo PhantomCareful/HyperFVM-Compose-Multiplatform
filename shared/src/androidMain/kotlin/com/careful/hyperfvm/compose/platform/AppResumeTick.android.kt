@@ -46,7 +46,7 @@ actual fun rememberAppResumeTick(): Int {
 }
 
 /** 一路往上找 ContextWrapper，拿到真正承载窗口的 Activity。 */
-private fun Context.findLifecycleOwner(): LifecycleOwner? {
+internal fun Context.findLifecycleOwner(): LifecycleOwner? {
     var current: Context = this
     while (current is ContextWrapper) {
         if (current is ComponentActivity) return current

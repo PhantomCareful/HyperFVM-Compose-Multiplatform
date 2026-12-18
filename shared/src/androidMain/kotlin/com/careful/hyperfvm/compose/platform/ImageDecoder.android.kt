@@ -57,4 +57,11 @@ private class BitmapRegionImageDecoder : DataImageDecoder {
     } catch (_: Exception) {
         null
     }
+
+    override fun decodeArgb(width: Int, height: Int, argb: IntArray): ImageBitmap? = try {
+        if (width <= 0 || height <= 0 || argb.size < width * height) null
+        else Bitmap.createBitmap(argb, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()
+    } catch (_: Exception) {
+        null
+    }
 }

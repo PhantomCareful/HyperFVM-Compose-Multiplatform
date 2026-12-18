@@ -2,7 +2,10 @@ package com.careful.hyperfvm.compose.platform
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Image as SkiaImage
+import org.jetbrains.skia.ImageInfo
 import java.awt.Rectangle
 import java.io.BufferedInputStream
 import java.io.File
@@ -64,6 +67,37 @@ private class DesktopDataImageDecoder : DataImageDecoder {
         // 和 CMP 解码 drawable 用的是同一套原生解码器。
         // sampleSize 目前只有动图帧调用（300×350，固定传 1），暂不做降采样。
         SkiaImage.makeFromEncoded(bytes).toComposeImageBitmap()
+    }.getOrNull()
+
+    override fun decodeArgb(width: Int, height: Int, argb: IntArray): ImageBitmap? = runCatching {
+        require(width > 0 && height > 0 && argb.size >= width * height)
+        // Compose 的 ImageBitmap 要求预乘像素；按 Skia 的 RGBA_8888 字节顺序（r,g,b,a）一次转换完成。
+        val bytes = ByteArray(width * height * 4)
+        var p = 0
+        for (i in 0 until width * height) {
+            val c = argb[i]
+            val a = (c ushr 24) and 0xFF
+            if (a == 0) {
+                p += 4
+                continue
+            }
+            val r = (c ushr 16) and 0xFF
+            val g = (c ushr 8) and 0xFF
+            val b = c and 0xFF
+            if (a == 255) {
+                bytes[p++] = r.toByte()
+                bytes[p++] = g.toByte()
+                bytes[p++] = b.toByte()
+                bytes[p++] = 255.toByte()
+            } else {
+                bytes[p++] = ((r * a + 127) / 255).toByte()
+                bytes[p++] = ((g * a + 127) / 255).toByte()
+                bytes[p++] = ((b * a + 127) / 255).toByte()
+                bytes[p++] = a.toByte()
+            }
+        }
+        val info = ImageInfo(width, height, ColorType.RGBA_8888, ColorAlphaType.PREMUL)
+        SkiaImage.makeRaster(info, bytes, width * 4).toComposeImageBitmap()
     }.getOrNull()
 
     /**
