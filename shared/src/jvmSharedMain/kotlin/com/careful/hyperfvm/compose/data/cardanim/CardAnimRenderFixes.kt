@@ -1,0 +1,79 @@
+package com.careful.hyperfvm.compose.data.cardanim
+
+/**
+ * 动图渲染修复位：每个位对应一类只影响部分 SWF 的渲染 / 解码修复。
+ *
+ * 缓存 state 里记录两样东西：该 SWF 涉及哪些修复位（features，由 [swfRenderFixes] 从解析结果
+ * 判定），以及生成缓存时渲染器已包含哪些修复位（appliedFixes）。读缓存时只有「涉及了尚未应用
+ * 的修复位」才失效重建，其余形态继续复用，不再因为新增修复全量重建。
+ *
+ * 新增修复位时：如果旧版本解析器在生成缓存时已能判定该特性（例如新的位图格式 / 滤镜类型），
+ * 检测加进 [swfRenderFixes] 即可让历史缓存自动按位失效；若是全新的检测口径，旧缓存没有
+ * 特征位可查，需要像 [LegacyPaletteHexIds] 一样给旧 schema 配一份一次性迁移清单。
+ */
+internal object RenderFix {
+    /** DefineBitsLossless2 format 3（8-bit 调色板）位图解码修复。 */
+    const val Lossless2Palette = 1 shl 0
+
+    /** 当前渲染器已包含的全部修复位。 */
+    const val Current = Lossless2Palette
+}
+
+/** 该 SWF 的渲染内容涉及哪些修复位；只看解析后可达、实际会被绘制的位图。 */
+internal fun swfRenderFixes(movie: SwfMovie): Int {
+    var fixes = 0
+    for (def in movie.bitmaps.values) {
+        if (def.code == 36 && def.payload.size > 2 && (def.payload[2].toInt() and 0xFF) == 3) {
+            fixes = fixes or RenderFix.Lossless2Palette
+            break
+        }
+    }
+    return fixes
+}
+
+/**
+ * schema 6 时代旧缓存里使用了 format 3 调色板位图的形态（SWF hex id 的小写裸串）。
+ *
+ * 这些形态在旧版本渲染时缺层（例如神农氏神使 / 圣神 / 四转的后背火焰），升到 schema 7
+ * 必须重新渲染；不在清单里的形态没有受这次修复影响，旧缓存读取时直接迁移沿用，避免全量
+ * 重建。清单由 2026-12 全量扫描 CDN 上 CardLibrary 登记的 707 个 SWF 得到（36 个含
+ * DefineBitsLossless2 format 3 位图）。
+ */
+internal val LegacyPaletteHexIds: Set<String> = setOf(
+    "11120780",
+    "1112078e",
+    "1112078f",
+    "1112085d",
+    "1112206d",
+    "11122100",
+    "1112210e",
+    "1112210f",
+    "1112236a",
+    "1112236b",
+    "1112236c",
+    "1112236d",
+    "11122660",
+    "1112266e",
+    "1112266f",
+    "1112280a",
+    "1112280b",
+    "1112280c",
+    "1112280d",
+    "11122860",
+    "1112286e",
+    "1112286f",
+    "1112298a",
+    "1112298b",
+    "1112298c",
+    "1112298d",
+    "11131090",
+    "1113109e",
+    "1113109f",
+    "1139068a",
+    "1139068b",
+    "1139068c",
+    "1139068d",
+    "11120210",
+    "1112021e",
+    "1112021f",
+)

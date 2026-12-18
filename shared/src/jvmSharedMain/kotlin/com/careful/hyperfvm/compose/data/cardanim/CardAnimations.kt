@@ -115,14 +115,18 @@ internal object CardAnimations {
 
     private const val StateMagic = 0x48464131
     /**
-     * 7：支持 DefineBitsLossless2 的 format 3（8-bit 调色板）位图；神农氏神使 / 圣神的火焰层
-     *    此前因解码失败没有画出来，旧缓存要重新生成；
+     * 7：支持 DefineBitsLossless2 的 format 3（8-bit 调色板）位图；state 增加 SWF 渲染修复位
+     *    （features / appliedFixes），升级后仅涉及 format 3 的形态（[LegacyPaletteHexIds]）
+     *    需要重建，schema 6 的其余缓存读取时直接迁移沿用；
      * 6：头部精灵统一沿用身体精灵的舞台矩阵（盘盘鸡主时间轴把头部摆在身体右侧，schema 5 渲染出的帧头身分离），
      *    旧缓存要重新生成；
      * 5：身体 / 头拆分的卡片（盘盘鸡、猫猫盘及其进化形态）把头部精灵合成进根精灵；
      * 4：帧图由无滤波 PNG 改为有损 WebP（扩展名 .webp）。
      */
     private const val StateSchema = 7
+
+    /** schema 6：没有渲染修复位字段，读取时按 [LegacyPaletteHexIds] 判断是否受 format 3 修复影响。 */
+    private const val LegacySchema = 6
 
     /**
      * 公共画布（几何包围盒）最长边的目标像素数，决定动图清晰度。
@@ -419,6 +423,12 @@ internal object CardAnimations {
             withContext(Dispatchers.IO) { clearUnreadableCache(rootDir) }
         }
         if (disk != null) {
+            if (disk.legacySchema) {
+                // 旧 schema 的缓存已确认不受新修复影响：顺手升级成当前格式，避免每次重复查迁移清单
+                withContext(Dispatchers.IO) {
+                    runCatching { writeDiskState(rootDir, disk.copy(legacySchema = false)) }
+                }
+            }
             // 已有当前格式的缓存：先立即出图，再在后台检查 CDN 是否有更新
             publishReady(flow, disk.toAnimation(formId, rootDir))
             schedulePrune(env, formId, rootDir)
@@ -473,6 +483,12 @@ internal object CardAnimations {
 
     /** 形态 id → CDN 上的 SWF 地址；id 里的十六进制字母统一转大写。 */
     private fun swfUrl(formId: String): String? {
+        val raw = swfHexId(formId) ?: return null
+        return SwfUrlPrefix + "0x" + raw.uppercase() + ".swf"
+    }
+
+    /** 形态 id 去掉可选前缀后的裸十六进制串（保持原大小写）；非法 id 返回 null。 */
+    private fun swfHexId(formId: String): String? {
         val trimmed = formId.trim()
         val raw = when {
             trimmed.startsWith("0x", ignoreCase = true) -> trimmed.substring(2)
@@ -480,7 +496,7 @@ internal object CardAnimations {
             else -> trimmed
         }
         if (raw.isEmpty() || raw.length > 16 || raw.any { !it.isHexDigit() }) return null
-        return SwfUrlPrefix + "0x" + raw.uppercase() + ".swf"
+        return raw
     }
 
     private fun Char.isHexDigit(): Boolean =
@@ -555,6 +571,8 @@ internal object CardAnimations {
                 frameCount = rendered.boxes.size,
                 canvasWidth = rendered.canvasWidth,
                 canvasHeight = rendered.canvasHeight,
+                features = rendered.features,
+                appliedFixes = RenderFix.Current,
                 boxes = rendered.boxes,
             )
             withContext(Dispatchers.IO) { writeDiskState(rootDir, state) }
@@ -583,6 +601,7 @@ internal object CardAnimations {
         val frameCount = movie.frameCount
         if (frameCount !in 1..MaxFrameCount) return null
         val renderer = SwfMovieRenderer(movie)
+        val features = swfRenderFixes(movie)
         val frameRate = movie.frameRate.takeIf { it.isFinite() && it in MinFrameRate..MaxFrameRate }
             ?: DefaultFrameRate
 
@@ -688,7 +707,7 @@ internal object CardAnimations {
                 ),
             )
         }
-        return RenderedFrames(frameRate, unionWidth, unionHeight, boxes)
+        return RenderedFrames(frameRate, unionWidth, unionHeight, features, boxes)
     }
 
     private fun fitsOutputCanvas(width: Int, height: Int): Boolean =
@@ -766,6 +785,12 @@ internal object CardAnimations {
         val frameCount: Int,
         val canvasWidth: Int,
         val canvasHeight: Int,
+        /** 该 SWF 涉及的渲染修复位，见 [RenderFix]。 */
+        val features: Int,
+        /** 生成这份缓存时渲染器已包含的修复位。 */
+        val appliedFixes: Int,
+        /** 读自 schema 6 的旧缓存：确认不受新修复影响后可迁移成当前格式。 */
+        val legacySchema: Boolean = false,
         val boxes: List<FrameBox>,
     ) {
         fun toAnimation(formId: String, rootDir: File): CardAnimation = CardAnimation(
@@ -784,6 +809,7 @@ internal object CardAnimations {
         val frameRate: Float,
         val canvasWidth: Int,
         val canvasHeight: Int,
+        val features: Int,
         val boxes: List<FrameBox>,
     )
 
@@ -826,6 +852,8 @@ internal object CardAnimations {
             data.writeInt(state.frameCount)
             data.writeInt(state.canvasWidth)
             data.writeInt(state.canvasHeight)
+            data.writeInt(state.features)
+            data.writeInt(state.appliedFixes)
             for (box in state.boxes) {
                 data.writeFloat(box.left)
                 data.writeFloat(box.top)
@@ -865,7 +893,8 @@ internal object CardAnimations {
         return try {
             DataInputStream(BufferedInputStream(file.inputStream())).use { data ->
                 if (data.readInt() != StateMagic) return null
-                if (data.readInt() != StateSchema) return null
+                val schema = data.readInt()
+                if (schema != StateSchema && schema != LegacySchema) return null
                 val lastModified = if (data.readBoolean()) data.readUTF() else null
                 val sourceHash = data.readUTF()
                 val versionDirName = data.readUTF()
@@ -873,6 +902,22 @@ internal object CardAnimations {
                 val frameCount = data.readInt()
                 val canvasWidth = data.readInt()
                 val canvasHeight = data.readInt()
+                val features: Int
+                val appliedFixes: Int
+                if (schema == StateSchema) {
+                    features = data.readInt()
+                    appliedFixes = data.readInt()
+                    // 含当前渲染器不认识的修复位：缓存来自更新的版本，保守重建
+                    if ((features and RenderFix.Current.inv()) != 0) return null
+                    // 涉及这份缓存生成时尚未应用的修复：重建
+                    if ((features and appliedFixes.inv()) != 0) return null
+                } else {
+                    // schema 6 旧缓存没有修复位：只有确认 SWF 不含 format 3 位图的形态能沿用
+                    val id = swfHexId(rootDir.name)?.lowercase()
+                    if (id != null && id in LegacyPaletteHexIds) return null
+                    features = 0
+                    appliedFixes = RenderFix.Current
+                }
                 if (!isSafeDirName(versionDirName)) return null
                 if (sourceHash.isEmpty()) return null
                 if (frameCount !in 1..MaxFrameCount) return null
@@ -903,6 +948,9 @@ internal object CardAnimations {
                     frameCount = frameCount,
                     canvasWidth = canvasWidth,
                     canvasHeight = canvasHeight,
+                    features = features,
+                    appliedFixes = appliedFixes,
+                    legacySchema = schema != StateSchema,
                     boxes = boxes,
                 )
             }
