@@ -862,15 +862,51 @@ internal class SwfMovieRenderer(private val movie: SwfMovie) {
         return decodePng(width, height, pixels)
     }
 
-    /** DefineBitsLossless2：format 5 = 预乘 32-bit ARGB，format 6 = 预乘 16-bit ARGB4444。 */
+    /**
+     * DefineBitsLossless2：format 3 = 预乘 8-bit 调色板，format 5 = 预乘 32-bit ARGB，
+     * format 6 = 预乘 16-bit ARGB4444。
+     *
+     * format 3 的调色板不在标签头里，而是与行对齐的索引像素一起被 zlib 压缩：解压后先是
+     * `[colorCount] × 4` 字节 RGBA 调色板，随后每行 `(width + 3) and 3.inv()` 字节的调色板索引。
+     */
     private fun decodeLossless2(payload: ByteArray): ImageBitmap? {
         if (payload.size < 7) return null
         val format = payload[2].toInt() and 0xFF
         val width = u16le(payload, 3)
         val height = u16le(payload, 5)
         if (width <= 0 || height <= 0 || width > 4096 || height > 4096) return null
-        val raw = inflateZlib(payload, 7, payload.size - 7) ?: return null
+        val dataStart = if (format == 3) 8 else 7
+        if (payload.size <= dataStart) return null
+        val raw = inflateZlib(payload, dataStart, payload.size - dataStart) ?: return null
         return when (format) {
+            3 -> {
+                val colorCount = (payload[7].toInt() and 0xFF) + 1
+                val tableBytes = colorCount * 4
+                val rowStride = (width + 3) and 3.inv()
+                if (raw.size < tableBytes + rowStride * height) return null
+                val palette = IntArray(colorCount)
+                var p = 0
+                for (i in 0 until colorCount) {
+                    val a = raw[p + 3].toInt() and 0xFF
+                    val r = raw[p].toInt() and 0xFF
+                    val g = raw[p + 1].toInt() and 0xFF
+                    val b = raw[p + 2].toInt() and 0xFF
+                    p += 4
+                    val rr = if (a == 0) 0 else minOf(255, r * 255 / a)
+                    val gg = if (a == 0) 0 else minOf(255, g * 255 / a)
+                    val bb = if (a == 0) 0 else minOf(255, b * 255 / a)
+                    palette[i] = (a shl 24) or (rr shl 16) or (gg shl 8) or bb
+                }
+                val pixels = IntArray(width * height)
+                for (y in 0 until height) {
+                    val src = tableBytes + y * rowStride
+                    val dst = y * width
+                    for (x in 0 until width) {
+                        pixels[dst + x] = palette[raw[src + x].toInt() and 0xFF]
+                    }
+                }
+                decodePng(width, height, pixels)
+            }
             5 -> {
                 if (raw.size < width * height * 4) return null
                 val pixels = IntArray(width * height)
