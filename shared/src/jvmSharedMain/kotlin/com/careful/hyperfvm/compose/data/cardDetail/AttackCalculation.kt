@@ -134,6 +134,52 @@ internal object AttackRoutes {
     )
 
     /**
+     * A 型穿透类·直射类（直线射击类/A型穿透类（不可过火，不可反弹）/A.直射类，名单「无」）：
+     * 天蝎座精灵 / 工程猪 / 双刃蛇 / 元素蛇共用这一路。
+     *
+     * 子弹沿正前方直飞并附带穿透效果，但不可过火、不可反弹——A 型穿透类不在平射增幅
+     * 的名单里，也吃不到反弹增伤（[AttackRoute.rebound] 关闭）；四张卡的 CSV 拐卡名单
+     * 全是「无」，吃不到任何名单类 / 子弹类增幅，只吃内部四段与全能增幅（战旗马）。
+     * 子弹穿透本身只是命中沿途多只老鼠，不改变路线类别，也不拆行。
+     */
+    val StraightPiercing: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = emptySet(), rebound = false),
+    )
+
+    /**
+     * A 型穿透类·直射类 + 追踪增幅（御风马）：龙卷风贯穿整行，不可过火、不可反弹。
+     *
+     * 御风马（直线射击类/A型穿透类（不可过火，不可反弹）/A.直射类）的 CSV 拐卡名单是
+     * 「塔利亚神使」，实际塔利亚神使全部形态都能增幅，所以这一路吃追踪增幅（名单类）
+     * 而不是平射；塔利亚的倍率乘进每一行的增幅攻击力列（不限形态，见 `thaliaTrackingSlot`）。
+     * 龙卷风不能被反弹，[AttackRoute.rebound] 关闭；另挂全能槽（战旗马）。
+     */
+    val StraightPiercingTracking: List<AttackRoute> = listOf(
+        AttackRoute(
+            label = "",
+            categories = setOf(AmplifierCategory.Tracking),
+            rebound = false,
+        ),
+    )
+
+    /**
+     * A 型穿透类·直射类 + 喷壶增幅（云霞马）：云雾子弹向前方三行依次喷射，不可过火、不可反弹。
+     *
+     * 云霞马的 CSV 拐卡名单是「喷壶增幅卡」（图标 x11122530 魔杖蛇），实际可被魔杖蛇与
+     * 塔拉萨神使增幅（`spraySlot`），所以这一路吃喷壶增幅（名单类）而不是平射；
+     * 云雾子弹不可被反弹，[AttackRoute.rebound] 关闭；另挂全能槽（战旗马）。
+     * 与 [StraightSpray] 同为喷壶增幅，但那边是弹珠汽水的弹射子弹，
+     * 这边是 A 型穿透类的直射云雾子弹。
+     */
+    val StraightPiercingSpray: List<AttackRoute> = listOf(
+        AttackRoute(
+            label = "",
+            categories = setOf(AmplifierCategory.Spray),
+            rebound = false,
+        ),
+    )
+
+    /**
      * 枪塔（管线类/枪塔类）：前方三行各一发、正后方一发，四发子弹都沿水平线直飞。
      *
      * 正后方那发只是方向相反，仍落在水平线上，与前后直飞的水管同一口径，

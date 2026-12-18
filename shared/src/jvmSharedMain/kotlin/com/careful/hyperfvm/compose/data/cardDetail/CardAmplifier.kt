@@ -376,6 +376,23 @@ internal fun antiAirTrackingSlot(): AmplifierSlot = AmplifierSlot(
 )
 
 /**
+ * 塔利亚任意形态的追踪增幅槽（御风马专用）：只放塔利亚神使，不限形态。
+ *
+ * 御风马（直线射击类/A型穿透类（不可过火，不可反弹）/A.直射类）的 CSV 拐卡名单只有
+ * 「塔利亚神使」一位，塔利亚全部形态（不转 / 三转 / 四转 / 终转）都能增幅；
+ * 精灵龙不增幅它，不列进候选。与专业防空槽 [antiAirTrackingSlot] 的区别是那边只有
+ * 四转 / 终转形态能增幅（[ThaliaLateForms]），这里不限定形态；
+ * 也不并入 [spiceTigerThaliaTrackingSlot]（那张是火箭猪的香料虎 + 塔利亚双候选）。
+ * 塔利亚的终转形态另有「叠加增幅」开关（[ThaliaEnvoyCard.crossRowBoost]）。
+ */
+internal fun thaliaTrackingSlot(): AmplifierSlot = AmplifierSlot(
+    category = AmplifierCategory.Tracking,
+    candidates = listOf(
+        AmplifierRef(ThaliaEnvoyCard.id, AmplifierCategory.Tracking),
+    ),
+)
+
+/**
  * 只认精灵龙的追踪增幅槽（咖喱龙虾炮）：只放精灵龙，不限形态。
  *
  * 咖喱龙虾炮（追踪类/群轰追踪）的 CSV 拐卡名单只有「精灵龙」一位——塔利亚神使

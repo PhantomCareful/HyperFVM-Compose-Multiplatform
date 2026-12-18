@@ -41,6 +41,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CharcoalGrilledSeaStar
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChefTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CherryPuddingCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateThrowerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CloudHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeeCupCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeeKettleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ColaDogCard
@@ -59,6 +60,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.DevourDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DianaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DianyiEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DizzyChickenCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleBladeSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleLayerFrozenXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleLayerXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleWaterPipeCard
@@ -68,7 +70,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.DualGunCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EggBoilerThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EggStealingDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ElectricTigerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ElementSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EnergyCatCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.EngineerPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ErosEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EvilAvocadoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FenjiHorseCard
@@ -169,6 +173,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.RotatingCoffeeKettleCa
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SagittariusElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SaladThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SausageCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ScorpioElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShieldDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShootingTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShotgunCowCard
@@ -215,6 +220,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.WarmStovePupCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WaterTeaCupCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WindAirdropPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WindmillDragonCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.WindRiderHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WineGlassLampCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WoodenPlateCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.XiaolongbaoCard
@@ -268,6 +274,19 @@ internal object CardLibrary {
      * 弹珠汽水的弹珠子弹在命中目标周围 3×3/5×5 范围内弹射，CSV 拐卡名单是「喷壶增幅卡」——
      * 实际生效的是魔杖蛇与塔拉萨神使（海洋女神），走喷壶增幅路线（[AttackRoutes.StraightSpray]），
      * 不吃平射、不可反弹，挂喷壶 / 全能槽。
+     * 「直线射击类/A型穿透类（不可过火，不可反弹）/A.直射类」的 6 张卡（星座卡天蝎座精灵
+     * + 5 张生肖卡工程猪 / 双刃蛇 / 元素蛇 / 御风马 / 云霞马）：子弹沿正前方直飞并附带穿透，
+     * 不可过火、不可反弹，都不挂反弹槽。
+     * 天蝎座精灵 / 工程猪 / 双刃蛇 / 元素蛇的 CSV 拐卡名单是「无」，吃不到任何名单类 /
+     * 子弹类增幅，只挂全能槽（战旗马），四张共用只吃全能增幅的直射路线
+     * （[AttackRoutes.StraightPiercing]）；天蝎座精灵的二转未开放，只记两个形态（分解表 11 行），
+     * 带食神谱「海鲜烧烤」与图鉴「攻速提升10%」，工程猪带图鉴「攻击力提升5%」。
+     * 御风马的拐卡名单是塔利亚神使，全部形态都能增幅，走追踪增幅路线
+     * （[AttackRoutes.StraightPiercingTracking]），挂追踪槽（[thaliaTrackingSlot]）与全能槽，
+     * 星级表按不转 / 一转两条曲线。
+     * 云霞马的拐卡名单是「喷壶增幅卡」（图标指魔杖蛇），可被魔杖蛇与塔拉萨神使增幅，
+     * 走喷壶增幅路线（[AttackRoutes.StraightPiercingSpray]），挂喷壶槽（[spraySlot]）与全能槽，
+     * 星级表同样是不转 / 一转两条曲线，分解数据全是 0 照录。
      * 「投掷类/多线投手」的 6 张卡（三线投手：金卡尤弥尔神使 + 生肖卡勺勺兔 / 窃蛋龙；
      * 追踪投手：普通卡全能糖球投手 + 生肖卡幻影蛇 / 金乌马）：投掷物都是抛物线，
      * 吃投掷增幅而不是平射，「追踪」只是索敌方式；投掷物不会被反弹，都不挂反弹槽。
@@ -553,6 +572,16 @@ internal object CardLibrary {
         YinYangSnakeCard, // 阴阳蛇
         FenjiHorseCard, // 焚寂马
         MarbleSodaCard, // 弹珠汽水
+        // 直线射击类/A型穿透类（不可过火，不可反弹）/A.直射类：子弹直飞并附带穿透，不可过火、
+        // 不可反弹，都不挂反弹槽；天蝎座精灵 / 工程猪 / 双刃蛇 / 元素蛇拐卡名单是「无」，
+        // 只挂全能槽，走只吃全能增幅的直射路线；御风马可被塔利亚神使全部形态增幅（追踪增幅），
+        // 云霞马可被魔杖蛇与塔拉萨神使增幅（喷壶增幅）。
+        ScorpioElfCard, // 天蝎座精灵
+        EngineerPigCard, // 工程猪
+        DoubleBladeSnakeCard, // 双刃蛇
+        ElementSnakeCard, // 元素蛇
+        WindRiderHorseCard, // 御风马
+        CloudHorseCard, // 云霞马
         // 投掷类/多线投手：三线投手与追踪投手的投掷物都是抛物线，吃投掷增幅而不是平射；
         // 「追踪」只是索敌方式，不吃追踪增幅；投掷物不会被反弹，不挂反弹槽。
         YmirEnvoyCard, // 尤弥尔神使
