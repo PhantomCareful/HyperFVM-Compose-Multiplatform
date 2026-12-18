@@ -2,7 +2,7 @@ HyperFVM Compose Multiplatform
 Copyright 2026 Phantom Careful
 
 本项目的源代码以 Apache License, Version 2.0 授权，全文见同目录的 LICENSE 文件。
-项目名称与图标的使用另见第 4 条。
+项目名称与图标的使用另见第 5 条。
 
 以下内容不属于 Apache-2.0 的授权范围，需要单独取得权利人许可：
 
@@ -18,12 +18,13 @@ Copyright 2026 Phantom Careful
    中使用前请自行确认并取得权利人的合法授权。
 
    app_icon、ic_*.xml 等矢量图标与 HyperFVM.ico 由本项目自行设计绘制，
-   未在上文列明来源的图片如涉及第三方权利，按第 4 条联系处理。
+   未在上文列明来源的图片如涉及第三方权利，按第 5 条联系处理。
 
 2. Miuix 技能文档
 
-   skill/miuix-skill/ 与 .qoder/skills/miuix/ 整理自 Miuix 项目及其示例，
-   随 Miuix 自身的 Apache-2.0 许可使用。
+   skill/miuix-skill/ 与 .qoder/skills/miuix/ 来自 Miuix Skill 项目（MIT 许可）：
+   https://github.com/limczhh/miuix-skill
+   其内容整理自 Miuix 项目及其示例；Miuix 项目本身以 Apache-2.0 许可授权。
 
 3. 第三方组件
 
@@ -39,7 +40,16 @@ Copyright 2026 Phantom Careful
    - org.json：Public Domain
    - desktop/installer/ChineseSimplified.isl：Inno Setup License（官方简体中文翻译）
 
-4. 权利主张与联系
+4. 参考实现与致谢
+
+   动态形象（SWF）的滤镜与遮罩渲染（shared/src/jvmSharedMain/kotlin/com/careful/
+   hyperfvm/compose/data/cardanim/ 下的 SwfFilterProcessor 与 SwfRenderer 相关实现）
+   在行为与渲染效果上参考了 JPEXS Free Flash Decompiler 的 FFDec_lib（GNU LGPL v3）：
+   https://github.com/jindrapetrik/jpexs-decompiler
+   本项目以 Kotlin 独立重写实现，未复制其源代码，也未随发行包分发 JPEXS 的源代码
+   或二进制文件。
+
+5. 权利主张与联系
 
    本仓库仅出于非商业目的进行数据展示与社区交流，不销售任何游戏素材，
    也不代表游戏官方或任何权利人。HyperFVM 的名称与图标不随本许可证授予商标使用权。

@@ -59,7 +59,7 @@ internal class SwfMovieRenderer(private val movie: SwfMovie) {
     private var frameWidth = 0
     private var frameHeight = 0
 
-    /** 当前帧全局导出缩放（设备像素 / SWF 像素），JPEXS 滤镜的 scale 参数。 */
+    /** 当前帧全局导出缩放（设备像素 / SWF 像素），滤镜半径与偏移按它换算成设备像素。 */
     private var filterScale = 1f
 
     /**
@@ -359,7 +359,7 @@ internal class SwfMovieRenderer(private val movie: SwfMovie) {
         clearPaint.blendMode = BlendMode.Clear
         layerCanvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), clearPaint)
         layerCanvas.translate(-x0.toFloat(), -y0.toFloat())
-        // 颜色变换在滤镜之后应用（与 JPEXS / Flash 管线一致）：内容先用祖先 cxform 绘制。
+        // 颜色变换顺序遵循 SWF 显示模型：内容先带祖先 cxform 绘制，节点自身的 cxform 留到滤镜输出后再应用。
         drawNodeCore(layerCanvas, node, spriteFrame, matrix, parentCxform, depth)
         val paint = Paint()
         paint.blendMode = blend
@@ -420,9 +420,9 @@ internal class SwfMovieRenderer(private val movie: SwfMovie) {
     }
 
     /**
-     * 把遮罩节点按当前设备像素渲染成二值裁剪路径（alpha > 0 视为可见）。
-     * 与 JPEXS 的 `Helper.imageToShape` 遮罩算法一致：渐变淡出到透明、滤镜/颜色变换导致透明的地方
-     * 不参与遮罩；裁剪边界按整像素对齐。
+     * 把遮罩节点按当前设备像素渲染成二值裁剪路径：alpha > 0 的像素视为可见。
+     * 遮罩节点按普通节点绘制，渐变淡出到透明、滤镜或颜色变换导致透明的地方不参与裁剪；
+     * 裁剪边界按整像素对齐，纵向合并相同的像素区间以减少矩形数量。
      */
     private fun buildRasterMaskPath(
         node: SwfDisplayNode,
@@ -671,7 +671,7 @@ internal class SwfMovieRenderer(private val movie: SwfMovie) {
             ratios.add(0f)
             ratios.add(1f)
         } else {
-            // Flash/JPEXS 在非预乘空间逐通道线性插值；Skia 渐变按预乘 alpha 插值，
+            // SWF 渐变在非预乘空间逐通道线性插值；Skia 渐变按预乘 alpha 插值，
             // 直接使用会让半透明区 RGB 过量饱和，这里把每个色标区间细分成多段逼近非预乘曲线。
             val sub = 32
             val firstRatio = fill.stops[0].ratio.coerceIn(0f, 1f)

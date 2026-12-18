@@ -36,7 +36,7 @@ private data class ThanksAppEntry(
     val target: UrlTarget?,
 )
 
-/** 可跳转的四行：都指向各自的 GitHub 仓库，弹窗标题统一是 Github。 */
+/** 可跳转的六条：都指向各自的 GitHub 仓库，弹窗标题统一是 Github。 */
 private val ThanksAppEntries = listOf(
     ThanksAppEntry(
         title = "YuKongA/miuix",
@@ -46,6 +46,17 @@ private val ThanksAppEntries = listOf(
             title = "Github",
             subtitle = "miuix",
             url = "https://github.com/compose-miuix-ui/miuix",
+            iconRes = Res.drawable.ic_github,
+        ),
+    ),
+    ThanksAppEntry(
+        title = "limczhh/miuix-skill",
+        description = "一个适用于 Miuix 的开发参考与工作指南",
+        iconRes = Res.drawable.ic_github,
+        target = UrlTarget(
+            title = "Github",
+            subtitle = "miuix-skill",
+            url = "https://github.com/limczhh/miuix-skill",
             iconRes = Res.drawable.ic_github,
         ),
     ),
@@ -82,6 +93,17 @@ private val ThanksAppEntries = listOf(
             iconRes = Res.drawable.ic_github,
         ),
     ),
+    ThanksAppEntry(
+        title = "jindrapetrik/jpexs-decompiler",
+        description = "一个开源的 Flash SWF 反编译与资源提取工具（JPEXS Free Flash Decompiler），动态图的滤镜与遮罩渲染参考了它的行为与效果",
+        iconRes = Res.drawable.ic_github,
+        target = UrlTarget(
+            title = "Github",
+            subtitle = "jpexs-decompiler",
+            url = "https://github.com/jindrapetrik/jpexs-decompiler",
+            iconRes = Res.drawable.ic_github,
+        ),
+    ),
 )
 
 /** 辅助编码的两行，Java 版只挂了 clickable 没有 listener，这里保持纯展示。 */
@@ -101,9 +123,10 @@ private val ThanksAppToolEntries = listOf(
 )
 
 /**
- * 致谢页（App相关）：四条开源项目 + 两条 AI 辅助工具，与 Java 版 `activity_thanks_app.xml` 一致。
+ * 致谢页（App相关）：六条开源项目 + 两条 AI 辅助工具；开源项目在 Java 版
+ * `activity_thanks_app.xml` 四条的基础上补充了 JPEXS Free Flash Decompiler 与 miuix-skill。
  *
- * 卡1 的四行点击先弹外链确认框；卡2 的两行（Xiaomi MiMo 在上、DeepSeek 在下）
+ * 卡1 的六条点击先弹外链确认框；卡2 的两行（Xiaomi MiMo 在上、DeepSeek 在下）
  * 没有点击行为，不挂 clickable，但用 [pressable] 补上 [LocalIndication] 的点按阴影。
  * 行尾统一走 [ArrowPreference] 自带的箭头。
  */

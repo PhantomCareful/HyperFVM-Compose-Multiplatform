@@ -92,6 +92,7 @@ import com.careful.hyperfvm.compose.platform.RenderWarmup
 import com.careful.hyperfvm.compose.platform.isRenderWarmupActive
 import com.careful.hyperfvm.compose.screen.about.AboutScreen
 import com.careful.hyperfvm.compose.screen.about.CoContributorTeamScreen
+import com.careful.hyperfvm.compose.screen.about.OpenSourceLicensesScreen
 import com.careful.hyperfvm.compose.screen.about.ThanksAppScreen
 import com.careful.hyperfvm.compose.screen.about.ThanksGameScreen
 import com.careful.hyperfvm.compose.screen.announcement.AnnouncementScreen
@@ -935,6 +936,9 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     }
                     entry<Route.ThanksApp>(swipeDismiss = swipeBackDirection) {
                         ThanksAppScreen(onBack = { navigator.pop() })
+                    }
+                    entry<Route.OpenSourceLicenses>(swipeDismiss = swipeBackDirection) {
+                        OpenSourceLicensesScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.TodayLucky>(swipeDismiss = swipeBackDirection, transition = expansionTransition) {
                         TodayLuckyScreen(onBack = { navigator.pop() })

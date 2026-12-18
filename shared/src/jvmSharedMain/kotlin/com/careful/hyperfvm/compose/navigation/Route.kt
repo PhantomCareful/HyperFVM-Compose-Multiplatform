@@ -52,6 +52,9 @@ sealed interface Route : NavKey {
     /** 致谢页（App相关）。 */
     data object ThanksApp : Route
 
+    /** 开源许可页：Apache License 2.0 全文与 NOTICE 声明。 */
+    data object OpenSourceLicenses : Route
+
     /** 今日运势页：4 个不同速率播放的海星动图，定格算分。 */
     data object TodayLucky : Route
 
@@ -418,6 +421,7 @@ sealed interface Route : NavKey {
             CoContributorTeam -> "coContributorTeam"
             ThanksGame -> "thanksGame"
             ThanksApp -> "thanksApp"
+            OpenSourceLicenses -> "openSourceLicenses"
             TodayLucky -> "todayLucky"
             ResourceCalculator -> "resourceCalculator"
             CardOddsCalculator -> "cardOddsCalculator"
@@ -568,6 +572,7 @@ sealed interface Route : NavKey {
                 "coContributorTeam" -> CoContributorTeam
                 "thanksGame" -> ThanksGame
                 "thanksApp" -> ThanksApp
+                "openSourceLicenses" -> OpenSourceLicenses
                 "todayLucky" -> TodayLucky
                 "resourceCalculator" -> ResourceCalculator
                 "cardOddsCalculator" -> CardOddsCalculator

@@ -50,7 +50,6 @@ import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
-import com.careful.hyperfvm.compose.component.dialog.OpenSourceLicensesDialog
 import com.careful.hyperfvm.compose.component.dialog.UrlConfirmDialog
 import com.careful.hyperfvm.compose.component.dialog.UrlTarget
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
@@ -334,8 +333,6 @@ private fun AboutContent(
     val navigator = LocalNavigator.current
     // 外链确认框的状态提到列表外面，避免列表项被回收时弹窗一起销毁。
     var pendingUrl by remember { mutableStateOf<UrlTarget?>(null) }
-    // 开源许可弹层同理：内容是从资源读的全文，跟着页面存活就不再重复读盘。
-    var showLicenses by remember { mutableStateOf(false) }
 
     BgEffectBackground(
         // Effect Variant 固定 OS3、全屏固定开启；色块背景与颜色动画都跟着「高级材质」走：
@@ -466,7 +463,7 @@ private fun AboutContent(
                             ArrowPreference(
                                 title = "开源许可",
                                 summary = "Apache-2.0 许可证与第三方声明",
-                                onClick = { showLicenses = true },
+                                onClick = { navigator.push(Route.OpenSourceLicenses) },
                             )
                             ArrowPreference(
                                 title = "哔哩哔哩",
@@ -514,10 +511,6 @@ private fun AboutContent(
         UrlConfirmDialog(
             target = pendingUrl,
             onDismiss = { pendingUrl = null },
-        )
-        OpenSourceLicensesDialog(
-            show = showLicenses,
-            onDismiss = { showLicenses = false },
         )
     }
 }
