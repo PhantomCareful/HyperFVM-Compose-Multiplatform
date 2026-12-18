@@ -102,6 +102,12 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- 批量生成动态图：生成期间以前台服务在通知栏展示实时进度。 -->
+        <service
+            android:name=".data.cardanim.CardAnimGenerateService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <!-- 官方号投稿视频播放：MediaSessionService 发布媒体通知并提供后台播放的前台服务。 -->
         <service
             android:name=".component.video.BiliVideoPlaybackService"

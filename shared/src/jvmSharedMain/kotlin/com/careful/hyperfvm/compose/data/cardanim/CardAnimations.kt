@@ -223,25 +223,60 @@ internal object CardAnimations {
         pruneLegacyCacheOnce(env, formDirName(id))
         synchronized(jobLock) {
             if (jobs[id]?.isActive == true) return
-            val job = scope.launch(start = CoroutineStart.LAZY) {
-                try {
-                    syncForm(env, id)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Throwable) {
-                    env.log(Tag, "sync $id failed: ${e.message}")
-                    fallbackToUnavailable(stateFlowInternal(id))
-                } finally {
-                    val current = coroutineContext[Job]
-                    synchronized(jobLock) {
-                        if (jobs[id] === current) jobs.remove(id)
-                    }
-                }
-            }
+            val job = createSyncJob(env, id)
             jobs[id] = job
             job.start()
         }
     }
+
+    /**
+     * 确保某个形态的动图可用并挂起等待任务结束；返回 true 表示已就绪（可播放）。
+     *
+     * 与 [ensure] 共用同一张在途任务表：同一形态已有任务在跑时直接等它，不会重复下载渲染。
+     */
+    suspend fun ensureAndAwait(env: AppEnv, formId: String): Boolean {
+        val id = formId.trim()
+        if (id.isEmpty()) return false
+        pruneLegacyCacheOnce(env, formDirName(id))
+        val job = synchronized(jobLock) {
+            val existing = jobs[id]
+            if (existing?.isActive == true) {
+                existing
+            } else {
+                createSyncJob(env, id).also {
+                    jobs[id] = it
+                    it.start()
+                }
+            }
+        }
+        job.join()
+        return stateFlowInternal(id).value is CardAnimState.Ready
+    }
+
+    /** 某个形态是否已有当前格式的完整磁盘缓存（只查本地文件，不访问网络）。 */
+    suspend fun isCached(env: AppEnv, formId: String): Boolean {
+        val id = formId.trim()
+        if (id.isEmpty()) return false
+        return withContext(Dispatchers.IO) { readDiskState(formDir(env, id)) != null }
+    }
+
+    /** 创建一个尚未启动的同步任务；调用方负责登记到 [jobs] 并 start。 */
+    private fun createSyncJob(env: AppEnv, id: String): Job =
+        scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                syncForm(env, id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                env.log(Tag, "sync $id failed: ${e.message}")
+                fallbackToUnavailable(stateFlowInternal(id))
+            } finally {
+                val current = coroutineContext[Job]
+                synchronized(jobLock) {
+                    if (jobs[id] === current) jobs.remove(id)
+                }
+            }
+        }
 
     /** 同步取已解码的帧；没命中或该帧为空帧时返回 null。 */
     fun peekFrame(animation: CardAnimation, index: Int): ImageBitmap? {

@@ -12,6 +12,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import com.careful.hyperfvm.compose.data.cardanim.CardAnimGenerateController
+import com.careful.hyperfvm.compose.data.cardanim.ServiceCardAnimGenerateRunner
 import com.careful.hyperfvm.compose.data.fraud.FraudAuthKey
 import com.careful.hyperfvm.compose.data.image.DataImageDownloadController
 import com.careful.hyperfvm.compose.data.image.ServiceDownloadRunner
@@ -57,6 +59,8 @@ class MainActivity : ComponentActivity() {
 
         // 下载任务的执行者换成前台服务：需要通知栏进度与暂停/取消按钮。
         DataImageDownloadController.runner = ServiceDownloadRunner(applicationContext)
+        // 批量生成动态图的执行者同样换成前台服务：生成期间在通知栏展示实时进度。
+        CardAnimGenerateController.runner = ServiceCardAnimGenerateRunner(applicationContext)
 
         // 只在首次创建时读启动参数：配置变更重建时返回栈已从 Bundle 恢复，
         // 再消费一次会把用户从当时所在的页面重新拽到数据图页。
