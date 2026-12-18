@@ -180,6 +180,37 @@ internal object AttackRoutes {
     )
 
     /**
+     * A 型穿透类·回旋类（直线射击类/A型穿透类（不可过火，不可反弹）/B.回旋类，名单「无」）：
+     * 15周年猴赛雷 / 回旋虎共用这一路。
+     *
+     * 香蕉子弹 / 回旋镖子弹向前飞出后再飞回，附带穿透效果，但不可过火、不可反弹——
+     * A 型穿透类不在平射增幅的名单里，也吃不到反弹增伤（[AttackRoute.rebound] 关闭）；
+     * 两张卡的 CSV 拐卡名单全是「无」，吃不到任何名单类 / 子弹类增幅，只吃内部四段
+     * 与全能增幅（战旗马）。飞出 / 飞回的背击倍数与穿透只是命中判定，不改变路线类别，
+     * 也不拆行。
+     */
+    val StraightPiercingBoomerang: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = emptySet(), rebound = false),
+    )
+
+    /**
+     * A 型穿透类·回旋类 + 五向增幅（大师兔）：向前方三行各发回旋子弹，不可过火、不可反弹。
+     *
+     * 大师兔（直线射击类/A型穿透类（不可过火，不可反弹）/B.回旋类）的 CSV 拐卡名单是
+     * 「五向增幅卡」（图标 x1112258a 弗雷神使），但名单比 5 方向类窄——只有三转及以后的
+     * 弗雷神使能增幅多向类卡（`multiDirectionFiveWaySlot`），龙须面 / 五谷丰登 / 五行蛇都不列，
+     * 所以这一路吃五向增幅（名单类）；回旋子弹不可被反弹，[AttackRoute.rebound] 关闭；
+     * 另挂全能槽（战旗马）。
+     */
+    val StraightPiercingBoomerangFiveWay: List<AttackRoute> = listOf(
+        AttackRoute(
+            label = "",
+            categories = setOf(AmplifierCategory.FiveWay),
+            rebound = false,
+        ),
+    )
+
+    /**
      * 枪塔（管线类/枪塔类）：前方三行各一发、正后方一发，四发子弹都沿水平线直飞。
      *
      * 正后方那发只是方向相反，仍落在水平线上，与前后直飞的水管同一口径，

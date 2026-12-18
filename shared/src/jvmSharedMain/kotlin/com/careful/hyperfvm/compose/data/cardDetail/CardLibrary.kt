@@ -1,6 +1,7 @@
 package com.careful.hyperfvm.compose.data.cardDetail
 
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary11BoxCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary15MonkeyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary7CandleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary8CakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AntiAirCatCard
@@ -20,6 +21,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.BlazeTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BlueberrySignalTowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BoboChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BombPigCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.BoomerangTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BouncyChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BoxingHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BubbleDragonCard
@@ -140,6 +142,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MagicPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MajesticTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MaltoseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MarbleSodaCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MasterRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MeatballChefCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MechanicalDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MilkTeaPigCard
@@ -287,6 +290,15 @@ internal object CardLibrary {
      * 云霞马的拐卡名单是「喷壶增幅卡」（图标指魔杖蛇），可被魔杖蛇与塔拉萨神使增幅，
      * 走喷壶增幅路线（[AttackRoutes.StraightPiercingSpray]），挂喷壶槽（[spraySlot]）与全能槽，
      * 星级表同样是不转 / 一转两条曲线，分解数据全是 0 照录。
+     * 「直线射击类/A型穿透类（不可过火，不可反弹）/B.回旋类」的 3 张卡（普通卡15周年猴赛雷
+     * + 2 张生肖卡回旋虎 / 大师兔）：香蕉子弹 / 回旋镖子弹向前飞出后再飞回，附带穿透，
+     * 不可过火、不可反弹，都不挂反弹槽。15周年猴赛雷与回旋虎的 CSV 拐卡名单是「无」，
+     * 吃不到任何名单类 / 子弹类增幅，只挂全能槽（战旗马），共用只吃全能增幅的回旋路线
+     * （[AttackRoutes.StraightPiercingBoomerang]）；15周年猴赛雷只在 `card_data_1.csv` 里
+     * 有数据，那张表没有分解字段，分解一栏留空；三张卡都有真爱结晶。
+     * 大师兔的拐卡名单是「五向增幅卡」（图标指弗雷神使），只认三转及以后的弗雷神使
+     * （[multiDirectionFiveWaySlot]），走吃五向增幅的回旋路线
+     * （[AttackRoutes.StraightPiercingBoomerangFiveWay]），另挂全能槽。
      * 「投掷类/多线投手」的 6 张卡（三线投手：金卡尤弥尔神使 + 生肖卡勺勺兔 / 窃蛋龙；
      * 追踪投手：普通卡全能糖球投手 + 生肖卡幻影蛇 / 金乌马）：投掷物都是抛物线，
      * 吃投掷增幅而不是平射，「追踪」只是索敌方式；投掷物不会被反弹，都不挂反弹槽。
@@ -582,6 +594,12 @@ internal object CardLibrary {
         ElementSnakeCard, // 元素蛇
         WindRiderHorseCard, // 御风马
         CloudHorseCard, // 云霞马
+        // 直线射击类/A型穿透类（不可过火，不可反弹）/B.回旋类：回旋子弹飞出后再飞回，
+        // 不可过火、不可反弹，不挂反弹槽；15周年猴赛雷 / 回旋虎拐卡名单是「无」，
+        // 只挂全能槽；大师兔可被三转及以后的弗雷神使增幅（五向增幅）。
+        Anniversary15MonkeyCard, // 15周年猴赛雷
+        BoomerangTigerCard, // 回旋虎
+        MasterRabbitCard, // 大师兔
         // 投掷类/多线投手：三线投手与追踪投手的投掷物都是抛物线，吃投掷增幅而不是平射；
         // 「追踪」只是索敌方式，不吃追踪增幅；投掷物不会被反弹，不挂反弹槽。
         YmirEnvoyCard, // 尤弥尔神使
