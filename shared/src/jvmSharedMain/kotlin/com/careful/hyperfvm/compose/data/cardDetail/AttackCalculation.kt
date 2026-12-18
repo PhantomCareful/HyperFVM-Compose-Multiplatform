@@ -465,13 +465,19 @@ internal object AttackRoutes {
     )
 
     /**
-     * 固定轨迹（类海星类/旋涡类，元宝饺子鼎）：子弹沿螺旋固定轨迹飞行。
+     * 固定轨迹（类海星类/旋涡类的元宝饺子鼎 + 直线射击类/A型穿透类（不可过火，不可反弹）/
+     * C.固定轨迹类的 6 张卡：迷你披萨炉 / 灯影花糕 / 鲁班神使 / 神农氏神使 / 赖皮蛇 / 炎凰马）：
+     * 子弹 / 召唤物沿固定轨迹飞行。
      *
      * 固定轨迹是名单类增幅，按「子弹沿固定轨迹飞行」整类生效，
      * 与平射 / 投掷这些按弹道判定的子弹类增幅无关；不分方向，一路通吃。
+     * 六张 A 型穿透类卡的 CSV 拐卡名单都是「固定轨迹增幅卡」，全部形态都能增幅
+     * （音盒马 / 浮生茶 / 阿斯特神使，见 `fixedPathSlot`），另挂全能槽（战旗马）；
+     * A 型穿透类不可过火、不可反弹，元宝饺子鼎的子弹同样不会被反弹，
+     * [AttackRoute.rebound] 一律关闭，卡数据里都不挂反弹槽。
      */
     val FixedPath: List<AttackRoute> = listOf(
-        AttackRoute(label = "", categories = setOf(AmplifierCategory.FixedPath)),
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.FixedPath), rebound = false),
     )
 
     /**

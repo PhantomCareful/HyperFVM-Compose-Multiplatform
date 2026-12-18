@@ -35,7 +35,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  *
  * 售后服务：子弹沿螺旋固定轨迹飞行（[AttackRoutes.FixedPath]），
  * CSV 的拐卡名单是「固定轨迹增幅卡」，所以挂固定轨迹槽（[fixedPathSlot]，
- * 阿斯特神使 / 漂浮茶杯 / 音乐盒马三张任选）；子弹不会被反弹，不挂反弹槽。
+ * 音盒马 / 浮生茶 / 阿斯特神使三张任选）；子弹不会被反弹，不挂反弹槽。
  */
 internal object YuanbaoDumplingPotCard : DefenseCard {
 

@@ -273,7 +273,8 @@ private fun StarSection(
             attackScale = inputs.stackScale,
             // 太阳饼的「生产时间减少2秒」直接减在产火间隔行上。
             fireRateReduction = inputs.bonus.fireRateReduction,
-            // 面包家族（雷电长棍面包）的「攻击间隔减少1.5秒」直接减在攻击间隔行上。
+            // 面包家族（雷电长棍面包）的「攻击间隔减少1.5秒」与米其林雀烧对神农氏神使的
+            // 「攻击间隔减少0.6秒」都直接减在攻击间隔行上。
             attackIntervalReduction = inputs.bonus.attackIntervalReduction,
             // 品阶选中的附加体力：只有标了 fusionHealth 的体力块会用到。
             fusionHealthBonus = { kind -> fusion?.healthAt(fusionSelection, kind) ?: 0.0 },
@@ -633,8 +634,8 @@ internal fun buildColumns(
     blocks.flatMap { block ->
         val bonus = if (block.kind == StatKind.Amplify) amplifyBonus else 0.0
         val scale = if (block.kind == StatKind.Health) healthScale else 1.0
-        // 太阳饼的「生产时间减少N秒」只作用在产火间隔行上，面包家族的「攻击间隔减少1.5秒」
-        // 只作用在攻击间隔行上，两者都与冷却时间的直接减秒分开。
+        // 太阳饼的「生产时间减少N秒」只作用在产火间隔行上，面包家族与米其林雀烧的
+        // 「攻击间隔减少X秒」只作用在攻击间隔行上，两者都与冷却时间的直接减秒分开。
         val reduction = when (block.kind) {
             StatKind.FireRate -> fireRateReduction
             StatKind.AttackInterval -> attackIntervalReduction

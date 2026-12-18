@@ -37,8 +37,10 @@ private val HealthScalePattern = Regex("""体力提升(\d+(?:\.\d+)?)%""")
 private val CooldownReductionPattern = Regex("""冷却时间减少(\d+(?:\.\d+)?)秒""")
 
 /**
- * 「攻击间隔减少1.5秒」：目前只有雷电长棍面包的面包家族食神谱走这个句式。
+ * 「攻击间隔减少1.5秒」：雷电长棍面包的面包家族与神农氏神使的米其林雀烧都走这个句式。
  *
+ * 只认这一种写法：CSV 原文写「攻速降低0.6秒」（米其林雀烧）这类同义句式，
+ * 录入时统一改写为「攻击间隔减少X秒」，不在这里扩正则。
  * 直接按秒减在星级表的攻击间隔行上；与图鉴「攻速提升X%」按帧折算不是一回事。
  */
 private val AttackIntervalReductionPattern = Regex("""攻击间隔减少(\d+(?:\.\d+)?)秒""")

@@ -86,6 +86,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.FishboneCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FiveElementSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameOxCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.FlamePhoenixHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FloatingTeaCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FluteHorseCard
@@ -127,11 +128,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.JumpingChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.KingXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.KuberaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.KungFuDogCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.LaiPiSnakeCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.LanternCakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LaserDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LeoElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LibraElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LokiEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LoveBentoCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.LubanEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LuckyCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MacaronOvenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MachineGunCoffeeCupCard
@@ -146,6 +150,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MasterRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MeatballChefCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MechanicalDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MilkTeaPigCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MiniPizzaOvenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MouseCakeAirdropperCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MugwortCakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MusicBoxHorseCard
@@ -177,6 +182,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SagittariusElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SaladThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SausageCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ScorpioElfCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ShennongEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShieldDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShootingTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShotgunCowCard
@@ -299,6 +305,16 @@ internal object CardLibrary {
      * 大师兔的拐卡名单是「五向增幅卡」（图标指弗雷神使），只认三转及以后的弗雷神使
      * （[multiDirectionFiveWaySlot]），走吃五向增幅的回旋路线
      * （[AttackRoutes.StraightPiercingBoomerangFiveWay]），另挂全能槽。
+     * 「直线射击类/A型穿透类（不可过火，不可反弹）/C.固定轨迹类」的 6 张卡（普通卡迷你披萨炉 /
+     * 灯影花糕 + 金卡鲁班神使 / 神农氏神使 + 2 张生肖卡赖皮蛇 / 炎凰马）：子弹 / 召唤物沿固定轨迹飞行，
+     * 不可过火、不可反弹，都不挂反弹槽。六张卡的 CSV 拐卡名单都是「固定轨迹增幅卡」，
+     * 全部形态都能增幅（音盒马 / 浮生茶 / 阿斯特神使），走固定轨迹路线（[AttackRoutes.FixedPath]），
+     * 挂固定轨迹槽（[fixedPathSlot]）与全能槽（[universalSlot]）。
+     * 鲁班神使的合成材料是赖皮蛇与迷你披萨炉，神农氏神使的是炎凰马与灯影花糕，四组通过「相关卡片」互跳；
+     * 迷你披萨炉、赖皮蛇、鲁班神使、神农氏神使有真爱结晶，灯影花糕与炎凰马没有。
+     * 食神谱：迷你披萨炉吃多元料理、鲁班神使与赖皮蛇吃印度飞饼、神农氏神使与炎凰马吃米其林雀烧；
+     * 米其林雀烧对神农氏神使的 CSV 原文「攻速降低0.6秒」（卡面说明「攻速提升0.6秒」同义）
+     * 统一改写为「攻击间隔减少0.6秒」录入，按星级表攻击间隔行减秒计算。
      * 「投掷类/多线投手」的 6 张卡（三线投手：金卡尤弥尔神使 + 生肖卡勺勺兔 / 窃蛋龙；
      * 追踪投手：普通卡全能糖球投手 + 生肖卡幻影蛇 / 金乌马）：投掷物都是抛物线，
      * 吃投掷增幅而不是平射，「追踪」只是索敌方式；投掷物不会被反弹，都不挂反弹槽。
@@ -600,6 +616,15 @@ internal object CardLibrary {
         Anniversary15MonkeyCard, // 15周年猴赛雷
         BoomerangTigerCard, // 回旋虎
         MasterRabbitCard, // 大师兔
+        // 直线射击类/A型穿透类（不可过火，不可反弹）/C.固定轨迹类：子弹 / 召唤物沿固定轨迹飞行，
+        // 不可过火、不可反弹，不挂反弹槽；六张卡的拐卡名单都是「固定轨迹增幅卡」，
+        // 全部挂固定轨迹槽（音盒马 / 浮生茶 / 阿斯特神使任选）与全能槽（战旗马）。
+        MiniPizzaOvenCard, // 迷你披萨炉
+        LanternCakeCard, // 灯影花糕
+        LubanEnvoyCard, // 鲁班神使
+        ShennongEnvoyCard, // 神农氏神使
+        LaiPiSnakeCard, // 赖皮蛇
+        FlamePhoenixHorseCard, // 炎凰马
         // 投掷类/多线投手：三线投手与追踪投手的投掷物都是抛物线，吃投掷增幅而不是平射；
         // 「追踪」只是索敌方式，不吃追踪增幅；投掷物不会被反弹，不挂反弹槽。
         YmirEnvoyCard, // 尤弥尔神使
