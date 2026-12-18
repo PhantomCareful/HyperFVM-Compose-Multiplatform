@@ -114,8 +114,13 @@ internal object CardAnimations {
     private const val FrameFilePrefix = "f_"
 
     private const val StateMagic = 0x48464131
-    /** 4：帧图由无滤波 PNG 改为有损 WebP（扩展名 .webp），旧格式缓存读不出来会自动重新生成。 */
-    private const val StateSchema = 4
+    /**
+     * 6：头部精灵统一沿用身体精灵的舞台矩阵（盘盘鸡主时间轴把头部摆在身体右侧，schema 5 渲染出的帧头身分离），
+     *    旧缓存要重新生成；
+     * 5：身体 / 头拆分的卡片（盘盘鸡、猫猫盘及其进化形态）把头部精灵合成进根精灵；
+     * 4：帧图由无滤波 PNG 改为有损 WebP（扩展名 .webp）。
+     */
+    private const val StateSchema = 6
 
     /**
      * 公共画布（几何包围盒）最长边的目标像素数，决定动图清晰度。

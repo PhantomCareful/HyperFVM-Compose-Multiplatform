@@ -8,6 +8,8 @@ import java.util.zip.Inflater
  *
  * 1. 解压文件体并扫描顶层标签，只记录角色定义与 SymbolClass；
  * 2. 从 SymbolClass 中挑出卡片本体动画对应的根精灵（排除子弹、资源等其它 Movie）；
+ *    若卡片把身体与头拆成两个 Movie（`HeadMovie` 后缀，如盘盘鸡 / 猫猫盘），再按主时间轴
+ *    的摆放把两者合成为一个舞台根；
  * 3. 沿根精灵的放置引用做可达性遍历，只解析被用到的形状 / 变形形状 / 位图。
  *
  * 解析规则与 Flash 文件格式一致：位域按大端（MSB first）读取，RECT / MATRIX 等以字节对齐收尾。
@@ -24,6 +26,16 @@ internal object SwfParser {
         "FighterMovie",
         "Movie",
     )
+
+    /**
+     * 卡片把身体和头拆成两个 Movie 角色时的头部后缀（如 `DishChickenHeadMovie`、
+     * `MeowTrayHeadMovie`）：主时间轴把身体与头叠在同一帧、不同深度上，渲染时要一起合成。
+     * 盘盘鸡的主时间轴给头部摆的位置偏右，合成时头部沿用身体的舞台矩阵定位。
+     */
+    private const val HeadSymbolSuffix = "HeadMovie"
+
+    /** 合成舞台根允许的最大帧数：身体与头帧数互质时最小公倍数可能暴涨，超出就退回较长者的帧数。 */
+    private const val MaxComposedFrames = 512
 
     private data class TagRef(val code: Int, val off: Int, val len: Int) {
         val end: Int get() = off + len
@@ -50,16 +62,25 @@ internal object SwfParser {
         val spriteTags = HashMap<Int, TagRef>()
         val bitmapTags = HashMap<Int, TagRef>()
         val symbols = ArrayList<Pair<Int, String>>()
+        val stageOps = ArrayList<SwfTimelineOp>()
+        var stageFirstFrameDone = false
         var jpegTables: ByteArray? = null
 
         forEachTag(body, tagsStart, body.size) { tag ->
             when (tag.code) {
+                1 -> stageFirstFrameDone = true
                 2, 22, 32, 83 -> if (tag.len >= 2) shapeTags[u16le(body, tag.off)] = tag
                 46, 84 -> if (tag.len >= 2) morphTags[u16le(body, tag.off)] = tag
                 39 -> if (tag.len >= 4) spriteTags[u16le(body, tag.off)] = tag
                 6, 21, 35, 36 -> if (tag.len >= 2) bitmapTags[u16le(body, tag.off)] = tag
                 8 -> jpegTables = body.copyOfRange(tag.off, tag.end)
                 76 -> parseSymbolClass(body, tag, symbols)
+                // 主时间轴第一帧的摆放：身体 / 头拆分卡片靠它拿到两者的摆放位置与深度
+                4, 26, 70 -> if (!stageFirstFrameDone) {
+                    runCatching { parsePlace(body, tag) }.getOrNull()?.let { stageOps.add(it) }
+                }
+                5 -> if (!stageFirstFrameDone && tag.len >= 4) stageOps.add(SwfRemoveOp(u16le(body, tag.off + 2)))
+                28 -> if (!stageFirstFrameDone && tag.len >= 2) stageOps.add(SwfRemoveOp(u16le(body, tag.off)))
             }
         }
 
@@ -78,6 +99,11 @@ internal object SwfParser {
             ?: morphTags.keys.firstOrNull()
             ?: throw SwfFormatException("没有可用的角色定义")
 
+        // 身体与头拆成两个 Movie 的卡片：SymbolClass 里除身体 Movie 外还有一个 HeadMovie 精灵
+        val headIds = symbols.mapNotNull { (id, name) ->
+            if (id != resolvedRoot && id in spriteTags && simpleSymbolName(name).endsWith(HeadSymbolSuffix)) id else null
+        }
+
         val sprites = HashMap<Int, SwfSprite>()
         val shapes = HashMap<Int, SwfShapeCharacter>()
         val morphs = HashMap<Int, SwfMorphCharacter>()
@@ -85,6 +111,7 @@ internal object SwfParser {
         val visited = HashSet<Int>()
         val queue = ArrayDeque<Int>()
         queue.add(resolvedRoot)
+        for (id in headIds) queue.add(id)
         while (queue.isNotEmpty()) {
             val id = queue.removeFirst()
             if (!visited.add(id)) continue
@@ -133,6 +160,7 @@ internal object SwfParser {
             }
         }
 
+        var rootCharId = resolvedRoot
         if (resolvedRoot in shapes || resolvedRoot in morphs) {
             val synthetic = SwfSprite(
                 id = resolvedRoot,
@@ -151,11 +179,29 @@ internal object SwfParser {
                 ),
             )
             sprites[resolvedRoot] = synthetic
+        } else if (headIds.isNotEmpty() && resolvedRoot in sprites) {
+            val usedIds = HashSet<Int>().apply {
+                addAll(shapeTags.keys)
+                addAll(morphTags.keys)
+                addAll(spriteTags.keys)
+                addAll(bitmapTags.keys)
+            }
+            val stage = composeStageRoot(
+                bodyId = resolvedRoot,
+                headIds = headIds.filter { it in sprites },
+                sprites = sprites,
+                stageOps = stageOps,
+                usedIds = usedIds,
+            )
+            if (stage != null) {
+                sprites[stage.id] = stage
+                rootCharId = stage.id
+            }
         }
 
         return SwfMovie(
             frameRate = frameRate,
-            rootCharId = resolvedRoot,
+            rootCharId = rootCharId,
             sprites = sprites,
             shapes = shapes,
             morphs = morphs,
@@ -164,8 +210,140 @@ internal object SwfParser {
         )
     }
 
+    /**
+     * 把身体根精灵与拆出来的头部精灵按主时间轴第一帧的摆放合成一个舞台根。
+     *
+     * 盘盘鸡 / 猫猫盘及其进化形态把身体和头拆成 `XxxDefenseMovie` 与 `XxxHeadMovie` 两个角色，
+     * 主时间轴同帧把两者叠在不同深度上；原先只取身体精灵作根，头就丢了。舞台根第一帧按主时间轴
+     * 原深度摆放身体与头（颜色变换、滤镜一并沿用），其余帧留空让显示列表保持；帧数取各
+     * 精灵帧数的最小公倍数，子精灵从第 0 帧起随根帧号各自循环，与 Flash 主时间轴停在一帧、
+     * 子 Movie 各自播放的表现一致。
+     *
+     * 身体与头精灵共享同一角色坐标系（两者内部形状都画在角色原点附近，猫猫盘主时间轴也直接把二者
+     * 摆在同一位置）；盘盘鸡三个形态的主时间轴把头部摆在身体右侧（x 偏移 1500~2000 twips），
+     * 直接采信会让头与身体完全分离，因此头部矩阵统一沿用身体精灵的舞台矩阵。
+     */
+    private fun composeStageRoot(
+        bodyId: Int,
+        headIds: List<Int>,
+        sprites: Map<Int, SwfSprite>,
+        stageOps: List<SwfTimelineOp>,
+        usedIds: Set<Int>,
+    ): SwfSprite? {
+        if (headIds.isEmpty()) return null
+        val bodySprite = sprites[bodyId] ?: return null
+        val placed = LinkedHashMap<Int, SwfPlaceOp>()
+        for (op in stageOps) {
+            when (op) {
+                is SwfPlaceOp -> placed[op.depth] = op
+                is SwfRemoveOp -> placed.remove(op.depth)
+            }
+        }
+        val parts = ArrayList<SwfPlaceOp>()
+        val bodyPlacement = placed.values.firstOrNull { it.charId == bodyId }
+        // 头部与身体同属一个角色坐标系，统一用身体的舞台矩阵定位
+        val partMatrix = bodyPlacement?.matrix ?: SwfMatrix.Identity
+        parts.add(
+            SwfPlaceOp(
+                depth = bodyPlacement?.depth ?: 1,
+                move = false,
+                charId = bodyId,
+                matrix = partMatrix,
+                colorTransform = bodyPlacement?.colorTransform,
+                ratio = null,
+                clipDepth = bodyPlacement?.clipDepth,
+                filters = bodyPlacement?.filters,
+                blendMode = bodyPlacement?.blendMode,
+            ),
+        )
+        var insertDepth = (placed.values.maxOfOrNull { it.depth } ?: 1) + 1
+        var frameCount = bodySprite.frames.size
+        for (headId in headIds) {
+            val headSprite = sprites[headId] ?: continue
+            frameCount = lcmFrames(frameCount, headSprite.frames.size)
+            val headPlacement = resolveHeadPlacement(headId, headSprite, placed)
+            parts.add(
+                SwfPlaceOp(
+                    depth = headPlacement?.depth ?: insertDepth++,
+                    move = false,
+                    charId = headId,
+                    matrix = partMatrix,
+                    colorTransform = headPlacement?.colorTransform,
+                    ratio = null,
+                    clipDepth = headPlacement?.clipDepth,
+                    filters = headPlacement?.filters,
+                    blendMode = headPlacement?.blendMode,
+                ),
+            )
+        }
+        val ops = ArrayList<SwfPlaceOp>(parts.size)
+        var lastDepth = 0
+        for (part in parts.sortedBy { it.depth }) {
+            val depth = if (part.depth > lastDepth) part.depth else lastDepth + 1
+            lastDepth = depth
+            ops.add(if (depth == part.depth) part else part.copy(depth = depth))
+        }
+        var stageId = (usedIds.maxOrNull() ?: 0) + 1
+        while (stageId in usedIds) stageId++
+        val frames = ArrayList<List<SwfTimelineOp>>(frameCount.coerceAtLeast(1))
+        frames.add(ops)
+        for (i in 1 until frameCount) frames.add(emptyList())
+        return SwfSprite(stageId, frames)
+    }
+
+    /**
+     * 头部精灵在主时间轴上的摆放条目，只取深度与颜色变换 / 滤镜。通常主时间轴直接摆放头部精灵；
+     * 超神盘盘鸡（x1137004f）的主时间轴改为把头部精灵第一帧里的遮罩 / 形状直接平铺到舞台上，
+     * 此时用子节点在舞台上的摆放找到头部精灵对应的条目。矩阵不从这里取：头部与身体共享角色
+     * 坐标系，位置统一由身体精灵的舞台矩阵决定。
+     */
+    private fun resolveHeadPlacement(
+        headId: Int,
+        headSprite: SwfSprite,
+        placed: Map<Int, SwfPlaceOp>,
+    ): SwfPlaceOp? {
+        placed.values.firstOrNull { it.charId == headId }?.let { return it }
+        val firstFrame = headSprite.frames.firstOrNull() ?: return null
+        val children = firstFrame.filterIsInstance<SwfPlaceOp>()
+            .filter { (it.charId ?: 0) != 0 }
+            .sortedBy { if (it.clipDepth == null) 0 else 1 }
+        for (child in children) {
+            val childId = child.charId ?: continue
+            val stageOp = placed.values.firstOrNull { it.charId == childId } ?: continue
+            return SwfPlaceOp(
+                depth = stageOp.depth,
+                move = false,
+                charId = headId,
+                matrix = SwfMatrix.Identity,
+                colorTransform = stageOp.colorTransform,
+                ratio = null,
+                clipDepth = null,
+                filters = stageOp.filters,
+                blendMode = stageOp.blendMode,
+            )
+        }
+        return null
+    }
+
+    /** 合成舞台根的帧数：取各精灵帧数的最小公倍数，超过 [MaxComposedFrames] 时退回较长者。 */
+    private fun lcmFrames(a: Int, b: Int): Int {
+        if (a <= 0 || b <= 0) return maxOf(a, b, 1)
+        var x = a
+        var y = b
+        while (y != 0) {
+            val t = x % y
+            x = y
+            y = t
+        }
+        val lcm = a.toLong() / x * b
+        return if (lcm in 1..MaxComposedFrames) lcm.toInt() else maxOf(a, b)
+    }
+
+    private fun simpleSymbolName(fullName: String): String =
+        fullName.substringAfterLast('.').substringAfterLast('/')
+
     private fun symbolScore(fullName: String): Int? {
-        val simple = fullName.substringAfterLast('.').substringAfterLast('/')
+        val simple = simpleSymbolName(fullName)
         if (simple.endsWith("Resource") || simple.endsWith("Bitmapdata")) return null
         for (i in BodySuffixes.indices) {
             if (simple.endsWith(BodySuffixes[i])) return i
