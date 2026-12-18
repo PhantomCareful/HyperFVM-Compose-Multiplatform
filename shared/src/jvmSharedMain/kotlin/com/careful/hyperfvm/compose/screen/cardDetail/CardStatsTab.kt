@@ -1090,7 +1090,12 @@ internal fun skillColumns(
         // 食神谱的「冷却时间减少N秒」只作用在冷却时间这一行上，减到 0 就停住。
         val reduction = if (row.label.contains(CooldownSkillTitle)) cooldownReduction else 0.0
         // 图鉴的「攻速提升X%」只作用在攻击间隔这一行上：它按帧算，与冷却的直接减秒不是一回事。
-        val speeds = if (row.label.contains(AttackIntervalSkillTitle)) attackSpeeds else emptyList()
+        // 多列技能（香肠「对空间隔 / 对地间隔」、糖人马「糖人马间隔 / 小糖马间隔」、
+        // 激光汪「1阶段 / 2/3阶段」）的列名不一定带「攻击间隔」，再看技能表头：
+        // 表头写的是攻击间隔时，每一列都是攻击间隔。
+        val isAttackInterval = row.label.contains(AttackIntervalSkillTitle) ||
+            skill.title.contains(AttackIntervalSkillTitle)
+        val speeds = if (isAttackInterval) attackSpeeds else emptyList()
         // 一轮产量行：第一行写产量类型，第二行只写形态。
         val productionHeader = productionSkillHeader(row.label)
         add(

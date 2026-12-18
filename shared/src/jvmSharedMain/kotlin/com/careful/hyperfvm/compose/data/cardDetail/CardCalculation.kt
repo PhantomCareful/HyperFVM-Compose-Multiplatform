@@ -55,9 +55,10 @@ private val AmplifyBonusPattern = Regex("""增幅倍率提升(\d+(?:\.\d+)?)""")
 private val AttackScalePattern = Regex("""攻击力提升(\d+(?:\.\d+)?)%""")
 
 /**
- * 「攻速提升5%」：目前只出现在图鉴里（阿瑞斯神使、呆呆鸡、哈士奇、天秤座精灵）。
+ * 「攻速提升5%」：只出现在图鉴里（如阿瑞斯神使、呆呆鸡、哈士奇、天秤座精灵、激光汪等）。
  *
- * 数值是百分比，落到计算里要除以 100 换成比例，再交给 [attackInterval] 按帧折算。
+ * 数值是百分比，落到计算里要除以 100 换成比例，再交给 [attackInterval] 按帧折算；
+ * 多列攻击间隔技能（香肠、糖人马、激光汪）的每一列都适用。
  */
 private val AttackSpeedPattern = Regex("""攻速提升(\d+(?:\.\d+)?)%""")
 

@@ -73,13 +73,64 @@ internal object AttackRoutes {
     )
 
     /**
-     * 名单「无」的单向直线（水上茶杯）：子弹只往正前方一条直线飞。
+     * 名单「无」的单向直线（水上茶杯、激光汪）：子弹只往正前方一条直线飞。
      *
      * 与 [StraightLine] 形状相同，但 CSV 拐卡名单是「无」，不在平射增幅的名单里：
      * 这一路吃不到任何名单类 / 子弹类增幅，只吃内部四段与全能增幅（战旗马）。
+     * 激光汪（直线射击类/特殊直线类）的三个成长阶段行共用这一路，且不可反弹，不挂反弹槽。
      */
     val StraightLineNoAmplifier: List<AttackRoute> = listOf(
         AttackRoute(label = "", categories = emptySet()),
+    )
+
+    /**
+     * 特殊直线（直线射击类/特殊直线类，阴阳蛇）：子弹沿正前方直线飞行。
+     *
+     * 阴蛇 / 阳蛇子弹都沿水平直线飞行，能过火（吃平射增幅）、可被反弹并吃反弹增伤，
+     * 所以这一路同时吃平射与反弹；二转阳蛇子弹附带穿透，不另配路，也不拆行。
+     * 与 [StraightLine] 同构，单独列一项是为了让卡数据写明「特殊直线」这一小类。
+     */
+    val SpecialStraight: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Straight)),
+    )
+
+    /**
+     * 直线子弹 + 冲击波（直线射击类/特殊直线类，焚寂马）：三条攻击力行各配一路。
+     *
+     * 向前发射的直线子弹能过火（吃平射增幅）、可被反弹，所以「直线子弹」行同时吃平射与反弹；
+     * 命中后分裂出的穿透冲击波不吃平射、不可反弹，只能用内部四段与全能增幅，
+     * 所以「不转冲击波」「一转冲击波」两行 categories 为空、rebound 关掉。
+     */
+    val StraightShockwave: List<AttackRoute> = listOf(
+        AttackRoute(
+            label = "",
+            categories = setOf(AmplifierCategory.Straight),
+            rows = setOf("直线子弹"),
+        ),
+        AttackRoute(
+            label = "",
+            categories = emptySet(),
+            rows = setOf("不转冲击波"),
+            rebound = false,
+        ),
+        AttackRoute(
+            label = "",
+            categories = emptySet(),
+            rows = setOf("一转冲击波"),
+            rebound = false,
+        ),
+    )
+
+    /**
+     * 喷壶增幅的弹射子弹（直线射击类/特殊直线类，弹珠汽水）：吃喷壶增幅、不吃平射。
+     *
+     * 弹珠子弹命中后在目标周围 3×3/5×5 范围内弹射，CSV 拐卡名单是「喷壶增幅卡」，
+     * 实际生效的是魔杖蛇与塔拉萨神使（海洋女神），所以这一路吃喷壶增幅（名单类）
+     * 而不是平射；子弹不能被反弹，卡数据里不挂反弹槽。
+     * 与 [SprayLine] 同为喷壶增幅，但那边喷的是气体 / 火焰，这边是弹射的弹珠子弹。
+     */
+    val StraightSpray: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Spray)),
     )
 
     /**

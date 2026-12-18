@@ -71,6 +71,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.ElectricTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EnergyCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ErosEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EvilAvocadoCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.FenjiHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FirePotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FireShadowStinkySquidCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FireworkDragonCard
@@ -120,6 +121,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.JumpingChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.KingXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.KuberaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.KungFuDogCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.LaserDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LeoElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LibraElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LokiEnvoyCard
@@ -133,6 +135,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MagicGummyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MagicPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MajesticTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MaltoseCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MarbleSodaCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MeatballChefCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MechanicalDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MilkTeaPigCard
@@ -216,6 +219,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.WineGlassLampCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WoodenPlateCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.XiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.XinjiangNoodleCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.YinYangSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.YmirEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.YuanbaoDumplingPotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ZenHorseCard
@@ -250,6 +254,20 @@ internal object CardLibrary {
      * 「管线类/枪塔类」的 3 张卡（普通卡仙人掌刺身 + 生肖卡枪塔喵 / 弩箭牛）：
      * 前方三行加正后方各一发，四发都沿水平线直飞，全部吃平射增幅；
      * 弩箭牛因为弗雷三转的实装错位，额外吃五向增幅。
+     * 「直线射击类/特殊直线类」的 4 张卡（普通卡弹珠汽水 + 3 张生肖卡激光汪 / 阴阳蛇 /
+     * 焚寂马）：形态与增幅口径各不相同，所以单独归为「特殊直线类」。
+     * 激光汪有三个成长阶段（每 30 秒自动成长一次、共 2 次），星级表按「1 阶段 / 2 阶段 / 3 阶段」
+     * 分成三条攻击力行，技能表按「1 阶段 / 2/3 阶段」分成两列攻击间隔；CSV 拐卡名单是「无」、
+     * 不可反弹，只挂全能槽（战旗马），三行共用只吃全能增幅的单向直线路线
+     * （[AttackRoutes.StraightLineNoAmplifier]），图鉴「攻速提升5%」按帧折算两列技能。
+     * 阴阳蛇的直线子弹能过火（吃平射增幅）、可被反弹（[AttackRoutes.SpecialStraight]），挂平射 /
+     * 全能 / 反弹槽；二转阳蛇子弹附带穿透，不另配路、不拆行。
+     * 焚寂马的直线子弹命中后分裂成穿透冲击波，三条攻击力行分行配路（[AttackRoutes.StraightShockwave]）：
+     * 只有「直线子弹」行能过火吃平射增幅、可被反弹吃反弹增伤，两行冲击波只吃内部四段与全能增幅，
+     * 三行同在一张卡里，槽位仍挂平射 / 全能 / 反弹。
+     * 弹珠汽水的弹珠子弹在命中目标周围 3×3/5×5 范围内弹射，CSV 拐卡名单是「喷壶增幅卡」——
+     * 实际生效的是魔杖蛇与塔拉萨神使（海洋女神），走喷壶增幅路线（[AttackRoutes.StraightSpray]），
+     * 不吃平射、不可反弹，挂喷壶 / 全能槽。
      * 「投掷类/多线投手」的 6 张卡（三线投手：金卡尤弥尔神使 + 生肖卡勺勺兔 / 窃蛋龙；
      * 追踪投手：普通卡全能糖球投手 + 生肖卡幻影蛇 / 金乌马）：投掷物都是抛物线，
      * 吃投掷增幅而不是平射，「追踪」只是索敌方式；投掷物不会被反弹，都不挂反弹槽。
@@ -527,6 +545,14 @@ internal object CardLibrary {
         CactusSashimiCard, // 仙人掌刺身
         GunTowerCatCard, // 枪塔喵
         CrossbowCowCard, // 弩箭牛
+        // 直线射击类/特殊直线类：4 张卡的形态与增幅口径各不相同，见上方注释。
+        // 激光汪三成长阶段三条攻击力行、只挂全能槽、不可反弹；阴阳蛇能过火可反弹；
+        // 焚寂马只有直线子弹吃平射与反弹，两行冲击波都不吃；
+        // 弹珠汽水吃喷壶增幅（魔杖蛇、塔拉萨神使），不吃平射、不挂反弹槽。
+        LaserDogCard, // 激光汪
+        YinYangSnakeCard, // 阴阳蛇
+        FenjiHorseCard, // 焚寂马
+        MarbleSodaCard, // 弹珠汽水
         // 投掷类/多线投手：三线投手与追踪投手的投掷物都是抛物线，吃投掷增幅而不是平射；
         // 「追踪」只是索敌方式，不吃追踪增幅；投掷物不会被反弹，不挂反弹槽。
         YmirEnvoyCard, // 尤弥尔神使
