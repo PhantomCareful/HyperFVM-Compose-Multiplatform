@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
+import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image as SkiaImage
 import org.jetbrains.skia.ImageInfo
 import java.awt.Rectangle
@@ -16,6 +17,52 @@ import javax.imageio.ImageReader
 import javax.imageio.stream.FileImageInputStream
 
 actual fun createDataImageDecoder(): DataImageDecoder = DesktopDataImageDecoder()
+
+actual fun createDataImageEncoder(): DataImageEncoder = DesktopDataImageEncoder()
+
+/** 桌面侧编码：交给 Skia 的 WebP 编码器（lossy 带 alpha），与解码同一套原生实现。 */
+private class DesktopDataImageEncoder : DataImageEncoder {
+
+    override fun encodeWebpArgb(width: Int, height: Int, argb: IntArray, quality: Int): ByteArray? = runCatching {
+        require(width > 0 && height > 0 && argb.size >= width * height)
+        val bytes = argbToPremultipliedRgba(width, height, argb)
+        val info = ImageInfo(width, height, ColorType.RGBA_8888, ColorAlphaType.PREMUL)
+        val image = SkiaImage.makeRaster(info, bytes, width * 4)
+        image.encodeToData(EncodedImageFormat.WEBP, quality.coerceIn(0, 100))?.bytes
+    }.getOrNull()
+}
+
+/**
+ * non-premultiplied ARGB → 预乘 RGBA 字节（Skia 的 RGBA_8888 字节序：r,g,b,a），
+ * [DesktopDataImageDecoder.decodeArgb] 与 [DesktopDataImageEncoder] 共用。
+ */
+private fun argbToPremultipliedRgba(width: Int, height: Int, argb: IntArray): ByteArray {
+    val bytes = ByteArray(width * height * 4)
+    var p = 0
+    for (i in 0 until width * height) {
+        val c = argb[i]
+        val a = (c ushr 24) and 0xFF
+        if (a == 0) {
+            p += 4
+            continue
+        }
+        val r = (c ushr 16) and 0xFF
+        val g = (c ushr 8) and 0xFF
+        val b = c and 0xFF
+        if (a == 255) {
+            bytes[p++] = r.toByte()
+            bytes[p++] = g.toByte()
+            bytes[p++] = b.toByte()
+            bytes[p++] = 255.toByte()
+        } else {
+            bytes[p++] = ((r * a + 127) / 255).toByte()
+            bytes[p++] = ((g * a + 127) / 255).toByte()
+            bytes[p++] = ((b * a + 127) / 255).toByte()
+            bytes[p++] = a.toByte()
+        }
+    }
+    return bytes
+}
 
 /**
  * 桌面侧解码器。
@@ -71,31 +118,8 @@ private class DesktopDataImageDecoder : DataImageDecoder {
 
     override fun decodeArgb(width: Int, height: Int, argb: IntArray): ImageBitmap? = runCatching {
         require(width > 0 && height > 0 && argb.size >= width * height)
-        // Compose 的 ImageBitmap 要求预乘像素；按 Skia 的 RGBA_8888 字节顺序（r,g,b,a）一次转换完成。
-        val bytes = ByteArray(width * height * 4)
-        var p = 0
-        for (i in 0 until width * height) {
-            val c = argb[i]
-            val a = (c ushr 24) and 0xFF
-            if (a == 0) {
-                p += 4
-                continue
-            }
-            val r = (c ushr 16) and 0xFF
-            val g = (c ushr 8) and 0xFF
-            val b = c and 0xFF
-            if (a == 255) {
-                bytes[p++] = r.toByte()
-                bytes[p++] = g.toByte()
-                bytes[p++] = b.toByte()
-                bytes[p++] = 255.toByte()
-            } else {
-                bytes[p++] = ((r * a + 127) / 255).toByte()
-                bytes[p++] = ((g * a + 127) / 255).toByte()
-                bytes[p++] = ((b * a + 127) / 255).toByte()
-                bytes[p++] = a.toByte()
-            }
-        }
+        // Compose 的 ImageBitmap 要求预乘像素；按 Skia 的 RGBA_8888 字节顺序一次转换完成。
+        val bytes = argbToPremultipliedRgba(width, height, argb)
         val info = ImageInfo(width, height, ColorType.RGBA_8888, ColorAlphaType.PREMUL)
         SkiaImage.makeRaster(info, bytes, width * 4).toComposeImageBitmap()
     }.getOrNull()

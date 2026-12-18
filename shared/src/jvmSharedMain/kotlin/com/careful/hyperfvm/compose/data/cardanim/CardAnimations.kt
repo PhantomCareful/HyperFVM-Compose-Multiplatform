@@ -4,6 +4,7 @@ import androidx.collection.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import com.careful.hyperfvm.compose.platform.AppEnv
 import com.careful.hyperfvm.compose.platform.createDataImageDecoder
+import com.careful.hyperfvm.compose.platform.createDataImageEncoder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -35,6 +36,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.ceil
@@ -112,7 +114,8 @@ internal object CardAnimations {
     private const val FrameFilePrefix = "f_"
 
     private const val StateMagic = 0x48464131
-    private const val StateSchema = 3
+    /** 4：帧图由无滤波 PNG 改为有损 WebP（扩展名 .webp），旧格式缓存读不出来会自动重新生成。 */
+    private const val StateSchema = 4
 
     /**
      * 公共画布（几何包围盒）最长边的目标像素数，决定动图清晰度。
@@ -135,6 +138,8 @@ internal object CardAnimations {
     private const val MaxOutputArea = 4_000_000L
     private const val MaxFrameCount = 512
     private const val FrameBoxEpsilon = 1e-4f
+    /** 帧图编码为有损 WebP 的质量：实测体积约为原 PNG 的 1/6，动图尺寸下画质差异不可察。 */
+    private const val FrameWebpQuality = 85
     private const val DefaultFrameRate = 24f
     private const val MinFrameRate = 1f
     private const val MaxFrameRate = 60f
@@ -167,6 +172,9 @@ internal object CardAnimations {
     private val jobs = HashMap<String, Job>()
 
     private val decoder = createDataImageDecoder()
+    private val encoder = createDataImageEncoder()
+    /** 旧格式缓存的全盘清理每进程只跑一次。 */
+    private val legacyPruneStarted = AtomicBoolean(false)
 
     /** 帧缓存预算：取可用堆的 1/4（32~96MB），尽量容纳同时播放的多个形态，避免 LRU 抖动反复解码。 */
     private val frameCacheBytes: Int = run {
@@ -207,6 +215,7 @@ internal object CardAnimations {
             fallbackToUnavailable(stateFlowInternal(id))
             return
         }
+        pruneLegacyCacheOnce(env, formDirName(id))
         synchronized(jobLock) {
             if (jobs[id]?.isActive == true) return
             val job = scope.launch(start = CoroutineStart.LAZY) {
@@ -304,6 +313,42 @@ internal object CardAnimations {
         }
     }
 
+    // ==================== 缓存管理 ====================
+
+    /** 统计磁盘上动图帧缓存的总字节数（设置页展示占用用）。 */
+    suspend fun cacheSizeBytes(env: AppEnv): Long = withContext(Dispatchers.IO) {
+        directorySize(File(env.cacheDir, CacheDirName))
+    }
+
+    /**
+     * 清空全部动图帧缓存：取消在途任务并等它们退出，释放内存帧、把已就绪的状态落回不可用，
+     * 最后删除磁盘目录。清完后再次查看会重新下载并生成。
+     */
+    suspend fun clearCache(env: AppEnv) {
+        // 放到对象自己的 scope 里执行：调用方（设置页）退出时协程被取消也不会打断清盘。
+        scope.async {
+            val running = synchronized(jobLock) { jobs.values.toList() }
+            running.forEach { it.cancel() }
+            running.forEach { runCatching { it.join() } }
+            for ((id, flow) in states) {
+                // 递增换代计数，让还在途的解码结果不再写回内存缓存
+                frameCacheGenerations.computeIfAbsent(id) { AtomicLong() }.incrementAndGet()
+                if (flow.value !is CardAnimState.Unavailable) flow.value = CardAnimState.Unavailable
+            }
+            synchronized(frameCacheLock) { frameCache.evictAll() }
+            failedFrames.clear()
+            File(env.cacheDir, CacheDirName).deleteRecursively()
+        }.await()
+    }
+
+    private fun directorySize(file: File): Long {
+        if (!file.exists()) return 0L
+        if (!file.isDirectory) return file.length()
+        var total = 0L
+        file.listFiles()?.forEach { total += directorySize(it) }
+        return total
+    }
+
     // ==================== 同步主流程 ====================
 
     private fun stateFlowInternal(formId: String): MutableStateFlow<CardAnimState> =
@@ -327,6 +372,10 @@ internal object CardAnimations {
         val flow = stateFlowInternal(formId)
         val rootDir = formDir(env, formId)
         val disk = withContext(Dispatchers.IO) { readDiskState(rootDir) }
+        if (disk == null) {
+            // 旧格式或已损坏的缓存读不出来：先清掉占磁盘的旧文件，再按新格式重新生成
+            withContext(Dispatchers.IO) { clearUnreadableCache(rootDir) }
+        }
         if (disk != null) {
             // 已有当前格式的缓存：先立即出图，再在后台检查 CDN 是否有更新
             publishReady(flow, disk.toAnimation(formId, rootDir))
@@ -624,11 +673,15 @@ internal object CardAnimations {
                 cropWidth,
             )
         }
-        File(framesDir, frameFileName(frame)).writeBytes(PngEncoder.encodeArgb(cropWidth, cropHeight, cropped))
+        // 帧图用有损 WebP 存盘：体积约为原先无滤波 PNG 的 1/6；编码失败时回退 PNG 字节
+        // （解码器按内容识别格式，与扩展名无关）。
+        val encoded = encoder.encodeWebpArgb(cropWidth, cropHeight, cropped, FrameWebpQuality)
+            ?: PngEncoder.encodeArgb(cropWidth, cropHeight, cropped)
+        File(framesDir, frameFileName(frame)).writeBytes(encoded)
         return box
     }
 
-    private fun frameFileName(index: Int): String = FrameFilePrefix + index.toString().padStart(3, '0') + ".png"
+    private fun frameFileName(index: Int): String = FrameFilePrefix + index.toString().padStart(3, '0') + ".webp"
 
     // ==================== 像素范围工具 ====================
 
@@ -692,11 +745,18 @@ internal object CardAnimations {
         val boxes: List<FrameBox>,
     )
 
-    private fun formDir(env: AppEnv, formId: String): File {
-        val name = formId.lowercase().map { ch ->
-            if (ch.isLetterOrDigit() || ch == '_' || ch == '-') ch else '_'
-        }.joinToString("").ifEmpty { "_" }
-        return File(File(env.cacheDir, CacheDirName), name)
+    private fun formDirName(formId: String): String = formId.lowercase().map { ch ->
+        if (ch.isLetterOrDigit() || ch == '_' || ch == '-') ch else '_'
+    }.joinToString("").ifEmpty { "_" }
+
+    private fun formDir(env: AppEnv, formId: String): File =
+        File(File(env.cacheDir, CacheDirName), formDirName(formId))
+
+    /** 删除 [rootDir] 下当前格式读不出来的旧版本目录与 state（格式升级或缓存损坏时）。 */
+    private fun clearUnreadableCache(rootDir: File) {
+        rootDir.listFiles { f -> f.isDirectory && f.name.startsWith(VersionDirPrefix) }
+            ?.forEach { it.deleteRecursively() }
+        File(rootDir, StateFileName).delete()
     }
 
     private fun createVersionName(rootDir: File): String {
@@ -828,6 +888,29 @@ internal object CardAnimations {
             val temp = File(rootDir, "$StateFileName.tmp")
             if (temp.exists()) temp.delete()
         }
+    }
+
+    /**
+     * 首次使用动图时清理升级前留下的旧格式缓存：格式或 [StateSchema] 变化后旧缓存读不出来，
+     * 若等各自重新打开再删，未访问的形态会一直占着磁盘。这里统一扫一遍；本次 ensure 的形态
+     * 除外（它会在 syncForm 里自行清掉旧文件并重新生成），正在加载中的形态目录也跳过。
+     */
+    private fun pruneLegacyCacheOnce(env: AppEnv, activeDirName: String) {
+        if (!legacyPruneStarted.compareAndSet(false, true)) return
+        scope.launch {
+            val root = File(env.cacheDir, CacheDirName)
+            val dirs = root.listFiles { f -> f.isDirectory } ?: return@launch
+            for (dir in dirs) {
+                if (dir.name == activeDirName) continue
+                if (dirNameBusy(dir.name)) continue
+                if (readDiskState(dir) != null) continue
+                runCatching { dir.deleteRecursively() }
+            }
+        }
+    }
+
+    private fun dirNameBusy(dirName: String): Boolean = synchronized(jobLock) {
+        jobs.keys.any { formDirName(it) == dirName }
     }
 
     private fun frameKey(animation: CardAnimation, index: Int): String = "${animation.versionKey}#$index"

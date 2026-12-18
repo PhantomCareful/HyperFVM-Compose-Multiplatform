@@ -43,3 +43,23 @@ interface DataImageDecoder {
 }
 
 expect fun createDataImageDecoder(): DataImageDecoder
+
+/**
+ * 数据图编码器：把内存像素压成体积更小的图片文件（动图帧缓存落盘用）。
+ *
+ * 两端各用系统能力实现同一套语义：
+ * - Android：`Bitmap.compress` 的 lossy WebP
+ * - 桌面：Skia 的 WebP 编码器
+ *
+ * 解码侧两端都支持 WebP（见 [DataImageDecoder.decodeBytes]），这里只需要编码能力。
+ */
+interface DataImageEncoder {
+
+    /**
+     * 把 non-premultiplied ARGB 像素（行优先）编码成带透明通道的有损 WebP，
+     * [quality] 取 0..100；编码失败返回 null。
+     */
+    fun encodeWebpArgb(width: Int, height: Int, argb: IntArray, quality: Int): ByteArray?
+}
+
+expect fun createDataImageEncoder(): DataImageEncoder

@@ -21,15 +21,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.careful.hyperfvm.compose.data.cardanim.CardAnimations
 import com.careful.hyperfvm.compose.data.settings.CardFormImageMode
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.LocalUpdateSettings
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
+import com.careful.hyperfvm.compose.platform.LocalAppEnv
+import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.platform.rememberBiometricGate
 import com.careful.hyperfvm.compose.platform.supportsPredictiveBackToggle
@@ -50,7 +54,9 @@ import com.careful.hyperfvm.compose.ui.sheetTextFieldColors
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private val PagerGestureOptions = listOf("默认", "跨轴拦截")
 /** 下标与 [com.careful.hyperfvm.compose.data.settings.CloseAction] 对应。 */
@@ -80,8 +86,16 @@ fun SettingsScreen(outerPadding: PaddingValues) {
     // 验证能力两端都有（Android 是指纹 / 锁屏密码，Windows 是 Hello）；
     // 桌面端探测是异步的，拿到能力之前安全分组先不画。
     val biometricGate = rememberBiometricGate()
+    val env = LocalAppEnv.current
+    val toaster = LocalToaster.current
+    val cacheScope = rememberCoroutineScope()
     // 弹窗状态提到列表外面，才能保证列表项被回收时弹窗不被一起销毁。
     var showScaleDialog by remember { mutableStateOf(false) }
+    var animCacheBytes by remember { mutableStateOf<Long?>(null) }
+    var showClearAnimCacheDialog by remember { mutableStateOf(false) }
+    LaunchedEffect(env) {
+        animCacheBytes = CardAnimations.cacheSizeBytes(env)
+    }
     val scrollBehavior = MiuixScrollBehavior()
     val listState = rememberLazyListState()
     // 模糊带与按钮浮起按列表真实位置现算：宽屏没有大标题、带改由「内容压住顶栏」
@@ -243,6 +257,15 @@ fun SettingsScreen(outerPadding: PaddingValues) {
                             onSelectedIndexChange = { index -> update { it.copy(cardFormCanvasMode = index) } },
                         )
                     }
+                    ArrowPreference(
+                        title = "清理动态图缓存",
+                        summary = when (val bytes = animCacheBytes) {
+                            null -> "正在统计占用"
+                            0L -> "暂无缓存"
+                            else -> "当前占用 ${formatCacheSize(bytes)}"
+                        },
+                        onClick = { showClearAnimCacheDialog = true },
+                    )
                 }
             }
 
@@ -306,6 +329,60 @@ fun SettingsScreen(outerPadding: PaddingValues) {
             onScaleChange = { value -> update { it.copy(uiScale = value) } },
             onDismissRequest = { showScaleDialog = false },
         )
+
+        ClearAnimCacheDialog(
+            show = showClearAnimCacheDialog,
+            onDismissRequest = { showClearAnimCacheDialog = false },
+            onConfirm = {
+                showClearAnimCacheDialog = false
+                cacheScope.launch {
+                    CardAnimations.clearCache(env)
+                    animCacheBytes = 0L
+                    toaster.show("缓存清理完毕")
+                }
+            },
+        )
+    }
+}
+
+/** 清空动图帧缓存的确认框：删除后需要重新下载生成，先问一句。 */
+@Composable
+private fun ClearAnimCacheDialog(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AppDialog(
+        show = show,
+        title = "清理动态图缓存",
+        summary = "将删除全部已缓存的动态图，再次查看时需重新获取生成",
+        onDismissRequest = onDismissRequest,
+    ) {
+        Row(horizontalArrangement = Arrangement.SpaceBetween) {
+            AppDialogButton(
+                text = "取消",
+                onClick = onDismissRequest,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(20.dp))
+            AppDialogButton(
+                text = "清除",
+                onClick = onConfirm,
+                modifier = Modifier.weight(1f),
+                role = AppDialogButtonRole.Primary,
+            )
+        }
+    }
+}
+
+/** 字节数的简短展示：只保留一位小数，超过 1 GB 时换成 GB。 */
+private fun formatCacheSize(bytes: Long): String {
+    if (bytes <= 0) return "0 MB"
+    val mb = bytes / (1024.0 * 1024.0)
+    return if (mb >= 1024) {
+        String.format(Locale.CHINA, "%.1f GB", mb / 1024)
+    } else {
+        String.format(Locale.CHINA, "%.1f MB", mb)
     }
 }
 

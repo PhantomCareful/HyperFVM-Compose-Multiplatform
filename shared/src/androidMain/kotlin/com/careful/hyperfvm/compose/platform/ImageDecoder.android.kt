@@ -6,8 +6,37 @@ import android.graphics.BitmapRegionDecoder
 import android.graphics.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import java.io.ByteArrayOutputStream
 
 actual fun createDataImageDecoder(): DataImageDecoder = BitmapRegionImageDecoder()
+
+actual fun createDataImageEncoder(): DataImageEncoder = AndroidDataImageEncoder()
+
+/** Android 侧编码：走系统 Bitmap 的 lossy WebP（带 alpha），与解码共用系统图片库。 */
+private class AndroidDataImageEncoder : DataImageEncoder {
+
+    override fun encodeWebpArgb(width: Int, height: Int, argb: IntArray, quality: Int): ByteArray? = try {
+        if (width <= 0 || height <= 0 || argb.size < width * height) {
+            null
+        } else {
+            val bitmap = Bitmap.createBitmap(argb, width, height, Bitmap.Config.ARGB_8888)
+            try {
+                ByteArrayOutputStream().use { out ->
+                    val ok = bitmap.compress(
+                        Bitmap.CompressFormat.WEBP_LOSSY,
+                        quality.coerceIn(0, 100),
+                        out,
+                    )
+                    if (ok) out.toByteArray() else null
+                }
+            } finally {
+                bitmap.recycle()
+            }
+        }
+    } catch (_: Exception) {
+        null
+    }
+}
 
 /** Android 侧：区域解码 + 2 的幂采样，原实现的直接搬运。 */
 private class BitmapRegionImageDecoder : DataImageDecoder {
