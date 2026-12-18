@@ -179,7 +179,7 @@ internal object CauldronSnakeCard : DefenseCard {
     override val certificates: List<TransferCertificate> = emptyList()
 
     override val traits: List<CardTrait> = listOf(
-        CardTrait(title = null, content = "使穿透子弹 **5%/5%/15%** 概率定身1.5秒，**20%/20%/50%** 概率秒杀（秒杀无法作用于精英鼠）"),
+        CardTrait(title = "魔力子弹", content = "使穿透子弹5%/5%/15%概率定身1.5秒，20%/20%/50%概率秒杀（秒杀无法作用于精英鼠）"),
         CardTrait(title = "一转", content = "子弹可穿透**岩浆&障碍**"),
     )
 

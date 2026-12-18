@@ -144,11 +144,11 @@ internal object BlazeTigerCard : DefenseCard {
         CardTrait(title = "储能上限", content = "1500/1500/3000"),
         // 「单朵35」是底稿，详情页按产火公式换成增幅后的单值。
         CardTrait(title = "产火朵数", content = "1/2/2，单朵35"),
-        CardTrait(title = null, content = "不转即可铲触"),
         CardTrait(
             title = "支持延迟秒产",
             content = "关卡开始至卡片产火间隔后，放置卡片约2秒后会立即产一次火（无生产动画）",
         ),
+        CardTrait(title = "不转", content = "可铲触"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()

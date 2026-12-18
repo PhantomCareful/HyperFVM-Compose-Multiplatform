@@ -80,7 +80,7 @@ internal object Anniversary7CandleCard : DefenseCard {
 
     // 人话解释：CSV 的 transfer_change 一条。
     override val traits: List<CardTrait> = listOf(
-        CardTrait(title = null, content = "每25秒产15(小)/25(大)火"),
+        CardTrait(title = "火苗产量", content = "每25秒产火15（小）/25（大）"),
         CardTrait(title = "成长时间", content = "90秒"),
         CardTrait(
             title = "支持延迟秒产",

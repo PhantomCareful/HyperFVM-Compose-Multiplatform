@@ -133,7 +133,7 @@ internal object CoreChestnutCard : DefenseCard {
         CardTrait(title = "一转", content = "准备结束返还50火苗"),
         CardTrait(
             title = null,
-            content = "清除3×3/3×3/5×5范围内的魂火和15层魂护盾值，单次清魂增加20/20/32火，上限200/200/390",
+            content = "清除3×3/3×3/5×5范围内的魂火和**15层魂护盾值**，单次清魂增加20/20/32火，上限200/200/390",
         ),
     )
 
