@@ -175,7 +175,7 @@ internal object CuteMeowCatCard : DefenseCard {
     // 附加说明取自 CSV additional_info 的 💡讲故事小节。
     override val notes: String = """
         ## 讲故事
-        - 早期卖萌喵一转增伤30%，二转增伤35%(相比基础形态)，后被修复
+        - 早期卖萌喵一转增伤30%，二转增伤35%**（相比基础形态）**，后被修复
     """.trimIndent()
 
     // 相关卡片：本卡是合成金卡奥丁神使的材料之一（CSV 的 corresponding_golden_card_name）；

@@ -40,8 +40,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 这张表里没有凭证的价格与解锁层数，凭证一栏留空。
  * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`get_*` 全是 0，
  * 说明这张卡目前不可兑换。一转（可过火、体力变为 60）、穿透取自 transfer_change 与
- * additional_info，定身取自 additional_info 的 🎯定身小节；🤔过火说明记进 [notes]
- * （CSV 原文「不转时，不可过火0」带一个多余的数字 0，按语义去掉）；食神谱与图鉴都没有。
+ * additional_info，定身取自 additional_info 的 🎯定身小节；过火说明与 [traits] 的一转条目重复，
+ * 不再单列 [notes]；食神谱与图鉴都没有。
  * 真爱结晶按 `card_desc.xml` 的「喷气牛结晶」（0x14900075）补，
  * 「嵌入真爱谱中，可以加强喷气牛的攻击力」→ 攻击力 ×1.01~×1.5。
  *
@@ -150,7 +150,7 @@ internal object JetCowCard : DefenseCard {
         CardTrait(title = "子弹数量", content = "1/1/2"),
         CardTrait(title = "一转", content = "可过火，体力变为60"),
         CardTrait(title = "穿透", content = "子弹附带穿透效果"),
-        CardTrait(title = "定身", content = "15%定身1.5秒"),
+        CardTrait(title = "定身", content = "子弹附带定身效果，15%概率定身1.5秒"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -166,13 +166,8 @@ internal object JetCowCard : DefenseCard {
         values = CrystalValues.Attack,
     )
 
-    // 附加说明取自 CSV additional_info 的 🤔过火说明小节；
-    // CSV 原文「不转时，不可过火0」带一个多余的数字 0，按语义去掉。
-    override val notes: String = """
-        ## 过火说明
-        - 不转时，不可过火
-        - 一转后，可过火
-    """.trimIndent()
+    // 附加说明的「过火说明」与 [traits] 的一转条目重复，不再单列。
+    override val notes: String = ""
 
     // 拐卡名单是「平射增幅卡」：子弹一转后才能过火吃平射增幅、可被反弹吃反弹增伤，另挂全能槽。
     override val amplifierSlots: List<AmplifierSlot> = listOf(

@@ -216,7 +216,7 @@ internal object AttackRoutes {
      *
      * 子弹沿正前方直飞并附带穿透，能过火——也就是吃平射增幅（[AmplifierCategory.Straight]），
      * 也能被反弹吃反弹增伤（[AttackRoute.rebound] 默认开启）；四张卡的 CSV 拐卡名单都是
-     * 「平射增幅卡」，另挂全能槽（战旗马）。小猪米花机一转后子弹才附带穿透（见 [CardTrait]），
+     * 「平射增幅卡」，另挂全能槽（战旗马）。小猪米花机需玉蜀黍底座、子弹附带穿透（见 [CardTrait]），
      * 穿透只是命中沿途多只老鼠，不改变路线类别，也不拆行。同小类不可反弹的
      * 焦油喷壶 / 喷壶汪用 [StraightPiercingFireNoRebound]，喷气牛一转后才可过火用
      * [StraightPiercingFireAfterFirst]。

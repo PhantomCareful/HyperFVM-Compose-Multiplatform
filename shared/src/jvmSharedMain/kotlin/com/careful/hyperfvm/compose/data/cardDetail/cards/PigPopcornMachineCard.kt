@@ -38,7 +38,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * `decompose_image_id_skill_1..4`。
  * 这张表里没有凭证的价格与解锁层数，凭证一栏留空。
  * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」。
- * 需要底座（以玉蜀黍为底座）与穿透（一转后子弹才附带）取自 additional_info 的小节；
+ * 需要底座（以玉蜀黍为底座）与穿透取自 additional_info 的小节；
  * 图鉴记在 [collections]；食神谱没有。
  * 真爱结晶按 `card_desc.xml` 的「小猪米花机结晶」（0x14900058）补，
  * 「嵌入真爱谱中，可以加强小猪米花机的攻击力」→ 攻击力 ×1.01~×1.5。
@@ -76,7 +76,7 @@ internal object PigPopcornMachineCard : DefenseCard {
 
     override val profile: CardProfile = CardProfile(
         health = "50",
-        cooldown = "7",
+        cooldown = "10",
         category = "直线射击类/B型穿透类（可过火，可反弹）/A.直射类",
         energy = "325",
         subCard = "好卡😀",
@@ -151,7 +151,7 @@ internal object PigPopcornMachineCard : DefenseCard {
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "3/3/6"),
         CardTrait(title = "需要底座", content = "以玉蜀黍为底座"),
-        CardTrait(title = "穿透", content = "一转后，子弹附带穿透效果"),
+        CardTrait(title = "穿透", content = "子弹附带穿透效果"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
