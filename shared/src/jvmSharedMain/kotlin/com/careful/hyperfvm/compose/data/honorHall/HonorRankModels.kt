@@ -275,14 +275,21 @@ fun formatServerNumbers(servers: List<Int>): String {
 /**
  * 把任意区服号折算成榜单里的代表区服号：合服组内的成员都指向组里最小的号码。
  *
- * 区服筛选用：输入 150 服时展示 129-192 那一组的数据。
+ * 区服筛选用：选了 150 服时展示 129-192 那一组的数据。
  */
 fun HonorRankBoard.representativeServer(platform: HonorPlatform, server: Int): Int =
-    mergedServerGroups
-        .firstOrNull { it.platform == platform && server in it.servers }
-        ?.servers
-        ?.firstOrNull()
-        ?: server
+    representativeServer(platform, server, mergedServerGroups)
+
+/** 与 [HonorRankBoard.representativeServer] 同一套折算，合服表单独传（筛选弹层还没拿到榜单时用）。 */
+fun representativeServer(
+    platform: HonorPlatform,
+    server: Int,
+    mergedGroups: List<MergedServerGroup>,
+): Int = mergedGroups
+    .firstOrNull { it.platform == platform && server in it.servers }
+    ?.servers
+    ?.firstOrNull()
+    ?: server
 
 /** 该区服所属合服组的整组区服号（升序）；没合服返回 null。 */
 fun HonorRankBoard.mergedServersOf(platform: HonorPlatform, server: Int): List<Int>? =
@@ -291,3 +298,50 @@ fun HonorRankBoard.mergedServersOf(platform: HonorPlatform, server: Int): List<I
 /** 区服号码的展示文案：合服时是整组范围（如 `129-192`），否则就是号码本身。 */
 fun HonorRankBoard.serverRangeLabel(platform: HonorPlatform, server: Int): String =
     mergedServersOf(platform, server)?.let { formatServerNumbers(it) } ?: "$server"
+
+/**
+ * 区服筛选的一个候选项：独立区服一项，或共用同一份榜单的一组合服区服一项。
+ *
+ * [server] 是代表区服号（独立区服就是它自己，合服组是组里最小的号码），
+ * 与 [HonorRankBoard.representativeServer] 折算后的值一致；[label] 是卡片上显示的文案，
+ * 如 `1`、`2~6`。
+ */
+data class HonorServerOption(
+    val server: Int,
+    val label: String,
+)
+
+/**
+ * 按平台区服上限与合服表列出候选区服：独立区服各占一项，合服组合并成一项
+ * （4399 的 2-6 服显示为 `2~6`）。
+ *
+ * 合服组里超过上限的成员会被截掉，截完不足两服就当独立区服；上限未知
+ * （[maxServer] 为 null 或 <= 0，如 4399 还没探测到）返回空列表。
+ */
+fun honorServerOptions(
+    platform: HonorPlatform,
+    maxServer: Int?,
+    mergedGroups: List<MergedServerGroup>,
+): List<HonorServerOption> {
+    if (maxServer == null || maxServer <= 0) return emptyList()
+    val groups = mergedGroups.filter { it.platform == platform }
+    val covered = HashSet<Int>()
+    val options = ArrayList<HonorServerOption>()
+    for (server in 1..maxServer) {
+        if (server in covered) continue
+        val group = groups.firstOrNull { server in it.servers }
+            ?.servers
+            ?.filter { it in 1..maxServer }
+            .orEmpty()
+        if (group.size > 1) {
+            covered += group
+            options += HonorServerOption(
+                server = group.min(),
+                label = formatServerNumbers(group).replace('-', '~'),
+            )
+        } else {
+            options += HonorServerOption(server = server, label = "$server")
+        }
+    }
+    return options
+}

@@ -1,6 +1,7 @@
 package com.careful.hyperfvm.compose.component.honorHall
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
@@ -20,33 +21,24 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.KeyboardActionHandler
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.TipsCard
@@ -55,13 +47,17 @@ import com.careful.hyperfvm.compose.data.honorHall.HonorPlatform
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankEntry
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankKind
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankRepository
+import com.careful.hyperfvm.compose.data.honorHall.HonorServerOption
+import com.careful.hyperfvm.compose.data.honorHall.MergedServerGroup
+import com.careful.hyperfvm.compose.data.honorHall.honorServerOptions
+import com.careful.hyperfvm.compose.data.honorHall.representativeServer
 import com.careful.hyperfvm.compose.data.honorHall.serverLabel
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppCardSummaryAlpha
 import com.careful.hyperfvm.compose.ui.AppSearchCancelAction
 import com.careful.hyperfvm.compose.ui.sheetCardColor
-import com.careful.hyperfvm.compose.ui.sheetTextFieldColors
+import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -72,10 +68,8 @@ import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.Check
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -90,23 +84,23 @@ private val SearchFieldVerticalPadding = 6.dp
  */
 private val SheetSectionTitleMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
 
-/** 弹层里平台单选卡之间的间距。 */
-private val PlatformCardGap = 8.dp
+/** 弹层里两列卡片（平台 / 区服）之间与卡片块之间的间距。 */
+private val SheetCardGap = 8.dp
 
-/** 区服输入框与下方范围提示之间的间距。 */
-private val ServerHintGap = 6.dp
+/** 平台网格按两列排：五个平台切成三行，最后一行右侧补空位。 */
+private val PlatformRows = HonorPlatform.entries.chunked(2)
 
 /**
- * 区服输入只放行数字：键盘类型是 Number 已经挡掉大半，
- * 这里再挡一遍粘贴进来的其他字符。
+ * 弹层内容高度变化的弹簧：切换或取消平台时，区服候选区从几行长到一屏、或缩回几行，
+ * 弹层跟着弹簧过渡而不是瞬间跳变；规格与道具查询、仪表盘详情等弹层一致。
  */
-private val DigitsOnly = InputTransformation {
-    val filtered = asCharSequence().filter { it in '0'..'9' }
-    if (filtered.length != length) {
-        replace(0, length, filtered)
-        selection = TextRange(filtered.length)
-    }
-}
+private val SheetResizeSpec = folmeSpring<IntSize>(damping = 1.0f, response = 0.35f)
+
+/** 切换平台时新区服分节各行淡入的弹簧：展开规格，与 miuix 展开动画同一套参数。 */
+private val ServerFadeInSpec = folmeSpring<Float>(damping = 1.0f, response = 0.35f)
+
+/** 切换 / 取消平台时旧区服分节各行淡出的弹簧：收起规格，与 miuix 按压退出一致。 */
+private val ServerFadeOutSpec = folmeSpring<Float>(damping = 0.95f, response = 0.2f)
 
 /** 平台-区服标签的固定底色：需求指定，不随深浅色模式与主题变化。 */
 private val PlatformTag4399 = Color(0xFFFA8335)
@@ -235,167 +229,227 @@ private fun honorRankSummary(entry: HonorRankEntry, kind: HonorRankKind): String
 internal fun honorRankMaxServer(platform: HonorPlatform, maxServer4399: Int?): Int? =
     platform.fixedMaxServer ?: maxServer4399
 
-/** 区服输入框下方的范围提示文案。 */
+/** 区服候选为空时的提示文案：4399 的区服上限还没探测到（榜单还没加载完成）时显示。 */
 internal fun honorRankServerRangeText(platform: HonorPlatform, maxServer4399: Int?): String {
-    val max = honorRankMaxServer(platform, maxServer4399)
+    val max = honorRankMaxServer(platform, maxServer4399)?.takeIf { it > 0 }
     return if (max != null) {
-        "可输入 1~$max"
+        "可选择的区服为 1~$max"
     } else {
-        "4399 的区服上限会在榜单加载完成后显示"
+        "4399 的区服范围会在榜单加载完成后显示"
     }
 }
 
 /**
- * 筛选弹层：平台单选（可取消）+ 「是否查询具体区服榜单」开关 + 区服号码输入框。
+ * 筛选弹层：平台单选（可取消）+ 所选平台直接展开的区服候选卡片。
  *
- * 平台单选卡与强卡成功率计算器的选择弹层同款：选中整卡换 强调Card 配色并带对勾，
+ * 平台与区服都按两列网格排：选中的卡换成 强调Card 配色并在右侧显示对勾，
  * 未选中用弹层内容卡底色；再点一次已选平台取消选择，列表回到大总榜。
- * 区服开关只在选了平台后出现：关闭显示所选平台总榜，开启后输入框出现，
- * 输入的号码由调用方做范围校验并实时切换列表。
+ * 选了平台后直接列出该平台的区服候选：不勾选区服就是看该平台总榜，勾选某个区服
+ * （合服组按合服表折叠成一项，如 4399 的 `2~6`）就切到该区服的原始排名；
+ * 再点一次已选的区服取消勾选，同样回到平台总榜。
  *
- * [platformOnly] 为 true（图鉴榜）时只有平台一个维度：不渲染区服开关与输入框，
+ * 整个弹层只有一个 LazyColumn：平台网格与区服候选在同一个列表里一起滚，平台不固定在上方。
+ * 切换平台时旧平台的区服分节 key 消失、新平台的新 key 进入，由 animateItem 各自淡出淡入；
+ * 列表高度随候选数量变化，交给外层 animateContentSize 走弹簧。两个分节小标题都直接贴着
+ * 各自网格，不额外加垂直间距——[SmallTitle] 自带的 8dp 下内边距就是标题与下方内容的间距，
+ * 行间距由每行自己的底部内边距给出。候选很多（4399 约七十项）也保持惰性渲染。
+ * [platformOnly] 为 true（图鉴榜）时只有平台一个维度：不渲染区服分节，
  * 弹层标题也相应换成「筛选平台」。
+ *
+ * [mergedGroups] 是合服表快照，用来把同组区服折叠成一项；[maxServer4399] 还没
+ * 探测到（null）时 4399 没有可列的候选，改显示范围提示。
  */
 @Composable
 fun HonorRankFilterSheet(
     show: Boolean,
     platform: HonorPlatform?,
-    serverMode: Boolean,
     serverInput: String,
     maxServer4399: Int?,
+    mergedGroups: List<MergedServerGroup>,
     platformOnly: Boolean = false,
     onPlatformChange: (HonorPlatform?) -> Unit,
-    onServerModeChange: (Boolean) -> Unit,
-    onServerInputChange: (String) -> Unit,
+    onServerSelect: (HonorServerOption?) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
-    val focusManager = LocalFocusManager.current
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val maxServer = platform?.let { honorRankMaxServer(it, maxServer4399) }
-    // 取消勾选平台后 platform 立刻变 null；退出动画期间若按 null 判空，整块内容会瞬间塌掉。
-    // 留一份最后选中的平台，让开关与输入框按原样收起。
-    val lastPlatform = remember { mutableStateOf<HonorPlatform?>(null) }
-    SideEffect { if (platform != null) lastPlatform.value = platform }
-    val shownPlatform = platform ?: lastPlatform.value
-    // 只输数字：解析不出来（超长数字）按越界处理；超上限才算错误，空值交给提示文案引导。
-    val serverOverRange = serverMode && serverInput.isNotEmpty() &&
-        (serverInput.toIntOrNull() ?: Int.MAX_VALUE) > (maxServer ?: Int.MAX_VALUE)
-    // 区服输入框改用 TextFieldState（String 版已弃用）：输入实时回传给页面。
-    val serverFieldState = rememberTextFieldState(initialText = serverInput)
-    LaunchedEffect(serverFieldState) {
-        snapshotFlow { serverFieldState.text.toString() }
-            .collect { onServerInputChange(it) }
-    }
-    LaunchedEffect(serverInput) {
-        // 只有外部真的改了值（如打开开关时预填 "1"）才回灌；内容一致时不动，避免光标乱跳。
-        if (serverFieldState.text.toString() != serverInput) {
-            serverFieldState.setTextAndPlaceCursorAtEnd(serverInput)
-        }
-    }
+    // 图鉴榜没有区服维度：区服分节永远不出现。
+    val sectionPlatform = if (platform != null && !platformOnly) platform else null
 
     AppBottomSheet(
         show = show,
         title = if (platformOnly) "筛选平台" else "筛选平台区服",
         onDismissRequest = onDismissRequest,
-        // 内容不长，但键盘弹出后仍以滚动手势为准；下滑只拖输入区，不误关弹层。
+        // 4399 候选很多，下滑只滚列表，不把弹层拖下去。
         enableNestedScroll = false,
+        // 候选最多时占满全屏（顶部安全区由库自己留），内容少时由内容自己撑开。
+        maxHeightFraction = 1f,
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            SmallTitle(text = "选择平台（不选则看大总榜）", insideMargin = SheetSectionTitleMargin)
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(PlatformCardGap),
-            ) {
-                HonorPlatform.entries.forEach { candidate ->
-                    HonorPlatformCard(
-                        platform = candidate,
-                        selected = candidate == platform,
-                        onClick = {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                            // 再点一次已选平台取消选择，列表回到大总榜。
-                            onPlatformChange(if (candidate == platform) null else candidate)
-                        },
-                    )
-                }
+        // 候选按当前平台算一次：未选平台或图鉴榜时为空列表。
+        val options = remember(sectionPlatform, maxServer4399, mergedGroups) {
+            if (sectionPlatform == null) {
+                emptyList()
+            } else {
+                honorServerOptions(
+                    sectionPlatform,
+                    honorRankMaxServer(sectionPlatform, maxServer4399),
+                    mergedGroups,
+                )
             }
-            // 区服开关只在选了平台后才有意义：大总榜状态下整块隐藏；
-            // 图鉴榜没有区服维度，根本不挂这块。
-            AnimatedVisibility(visible = platform != null && !platformOnly) {
-                if (shownPlatform != null) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Spacer(modifier = Modifier.size(PlatformCardGap))
-                        AppCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            cornerRadius = 20.dp,
-                            colors = CardDefaults.defaultColors(color = sheetCardColor()),
-                        ) {
-                            SwitchPreference(
-                                title = "是否查询具体区服榜单",
-                                summary = "关闭则显示所选平台总榜",
-                                checked = serverMode,
-                                onCheckedChange = onServerModeChange,
+        }
+        val serverRows = remember(options) { options.chunked(2) }
+        // 选中态按合服折算：旧偏好里存的组内任意号码（如 5）归到代表区服（2），
+        // 对得上「2~6」那一组。
+        val selectedServer = remember(serverInput, sectionPlatform, mergedGroups) {
+            if (sectionPlatform == null) {
+                null
+            } else {
+                serverInput.toIntOrNull()?.takeIf { it > 0 }
+                    ?.let { representativeServer(sectionPlatform, it, mergedGroups) }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                // 切换 / 取消平台时列表高度变化走弹簧，弹层不会瞬间长高 / 塌陷。
+                // clipToBounds 必须写在 animateContentSize 之前（更外层）：动画期间新内容被
+                // 裁在动画后的高度里，像从弹层底部「长」出来。
+                .clipToBounds()
+                .animateContentSize(animationSpec = SheetResizeSpec),
+        ) {
+            // 平台与区服共用这一个 LazyColumn，整份内容一起滚。也正因为它是一个滚动列表，
+            // 不能加 verticalArrangement 之类的垂直间距：那会把 SmallTitle 自带的 8dp 下内边距
+            // 叠成 16dp，不符合 miuix 规范；行间距一律由每行自己的底部内边距给出。
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    // 内容不足一屏时贴合内容高度，多了才占满剩余高度并在列表内滚动。
+                    .weight(1f, fill = false),
+                // 底部安全区放在列表的 contentPadding 里：列表画到底边、内容能滚到导航条后面
+                // 才沉浸，滚到底时最后一行又不会被导航条压住；外层 Column 底部不再留空。
+                contentPadding = PaddingValues(bottom = 16.dp + navigationBarBottom),
+            ) {
+                item(key = "platformTitle") {
+                    SmallTitle(text = "选择平台（不选则看大总榜）", insideMargin = SheetSectionTitleMargin)
+                }
+                itemsIndexed(
+                    items = PlatformRows,
+                    key = { _, rowPlatforms -> rowPlatforms.first().id },
+                ) { _, rowPlatforms ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            // 平台网格行距 8dp；最后一行也留 8dp，与下面区服标题自带的 8dp
+                            // 上内边距一起构成 16dp 的分节间距。
+                            .padding(bottom = SheetCardGap),
+                        horizontalArrangement = Arrangement.spacedBy(SheetCardGap),
+                    ) {
+                        rowPlatforms.forEach { candidate ->
+                            HonorChoiceCard(
+                                text = candidate.title,
+                                selected = candidate == platform,
+                                onClick = {
+                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    // 再点一次已选平台取消选择，列表回到大总榜。
+                                    onPlatformChange(if (candidate == platform) null else candidate)
+                                },
+                                modifier = Modifier.weight(1f),
                             )
                         }
-                        AnimatedVisibility(visible = serverMode) {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                Spacer(modifier = Modifier.size(PlatformCardGap))
-                                TextField(
-                                    state = serverFieldState,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = sheetTextFieldColors(),
-                                    label = "区服号码",
-                                    useLabelAsPlaceholder = true,
-                                    inputTransformation = DigitsOnly,
-                                    keyboardOptions = KeyboardOptions(
-                                        keyboardType = KeyboardType.Number,
-                                        imeAction = ImeAction.Done,
-                                    ),
-                                    onKeyboardAction = KeyboardActionHandler { focusManager.clearFocus() },
-                                    lineLimits = TextFieldLineLimits.SingleLine,
-                                )
-                                Spacer(modifier = Modifier.size(ServerHintGap))
-                                Text(
-                                    text = if (serverOverRange) {
-                                        "区服号码超出范围，${honorRankServerRangeText(shownPlatform, maxServer4399)}"
-                                    } else {
-                                        honorRankServerRangeText(shownPlatform, maxServer4399)
-                                    },
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                    color = if (serverOverRange) {
-                                        MiuixTheme.colorScheme.error
-                                    } else {
-                                        MiuixTheme.colorScheme.onSurfaceVariantSummary
-                                    },
-                                )
+                        // 平台共五个（奇数）：最后一行右侧补空位，保持左对齐的半宽卡。
+                        if (rowPlatforms.size < 2) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+                // 区服分节只在选了平台后出现：切换平台时旧平台的标题与区服行 key 消失、
+                // 新平台的新 key 进入，由 honorServerFade 各自淡出 / 淡入。
+                if (sectionPlatform != null) {
+                    item(key = "serverTitle-${sectionPlatform.id}") {
+                        SmallTitle(
+                            text = "选择区服（不选则看平台总榜）",
+                            modifier = honorServerFade(),
+                            insideMargin = SheetSectionTitleMargin,
+                        )
+                    }
+                    if (serverRows.isEmpty()) {
+                        item(key = "serverPending-${sectionPlatform.id}") {
+                            Text(
+                                text = honorRankServerRangeText(sectionPlatform, maxServer4399),
+                                modifier = honorServerFade()
+                                    .padding(horizontal = 16.dp),
+                                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                    } else {
+                        itemsIndexed(
+                            items = serverRows,
+                            key = { _, row -> "server-${sectionPlatform.id}-${row.first().server}" },
+                        ) { index, row ->
+                            Row(
+                                modifier = honorServerFade(Modifier.fillMaxWidth())
+                                    // 行间距 8dp 放在每行自己的底部；最后一行不留，底部留白
+                                    // 由外层 Column 的 padding 统一给出。
+                                    .padding(bottom = if (index < serverRows.lastIndex) SheetCardGap else 0.dp),
+                                horizontalArrangement = Arrangement.spacedBy(SheetCardGap),
+                            ) {
+                                row.forEach { option ->
+                                    HonorChoiceCard(
+                                        text = option.label,
+                                        selected = option.server == selectedServer,
+                                        onClick = {
+                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                            // 再点一次已选中的区服即取消勾选：回到所选平台总榜。
+                                            onServerSelect(if (option.server == selectedServer) null else option)
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                // 候选项为奇数时最后一行右侧补空位，与平台网格同款。
+                                if (row.size < 2) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
                             }
                         }
                     }
                 }
             }
-            Spacer(modifier = Modifier.size(16.dp + navigationBarBottom))
         }
     }
 }
 
 /**
- * 平台单选卡：只有标题，没有 summary。
+ * 区服分节的行级过渡：切换 / 取消平台时旧平台的 key 消失、新平台的 key 进入，
+ * 各自按淡出 / 淡入弹簧播放；只做透明度，不做位移动画（placementSpec = null）。
+ */
+private fun LazyItemScope.honorServerFade(base: Modifier = Modifier): Modifier = base.animateItem(
+    fadeInSpec = ServerFadeInSpec,
+    placementSpec = null,
+    fadeOutSpec = ServerFadeOutSpec,
+)
+
+/**
+ * 弹层网格里的一张单选卡：左侧文字（平台名或区服号码），选中时右侧显示对勾。
  *
- * 选中态整卡换成 强调Card 配色，标题用 contentColor；未选中用弹层内容卡底色，
+ * 选中态整卡换成 强调Card 配色，文字用 contentColor；未选中用弹层内容卡底色，
  * 与强卡成功率计算器的选择行是同一套视觉。
  */
 @Composable
-private fun HonorPlatformCard(
-    platform: HonorPlatform,
+private fun HonorChoiceCard(
+    text: String,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = if (selected) accentCardColors() else CardDefaults.defaultColors(color = sheetCardColor())
     val titleFontSize = MiuixTheme.textStyles.headline1.fontSize
-    val titleAutoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = titleFontSize, stepSize = 0.5.sp)
+    val titleAutoSize = remember(titleFontSize) {
+        TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = titleFontSize, stepSize = 0.5.sp)
+    }
     AppCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         colors = colors,
         pressFeedbackType = PressFeedbackType.Sink,
         showIndication = true,
@@ -409,7 +463,7 @@ private fun HonorPlatformCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = platform.title,
+                text = text,
                 modifier = Modifier.weight(1f),
                 fontSize = titleFontSize,
                 autoSize = titleAutoSize,
