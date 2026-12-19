@@ -60,6 +60,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CurseSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CuteMeowCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CuteSeahorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DangDangTigerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DarkEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DeliciousEelCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DevourDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DianaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DianyiEnvoyCard
@@ -71,6 +73,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleWaterPipeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonWhiskerNoodleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DreamyDonutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DualGunCatCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DurianCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EggBoilerThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EggStealingDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ElectricTigerCard
@@ -136,6 +139,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.KuberaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.KungFuDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LaiPiSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LanternCakeCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.LaserCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LaserDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LeoElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.LibraElfCard
@@ -527,6 +531,25 @@ internal object CardLibrary {
      * 银河马的拐卡名单是塔利亚神使、精灵龙（只吃追踪增幅），另挂全能槽，走 BombardTracking；
      * 分解用生肖宝珠（全 0）。金卡与两张生肖卡的凭证一栏都留空，盖亚神使与银河马按
      * 食神谱 / 投掷&追踪合并槽 / 全能槽算进增幅攻击力列。
+     * 「炸弹I类/持续型/A.攻击跟随时间轴」的 4 张卡（普通卡榴莲 / 美味电鳗 + 生肖卡镭射喵 +
+     * 金卡黑暗神使）：放下后在一段时间内对范围内老鼠按固定间隔持续造成伤害，时间到就消失
+     * （附加说明的时效型·固定间隔攻击，[AttackRoutes.PersistentTimeline]）；没有子弹飞行
+     * 过程，拐卡名单全是「无」，只挂全能槽（战旗马），范围伤害不会被反弹、不挂反弹槽。
+     * 四张卡的附加说明都从 🤔 小节起原样保存，都带「攻击目标」小节，
+     * 里面是「在场类型 / 老鼠类型」两张 Markdown 表格与正文 emoji，小贴士弹层的 MarkdownText
+     * 按表格渲染。榴莲一转减速 4 秒，二转冰河世纪榴莲既是金卡黑暗神使的合成材料，也是
+     * 融合卡刺梨烧烤盘深度融合的材料（对应冰榴莲烤盘），与两边都通过「相关卡片」互跳；
+     * 没有分解兑换数据，分解一栏留空。
+     * 美味电鳗每次攻击定身 2 秒，星级表是「不转 / 一转」两条攻击力行（4 星 70/87 原表
+     * 数据如此，照录）；没有金卡，对应融合卡脆心死神大炮还没迁移详情页；
+     * 没有分解兑换数据，分解一栏留空。
+     * 镭射喵一转 15% 定身 3 秒（卡面能力写「眩晕」，转职说明与附加说明都写定身），
+     * 二转电音镭射喵是黑暗神使的材料；分解兑换用生肖宝珠，凭证一栏留空。
+     * 黑暗神使的食神谱「杏仁芝麻茶」攻击力提升 65%、冷却时间减少 30 秒按卡片数据原文照录
+     * （食神谱页数据里它与巴德尔神使的 14 / 30 秒写反了，以卡片数据为准），终转记成
+     * 「连续攻击可产生超高暴击，死亡变灰烬」；分解兑换用神谕之石（进化凭证 x12100d00 是真图），
+     * 两张原材料卡是电音镭射喵与冰河世纪榴莲，与两张材料卡通过「相关卡片」互跳。
+     * 四张卡都没有图鉴与真爱结晶，只有黑暗神使有食神谱。
      * 「杂项类/吞噬类」的 5 张卡（普通卡汉堡包 / 贪食蛙 / 香辣年糕蟹 + 生肖卡吞噬龙 + 金卡混沌神使）：
      * 星级数据都是「消化时间」，靠消化时间工作，吞噬类没有拐卡数据，不挂拐卡槽位、不做攻击力计算。
      * 香辣年糕蟹与吞噬龙的二转形态是金卡混沌神使的合成材料，三张通过「相关卡片」互跳
@@ -606,8 +629,8 @@ internal object CardLibrary {
      * 其中章鱼烧 / 双向水管 / 坚果爆炒机同时还挂着各自金卡的反向入口），
      * 葡萄味软糖的四张材料卡（魔法软糖 / 泡泡糖 / 棉花糖 / 猫猫盘）各写着参与的融合阶段，
      * 仙人球海星刺身的四张材料卡（炭烧海星 / 仙人掌刺身 / 8周年蛋糕 / 蜜糖陷阱）同理。
-     * 刺梨烧烤盘的两张初级材料卡（火盆 / 糖渍刺梨）已双向互跳，
-     * 深度融合与灵魂融合的材料卡还没迁移详情页。
+     * 刺梨烧烤盘的三张材料卡（初级融合：火盆 / 糖渍刺梨；深度融合：榴莲）已双向互跳，
+     * 灵魂融合的材料卡杂果冰桶炸弹还没迁移详情页。
      */
     val cards: List<DefenseCard> = listOf(
         // 管线类/水管类：子弹都是「前后直飞」或「四方向 / 五向」，全部可吃反弹增伤。
@@ -879,6 +902,14 @@ internal object CardLibrary {
         GaiaEnvoyCard, // 盖亚神使
         MissileSnakeCard, // 导弹蛇
         GalaxyHorseCard, // 银河马
+        // 炸弹I类/持续型/A.攻击跟随时间轴：范围内按固定间隔持续造成伤害（时效型攻击），
+        // 没有子弹、不会被反弹，拐卡名单全是「无」、只挂全能槽（战旗马）；四张附加说明都带
+        // 「攻击目标」两张 Markdown 表格。榴莲二转同时是黑暗神使与刺梨烧烤盘（深度融合）的材料；
+        // 美味电鳗对应融合卡脆心死神大炮暂未迁移。
+        DurianCard, // 榴莲
+        DeliciousEelCard, // 美味电鳗
+        LaserCatCard, // 镭射喵
+        DarkEnvoyCard, // 黑暗神使
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包

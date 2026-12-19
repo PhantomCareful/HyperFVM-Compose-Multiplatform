@@ -27,8 +27,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * 刺梨烧烤盘：融合卡。
  *
  * 形态：刺梨烧烤盘 → 冰榴莲烤盘 → 缤纷杂果冰盘。合成材料：岩烧烤盘（火盆二转）+ 生腌酸刺梨
- * （糖渍刺梨二转）→ 刺梨烧烤盘；深度融合与灵魂融合的材料卡还没迁移详情页，
- * 相关卡片先列已建好详情页的两张初级材料卡（[relatedFusionMaterials]，双向互相跳转）。
+ * （糖渍刺梨二转）→ 刺梨烧烤盘；深度融合的材料是榴莲二转冰河世纪榴莲（已迁移详情页，
+ * 相关卡片里与本卡双向互跳），初级融合的两张材料卡同样互跳（[relatedFusionMaterials]）；
+ * 灵魂融合的材料卡杂果冰桶炸弹还没迁移详情页，先不列。
  * 融合卡没有转职凭证，凭证一栏不展示。星级曲线（0~16 星），M / U 没有数据，页面上自动隐藏。
  * 品阶数据：初级 / 灵魂附加倍率参与「售后服务」里的计算，深度寒气威力与间隔只展示；XVII / XVIII
  * 没开放，不迁移。这张卡不支持技能。没有可展示的分解兑换数据。
@@ -156,13 +157,14 @@ internal object CactusGrillCard : DefenseCard {
         - 当增幅倍率＞5倍时**（注意是大于）**，造成0秒减速效果，可用于破火护盾BUFF
         """.trimIndent()
 
-    // 相关卡片：初级融合的两张材料卡（火盆的二转岩烧烤盘、糖渍刺梨的二转生腌酸刺梨）；
-    // 深度融合与灵魂融合的材料卡还没迁移详情页，先不列。写成 getter，
+    // 相关卡片：初级融合的两张材料卡（火盆的二转岩烧烤盘、糖渍刺梨的二转生腌酸刺梨）
+    // 与深度融合的榴莲；灵魂融合的材料卡杂果冰桶炸弹还没迁移详情页，先不列。写成 getter，
     // 融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedFusionMaterials(
             FirePotCard to CardStage.FusionInitial,
             CandiedCactusCard to CardStage.FusionInitial,
+            DurianCard to CardStage.FusionDeep,
         )
 
     override val amplifierSlots: List<AmplifierSlot> = emptyList()
