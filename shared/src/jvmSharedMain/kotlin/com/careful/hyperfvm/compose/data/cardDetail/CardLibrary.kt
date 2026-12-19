@@ -116,6 +116,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.HoneyTrapCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HongliuGrillCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HotdogCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HotdogMushroomCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.HouYiEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HuntingDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HuskyDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceColdBrewerCard
@@ -143,6 +144,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MacaronOvenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MachineGunCoffeeCupCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MachineGunFrozenXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MachineGunXiaolongbaoCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MageSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MagicGummyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MagicPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MajesticTigerCard
@@ -210,6 +212,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SteelFishboneCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StinkySquidCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StinkyTofuThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StoneMillSoyMilkCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.StreetBbqMasterCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StrongOxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SugarRoastedChestnutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TakoyakiCard
@@ -337,6 +340,17 @@ internal object CardLibrary {
      * 奥丁神使的合成材料是卖萌喵与炙烤灯笼鱼（两卡的二转形态），三张通过「相关卡片」互跳；
      * 食神谱：奥丁神使与卖萌喵吃普罗旺斯鱼汤；真爱结晶：奥丁神使「主神结晶」，
      * 派派鸡 / 小猪米花机 / 卖萌喵 / 喷气牛各有自己的结晶，焦油喷壶与喷壶汪没有。
+     * 「直线射击类/B型穿透类（可过火，可反弹）/穿透整行类（子弹均从场地最左侧射出）」的 3 张卡
+     * （普通卡街头烤肉大师 + 金卡后羿神使 + 生肖卡法师蛇）：串串子弹 / 穿透箭矢 / 蛇形魔法子弹
+     * 均从场地最左侧射出，沿整行固定轨迹直飞并附带穿透，能过火（吃平射增幅）、可被反弹吃反弹增伤，
+     * 走平射 + 反弹路线（[AttackRoutes.StraightPiercingWholeRow]），星级表都是单行「攻击力」、
+     * 不拆行；三张卡的 CSV 拐卡名单都是「平射增幅卡」，挂平射 / 全能 / 反弹槽。
+     * 街头烤肉大师（串串 / 爆辣烤串）与后羿神使（三味真火灼烧）有灼烧、法师蛇有毒雾，
+     * 说明记在各卡附加说明里；食神谱「烈焰熔岩蛋糕」：后羿神使攻击力提升40%、法师蛇提升30%，
+     * 街头烤肉大师没有食神谱与图鉴；三张卡都有真爱结晶（街头烤肉大师结晶 / 宗布神结晶 / 法师蛇结晶）。
+     * 街头烤肉大师只在 `card_data_1.csv` 里有数据，那张表没有分解字段，分解一栏留空；
+     * 后羿神使的合成材料是法师蛇与街头烤肉大师的二转形态（奥术法师蛇 / BBQ烤肉大师），
+     * 三张通过「相关卡片」互跳。
      * 「投掷类/多线投手」的 6 张卡（三线投手：金卡尤弥尔神使 + 生肖卡勺勺兔 / 窃蛋龙；
      * 追踪投手：普通卡全能糖球投手 + 生肖卡幻影蛇 / 金乌马）：投掷物都是抛物线，
      * 吃投掷增幅而不是平射，「追踪」只是索敌方式；投掷物不会被反弹，都不挂反弹槽。
@@ -659,6 +673,12 @@ internal object CardLibrary {
         PigPopcornMachineCard, // 小猪米花机
         CuteMeowCatCard, // 卖萌喵
         JetCowCard, // 喷气牛
+        // 直线射击类/B型穿透类（可过火，可反弹）/穿透整行类（子弹均从场地最左侧射出）：
+        // 子弹均从场地最左侧射出，沿整行固定轨迹直飞并附带穿透，能过火吃平射增幅、
+        // 可被反弹吃反弹增伤，三张卡共用平射 + 反弹路线、挂平射 / 全能 / 反弹槽。
+        StreetBbqMasterCard, // 街头烤肉大师
+        HouYiEnvoyCard, // 后羿神使
+        MageSnakeCard, // 法师蛇
         // 投掷类/多线投手：三线投手与追踪投手的投掷物都是抛物线，吃投掷增幅而不是平射；
         // 「追踪」只是索敌方式，不吃追踪增幅；投掷物不会被反弹，不挂反弹槽。
         YmirEnvoyCard, // 尤弥尔神使

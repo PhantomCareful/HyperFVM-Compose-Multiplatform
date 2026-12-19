@@ -262,6 +262,20 @@ internal object AttackRoutes {
     )
 
     /**
+     * B 型穿透类·穿透整行类（直线射击类/B型穿透类（可过火，可反弹）/
+     * 穿透整行类（子弹均从场地最左侧射出））：街头烤肉大师 / 后羿神使 / 法师蛇共用这一路。
+     *
+     * 串串子弹 / 穿透箭矢 / 蛇形魔法子弹均从场地最左侧射出，沿整行固定轨迹直飞并附带穿透，
+     * 能过火——吃平射增幅（[AmplifierCategory.Straight]），也能被反弹吃反弹增伤
+     * （[AttackRoute.rebound] 默认开启）；三张卡的 CSV 拐卡名单都是「平射增幅卡」，另挂全能槽
+     * （战旗马）。三张卡的星级表都只有单行「攻击力」、不拆行，整卡共用这一路。
+     * 与同属 B 型穿透类的直射类（[StraightPiercingFire]）区分：这一小类的子弹均从场地最左侧射出。
+     */
+    val StraightPiercingWholeRow: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Straight)),
+    )
+
+    /**
      * 枪塔（管线类/枪塔类）：前方三行各一发、正后方一发，四发子弹都沿水平线直飞。
      *
      * 正后方那发只是方向相反，仍落在水平线上，与前后直飞的水管同一口径，
