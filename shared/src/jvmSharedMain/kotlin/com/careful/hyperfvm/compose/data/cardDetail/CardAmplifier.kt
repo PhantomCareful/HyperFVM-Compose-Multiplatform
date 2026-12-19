@@ -707,8 +707,9 @@ internal fun eightDirectionFiveWaySlot(): AmplifierSlot = AmplifierSlot(
  * 固定轨迹增幅槽：三张固定轨迹增幅卡任选其一。
  *
  * 固定轨迹是名单类增幅，按「子弹沿固定轨迹飞行」整类生效；元宝饺子鼎
- * （类海星类/旋涡类）与 A 型穿透类/C.固定轨迹类的 6 张卡（迷你披萨炉 / 灯影花糕 /
- * 鲁班神使 / 神农氏神使 / 赖皮蛇 / 炎凰马）吃这一路（见 [AttackRoutes.FixedPath]），
+ * （类海星类/旋涡类）、A 型穿透类/C.固定轨迹类的 6 张卡（迷你披萨炉 / 灯影花糕 /
+ * 鲁班神使 / 神农氏神使 / 赖皮蛇 / 炎凰马）与持续型/C.固定轨迹类的 2 张卡
+ * （啵啵跳跳糖 / 奇门马）吃这一路（见 [AttackRoutes.FixedPath]），
  * 三张增幅卡全部形态都能增幅。
  */
 internal fun fixedPathSlot(): AmplifierSlot = AmplifierSlot(

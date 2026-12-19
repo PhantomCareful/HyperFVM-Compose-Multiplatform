@@ -21,6 +21,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.BigStoveCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BlazeTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BlueberrySignalTowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BoboChickenCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.BoboPoppingCandyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BombPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BoomerangTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BouncyChickenCard
@@ -194,6 +195,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.PooDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PoseidonEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PuddingDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.QiaotouNoodleCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.QimenHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RiceWineBallCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RiegEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RoastChickenCard
@@ -576,6 +578,17 @@ internal object CardLibrary {
      * 龙珠果一转 10% 定身 1.5 秒，每集齐 7/7/5 个触发全屏火焰风暴，分解兑换用生肖宝珠，
      * 二转燃爆龙珠果是巴德尔神使的合成材料。
      * 六张卡都没有图鉴。
+     * 「炸弹I类/持续型/C.固定轨迹类」的 2 张卡（普通卡啵啵跳跳糖 + 生肖卡奇门马）：召唤跳跳糖 /
+     * 阵法按卡片数量升级阵型，固定在轨迹格上持续伤害（附加说明的常驻型·固定间隔攻击），
+     * 没有子弹飞行过程；拐卡名单都是「固定轨迹增幅卡」，走固定轨迹路线（[AttackRoutes.FixedPath]），
+     * 挂固定轨迹槽（[fixedPathSlot]，音盒马 / 浮生茶 / 阿斯特神使三张任选）与全能槽（[universalSlot]），
+     * 阵法不会被反弹、不挂反弹槽。两张卡的附加说明都从 🤔 小节起原样保存，都带「阵法说明」
+     * （四张 9×7 布阵表格）与「攻击目标」（「在场类型 / 老鼠类型」两张 Markdown 表格与正文 emoji）；
+     * 啵啵跳跳糖卡片数据里第四张阵型表第 3 行第 5 列的字节不是合法 UTF-8，按阵型补回 🍬。
+     * 啵啵跳跳糖的星级表是「不转 / 一转」两条攻击力行，一转追加攻击地鼠，凭证一栏按卡片数据留空，
+     * 没有分解兑换数据；奇门马星级表同样是「不转 / 一转」两条攻击力行，攻击范围 3×3 / 3×5 / 5×5、
+     * 攻击间隔 1.5 / 1 / 1 秒，二转击杀灰烬，分解兑换用生肖宝珠（全 0，照录 12 行），凭证一栏留空。
+     * 两张卡都没有金卡、融合卡、食神谱、图鉴与真爱结晶。
      * 「杂项类/吞噬类」的 5 张卡（普通卡汉堡包 / 贪食蛙 / 香辣年糕蟹 + 生肖卡吞噬龙 + 金卡混沌神使）：
      * 星级数据都是「消化时间」，靠消化时间工作，吞噬类没有拐卡数据，不挂拐卡槽位、不做攻击力计算。
      * 香辣年糕蟹与吞噬龙的二转形态是金卡混沌神使的合成材料，三张通过「相关卡片」互跳
@@ -946,6 +959,12 @@ internal object CardLibrary {
         BalderEnvoyCard, // 巴德尔神使
         CapricornElfCard, // 摩羯座精灵
         DragonPearlFruitCard, // 龙珠果
+        // 炸弹I类/持续型/C.固定轨迹类：召唤跳跳糖 / 阵法固定在轨迹格上持续伤害（常驻型），
+        // 拐卡名单是「固定轨迹增幅卡」（音盒马 / 浮生茶 / 阿斯特神使，固定轨迹槽）与战旗马（全能槽）；
+        // 阵法没有子弹飞行过程、不会被反弹，不挂反弹槽。两张卡的附加说明都带「阵法说明」四张
+        // 布阵表与「攻击目标」两张表。
+        BoboPoppingCandyCard, // 啵啵跳跳糖
+        QimenHorseCard, // 奇门马
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包
