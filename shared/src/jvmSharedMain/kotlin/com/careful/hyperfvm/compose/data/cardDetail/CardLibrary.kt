@@ -11,6 +11,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.ArmoredDartPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AsterEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AthenaGuardCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AuroraEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.BalderEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BangBangChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BaoBaoDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BarrierHorseCard
@@ -35,6 +36,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CandiedCactusCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CandyBallThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CandyHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CannedOxCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CapricornElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CatPlateCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CauldronSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChakraRabbitCard
@@ -70,6 +72,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleBladeSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleLayerFrozenXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleLayerXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleWaterPipeCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonFruitCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonPearlFruitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonWhiskerNoodleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DreamyDonutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DualGunCatCard
@@ -178,6 +182,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.PanFriedPotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PanPanChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PerchCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PhantomSnakeCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.PickledPepperBambooShootCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigBoosterCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigCookingMachineCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigHunterCard
@@ -188,6 +193,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.PiscesElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PooDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PoseidonEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PuddingDogCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.QiaotouNoodleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RiceWineBallCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RiegEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RoastChickenCard
@@ -549,7 +555,27 @@ internal object CardLibrary {
      * （食神谱页数据里它与巴德尔神使的 14 / 30 秒写反了，以卡片数据为准），终转记成
      * 「连续攻击可产生超高暴击，死亡变灰烬」；分解兑换用神谕之石（进化凭证 x12100d00 是真图），
      * 两张原材料卡是电音镭射喵与冰河世纪榴莲，与两张材料卡通过「相关卡片」互跳。
-     * 四张卡都没有图鉴与真爱结晶，只有黑暗神使有食神谱。
+     * 四张卡都没有图鉴；真爱结晶只有黑暗神使的「黑暗神结晶」（x14900121），另外三张没有真爱结晶；
+     * 只有黑暗神使有食神谱。
+     * 「炸弹I类/持续型/B.攻击跟随自身」的 6 张卡（普通卡火龙果 / 桥头米线 / 泡椒春笋 +
+     * 金卡巴德尔神使 + 星座卡摩羯座精灵 + 生肖卡龙珠果）：以自身为中心持续输出，没有子弹
+     * 飞行过程（[AttackRoutes.PersistentSelf]）；拐卡名单全是「无」，只挂全能槽（战旗马），
+     * 范围伤害不会被反弹、不挂反弹槽。六张卡的附加说明都从 🤔 小节起原样保存，都带
+     * 「攻击目标」小节（「在场类型 / 老鼠类型」两张 Markdown 表格与正文 emoji）。
+     * 火龙果一转追加对空，凭证一栏按卡片数据留空（道具表里有对应凭证图，但缺价格与层数），
+     * 没有分解兑换数据；二转九天皓日火龙果是巴德尔神使的合成材料，对应融合卡火龙果菠萝包
+     * 还没迁移详情页。
+     * 桥头米线的星级表是「不转 / 二转」两条攻击力行（一转沿用不转），一转啃咬反伤，
+     * 转职凭证分两档，没有分解兑换数据；泡椒春笋的准备时间、持续时间与攻击范围照录，
+     * 转职凭证分两档，没有分解兑换数据。
+     * 巴德尔神使的四个形态按现行文案录入（不转改为圣光攻击、不再提定身），食神谱「杏仁芝麻茶」
+     * 攻击力提升 65%、冷却时间减少 14 秒（与黑暗神使的 14 / 30 秒写反了，以卡片数据为准），
+     * 真爱结晶「光明神结晶」（x14900120），分解兑换用神谕之石（进化凭证 x12101a00 是真图），
+     * 两张原材料卡是燃爆龙珠果与九天皓日火龙果，与两张材料卡通过「相关卡片」互跳。
+     * 摩羯座精灵一转 / 二转暂未开放，只记不转形态（分解用星座碎片，10 行占位图照录、数值全 0）；
+     * 龙珠果一转 10% 定身 1.5 秒，每集齐 7/7/5 个触发全屏火焰风暴，分解兑换用生肖宝珠，
+     * 二转燃爆龙珠果是巴德尔神使的合成材料。
+     * 六张卡都没有图鉴。
      * 「杂项类/吞噬类」的 5 张卡（普通卡汉堡包 / 贪食蛙 / 香辣年糕蟹 + 生肖卡吞噬龙 + 金卡混沌神使）：
      * 星级数据都是「消化时间」，靠消化时间工作，吞噬类没有拐卡数据，不挂拐卡槽位、不做攻击力计算。
      * 香辣年糕蟹与吞噬龙的二转形态是金卡混沌神使的合成材料，三张通过「相关卡片」互跳
@@ -910,6 +936,16 @@ internal object CardLibrary {
         DeliciousEelCard, // 美味电鳗
         LaserCatCard, // 镭射喵
         DarkEnvoyCard, // 黑暗神使
+        // 炸弹I类/持续型/B.攻击跟随自身：以自身为中心持续输出（常驻型 / 时效型），
+        // 没有子弹、不会被反弹，拐卡名单全是「无」、只挂全能槽（战旗马）；六张附加说明都带
+        // 「攻击目标」两张 Markdown 表格。火龙果与龙珠果的二转是巴德尔神使的合成材料；
+        // 桥头米线为「不转 / 二转」两条攻击力行；摩羯座精灵一转 / 二转暂未开放。
+        DragonFruitCard, // 火龙果
+        QiaotouNoodleCard, // 桥头米线
+        PickledPepperBambooShootCard, // 泡椒春笋
+        BalderEnvoyCard, // 巴德尔神使
+        CapricornElfCard, // 摩羯座精灵
+        DragonPearlFruitCard, // 龙珠果
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包

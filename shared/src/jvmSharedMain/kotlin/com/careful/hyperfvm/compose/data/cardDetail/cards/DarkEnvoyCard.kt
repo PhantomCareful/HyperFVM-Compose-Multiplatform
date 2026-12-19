@@ -5,12 +5,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
@@ -35,8 +38,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 食神谱记在 [cookeries]（杏仁芝麻茶：攻击力提升 65%、冷却时间减少 30 秒，按卡片数据原文照录，
  * 冷却 50 → 20 由计算框架解析；食神谱页数据里这张卡与巴德尔神使的 14 / 30 秒写反了，以卡片数据为准）。
  * 「攻击范围」「攻击间隔」取自转职，「定身」取自附加说明的 🎯 定身小节，「终转」取自
- * [CardForm] 里终转的能力，都记进 [traits]。附加说明从 🤔 小节起原样记进 [notes]：
- * 「攻击目标」里带「在场类型 / 老鼠类型」两张 Markdown 表格与正文 emoji，
+ * [CardForm] 里终转的能力，都记进 [traits]。真爱结晶：「黑暗神结晶」（0x14900121），
+ * 「嵌入真爱谱中，可以加强黑暗神霍德尔的攻击力」→ 攻击力 ×1.01~×1.5。附加说明从 🤔 小节起
+ * 原样记进 [notes]：「攻击目标」里带「在场类型 / 老鼠类型」两张 Markdown 表格与正文 emoji，
  * 小贴士弹层的 MarkdownText 按表格渲染。
  *
  * 售后服务：法罩内按固定间隔持续造成伤害并定身（附加说明的时效型·固定间隔攻击，
@@ -167,6 +171,15 @@ internal object DarkEnvoyCard : DefenseCard {
     )
 
     override val collections: List<String> = emptyList()
+
+    // 真爱结晶：「黑暗神结晶」（0x14900121），「嵌入真爱谱中，可以加强黑暗神霍德尔的攻击力」→
+    // 攻击力 ×1.01~×1.5。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "黑暗神结晶",
+        image = "x14900121",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
+    )
 
     // 附加说明从 🤔 小节起原样保存：「攻击目标」里带「在场类型 / 老鼠类型」两张 Markdown 表格，
     // 表内 emoji 与图例照旧，小贴士弹层的 MarkdownText 按表格渲染；两个小节之间不空行。
