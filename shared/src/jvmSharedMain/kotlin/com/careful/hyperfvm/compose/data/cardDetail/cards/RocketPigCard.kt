@@ -21,6 +21,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.relatedGoldenCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.spiceTigerThaliaTrackingSlot
 import com.careful.hyperfvm.compose.data.cardDetail.stars
@@ -39,6 +40,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 售后服务：全屏追踪导弹，索敌单个目标、3×3 群体伤害、可对空
  * （[AttackRoutes.GroupBombardTracking]）；拐卡名单是香料虎（不限形态）与塔利亚神使
  * （任意形态，[spiceTigerThaliaTrackingSlot]），另挂全能槽。导弹不会被反弹，不挂反弹槽。
+ *
+ * 相关卡片：二转（反重力火箭猪）是金卡盖亚神使的合成材料之一。
  */
 internal object RocketPigCard : DefenseCard {
 
@@ -170,9 +173,10 @@ internal object RocketPigCard : DefenseCard {
         - 早期火箭猪虽然文字描述的子弹数是1/1/2，但实际子弹是2/2/3，也就是说bug修复前的火箭猪并不是放置数量少的时候多一发子弹，而是放置数量多的时候少一发子弹
     """.trimIndent()
 
-    // 相关卡片：指向「盖亚神使」（x1112065a），这张金卡还没迁移，暂时没有反向入口；
-    // 迁移后在这里补 relatedGoldenCard。
-    override val relatedCards: List<RelatedCard> = emptyList()
+    // 相关卡片：这张卡是「盖亚神使」的原材料之一（默认二转形态展示），反向入口用金卡的不转形态；
+    // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedGoldenCard(GaiaEnvoyCard)
 
     // 拐卡名单：香料虎不限形态，塔利亚神使任意形态；再挂全能槽。
     override val amplifierSlots: List<AmplifierSlot> = listOf(

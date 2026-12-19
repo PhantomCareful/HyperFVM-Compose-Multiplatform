@@ -16,6 +16,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.WandSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WarBannerHorseCard
 
 /**
+ * 投掷增幅与追踪增幅的互斥组名（盖亚神使、导弹蛇）。
+ *
+ * 两张卡既可被投掷增幅卡增幅，也可被香料虎 / 塔利亚神使等追踪增幅卡增幅，
+ * 但游戏里同时出现多个增幅卡时只取倍率最高的那一张；两个槽位标同一个组名后，
+ * 售后服务里合并成一节（小标题即组名），界面上选了一个另一个就禁用，
+ * 计算时 [DefenseCard.amplifierValues] 也只把倍率最大的那张算进去。
+ */
+internal const val ThrowTrackingExclusiveGroup = "投掷增幅&追踪增幅"
+
+/**
  * 一个增幅槽位的选择：挂哪张拐卡、按哪一形态、按几星算。
  *
  * 拐卡的倍率跟着自己的星级走，不同玩家的拐卡星级不一样，所以星级必须能单独调；
@@ -207,6 +217,80 @@ internal fun List<AmplifierSlot>.inFormulaOrder(): List<AmplifierSlot> =
     }
 
 /**
+ * 拐小节里的一节：一个标题带一组槽位。
+ *
+ * 普通槽位一节只含一个槽位，标题是类别名（「平射增幅」）；
+ * 同属一个互斥组的槽位合并成一节，标题用组名（[ThrowTrackingExclusiveGroup]）。
+ */
+internal class AmplifierSlotSection(
+    val title: String,
+    val slots: List<AmplifierSlot>,
+)
+
+/**
+ * 把槽位按公式顺序编排成售后服务的各小节：同 [AmplifierSlot.exclusiveGroup] 的槽位合并为一节。
+ *
+ * 节的位置按组内最先出现的槽位排（仍走 [inFormulaOrder]）；
+ * 组内槽位按本列表的原始声明顺序排（投掷增幅在追踪增幅之前），不受 [inFormulaOrder]
+ * 把名单类排在子弹类前面的影响。
+ */
+internal fun List<AmplifierSlot>.sectionsInFormulaOrder(): List<AmplifierSlotSection> {
+    val grouped = LinkedHashMap<String, MutableList<AmplifierSlot>>()
+    inFormulaOrder().forEach { slot ->
+        val key = slot.exclusiveGroup ?: slot.category.name
+        grouped.getOrPut(key) { mutableListOf() } += slot
+    }
+    return grouped.map { (_, slots) ->
+        val group = slots.first().exclusiveGroup
+        AmplifierSlotSection(
+            title = group ?: slots.first().category.label,
+            slots = if (group == null) slots else filter { it.exclusiveGroup == group },
+        )
+    }
+}
+
+/**
+ * 这个槽位是否因为同组的另一个槽位已经选了拐卡而被禁用。
+ *
+ * 互斥组里的槽位在游戏里只取倍率最高的一张：选中其中一个后，另一个槽位的状态行改写成
+ * [com.careful.hyperfvm.compose.screen.cardDetail.AmplifierExclusiveDisabledText]，
+ * chip 行与星级滑杆都置灰不可点（自身已选的槽位不禁用，仍可换选或取消）。
+ */
+internal fun AmplifierSlot.isExclusiveDisabled(
+    slots: List<AmplifierSlot>,
+    selection: AmplifierSelection,
+): Boolean {
+    val group = exclusiveGroup ?: return false
+    if (selection.pickAt(category).cardId != null) return false
+    return slots.any {
+        it.category != category && it.exclusiveGroup == group &&
+            selection.pickAt(it.category).cardId != null
+    }
+}
+
+/**
+ * 把 [pick] 写进 [slot]，并处理互斥组：组内选了卡时清空同组其它槽位。
+ *
+ * 互斥组（[AmplifierSlot.exclusiveGroup]）里的槽位在游戏里只取倍率最高的一张，
+ * 所以选了一张就把同组另一槽位打回「不选」（保留它的星级，换回来不用重拖）；
+ * 选「不选」或普通槽位时与 [withPick] 行为一致。
+ */
+internal fun AmplifierSelection.withSlotPick(
+    slots: List<AmplifierSlot>,
+    slot: AmplifierSlot,
+    pick: AmplifierPick,
+): AmplifierSelection {
+    val group = slot.exclusiveGroup
+    if (group == null || pick.cardId == null) return withPick(slot.category, pick)
+    val cleared = slots
+        .filter { it.category != slot.category && it.exclusiveGroup == group }
+        .fold(this) { selection, other ->
+            selection.withPick(other.category, AmplifierPick(star = selection.pickAt(other.category).star))
+        }
+    return cleared.withPick(slot.category, pick)
+}
+
+/**
  * 这张卡的售后服务是否涉及攻击力计算：自己走攻击路线（或挂了攻击类拐槽），或会作为攻击拐参与别人的计算。
  *
  * 涉及的卡在售后服务弹层最顶上挂一张攻击力公式 TipsCard；纯辅助卡（减速、产火这类）
@@ -242,22 +326,36 @@ internal val DefenseCard.affectsAttackSpeedCalculation: Boolean
  *
  * [adjustments] 是长按拐卡调出来的售后服务选择（按拐卡 id 索引）：拐卡自己的增幅加值
  * 会叠到它给出的倍率上，所以同一张拐卡在别处当拐时也可能因为结晶、食神谱而更高。
+ *
+ * 互斥组（盖亚神使、导弹蛇的投掷与追踪）里同时挂了多张时只取倍率最高的一张，
+ * 输出里只保留胜出槽位的类别；并列时取声明顺序在前的那一个。
  */
 internal fun DefenseCard.amplifierValues(
     selection: AmplifierSelection,
     adjustments: Map<String, AmplifierAdjustment> = emptyMap(),
-): Map<AmplifierCategory, Double> = buildMap {
-    amplifierSlots.forEach { slot ->
+): Map<AmplifierCategory, Double> {
+    val computed = amplifierSlots.mapNotNull { slot ->
         val pick = selection.pickAt(slot.category)
-        val ref = slot.selectedRef(pick) ?: return@forEach
-        val card = CardLibrary.cardOf(ref.cardId) ?: return@forEach
+        val ref = slot.selectedRef(pick) ?: return@mapNotNull null
+        val card = CardLibrary.cardOf(ref.cardId) ?: return@mapNotNull null
         val adjustment = adjustments[ref.cardId]
         val bonus = adjustment?.let { card.amplifierBonus(it) } ?: 0.0
-        val value = amplifierValue(ref, pick, bonus) ?: return@forEach
+        val value = amplifierValue(ref, pick, bonus) ?: return@mapNotNull null
         // 五谷丰登一转 / 二转的「叠加增幅」：第二张五向增幅卡的倍率与自己的倍率相加后再减 1。
         val stacked = card.stackedGrainHarvestValue(pick, value, adjustment?.stack)
-        put(slot.category, stacked?.total ?: value)
+        slot to (stacked?.total ?: value)
     }
+    // 互斥组：游戏里同时出现多个增幅卡时只取倍率最高的那一张，同组只让胜出的槽位进结果。
+    val exclusiveWinners = computed
+        .filter { it.first.exclusiveGroup != null }
+        .groupBy { it.first.exclusiveGroup }
+        .mapValues { (_, group) -> group.maxByOrNull { it.second }!!.first }
+    return computed
+        .filter { (slot, _) ->
+            val winner = slot.exclusiveGroup?.let { exclusiveWinners[it] }
+            winner == null || winner === slot
+        }
+        .associate { (slot, value) -> slot.category to value }
 }
 
 /**
@@ -315,26 +413,33 @@ internal fun straightSlot(): AmplifierSlot = AmplifierSlot(
  * 投掷是子弹类增幅，按「投掷物」整类生效：三线投手与追踪投手都吃这一路，
  * 与平射槽同一口径。能量喵同时有平射与投掷两套倍率，这里按
  * [AmplifierCategory.Throw] 取投掷那一套。
+ *
+ * [exclusiveGroup] 用于与追踪增幅互斥的卡（盖亚神使、导弹蛇）：传组名
+ * （[ThrowTrackingExclusiveGroup]）后，它与追踪槽合并成一节、只取倍率大的那张。
  */
-internal fun throwSlot(): AmplifierSlot = AmplifierSlot(
+internal fun throwSlot(exclusiveGroup: String? = null): AmplifierSlot = AmplifierSlot(
     category = AmplifierCategory.Throw,
     candidates = AmplifierCards.thrown.map { AmplifierRef(it.id, AmplifierCategory.Throw) },
+    exclusiveGroup = exclusiveGroup,
 )
 
 /**
- * 追踪增幅槽：马卡龙烤箱专用，候选是塔利亚神使与精灵龙（按 CardLibrary.cards 登记顺序）。
+ * 追踪增幅槽：候选是塔利亚神使与精灵龙（按 CardLibrary.cards 登记顺序）。
  *
  * 追踪是名单类增幅，名单在每张卡之间都有细微差别（见 [AmplifierCards] 的说明），
  * 所以不并进分组，由攻击卡自己的 [DefenseCard.amplifierSlots] 逐张声明。
- * 马卡龙烤箱的拐卡名单就是这两张（精灵龙 / 宴飨女神），它吃追踪增幅而不是投掷增幅
- * （见 [AttackRoutes.TrackingRosterThrow]）。
+ * 马卡龙烤箱（[AttackRoutes.TrackingRosterThrow]）与银河马（[AttackRoutes.BombardTracking]）
+ * 的拐卡名单都是这两张，不限形态。
+ * [exclusiveGroup] 用于与投掷增幅互斥的导弹蛇：传 [ThrowTrackingExclusiveGroup] 后
+ * 与投掷槽合并成一节、只取倍率大的那张；银河马不传，单独成节。
  */
-internal fun trackingSlot(): AmplifierSlot = AmplifierSlot(
+internal fun trackingSlot(exclusiveGroup: String? = null): AmplifierSlot = AmplifierSlot(
     category = AmplifierCategory.Tracking,
     candidates = listOf(
         AmplifierRef(ThaliaEnvoyCard.id, AmplifierCategory.Tracking),
         AmplifierRef(SpiritDragonCard.id, AmplifierCategory.Tracking),
     ),
+    exclusiveGroup = exclusiveGroup,
 )
 
 /**
@@ -449,19 +554,24 @@ internal fun berryDessertThaliaLateTrackingSlot(): AmplifierSlot = AmplifierSlot
 )
 
 /**
- * 香料虎 + 塔利亚任意形态的追踪增幅槽（火箭猪）。
+ * 香料虎 + 塔利亚任意形态的追踪增幅槽（火箭猪 / 盖亚神使）。
  *
- * 火箭猪（追踪类/群轰追踪）的拐卡名单是「香料虎 + 塔利亚神使（不转图标 x1112215a）」：
- * 两张都不限形态、全形态可挂。精灵龙不增幅它，不列进候选；
- * 候选顺序按 [CardLibrary.cards] 的登记顺序（香料虎在前）。
+ * 火箭猪（追踪类/群轰追踪）与盖亚神使（炸弹I类/轰炸型）的拐卡名单都是
+ * 「香料虎 + 塔利亚神使（不转图标 x1112215a）」：两张都不限形态、全形态可挂。
+ * 精灵龙不增幅它们，不列进候选；候选顺序按 [CardLibrary.cards] 的登记顺序（香料虎在前）。
  * 塔利亚的终转形态另有「叠加增幅」开关（[ThaliaEnvoyCard.crossRowBoost]）。
+ * [exclusiveGroup] 给盖亚神使用：传 [ThrowTrackingExclusiveGroup] 后与投掷槽合并成一节、
+ * 只取倍率大的那张；火箭猪不传，单独成节。
  */
-internal fun spiceTigerThaliaTrackingSlot(): AmplifierSlot = AmplifierSlot(
+internal fun spiceTigerThaliaTrackingSlot(
+    exclusiveGroup: String? = null,
+): AmplifierSlot = AmplifierSlot(
     category = AmplifierCategory.Tracking,
     candidates = listOf(
         AmplifierRef(SpiceTigerCard.id, AmplifierCategory.Tracking),
         AmplifierRef(ThaliaEnvoyCard.id, AmplifierCategory.Tracking),
     ),
+    exclusiveGroup = exclusiveGroup,
 )
 
 /**

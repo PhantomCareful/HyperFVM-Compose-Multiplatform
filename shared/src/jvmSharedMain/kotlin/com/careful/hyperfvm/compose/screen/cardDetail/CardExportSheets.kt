@@ -37,7 +37,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.amplifierBonus
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierValue
 import com.careful.hyperfvm.compose.data.cardDetail.formOf
 import com.careful.hyperfvm.compose.data.cardDetail.hasCalculationItems
-import com.careful.hyperfvm.compose.data.cardDetail.inFormulaOrder
+import com.careful.hyperfvm.compose.data.cardDetail.isExclusiveDisabled
+import com.careful.hyperfvm.compose.data.cardDetail.sectionsInFormulaOrder
 import com.careful.hyperfvm.compose.data.cardDetail.selectedRef
 import com.careful.hyperfvm.compose.data.cardDetail.stackedGrainHarvestValue
 import com.careful.hyperfvm.compose.data.cardDetail.starLevelCount
@@ -158,13 +159,16 @@ internal fun ExportServiceSection(
         SmallTitle("承载")
         ExportCarryCard(carry, carrySelection, carryAttack)
     }
-    card.amplifierSlots.inFormulaOrder().forEach { slot ->
-        SmallTitle(slot.category.label)
-        ExportAmplifierSlotCard(
-            slot = slot,
-            pick = amplifierSelection.pickAt(slot.category),
-            services = amplifierServices,
-        )
+    card.amplifierSlots.sectionsInFormulaOrder().forEach { section ->
+        SmallTitle(section.title)
+        section.slots.forEach { slot ->
+            ExportAmplifierSlotCard(
+                slot = slot,
+                pick = amplifierSelection.pickAt(slot.category),
+                services = amplifierServices,
+                disabled = slot.isExclusiveDisabled(card.amplifierSlots, amplifierSelection),
+            )
+        }
     }
     card.amplifyToggle?.let { toggle ->
         SmallTitle(toggle.section)
@@ -337,16 +341,17 @@ private fun ExportCrystalCard(crystal: CardCrystal, selection: CrystalSelection)
             },
         )
         SwitchPreference(
-            title = "启用该结晶",
-            summary = "将自动计算出启用后的数据",
-            checked = selection.enabled,
+            title = crystal.switchTitle,
+            summary = crystal.switchSummary,
+            checked = crystal.enabled && selection.enabled,
             onCheckedChange = {},
+            enabled = crystal.enabled,
         )
         SliderPreference(
             value = level.toFloat(),
             onValueChange = {},
             title = "当前等级：$level，${crystal.kind.label}提升：" + crystalLevelValueText(crystal, level),
-            enabled = selection.enabled,
+            enabled = crystal.enabled && selection.enabled,
             valueRange = 0f..(CardCrystal.LevelCount - 1).toFloat(),
             // 0~16 共 17 档：两端之外再插 15 个离散档位。
             steps = CardCrystal.LevelCount - 2,
@@ -408,12 +413,15 @@ private fun ExportCarryCard(carry: CardCarry, selection: CarrySelection, attack:
  *
  * 页面里 chip 是一整排横滑的候选，导出图只打印当前选中的那一枚（没选则打印「不选」），
  * 并让它与其他卡片一样撑满整栏宽度；选中态与页面同一套强调色。
+ * 互斥组里同组另一个槽位已选拐卡时 [disabled] 为 true：状态行换成禁用提示，
+ * chip 与星级滑杆一并置灰。
  */
 @Composable
 private fun ExportAmplifierSlotCard(
     slot: AmplifierSlot,
     pick: AmplifierPick,
     services: Map<String, AmplifierAdjustment>,
+    disabled: Boolean = false,
 ) {
     val bonus = pick.cardId?.let { cardId ->
         CardLibrary.cardOf(cardId)?.amplifierBonus(services[cardId] ?: AmplifierAdjustment())
@@ -424,8 +432,9 @@ private fun ExportAmplifierSlotCard(
         current?.let { value -> card.stackedGrainHarvestValue(pick, value, ownStack) }
     }
     val starCount = pick.cardId?.let { CardLibrary.cardOf(it)?.starLevelCount } ?: StarLevel.Standard.size
-    val stateText = if (stackResult != null) {
-        stackedSlotStateText(
+    val stateText = when {
+        disabled -> AmplifierExclusiveDisabledText
+        stackResult != null -> stackedSlotStateText(
             slot = slot,
             pick = pick,
             bonus = bonus,
@@ -433,8 +442,7 @@ private fun ExportAmplifierSlotCard(
             stack = stackResult,
             stackPick = ownStack?.pick,
         )
-    } else {
-        amplifierStateText(slot = slot, pick = pick, bonus = bonus, current = current)
+        else -> amplifierStateText(slot = slot, pick = pick, bonus = bonus, current = current)
     }
     Column {
         AppCard(
@@ -447,7 +455,7 @@ private fun ExportAmplifierSlotCard(
         ) {
             BasicComponent(title = stateText)
         }
-        ExportSelectedAmplifierChip(slot = slot, pick = pick)
+        ExportSelectedAmplifierChip(slot = slot, pick = pick, disabled = disabled)
         AppCard(
             modifier = Modifier
                 .fillMaxWidth()
@@ -460,8 +468,8 @@ private fun ExportAmplifierSlotCard(
                 value = pick.star.coerceIn(0, starCount - 1).toFloat(),
                 onValueChange = {},
                 title = "拐卡星级",
-                // 不选拐卡时滑杆禁用：星级只在选中某枚形态后才有意义。
-                enabled = pick.cardId != null,
+                // 不选拐卡或槽位被互斥组禁用时滑杆禁用。
+                enabled = !disabled && pick.cardId != null,
                 valueRange = 0f..(starCount - 1).toFloat(),
                 steps = (starCount - 2).coerceAtLeast(0),
                 showKeyPoints = true,
@@ -473,7 +481,11 @@ private fun ExportAmplifierSlotCard(
 
 /** 当前选中的拐卡形态 chip：只画一枚，撑满栏宽与其他卡片对齐；没选时画「不选」。 */
 @Composable
-private fun ExportSelectedAmplifierChip(slot: AmplifierSlot, pick: AmplifierPick) {
+private fun ExportSelectedAmplifierChip(
+    slot: AmplifierSlot,
+    pick: AmplifierPick,
+    disabled: Boolean = false,
+) {
     val ref = slot.selectedRef(pick)
     val card = ref?.let { CardLibrary.cardOf(it.cardId) }
     val form = if (card != null) card.formOf(pick) else null
@@ -488,6 +500,7 @@ private fun ExportSelectedAmplifierChip(slot: AmplifierSlot, pick: AmplifierPick
             summary = form.stage.formText,
             selected = true,
             onClick = {},
+            enabled = !disabled,
             modifier = modifier,
         )
     } else {
@@ -497,6 +510,7 @@ private fun ExportSelectedAmplifierChip(slot: AmplifierSlot, pick: AmplifierPick
             summary = NoAmplifierSummary,
             selected = true,
             onClick = {},
+            enabled = !disabled,
             modifier = modifier,
         )
     }

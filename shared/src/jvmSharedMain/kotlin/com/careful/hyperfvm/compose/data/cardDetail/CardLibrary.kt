@@ -42,6 +42,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.ChaosEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CharcoalGrilledSeaStarCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChefTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CherryPuddingCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CloudHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeeCupCard
@@ -96,6 +97,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.FreyrEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FrisbeeDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FrozenXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FruitTowerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.GaiaEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.GalaxyHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GeminiElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GoldenCrowHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrainHarvestCard
@@ -155,6 +158,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MeatballChefCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MechanicalDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MilkTeaPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MiniPizzaOvenCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MissileSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MouseCakeAirdropperCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MugwortCakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MusicBoxHorseCard
@@ -463,7 +467,7 @@ internal object CardLibrary {
      * 宙斯神使是金卡，但没有合成原材料记录；定身时点的说法自相矛盾
      * （一处写一转、另一处写三转），按三转记录；
      * 四转起附带的弱离子闪电伤害曲线归 Other，只进星级表展示、不参与增幅计算。
-     * 火箭猪对应的金卡盖亚神使还没迁移，暂时没有反向入口。
+     * 火箭猪对应的金卡盖亚神使（炸弹I类/轰炸型）已迁移，两张通过「相关卡片」互跳。
      * 「追踪类/散点追踪」的 6 张卡（普通卡冰块冷萃机 + 4 张生肖卡魔法猪 / 招财喵 / 雪球兔 /
      * 冰晶龙 + 金卡典伊神使）：
      * 全屏索敌单个目标、可对空，子弹逐个飞向目标、不分方向（[AttackRoutes.ScatterTracking]）；
@@ -503,6 +507,24 @@ internal object CardLibrary {
      * 椒麻靓仔鸡没有转职凭证，凭证一栏留空；
      * 四张生肖卡的分解兑换用生肖宝珠（归元马全 0），凭证一栏留空。
      * 鼠鼠蛋糕空投器的二转暂未开放，只记不转与一转两个形态。
+     * 「炸弹I类/轰炸型」的 5 张卡里已迁移 4 张（普通卡巧克力大炮 + 金卡盖亚神使 + 生肖卡导弹蛇 / 银河马），
+     * 融合卡脆心死神大炮暂不迁移。四张都是固定位置轰炸，炮弹 / 导弹 / 陨石落下即炸、不能被反弹，
+     * 都不挂反弹槽。巧克力大炮固定轰炸所在行左数第八格，对普通鼠军是恒定 900 灰烬爆炸，
+     * 星级表只有「不转 / 二转」两条攻击间隔曲线、没有攻击力表，不参与攻击力计算、不挂拐槽；
+     * 食神谱「巧克力雪球」攻击间隔减少 1 秒、冷却时间减少 2 秒照常参与计算；真爱结晶
+     * 「巧克力大炮结晶」游戏内实测不生效，开关固定禁用（enabled = false），标题与摘要换成
+     * 不可用提示，也不参与计算；二转（死神大炮）是金卡盖亚神使的合成材料之一。
+     * 盖亚神使的拐卡名单是投掷增幅卡、香料虎、塔利亚神使，游戏内多个增幅卡在场时只取倍率
+     * 最高的一张，投掷槽与追踪槽标同一互斥组（ThrowTrackingExclusiveGroup，小标题
+     * 「投掷增幅&追踪增幅」），另挂全能槽，走 BombardThrowTracking；两张原材料卡是反重力火箭猪
+     * 与死神大炮，三张通过「相关卡片」互跳；食神谱「怀石料理」攻击间隔减少 2 秒、冷却时间减少
+     * 2 秒、攻击力提升 10%，分解用神谕之石（进化凭证 x12100a00 是真图）。
+     * 导弹蛇的星级表只有攻击间隔，攻击力 900/1200/1200 写在转职信息里、不随星级成长，为分形态
+     * 展示增幅攻击力补三行 17 星恒定攻击力；拐卡名单是投掷增幅卡、塔利亚神使、精灵龙，投掷槽
+     * 与追踪槽同标互斥组，另挂全能槽，走 BombardThrowTracking；分解用生肖宝珠。
+     * 银河马的拐卡名单是塔利亚神使、精灵龙（只吃追踪增幅），另挂全能槽，走 BombardTracking；
+     * 分解用生肖宝珠（全 0）。金卡与两张生肖卡的凭证一栏都留空，三张有攻击力曲线的卡都按
+     * 食神谱 / 互斥组 / 全能槽算进增幅攻击力列。
      * 「杂项类/吞噬类」的 5 张卡（普通卡汉堡包 / 贪食蛙 / 香辣年糕蟹 + 生肖卡吞噬龙 + 金卡混沌神使）：
      * 星级数据都是「消化时间」，靠消化时间工作，吞噬类没有拐卡数据，不挂拐卡槽位、不做攻击力计算。
      * 香辣年糕蟹与吞噬龙的二转形态是金卡混沌神使的合成材料，三张通过「相关卡片」互跳
@@ -846,6 +868,14 @@ internal object CardLibrary {
         ElectricTigerCard, // 电流虎
         ThunderboltHorseCard, // 霹雳马
         GuiyuanHorseCard, // 归元马
+        // 炸弹I类/轰炸型：固定位置轰炸，不吃反弹、不挂反弹槽；脆心死神大炮（巧克力大炮融合卡）
+        // 暂不迁移。巧克力大炮恒定 900 灰烬爆炸、不做攻击力计算；盖亚神使与导弹蛇的投掷 / 追踪槽
+        // 标同一互斥组（小标题「投掷增幅&追踪增幅」，只取倍率最高的一张）；银河马吃追踪增幅
+        // （精灵龙 / 塔利亚神使）。
+        ChocolateCannonCard, // 巧克力大炮
+        GaiaEnvoyCard, // 盖亚神使
+        MissileSnakeCard, // 导弹蛇
+        GalaxyHorseCard, // 银河马
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包

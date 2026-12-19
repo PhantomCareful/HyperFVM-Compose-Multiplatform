@@ -367,6 +367,40 @@ internal object AttackRoutes {
     )
 
     /**
+     * 轰炸型·投掷 / 追踪互斥增幅（炸弹I类/轰炸型，盖亚神使 / 导弹蛇）：固定位置轰炸，
+     * 可被投掷增幅卡与追踪增幅卡（香料虎 / 塔利亚神使 / 精灵龙）增幅。
+     *
+     * 两张卡在游戏里同时出现多个增幅卡时只取倍率最高的那一张，所以两个槽位标同一互斥组
+     * （[ThrowTrackingExclusiveGroup]），界面合并成一节、选一个禁另一个，计算时
+     * [DefenseCard.amplifierValues] 也只取最大值；这一路同时声明投掷增幅（子弹类）与追踪增幅
+     * （名单类），无论胜出的是哪一类都能乘进公式。
+     * 炮弹 / 导弹落下即炸，不能被反弹（[AttackRoute.rebound] 关闭）。不分形态行与方向，
+     * [AttackRoute.rows] 留空作用于全部攻击力行。
+     */
+    val BombardThrowTracking: List<AttackRoute> = listOf(
+        AttackRoute(
+            label = "",
+            categories = setOf(AmplifierCategory.Throw, AmplifierCategory.Tracking),
+            rebound = false,
+        ),
+    )
+
+    /**
+     * 轰炸型·追踪增幅（炸弹I类/轰炸型，银河马）：本行陨石轰炸，可被精灵龙与塔利亚神使增幅。
+     *
+     * 银河马的 拐卡名单是「精灵龙 / 塔利亚神使」（[trackingSlot]），不限形态，只吃追踪增幅；
+     * 陨石落下即炸，不能被反弹（[AttackRoute.rebound] 关闭）。不分形态行与方向，
+     * [AttackRoute.rows] 留空作用于全部攻击力行。
+     */
+    val BombardTracking: List<AttackRoute> = listOf(
+        AttackRoute(
+            label = "",
+            categories = setOf(AmplifierCategory.Tracking),
+            rebound = false,
+        ),
+    )
+
+    /**
      * 散点追踪（追踪类/散点追踪）：全屏索敌单个目标，造成单体 / 群体伤害，可对空。
      *
      * 冰块冷萃机 / 典伊神使 / 魔法猪 / 招财喵 / 雪球兔 / 冰晶龙共用这一路：冰块 / 冰晶 /

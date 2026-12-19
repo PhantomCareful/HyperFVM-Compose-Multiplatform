@@ -22,6 +22,10 @@ internal enum class CrystalKind(val label: String) {
  * 攻击型结晶直接乘在攻击力公式的结晶一段（游戏里写作
  * 「嵌入真爱谱中，可以加强XX的攻击力」）；
  * 增幅型结晶叠到星级倍率表上，与食神谱、品阶同一套口径。
+ *
+ * [enabled] 为 false 表示游戏内实测这张结晶不生效（目前只有巧克力大炮）：
+ * 售后服务里的开关固定为禁用态，标题与摘要换成 [switchTitle] / [switchSummary]，
+ * 滑杆收起；三个 `*At` 入口也一律按未启用处理，不把旧存档里的开关读成生效。
  */
 internal class CardCrystal(
     /** 结晶名，如「火神结晶」。 */
@@ -31,6 +35,12 @@ internal class CardCrystal(
     val kind: CrystalKind,
     /** 0~16 共 17 级的数值；攻击型是倍率，其余是固定加值。 */
     val values: List<Double>,
+    /** 这张结晶在游戏内是否生效；false 时售后服务只展示不可用提示，不参与任何计算。 */
+    val enabled: Boolean = true,
+    /** 售后服务里开关的标题；默认「启用该结晶」，不可用结晶改写为「此结晶不可用」。 */
+    val switchTitle: String = "启用该结晶",
+    /** 售后服务里开关的摘要；默认「将自动计算出启用后的数据」。 */
+    val switchSummary: String = "将自动计算出启用后的数据",
 ) {
     init {
         require(values.size == LevelCount) { "结晶数据必须正好 $LevelCount 级，实际 ${values.size} 级" }
@@ -42,26 +52,26 @@ internal class CardCrystal(
     /** 第 [level] 级（0~16）的数值；越界时收口到两端。 */
     fun valueAt(level: Int): Double = values[level.coerceIn(0, values.lastIndex)]
 
-    /** 当前选择下实际生效的增幅倍率加值：没启用、或不是增幅倍率型结晶时为 0。 */
+    /** 当前选择下实际生效的增幅倍率加值：结晶不可用、没启用、或不是增幅倍率型结晶时为 0。 */
     fun amplifyBonusAt(selection: CrystalSelection): Double {
-        if (!selection.enabled || kind != CrystalKind.Amplify) return 0.0
+        if (!enabled || !selection.enabled || kind != CrystalKind.Amplify) return 0.0
         return valueAt(selection.level)
     }
 
-    /** 当前选择下实际生效的攻击力倍率：没启用、或不是攻击型结晶时为 1。 */
+    /** 当前选择下实际生效的攻击力倍率：结晶不可用、没启用、或不是攻击型结晶时为 1。 */
     fun attackScaleAt(selection: CrystalSelection): Double {
-        if (!selection.enabled || kind != CrystalKind.Attack) return 1.0
+        if (!enabled || !selection.enabled || kind != CrystalKind.Attack) return 1.0
         return valueAt(selection.level)
     }
 
     /**
-     * 当前选择下实际生效的火苗产量加值：没启用、或不是生产型结晶时为 0。
+     * 当前选择下实际生效的火苗产量加值：结晶不可用、没启用、或不是生产型结晶时为 0。
      *
      * 产火类结晶是直接加固定值（0~16 级 +1~+15），不加百分比，也不参与攻击力公式：
      * 它加在火苗单值上，再乘食谱与炎焱兔倍率（见 [amplifiedProduction]）。
      */
     fun productionBonusAt(selection: CrystalSelection): Double {
-        if (!selection.enabled || kind != CrystalKind.Production) return 0.0
+        if (!enabled || !selection.enabled || kind != CrystalKind.Production) return 0.0
         return valueAt(selection.level)
     }
 
