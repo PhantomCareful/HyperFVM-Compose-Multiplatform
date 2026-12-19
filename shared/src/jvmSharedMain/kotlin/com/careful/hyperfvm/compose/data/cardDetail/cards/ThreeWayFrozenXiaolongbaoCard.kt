@@ -23,11 +23,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 三向冰冻小笼包：普通卡（管线类/传统直线类），CSV `card_data_1.csv` 的「三向冰冻小笼包」一行。
+ * 三向冰冻小笼包：普通卡（管线类/传统直线类）。
  *
- * 形态：只有不转「三向冰冻小笼包」，一转 / 二转暂未开放。
- * 星级曲线、技能与食神谱都与小笼包同一套口径；CSV 没有凭证、分解兑换与真爱结晶。
- * 「减速」记在人话解释里，没有附加说明。
+ * 形态：只有不转「三向冰冻小笼包」，一转 / 二转暂未开放。星级曲线、
+ * 技能与食神谱都与小笼包同一套口径；没有凭证、分解兑换与真爱结晶。「减速」记在人话解释里，
+ * 没有附加说明。
  *
  * 售后服务：子弹打「一行 + 一列」（[AttackRoutes.RowAndColumn]）：水平一行吃平射增幅，
  * 垂直一列不吃；子弹被反弹时每一路都吃反弹卡的附伤。

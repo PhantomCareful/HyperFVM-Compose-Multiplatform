@@ -26,23 +26,17 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 元素蛇：生肖卡（直线射击类/A型穿透类（不可过火，不可反弹）/A.直射类），
- * CSV `card_data_4.csv` 的「元素蛇」一行。
+ * 元素蛇：生肖卡（直线射击类/A型穿透类（不可过火，不可反弹）/A.直射类）。
  *
- * 形态：元素蛇 → 烈暴元素蛇 → 流星元素蛇。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），单行攻击力。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是
- * `decompose_image_id_skill_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`get_*` 全是 0，
- * 说明这张卡目前不可兑换。没有食神谱与图鉴。
+ * 形态：元素蛇 → 烈暴元素蛇 → 流星元素蛇。星级曲线（0~16 星），单行攻击力。技能 Lv0~Lv8 共 9
+ * 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」；目前不可兑换。没有食神谱与图鉴。
  *
- * 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「元素蛇结晶」（0x14900130）补，
- * 「嵌入真爱谱中，可以加强元素蛇的攻击力」→ 攻击力 ×1.01~×1.5。
+ * 真爱结晶：「元素蛇结晶」（0x14900130），「嵌入真爱谱中，可以加强元素蛇的攻击力」→
+ * 攻击力 ×1.01~×1.5。
  *
- * 售后服务：元素子弹附带穿透、沿正前方直飞，但不可过火、不可反弹；
- * CSV 的拐卡名单是「无」，吃不到任何名单类 / 子弹类增幅，只挂全能槽（战旗马），
- * 走只吃全能增幅的直射路线（[AttackRoutes.StraightPiercing]）。
+ * 售后服务：元素子弹附带穿透、沿正前方直飞，但不可过火、不可反弹；拐卡名单是「无」，
+ * 吃不到任何名单类 / 子弹类增幅，只挂全能槽（战旗马），走只吃全能增幅的直射路线
+ * （[AttackRoutes.StraightPiercing]）。
  */
 internal object ElementSnakeCard : DefenseCard {
 
@@ -110,7 +104,7 @@ internal object ElementSnakeCard : DefenseCard {
         costImages = listOf("x12267810", "x12267820", "x12267830", "x12267840"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需（全是 0）。
+    // 分解兑换：货币是「生肖宝珠」（数量全是 0）。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -132,7 +126,7 @@ internal object ElementSnakeCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，子弹数量与四种元素子弹各一条。
+    // 人话解释：子弹数量与四种元素子弹各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "1/1/2，二转增加1发红子弹"),
         CardTrait(title = "黄色眩晕弹", content = "5%/10%/10%概率定身1.5秒"),
@@ -146,8 +140,8 @@ internal object ElementSnakeCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「元素蛇结晶」（0x14900130）补，
-    // 「嵌入真爱谱中，可以加强元素蛇的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「元素蛇结晶」（0x14900130），「嵌入真爱谱中，可以加强元素蛇的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "元素蛇结晶",
         image = "x14900130",
@@ -155,7 +149,6 @@ internal object ElementSnakeCard : DefenseCard {
         values = CrystalValues.Attack,
     )
 
-    // 附加说明取自 CSV additional_info 的附加说明小节。
     override val notes: String = """
         ## 附加说明
         - 顺序发射黄、紫、蓝、红色子弹

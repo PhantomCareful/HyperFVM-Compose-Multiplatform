@@ -24,16 +24,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 爱心便当：普通卡（专业防空/陆空兼备类/A），CSV `card_data_1.csv` 的「爱心便当」一行。
+ * 爱心便当：普通卡（专业防空/陆空兼备类/A）。
  *
- * 形态：爱心便当 → 烤肠爱心便当 → 八爪鱼爱心便当。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），单行攻击力。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空；也没有分解数据、食神谱与图鉴。
+ * 形态：爱心便当 → 烤肠爱心便当 → 八爪鱼爱心便当。星级曲线（0~16 星），单行攻击力。技能 Lv0~Lv8
+ * 共 9 级。凭证一栏留空；也没有分解数据、食神谱与图鉴。
  *
- * 售后服务：对空对地都是直线炮弹，但 CSV 的拐卡名单是「无」——
- * 任何子弹类 / 名单类增幅都不作用于它（[AttackRoutes.GroundAir]）；全能增幅照常生效，
- * 陆空兼备类不支持反弹，不挂反弹槽。
+ * 售后服务：对空对地都是直线炮弹，但拐卡名单是「无」——任何子弹类 / 名单类增幅都不作用于它
+ * （[AttackRoutes.GroundAir]）；全能增幅照常生效，陆空兼备类不支持反弹，不挂反弹槽。
  */
 internal object LoveBentoCard : DefenseCard {
 
@@ -70,7 +67,7 @@ internal object LoveBentoCard : DefenseCard {
         subCard = "中卡😭/好卡😀/好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -91,7 +88,7 @@ internal object LoveBentoCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -107,7 +104,6 @@ internal object LoveBentoCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "2"),
         CardTrait(title = "溅射伤害", content = "3×3范围15%/35%/35%"),
@@ -118,8 +114,8 @@ internal object LoveBentoCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「爱心便当结晶」（0x14900135）补，
-    // 「嵌入真爱谱中，可以加强爱心便当的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「爱心便当结晶」（0x14900135），「嵌入真爱谱中，可以加强爱心便当的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "爱心便当结晶",
         image = "x14900135",

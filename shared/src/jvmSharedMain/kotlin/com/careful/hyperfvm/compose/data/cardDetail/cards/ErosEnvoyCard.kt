@@ -29,25 +29,21 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 埃罗斯神使：金卡（专业防空/陆空兼备类/A），CSV `card_data_3.csv` 的「埃罗斯神使」一行。
+ * 埃罗斯神使：金卡（专业防空/陆空兼备类/A）。
  *
- * 形态：埃罗斯神使 → 埃罗斯圣神 → 恶作剧神·埃罗斯 → 至尊恶作剧神。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星）与 `star_M` / `star_U`，
- * 单行攻击力（四转与终转的能力都是加子弹 / 变穿透，单发攻击力沿用同一行）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「神谕之石」；物品名从 `card_desc.xml` 反查。
- * 食神谱「M双层堡」攻击力 +65%；真爱结晶按 `card_desc.xml` 的「恶作剧神结晶」补成攻击型。
+ * 形态：埃罗斯神使 → 埃罗斯圣神 → 恶作剧神·埃罗斯 → 至尊恶作剧神。星级曲线（0~16 星 + M / U），
+ * 单行攻击力（四转与终转的能力都是加子弹 / 变穿透，单发攻击力沿用同一行）。技能 Lv0~Lv8 共 9
+ * 级。凭证一栏留空。分解兑换的货币是「神谕之石」。食神谱「M双层堡」攻击力 +65%；真爱结晶
+ * 「恶作剧神结晶」（攻击型）。
  *
- * 售后服务：对空对地都是直线炮弹，CSV 的拐卡名单是「宴飨女神·塔利亚」，
- * 全形态的子弹都在追踪增幅的名单里——不转 / 三转 / 四转 / 终转的增幅列都乘
- * 塔利亚四转 / 终转的倍率（[AttackRoutes.GroundAirTracking]）。
- * 注意不要和赫丘利神使弄混：赫丘利只有终转形态吃塔利亚的增幅、按形态分行配路；
- * 埃罗斯是全形态都吃，不分行。塔利亚的形态限制（四转 / 终转）在
- * [antiAirTrackingSlot] 里。陆空兼备类不支持反弹，不挂反弹槽。
+ * 售后服务：对空对地都是直线炮弹，拐卡名单是「宴飨女神·塔利亚」，
+ * 全形态的子弹都在追踪增幅的名单里——不转 / 三转 / 四转 / 终转的增幅列都乘塔利亚四转 /
+ * 终转的倍率（[AttackRoutes.GroundAirTracking]）。注意不要和赫丘利神使弄混：
+ * 赫丘利只有终转形态吃塔利亚的增幅、按形态分行配路；埃罗斯是全形态都吃，不分行。
+ * 塔利亚的形态限制（四转 / 终转）在 [antiAirTrackingSlot] 里。陆空兼备类不支持反弹，
+ * 不挂反弹槽。
  *
- * 相关卡片：CSV 的 `name_1_1` / `name_1_2` 锁的是两张材料卡的二转形态
- * （机器弹簧虎 / 女王多拿滋）。
+ * 相关卡片：合成材料是两张材料卡的二转形态（机器弹簧虎 / 女王多拿滋）。
  */
 internal object ErosEnvoyCard : DefenseCard {
 
@@ -90,7 +86,7 @@ internal object ErosEnvoyCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -111,7 +107,7 @@ internal object ErosEnvoyCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -123,7 +119,7 @@ internal object ErosEnvoyCard : DefenseCard {
         costImages = listOf("x12265410", "x12265420", "x12265430", "x12265440"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「神谕之石」。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,
@@ -151,7 +147,6 @@ internal object ErosEnvoyCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "3/3/4/4"),
         CardTrait(title = "溅射伤害", content = "3×3范围40%/80%/80%/100%"),
@@ -165,8 +160,8 @@ internal object ErosEnvoyCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「恶作剧神结晶」（0x14900095）补，
-    // 「嵌入真爱谱中，可以加强恶作剧神埃罗斯的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「恶作剧神结晶」（0x14900095），「嵌入真爱谱中，
+    // 可以加强恶作剧神埃罗斯的攻击力」→ 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "恶作剧神结晶",
         image = "x14900095",
@@ -182,8 +177,8 @@ internal object ErosEnvoyCard : DefenseCard {
         - 可被四转宴飨女神增幅
     """.trimIndent()
 
-    // 相关卡片：CSV 的 corresponding_golden_card_name 指到这张金卡的两张原材料卡（二转形态）；
-    // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：两张原材料卡（二转形态）；写成 getter，金卡与原材料互相引用，初始化值会在
+    // object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedMaterials(SpringTigerCard, DreamyDonutCard)
 

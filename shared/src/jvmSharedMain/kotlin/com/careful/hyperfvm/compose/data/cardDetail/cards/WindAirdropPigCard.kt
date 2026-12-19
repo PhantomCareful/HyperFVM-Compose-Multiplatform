@@ -20,16 +20,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 风力空投猪：生肖卡（追踪类/特殊追踪），CSV `card_data_4.csv` 的「风力空投猪」一行。
+ * 风力空投猪：生肖卡（追踪类/特殊追踪）。
  *
  * 形态：风力空投猪 → 导弹空投猪（空投兵数量增加 1 个）→ 涡轮空投猪（召唤 4 批空投兵）；
- * 召唤空投兵后消失。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条「冷却时间」曲线；
- * 这张卡不支持技能（[CardSkill.Unsupported]），也不发攻击力，不走攻击路线、拐槽留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；技能书图在 CSV 里是占位符
- * `card_data_x`，照录。这张表里没有凭证的价格与解锁层数，凭证一栏留空。
- * CSV `category` 括号里的补充说明拆成「索敌方式」的人话解释，附加说明里的「攻击间隔」也并进人话解释。
- * 没有食神谱、图鉴与真爱结晶。
+ * 召唤空投兵后消失。星级曲线（0~16 星），只有一条「冷却时间」曲线；这张卡不支持技能
+ * （[CardSkill.Unsupported]），也不发攻击力，不走攻击路线、拐槽留空。分解兑换的货币是
+ * 「生肖宝珠」；技能书图是占位符 `card_data_x`，照录。凭证一栏留空。分类括号里的补充说明拆成
+ * 「索敌方式」的人话解释，附加说明里的「攻击间隔」也并进人话解释。没有食神谱、图鉴与真爱结晶。
  */
 internal object WindAirdropPigCard : DefenseCard {
 
@@ -66,7 +63,7 @@ internal object WindAirdropPigCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，只有一条「冷却时间」曲线。
+    // 星级：0~16 星，只有一条「冷却时间」曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "冷却时间",
@@ -88,7 +85,7 @@ internal object WindAirdropPigCard : DefenseCard {
 
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需；技能书图是占位符照录。
+    // 分解兑换：货币是「生肖宝珠」；技能书图是占位符照录。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -110,7 +107,7 @@ internal object WindAirdropPigCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change；「索敌方式」取自 category 括号里的补充说明。
+    // 人话解释：「索敌方式」取自分类括号里的补充说明。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击波数", content = "3/3/4"),
         CardTrait(title = "单波子弹数量", content = "2/3/3"),

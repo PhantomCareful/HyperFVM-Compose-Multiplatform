@@ -28,22 +28,18 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 糖葫芦炮弹：普通卡（专业防空/纯对空类），CSV `card_data_1.csv` 的「糖葫芦炮弹」一行。
+ * 糖葫芦炮弹：普通卡（专业防空/纯对空类）。
  *
- * 形态：糖葫芦炮弹 → 水果糖葫芦弹 → 七彩糖葫芦弹。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星）：
- * 「不转」「一转」两条攻击力行分别对应不转与一转形态（一转威力提高20%）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 转职凭证与解锁层数照 CSV 原文，凭证图 id 取自 `card_desc.xml` 的同名道具。
- * 没有可展示的分解兑换数据。
- * 食神谱「冰糖葫芦」同时增幅大力神（赫丘利神使）与本卡，攻击力 +15%；
- * 真爱结晶按 `card_desc.xml` 的「糖葫芦结晶」补成攻击型（1.01~1.5 倍）。
- * CSV 的 `corresponding_fusion_card_name` 是融合卡「糖葫芦耗油双菇」，二转形态七彩糖葫芦弹
- * 参与那张卡的灵魂融合，已通过「相关卡片」互跳（[HotdogMushroomCard]）。
+ * 形态：糖葫芦炮弹 → 水果糖葫芦弹 → 七彩糖葫芦弹。星级曲线（0~16 星）：「不转」「一转」
+ * 两条攻击力行分别对应不转与一转形态（一转威力提高20%）。技能 Lv0~Lv8 共 9 级。
+ * 转职凭证按价格与解锁层数拆分。没有可展示的分解兑换数据。食神谱「冰糖葫芦」同时增幅大力神
+ * （赫丘利神使）与本卡，攻击力 +15%；真爱结晶「糖葫芦结晶」（攻击型，1.01~1.5 倍）。
+ * 对应融合卡是「糖葫芦耗油双菇」，二转形态七彩糖葫芦弹参与那张卡的灵魂融合，已通过「相关卡片」
+ * 互跳（[HotdogMushroomCard]）。
  *
- * 售后服务：纯对空炮弹（[AttackRoutes.AntiAir]）自动索敌、只打空中鼠军，CSV 的拐卡
- * 名单是「无」——任何子弹类 / 名单类增幅都不作用于它；食神谱、图鉴、真爱结晶与
- * 全能增幅照常生效，这个大类不支持反弹，不挂反弹槽。
+ * 售后服务：纯对空炮弹（[AttackRoutes.AntiAir]）自动索敌、只打空中鼠军，拐卡名单是「无」
+ * ——任何子弹类 / 名单类增幅都不作用于它；食神谱、图鉴、真爱结晶与全能增幅照常生效，
+ * 这个大类不支持反弹，不挂反弹槽。
  */
 internal object TanghuluCannonCard : DefenseCard {
 
@@ -80,7 +76,7 @@ internal object TanghuluCannonCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -110,7 +106,7 @@ internal object TanghuluCannonCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -124,7 +120,6 @@ internal object TanghuluCannonCard : DefenseCard {
 
     override val decompose: CardDecompose? = null
 
-    // 凭证：CSV 的 transfer_certificate_info；图 id 取自 card_desc.xml 的同名道具。
     override val certificates: List<TransferCertificate> = listOf(
         TransferCertificate(
             title = "一转凭证",
@@ -147,7 +142,6 @@ internal object TanghuluCannonCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "1/1/2"),
     )
@@ -158,8 +152,8 @@ internal object TanghuluCannonCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「糖葫芦结晶」（0x14900014）补，
-    // 「嵌入真爱谱中，可以加强糖葫芦的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「糖葫芦结晶」（0x14900014），「嵌入真爱谱中，可以加强糖葫芦的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "糖葫芦结晶",
         image = "x14900014",
@@ -172,8 +166,8 @@ internal object TanghuluCannonCard : DefenseCard {
         - 攻击前摇0.95秒
     """.trimIndent()
 
-    // 相关卡片：本卡是合成金卡赫丘利神使的材料之一（CSV 的 corresponding_golden_card_name），
-    // 二转七彩糖葫芦弹同时参与融合卡糖葫芦耗油双菇的灵魂融合（CSV 的 corresponding_fusion_card_name）。
+    // 相关卡片：本卡是合成金卡赫丘利神使的材料之一，二转七彩糖葫芦弹同时参与融合卡糖葫芦耗油双
+    // 菇的灵魂融合。
     override val relatedCards: List<RelatedCard>
         get() = relatedGoldenCard(HerculesEnvoyCard) +
             relatedFusionCard(HotdogMushroomCard, CardStage.FusionSoul)

@@ -28,17 +28,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 冰晶龙：生肖卡（追踪类/散点追踪），CSV `card_data_4.csv` 的「冰晶龙」一行。
+ * 冰晶龙：生肖卡（追踪类/散点追踪）。
  *
  * 形态：冰晶龙 → 四棱冰晶龙 → 独角冰晶龙；不转召唤冰晶攻击全屏最多 6 个敌人，
- * 一转多余子弹可集火，二转攻击附加溅射、攻击数 +2。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条「攻击力」曲线；
- * `star_M` / `star_U` 没有数据。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；
- * CSV 没有 `skill_image_id`，技能书图取 `decompose_image_id_skill_*`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；物品名由生肖卡模板按行补齐。
- * 真爱结晶按 `card_desc.xml` 的「冰晶龙结晶」补。
+ * 一转多余子弹可集火，二转攻击附加溅射、攻击数 +2。星级曲线（0~16 星），只有一条「攻击力」
+ * 曲线；M / U 没有数据。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」。
+ * 真爱结晶：「冰晶龙结晶」。
  *
  * 售后服务：冰晶全屏飞向单个目标（[AttackRoutes.ScatterTracking]）；拐卡名单是精灵龙
  * 加塔利亚神使的四转与终转（[spiritDragonThaliaLateTrackingSlot]），另挂全能槽。
@@ -79,7 +74,7 @@ internal object IceCrystalDragonCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，只有一条「攻击力」曲线。
+    // 星级：0~16 星，只有一条「攻击力」曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -99,8 +94,7 @@ internal object IceCrystalDragonCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // CSV 没有 skill_image_id，技能书图取 decompose_image_id_skill_*。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -112,7 +106,7 @@ internal object IceCrystalDragonCard : DefenseCard {
         costImages = listOf("x12264110", "x12264120", "x12264130", "x12264140"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -134,7 +128,7 @@ internal object IceCrystalDragonCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change；「索敌方式」是散点追踪类的共同补充说明。
+    // 人话解释：「索敌方式」是散点追踪类的共同补充说明。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击上限", content = "6/6/8"),
         CardTrait(title = "一转", content = "多余冰晶可集火"),
@@ -146,7 +140,7 @@ internal object IceCrystalDragonCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「冰晶龙结晶」（0x14900101）补。
+    // 真爱结晶：「冰晶龙结晶」（0x14900101）。
     override val crystal: CardCrystal = CardCrystal(
         name = "冰晶龙结晶",
         image = "x14900101",

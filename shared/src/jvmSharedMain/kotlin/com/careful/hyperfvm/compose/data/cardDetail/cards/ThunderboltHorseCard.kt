@@ -25,20 +25,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 霹雳马：生肖卡（追踪类/特殊追踪），CSV `card_data_4.csv` 的「霹雳马」一行。
+ * 霹雳马：生肖卡（追踪类/特殊追踪）。
  *
  * 形态：霹雳马 → 闪电霹雳马（伤害和频率提升）→ 雷霆霹雳马（伤害范围扩大，储存雷云 +2）；
- * 召唤可以全屏追踪攻击的雷云，对目标进行持续攻击。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「不转攻击力」「一转攻击力」两条曲线分别对应不转与一转及后续形态；`star_M` / `star_U` 没有数据。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；
- * CSV 没有 `skill_image_id`，技能书图取 `decompose_image_id_skill_*`。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；这张表里没有凭证的价格与解锁层数，
- * 凭证一栏留空。没有食神谱、图鉴与真爱结晶。
- * 索敌细节（additional_info 第 3 条）提成「索敌方式」，附加说明只留其余两条。
+ * 召唤可以全屏追踪攻击的雷云，对目标进行持续攻击。星级曲线（0~16 星），「不转攻击力」
+ * 「一转攻击力」两条曲线分别对应不转与一转及后续形态；M / U 没有数据。技能 Lv0~Lv8 共 9 级。
+ * 分解兑换的货币是「生肖宝珠」；凭证一栏留空。没有食神谱、图鉴与真爱结晶。索敌细节（附加说明第
+ * 3 条）提成「索敌方式」，附加说明只留其余两条。
  *
- * 售后服务：雷云全屏追踪攻击（[AttackRoutes.SpecialTracking]），吃追踪增幅（名单类）——
- * CSV 的拐卡名单是「莓果点心 / 香料虎 / 塔利亚神使」，三张不限形态全部可挂
+ * 售后服务：雷云全屏追踪攻击（[AttackRoutes.SpecialTracking]），吃追踪增幅（名单类）
+ * ——拐卡名单是「莓果点心 / 香料虎 / 塔利亚神使」，三张不限形态全部可挂
  * （[specialTrackingSlot]），另挂全能槽。与归元马共用这一组拐卡槽位。
  */
 internal object ThunderboltHorseCard : DefenseCard {
@@ -76,7 +72,7 @@ internal object ThunderboltHorseCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     // 大标题只写「攻击力(不转、一转)」，两条曲线分别写进行小标题。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
@@ -105,8 +101,7 @@ internal object ThunderboltHorseCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // CSV 没有 skill_image_id，技能书图取 decompose_image_id_skill_*。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "召唤间隔",
         detail = "召唤间隔",
@@ -118,7 +113,7 @@ internal object ThunderboltHorseCard : DefenseCard {
         costImages = listOf("x12277210", "x12277220", "x12277230", "x12277240"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -140,7 +135,7 @@ internal object ThunderboltHorseCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change；索敌细节取自 additional_info 第 3 条。
+    // 人话解释：索敌细节取自附加说明第 3 条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹上限", content = "4/4/6"),
         CardTrait(

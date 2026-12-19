@@ -22,13 +22,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 布丁汪：生肖卡，反弹类，CSV `card_data_4.csv` 的「布丁汪」一行。
+ * 布丁汪：生肖卡，反弹类。
  *
  * 形态：布丁汪 → 双拼布丁汪（耗能减少 30）→ 什锦布丁汪（增加的攻击力再提高 50%）。
  * 星级表两条附加伤害曲线加一条体力；附加伤害是固定加值，落在攻击力公式外层的「反弹」一项。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * CSV 的 `skill` 写的是「该防御卡不支持技能」，技能一栏不展示。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；技能书一格在数据包里只有占位图。
+ * 凭证一栏留空。这张卡不支持技能。分解兑换的货币是「生肖宝珠」；
+ * 技能书一格在数据包里只有占位图。
  */
 internal object PuddingDogCard : DefenseCard {
 
@@ -65,7 +64,7 @@ internal object PuddingDogCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16；star_M / star_U 都没有数据。
+    // 星级：0~16 星；M / U 没有数据。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "反弹增伤(不转、二转)",
@@ -113,7 +112,7 @@ internal object PuddingDogCard : DefenseCard {
 
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -205,7 +204,7 @@ internal object PuddingDogCard : DefenseCard {
     /**
      * 这张卡自己能被哪些拐增幅。
      *
-     * CSV 里没有为反弹卡单独记白名单；等「各种数据」版块开始做反弹增伤计算时，
+     * 没有为反弹卡单独记白名单；等「各种数据」版块开始做反弹增伤计算时，
      * 再按目标卡的星表与附加说明反查哪些攻击卡的子弹能吃到它。
      */
     override val amplifierSlots: List<AmplifierSlot> = emptyList()

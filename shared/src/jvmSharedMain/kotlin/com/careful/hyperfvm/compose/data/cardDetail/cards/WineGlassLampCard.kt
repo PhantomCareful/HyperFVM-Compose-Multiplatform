@@ -25,7 +25,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 酒杯灯：普通卡，产能类/主职产火/常规型，CSV `card_data_1.csv` 的「酒杯灯」一行。
+ * 酒杯灯：普通卡，产能类/主职产火/常规型。
  *
  * 形态：酒杯灯 → 节能灯 → 高效节能灯。
  * 星级曲线只有一条产火间隔（25 → 9 秒）。
@@ -69,7 +69,7 @@ internal object WineGlassLampCard : DefenseCard {
         subCard = "差卡😡/好卡😀/好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，一条产火间隔曲线（25 → 9 秒）。
+    // 星级：0~16 星，一条产火间隔曲线（25 → 9 秒）。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "产火间隔",
@@ -145,7 +145,6 @@ internal object WineGlassLampCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change 一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "产火朵数", content = "1/1/2"),
         CardTrait(title = "成长时间", content = "90秒"),
@@ -159,7 +158,7 @@ internal object WineGlassLampCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV additional_info 的「真爱结晶等级说明」，产火型固定加值。
+    // 真爱结晶：产火型固定加值。
     override val crystal: CardCrystal = CardCrystal(
         name = "酒杯灯结晶",
         image = "x14900004",

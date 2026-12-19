@@ -24,13 +24,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 石磨豆浆：普通卡（管线类/传统直线类），CSV `card_data_1.csv` 的「石磨豆浆」一行。
+ * 石磨豆浆：普通卡（管线类/传统直线类）。
  *
- * 形态：石磨豆浆 → 超空石磨豆浆 → 激流石磨豆浆。
- * 星级表「攻击力(不转、一转)」两条行分别对应不转与一转形态（二转没有独立倍率行）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
- * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
- * 没有附加说明与真爱结晶。
+ * 形态：石磨豆浆 → 超空石磨豆浆 → 激流石磨豆浆。星级表「攻击力(不转、一转)」
+ * 两条行分别对应不转与一转形态（二转没有独立倍率行）。技能 Lv0~Lv8 共 9 级。
+ * 转职凭证按价格与解锁层数拆分。没有附加说明与真爱结晶。
  *
  * 售后服务：子弹只往正前方一条直线飞（[AttackRoutes.StraightLine]），吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤。

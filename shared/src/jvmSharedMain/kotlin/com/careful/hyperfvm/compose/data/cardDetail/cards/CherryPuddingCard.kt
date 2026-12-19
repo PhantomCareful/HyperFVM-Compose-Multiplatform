@@ -21,13 +21,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.relatedGoldenCard
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 樱桃反弹布丁：普通卡，反弹类，CSV `card_data_1.csv` 的「樱桃反弹布丁」一行。
+ * 樱桃反弹布丁：普通卡，反弹类。
  *
  * 形态：樱桃反弹布丁 → 节能反弹布丁（能量消耗减少）→ 热量反弹布丁（反弹附加攻击力）。
  * 星级表两条曲线：体力与二转附加伤害；附加伤害是固定加值，落在攻击力公式外层的「反弹」一项。
- * 转职凭证的价格与解锁层数照 CSV 原文，凭证图 id 取自 `card_desc.xml` 的同名道具。
- * CSV 的 `skill` 写的是「该防御卡不支持技能」，技能一栏不展示。
- * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。
+ * 转职凭证按价格与解锁层数拆分。这张卡不支持技能。这张卡没有分解兑换数据。
  */
 internal object CherryPuddingCard : DefenseCard {
 
@@ -64,7 +62,7 @@ internal object CherryPuddingCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16；star_M / star_U 都是 null，页面自动隐藏。
+    // 星级：0~16 星；M / U 没有数据，页面自动隐藏。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "体力",
@@ -131,7 +129,7 @@ internal object CherryPuddingCard : DefenseCard {
         CardTrait(title = "一转", content = "变为白天卡"),
     )
 
-    // CSV 的 additional_info 里只有一条食神谱，名字与加成都在分号分隔的原文里。
+    // 附加说明里只有一条食神谱，名字与加成都在分号分隔的文本里。
     override val cookeries: List<CardCookery> = listOf(
         CardCookery(name = "菠萝布丁", effect = "体力提升40%", image = "card_data_cookery_1_7"),
     )
@@ -151,7 +149,7 @@ internal object CherryPuddingCard : DefenseCard {
     /**
      * 这张卡自己能被哪些拐增幅。
      *
-     * CSV 里没有为反弹卡单独记白名单；等「各种数据」版块开始做反弹增伤计算时，
+     * 没有为反弹卡单独记白名单；等「各种数据」版块开始做反弹增伤计算时，
      * 再按目标卡的星表与附加说明反查哪些攻击卡的子弹能吃到它。
      */
     override val amplifierSlots: List<AmplifierSlot> = emptyList()

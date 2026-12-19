@@ -28,15 +28,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 散弹牛：生肖卡，CSV `card_data_4.csv` 的「散弹牛」一行。
+ * 散弹牛：生肖卡。
  *
- * 形态：散弹牛 → 威武散弹牛 → 霸气散弹牛。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「不转」「一转」两条攻击力行分别对应不转与一转形态。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`get_*` 全是 0，说明这张卡目前不可兑换。
- * `additional_info` 是「无」，既没有图鉴也没有附加说明。
+ * 形态：散弹牛 → 威武散弹牛 → 霸气散弹牛。星级曲线（0~16 星），「不转」「一转」
+ * 两条攻击力行分别对应不转与一转形态。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是
+ * 「生肖宝珠」；目前不可兑换。附加说明是「无」，既没有图鉴也没有附加说明。
  *
  * 售后服务：子弹往前后左右四个方向打（[AttackRoutes.FourDirection]），
  * 水平（前后）那一路吃平射增幅，垂直（左右）那一路不吃；子弹被反弹时两路都吃反弹卡的附伤。
@@ -146,8 +142,8 @@ internal object ShotgunCowCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「散弹牛结晶」（0x14900076）补，
-    // 「嵌入真爱谱中，可以加强散弹牛的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「散弹牛结晶」（0x14900076），「嵌入真爱谱中，可以加强散弹牛的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "散弹牛结晶",
         image = "x14900076",

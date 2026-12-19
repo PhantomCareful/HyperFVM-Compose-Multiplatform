@@ -23,15 +23,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 忒提丝神使：金卡，反弹类，CSV `card_data_3.csv` 的「忒提丝神使」一行。
+ * 忒提丝神使：金卡，反弹类。
  *
  * 形态：忒提丝神使 → 忒提丝圣神（三转）→ 水神·忒提丝（四转）→ 至尊水神（终转）。
  * 星级表两条附加伤害曲线（不转、四转，Max / Ultra 也有数据）；附加伤害是固定加值，
- * 落在攻击力公式外层的「反弹」一项。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 技能是毒伤（Lv0~Lv8），技能书图 id 与分解兑换里的技能书一格一致。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「神谕之石」。
- * 合成材料见 CSV 的 `name_1_1` / `name_1_2`：什锦布丁汪（布丁汪二转）与节能反弹布丁（樱桃一转）。
+ * 落在攻击力公式外层的「反弹」一项。凭证一栏留空。技能是毒伤（Lv0~Lv8），技能书图 id
+ * 与分解兑换里的技能书一格一致。分解兑换的货币是「神谕之石」。合成材料：什锦布丁汪
+ * （布丁汪二转）与节能反弹布丁（樱桃一转）。
  */
 internal object ThetisEnvoyCard : DefenseCard {
 
@@ -74,7 +72,7 @@ internal object ThetisEnvoyCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "反弹增伤(不转、四转)",
@@ -105,7 +103,7 @@ internal object ThetisEnvoyCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "毒伤",
         detail = "毒伤",
@@ -117,7 +115,7 @@ internal object ThetisEnvoyCard : DefenseCard {
         costImages = listOf("x12262910", "x12262920", "x12262930", "x12262940"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「神谕之石」。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,
@@ -233,8 +231,8 @@ internal object ThetisEnvoyCard : DefenseCard {
         - 无论是先过火还是先反弹，总伤害皆为：**(子弹原攻击力+反弹附伤)×火盆倍率**
         """.trimIndent()
 
-    // 相关卡片：CSV 的 name_1_1 / name_1_2 指到两张原材料。布丁汪用二转形态；
-    // 樱桃反弹布丁是例外——忒提丝出卡时它还没开放二转，游戏直接拿一转「节能反弹布丁」合的。
+    // 相关卡片：两张原材料。布丁汪用二转形态；樱桃反弹布丁是例外——忒提丝出卡时它还没开放二转，
+    // 游戏直接拿一转「节能反弹布丁」合的。
     // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedMaterials(
@@ -245,7 +243,7 @@ internal object ThetisEnvoyCard : DefenseCard {
     /**
      * 这张卡自己能被哪些拐增幅。
      *
-     * CSV 里没有为反弹卡单独记白名单；等「各种数据」版块开始做反弹增伤计算时，
+     * 没有为反弹卡单独记白名单；等「各种数据」版块开始做反弹增伤计算时，
      * 再按目标卡的星表与附加说明反查哪些攻击卡的子弹能吃到它。
      */
     override val amplifierSlots: List<AmplifierSlot> = emptyList()

@@ -22,22 +22,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 焦油喷壶：普通卡（直线射击类/B型穿透类（可过火，不可反弹）/A.直射类），
- * CSV `card_data_1.csv` 的「焦油喷壶」一行。
+ * 焦油喷壶：普通卡（直线射击类/B型穿透类（可过火，不可反弹）/A.直射类）。
  *
- * 形态：焦油喷壶 → 强力焦油喷壶 → 祝融喷壶。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「不转攻击力」「二转攻击力」两条曲线；`star_M` / `star_U` 没有数据。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * CSV 的 `transfer_certificate_info` 写「无」，凭证一栏留空。
- * 第一张表没有 `decompose_*` / `get_*` 列，拿不到分解兑换数据；
- * 没有食神谱、图鉴与真爱结晶。
- * 穿透取自 `additional_info` 的 🪡穿透小节。
+ * 形态：焦油喷壶 → 强力焦油喷壶 → 祝融喷壶。星级曲线（0~16 星），「不转攻击力」「二转攻击力」
+ * 两条曲线；M / U 没有数据。技能 Lv0~Lv8 共 9 级。没有转职凭证。这张卡没有分解兑换数据。
+ * 没有食神谱、图鉴与真爱结晶。穿透取自附加说明的 🪡穿透小节。
  *
  * 售后服务：油滴沿正前方直飞并附带穿透，能过火（吃平射增幅）、不可反弹
- * （[AttackRoutes.StraightPiercingFireNoRebound]，路线关闭 rebound）。
- * CSV 的拐卡名单是「平射增幅卡」（图标 x11190141 火盆），挂平射槽与全能槽（战旗马），
- * 不挂反弹槽。
+ * （[AttackRoutes.StraightPiercingFireNoRebound]，路线关闭 rebound）。拐卡名单是「平射增幅卡」
+ * （图标 x11190141 火盆），挂平射槽与全能槽（战旗马），不挂反弹槽。
  */
 internal object TarKettleCard : DefenseCard {
 
@@ -74,7 +67,7 @@ internal object TarKettleCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，star_M / star_U 都是 null。
+    // 星级：0~16 星，M / U 没有数据。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、二转)",
@@ -104,7 +97,7 @@ internal object TarKettleCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -120,7 +113,7 @@ internal object TarKettleCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，攻击范围一条；穿透取自 additional_info 的 🪡穿透小节。
+    // 人话解释：攻击范围一条；穿透取自附加说明的 🪡穿透小节。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击范围", content = "4/4/6格"),
         CardTrait(title = "穿透", content = "子弹附带穿透效果"),

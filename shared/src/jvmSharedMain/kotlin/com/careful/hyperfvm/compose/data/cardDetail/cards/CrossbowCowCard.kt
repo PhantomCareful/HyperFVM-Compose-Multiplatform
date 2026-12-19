@@ -29,18 +29,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 弩箭牛：生肖卡，CSV `card_data_4.csv` 的「弩箭牛」一行。
+ * 弩箭牛：生肖卡。
  *
- * 形态：弩箭牛 → 精英弩箭牛 → 暴力弩箭牛。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），没有 `star_M` / `star_U`。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`get_*` 非 0，说明这张卡可以在商店兑换。
- * `additional_info` 分三段：「穿透」记在 [traits]，附加说明与「讲故事」照抄进 [notes]。
+ * 形态：弩箭牛 → 精英弩箭牛 → 暴力弩箭牛。星级曲线（0~16 星），没有 M / U。技能 Lv0~Lv8 共 9
+ * 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」；可以在商店兑换。附加说明分三段：「穿透」记在
+ * [traits]，附加说明与「讲故事」照抄进 [notes]。
  *
- * 售后服务：前方三行、后方一发共四发子弹，全部沿水平线直飞，吃平射增幅；
- * CSV 的拐卡名单同时写了「平射增幅卡」与「五向增幅卡」（x1112258a，即弗雷神使），
- * 五向增幅对这张卡的每一发子弹都生效（见 [notes] 里的讲故事），所以走 [AttackRoutes.GunTowerFiveWay]；
+ * 售后服务：前方三行、后方一发共四发子弹，全部沿水平线直飞，吃平射增幅；拐卡名单同时写了
+ * 「平射增幅卡」与「五向增幅卡」（x1112258a，即弗雷神使），五向增幅对这张卡的每一发子弹都生效
+ * （见 [notes] 里的讲故事），所以走 [AttackRoutes.GunTowerFiveWay]；
  * 五向槽与威风虎同口径——只认弗雷神使三转 / 四转 / 终转三个形态，不转 / 一转 / 二转不增幅；
  * 子弹被反弹时吃反弹卡的附伤。
  */
@@ -140,8 +137,8 @@ internal object CrossbowCowCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「弩箭牛结晶」（0x14900072）补，
-    // 「嵌入真爱谱中，可以加强弩箭牛的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「弩箭牛结晶」（0x14900072），「嵌入真爱谱中，可以加强弩箭牛的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "弩箭牛结晶",
         image = "x14900072",

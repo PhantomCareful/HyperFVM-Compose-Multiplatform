@@ -29,15 +29,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.throwSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 尤弥尔神使：金卡（投掷类/多线投手·三线投手），CSV `card_data_3.csv` 的「尤弥尔神使」一行。
+ * 尤弥尔神使：金卡（投掷类/多线投手·三线投手）。
  *
  * 形态：尤弥尔神使 → 尤弥尔圣神 → 巨神·尤弥尔 → 至尊巨神（不转 / 三转 / 四转 / 终转）。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星 + M / U）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「神谕之石」；凭证名从 `card_desc.xml` 反查为「巨神」系列。
- * `support_1` / `support_2` 都是「无」，这张金卡没有援护数据；`card_desc.xml` 里也没有尤弥尔结晶，
- * 真爱结晶一栏不写。
+ * 凭证一栏留空。星级曲线（0~16 星 + M / U）。技能 Lv0~Lv8 共 9 级。分解兑换的货币是
+ * 「神谕之石」；凭证是「巨神」系列。没有援护数据；没有尤弥尔结晶，真爱结晶一栏不写。
  *
  * 售后服务：向前方三行分别投掷两个金瓜锤（[AttackRoutes.ThreeLaneThrow]），
  * 投掷物是抛物线，吃的是投掷增幅而不是平射；投掷物不会被反弹，所以不挂反弹槽。
@@ -136,7 +132,6 @@ internal object YmirEnvoyCard : DefenseCard {
             DecomposeEntry(image = "x13631232", decompose = 28, exchange = 0),
             DecomposeEntry(image = "x13632232", decompose = 0, exchange = 107),
             DecomposeEntry(image = "x13633232", decompose = 0, exchange = 107),
-            // 进化凭证：`decompose_compose` / `get_compose`。
             DecomposeEntry(image = "x12101200", decompose = 12, exchange = 0),
         ),
     )
@@ -155,8 +150,8 @@ internal object YmirEnvoyCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「巨神结晶」（0x14900093）补，
-    // 「嵌入真爱谱中，可以加强巨神尤弥尔的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「巨神结晶」（0x14900093），「嵌入真爱谱中，可以加强巨神尤弥尔的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "巨神结晶",
         image = "x14900093",
@@ -172,8 +167,7 @@ internal object YmirEnvoyCard : DefenseCard {
         - 老鼠可同时吃多路溅射
     """.trimIndent()
 
-    // 相关卡片：CSV 的 corresponding_golden_card_name 指到这张金卡的两张原材料，
-    // 钢爪窃蛋龙与花椒蜥蜴投手（烤蜥蜴投手二转）都已建好详情页。
+    // 相关卡片：两张原材料卡，钢爪窃蛋龙与花椒蜥蜴投手（烤蜥蜴投手二转）都已建好详情页。
     // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedMaterials(EggStealingDragonCard, GrilledLizardThrowerCard)

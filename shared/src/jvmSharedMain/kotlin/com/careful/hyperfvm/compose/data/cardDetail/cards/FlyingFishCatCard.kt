@@ -26,15 +26,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 飞鱼喵：生肖卡，CSV `card_data_4.csv` 的「飞鱼喵」一行。
+ * 飞鱼喵：生肖卡。
  *
- * 形态：飞鱼喵 → 河滨飞鱼喵 → 深海飞鱼喵。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星，金卡另有 M / U），行标签照 `star_detail` 原文。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；物品名由卡种模板按行补齐。
- * `card_desc.xml` 里没有这张卡的结晶道具，真爱结晶一栏不写。
- * 售后服务：投掷物是抛物线，吃投掷增幅而不是平射（[AttackRoutes.SingleLineThrow]）；投掷物不会被反弹，不挂反弹槽。
+ * 形态：飞鱼喵 → 河滨飞鱼喵 → 深海飞鱼喵。星级曲线（0~16 星，金卡另有 M / U），行标签照录。技能
+ * Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」。真爱结晶一栏留空：
+ * 没有这张卡的结晶道具。售后服务：投掷物是抛物线，吃投掷增幅而不是平射
+ * （[AttackRoutes.SingleLineThrow]）；投掷物不会被反弹，不挂反弹槽。
  */
 internal object FlyingFishCatCard : DefenseCard {
 
@@ -71,7 +68,7 @@ internal object FlyingFishCatCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -101,7 +98,7 @@ internal object FlyingFishCatCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -112,7 +109,7 @@ internal object FlyingFishCatCard : DefenseCard {
         costs = listOf(1000, 1500, 2000, 2500, 3000, 3500, 4000, 8000),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

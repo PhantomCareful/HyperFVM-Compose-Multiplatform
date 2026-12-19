@@ -26,17 +26,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 咕咕鸡：生肖卡，产能类/主职产火/常规型，CSV `card_data_4.csv` 的「咕咕鸡」一行。
+ * 咕咕鸡：生肖卡，产能类/主职产火/常规型。
  *
- * 形态：咕咕鸡 → 萤火咕咕鸡 → 梦幻咕咕鸡。
- * 星级曲线只有一条产火间隔（25 → 9 秒）。
- * 技能「火苗产量」共六行：吃掉酒杯灯后火苗在大小之间变化，所以一轮产量
- * 按大 / 小各写一行。六条一轮产量行按各自朵数反推单值（75÷3 = 100÷4 = 25），
- * 后面各补一列增幅产量；表尾补一句「加成采用向下取整」。
- * CSV 的行名把小值写在前，这里按实际数据把 25 那行改叫「(大)」、15 那行改叫「(小)」。
- * 食神谱「太阳饼」同时减 2 秒生产时间、提升 35% 火苗产量；真爱结晶是生产型。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」。
- * 「需要放在酒杯灯上」是底座要求，记在人话解释里。
+ * 形态：咕咕鸡 → 萤火咕咕鸡 → 梦幻咕咕鸡。星级曲线只有一条产火间隔（25 → 9 秒）。技能
+ * 「火苗产量」共六行：吃掉酒杯灯后火苗在大小之间变化，所以一轮产量按大 / 小各写一行。
+ * 六条一轮产量行按各自朵数反推单值（75÷3 = 100÷4 = 25），后面各补一列增幅产量；表尾补一句
+ * 「加成采用向下取整」。原表行名把小值写在前，这里按实际数据把 25 那行改叫「(大)」、15 那行改叫
+ * 「(小)」。食神谱「太阳饼」同时减 2 秒生产时间、提升 35% 火苗产量；真爱结晶是生产型。
+ * 分解兑换的货币是「生肖宝珠」。「需要放在酒杯灯上」是底座要求，记在人话解释里。
  */
 internal object GuguChickenCard : DefenseCard {
 
@@ -73,7 +70,7 @@ internal object GuguChickenCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，一条产火间隔曲线（25 → 9 秒）。
+    // 星级：0~16 星，一条产火间隔曲线（25 → 9 秒）。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "产火间隔",
@@ -135,7 +132,7 @@ internal object GuguChickenCard : DefenseCard {
         ),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -177,7 +174,7 @@ internal object GuguChickenCard : DefenseCard {
         "冷却时间减少5秒，鸡年生肖卡收集点≥4可激活",
     )
 
-    // 真爱结晶：CSV additional_info 的「真爱结晶等级说明」，产火型固定加值。
+    // 真爱结晶：产火型固定加值。
     override val crystal: CardCrystal = CardCrystal(
         name = "咕咕鸡结晶",
         image = "x14900036",

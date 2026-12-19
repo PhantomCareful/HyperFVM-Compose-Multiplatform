@@ -22,13 +22,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 花火龙：生肖卡，产能类/主职产火/特殊型，CSV `card_data_4.csv` 的「花火龙」一行。
+ * 花火龙：生肖卡，产能类/主职产火/特殊型。
  *
- * 形态：花火龙 → 灼灼花火龙 → 炽焰花火龙。
- * 星级曲线是「火苗产量」的两行（不转 / 二转），不是产火间隔；产值固定、
- * 不参与炎焱兔与太阳饼的增幅计算，两张表只作展示。
- * 技能「准备时间」是放下后开始释放烟花的等待时间。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；这张卡不可被升降星。
+ * 形态：花火龙 → 灼灼花火龙 → 炽焰花火龙。星级曲线是「火苗产量」的两行（不转 / 二转），
+ * 不是产火间隔；产值固定、不参与炎焱兔与太阳饼的增幅计算，两张表只作展示。技能「准备时间」
+ * 是放下后开始释放烟花的等待时间。分解兑换的货币是「生肖宝珠」；这张卡不可被升降星。
  * 没有真爱结晶与食神谱；售后服务的拐卡槽位为空。
  */
 internal object FireworkDragonCard : DefenseCard {
@@ -66,7 +64,7 @@ internal object FireworkDragonCard : DefenseCard {
         subCard = "中卡😭",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，两行都是单轮释放的火苗产值。
+    // 星级：0~16 星，两行都是单轮释放的火苗产值。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "火苗产量(不转、二转)",
@@ -96,7 +94,7 @@ internal object FireworkDragonCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "准备时间",
         detail = "",
@@ -105,7 +103,7 @@ internal object FireworkDragonCard : DefenseCard {
         costImages = listOf("x12263310", "x12263320", "x12263330", "x12263340"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -127,7 +125,6 @@ internal object FireworkDragonCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change 一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "一转", content = "放置立刻返还150火苗"),
     )

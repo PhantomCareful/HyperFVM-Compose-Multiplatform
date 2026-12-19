@@ -20,14 +20,10 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 暖炉汪：生肖卡，CSV `card_data_4.csv` 的「暖炉汪」一行。
+ * 暖炉汪：生肖卡。
  *
- * 形态：暖炉汪 → 高温暖炉汪 → 火热暖炉汪。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），`star_M` / `star_U` 没有数据的列在页面上自动隐藏。
- * 品阶数据只有融合卡的 `star_fusion` 才有，这张卡没有。
- * CSV 的 `skill` 写的是「该防御卡不支持技能」，技能一栏不展示。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；物品名从 `card_desc.xml` 反查。
+ * 形态：暖炉汪 → 高温暖炉汪 → 火热暖炉汪。凭证一栏留空。星级曲线（0~16 星），M / U 没有数据，
+ * 页面上自动隐藏。这张卡没有品阶数据。这张卡不支持技能。分解兑换的货币是「生肖宝珠」。
  * 图鉴加成只作为「参与计算」弹层里的开关项，不在页面上铺开。
  */
 internal object WarmStovePupCard : DefenseCard {
@@ -65,7 +61,7 @@ internal object WarmStovePupCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "增幅倍率",
@@ -113,7 +109,7 @@ internal object WarmStovePupCard : DefenseCard {
 
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

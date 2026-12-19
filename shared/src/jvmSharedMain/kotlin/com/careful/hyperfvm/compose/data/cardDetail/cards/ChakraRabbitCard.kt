@@ -25,18 +25,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 查克拉兔：生肖卡，CSV `card_data_4.csv` 的「查克拉兔」一行。
+ * 查克拉兔：生肖卡。
  *
- * 形态：查克拉兔 → 上忍查克拉兔 → 影级查克拉兔。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条攻击力曲线。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`get_*` 全是 0，说明这张卡目前不可兑换。
- * `card_desc.xml` 里没有这张卡的结晶道具，真爱结晶一栏不写；也没有食神谱与图鉴。
+ * 形态：查克拉兔 → 上忍查克拉兔 → 影级查克拉兔。星级曲线（0~16 星），只有一条攻击力曲线。技能
+ * Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」；目前不可兑换。真爱结晶一栏留空：
+ * 没有这张卡的结晶道具。也没有食神谱与图鉴。
  *
  * 售后服务：五向子弹（[AttackRoutes.SeaStarFiveWay]），五个方向的子弹对增幅卡一视同仁：
- * 五向增幅、反弹增伤、全能增幅对五个方向全部有效，所以不分方向。
- * CSV 的拐卡名单只有「五向增幅卡」，不挂平射槽；子弹可以被反弹，挂反弹槽。
+ * 五向增幅、反弹增伤、全能增幅对五个方向全部有效，所以不分方向。拐卡名单只有「五向增幅卡」，
+ * 不挂平射槽；子弹可以被反弹，挂反弹槽。
  */
 internal object ChakraRabbitCard : DefenseCard {
 
@@ -73,7 +70,7 @@ internal object ChakraRabbitCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -94,7 +91,7 @@ internal object ChakraRabbitCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -106,7 +103,7 @@ internal object ChakraRabbitCard : DefenseCard {
         costImages = listOf("x12262610", "x12262620", "x12262630", "x12262640"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -128,7 +125,7 @@ internal object ChakraRabbitCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，子弹数量与方向各一条。
+    // 人话解释：子弹数量与方向各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量(单方向)", content = "1/1/2"),
         CardTrait(title = "子弹方向", content = "±35.26°，±90°，180°"),

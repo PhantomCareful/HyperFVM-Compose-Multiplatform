@@ -27,24 +27,18 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 大师兔：生肖卡（直线射击类/A型穿透类（不可过火，不可反弹）/B.回旋类），
- * CSV `card_data_4.csv` 的「大师兔」一行。
+ * 大师兔：生肖卡（直线射击类/A型穿透类（不可过火，不可反弹）/B.回旋类）。
  *
- * 形态：大师兔 → 黑带大师兔 → 功夫大师兔。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星）：
- * 「不转攻击力」「一转攻击力」两条曲线分别对应不转与一转及后续形态。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；CSV 没记技能书，
- * 技能书图取分解兑换表里的 `decompose_image_id_skill_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」，本体 / 技能书 / 凭证都有数值。
- * 真爱结晶按 `card_desc.xml` 的「大师兔结晶」（0x14900087）补，
- * 「嵌入真爱谱中，可以加强大师兔的攻击力」→ 攻击力 ×1.01~×1.5。
- * 没有食神谱与图鉴，附加说明只有 🪡穿透 一条。
+ * 形态：大师兔 → 黑带大师兔 → 功夫大师兔。星级曲线（0~16 星）：「不转攻击力」「一转攻击力」
+ * 两条曲线分别对应不转与一转及后续形态。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是
+ * 「生肖宝珠」，本体 / 技能书 / 凭证都有数值。真爱结晶：「大师兔结晶」（0x14900087），
+ * 「嵌入真爱谱中，可以加强大师兔的攻击力」→ 攻击力 ×1.01~×1.5。没有食神谱与图鉴，附加说明只有
+ * 🪡穿透一条。
  *
- * 售后服务：向前方 3 行分别发射回旋子弹，附带穿透效果，不可过火、不可反弹；
- * CSV 的拐卡名单是「五向增幅卡」（图标 x1112258a 弗雷神使），但名单比 5 方向类窄——
- * 只有三转及以后的弗雷神使能增幅多向类卡（[multiDirectionFiveWaySlot]），
- * 龙须面 / 五谷丰登 / 五行蛇都不列；走吃五向增幅（名单类）的回旋路线
+ * 售后服务：向前方 3 行分别发射回旋子弹，附带穿透效果，不可过火、不可反弹；拐卡名单是
+ * 「五向增幅卡」（图标 x1112258a 弗雷神使），但名单比 5
+ * 方向类窄——只有三转及以后的弗雷神使能增幅多向类卡（[multiDirectionFiveWaySlot]），龙须面 /
+ * 五谷丰登 / 五行蛇都不列；走吃五向增幅（名单类）的回旋路线
  * （[AttackRoutes.StraightPiercingBoomerangFiveWay]），另挂全能槽（战旗马），不挂反弹槽。
  */
 internal object MasterRabbitCard : DefenseCard {
@@ -82,8 +76,7 @@ internal object MasterRabbitCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，大标题写「攻击力(不转、一转)」，
-    // 不转与一转各占一条曲线。
+    // 星级：0~16 星，大标题写「攻击力(不转、一转)」，不转与一转各占一条曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -113,8 +106,7 @@ internal object MasterRabbitCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // 技能书图取分解兑换表里的 decompose_image_id_skill_1..4。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -126,7 +118,7 @@ internal object MasterRabbitCard : DefenseCard {
         costImages = listOf("x12261310", "x12261320", "x12261330", "x12261340"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -148,8 +140,7 @@ internal object MasterRabbitCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，单方向子弹数量与背击伤害倍数各一条；
-    // 穿透取自 additional_info 的 🪡穿透 小节。
+    // 人话解释：单方向子弹数量与背击伤害倍数各一条；穿透取自附加说明的 🪡穿透小节。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "单方向子弹数量", content = "1/1/3"),
         CardTrait(title = "背击伤害倍数", content = "2/2/3"),
@@ -160,8 +151,8 @@ internal object MasterRabbitCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「大师兔结晶」（0x14900087）补，
-    // 「嵌入真爱谱中，可以加强大师兔的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「大师兔结晶」（0x14900087），「嵌入真爱谱中，可以加强大师兔的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "大师兔结晶",
         image = "x14900087",

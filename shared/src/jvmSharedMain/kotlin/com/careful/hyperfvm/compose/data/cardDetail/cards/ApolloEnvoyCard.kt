@@ -29,16 +29,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 阿波罗神使：金卡，产能类/主职产火/常规型，CSV `card_data_3.csv` 的「阿波罗神使」一行。
+ * 阿波罗神使：金卡，产能类/主职产火/常规型。
  *
  * 形态：阿波罗神使 → 阿波罗圣神 → 太阳神·阿波罗 → 至尊太阳神（不转 / 三转 / 四转 / 终转）。
- * 星级曲线取自 `star` / `star_detail` / `star_N`（0~16 星 + M / U）。
- * 技能「火苗产量」分五行：五条一轮产量行各写各自的朵数
- * （不转 6 / 三转 7 / 四转 8 / 终转 16 / 终转首轮 24），后面各补一列增幅产量。
- * 食神谱「太阳饼」同时减 2 秒生产时间、提升 25% 火苗产量：前者减星级表的产火间隔，
- * 后者乘在火苗单值上；真爱结晶是生产型，直接加固定值。
- * `support_1` / `support_2` 是金卡援护：横轴双子座、纵轴小火炉，加值直接并入火苗单值。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「神谕之石」。
+ * 星级曲线（0~16 星 + M / U）。技能「火苗产量」分五行：五条一轮产量行各写各自的朵数（不转 6 /
+ * 三转 7 / 四转 8 / 终转 16 / 终转首轮 24），后面各补一列增幅产量。食神谱「太阳饼」同时减 2
+ * 秒生产时间、提升 25% 火苗产量：前者减星级表的产火间隔，后者乘在火苗单值上；真爱结晶是生产型，
+ * 直接加固定值。金卡援护：横轴双子座、纵轴小火炉，加值直接并入火苗单值。分解兑换的货币是
+ * 「神谕之石」。
  *
  * 相关卡片：两张原材料卡是双子座精灵与小火炉（[relatedMaterials]）。
  */
@@ -83,7 +81,7 @@ internal object ApolloEnvoyCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U，产火间隔 25 → 9 秒，Max 8、Ultra 7。
+    // 星级：0~16 星 + M / U，产火间隔 25 → 9 秒，Max 8、Ultra 7。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "产火间隔",
@@ -140,7 +138,7 @@ internal object ApolloEnvoyCard : DefenseCard {
         ),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「神谕之石」。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,
@@ -162,7 +160,6 @@ internal object ApolloEnvoyCard : DefenseCard {
             DecomposeEntry(image = "x13651085", decompose = 28, exchange = 0),
             DecomposeEntry(image = "x13652085", decompose = 28, exchange = 98),
             DecomposeEntry(image = "x13653085", decompose = 28, exchange = 98),
-            // 进化凭证：`decompose_compose` / `get_compose`。
             DecomposeEntry(image = "x12100300", decompose = 8, exchange = 24),
         ),
     )
@@ -184,7 +181,7 @@ internal object ApolloEnvoyCard : DefenseCard {
         "冷却时间减少5秒，金卡收集点≥63可激活",
     )
 
-    // 真爱结晶：CSV additional_info 的「真爱结晶等级说明」，按 card_desc.xml 的「太阳神结晶」补。
+    // 真爱结晶：「太阳神结晶」。
     override val crystal: CardCrystal = CardCrystal(
         name = "太阳神结晶",
         image = "x14900043",
@@ -216,8 +213,8 @@ internal object ApolloEnvoyCard : DefenseCard {
         """.trimIndent(),
     )
 
-    // 相关卡片：CSV 的 corresponding_golden_card_name 指到这张金卡的两张原材料卡（二转形态）；
-    // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：两张原材料卡（二转形态）；写成 getter，金卡与原材料互相引用，初始化值会在
+    // object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedMaterials(GeminiElfCard, SmallStoveCard)
 

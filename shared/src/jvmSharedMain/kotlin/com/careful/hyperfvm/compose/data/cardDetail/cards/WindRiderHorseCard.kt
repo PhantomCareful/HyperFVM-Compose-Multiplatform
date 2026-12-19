@@ -24,19 +24,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 御风马：生肖卡（直线射击类/A型穿透类（不可过火，不可反弹）/A.直射类），
- * CSV `card_data_4.csv` 的「御风马」一行。
+ * 御风马：生肖卡（直线射击类/A型穿透类（不可过火，不可反弹）/A.直射类）。
  *
- * 形态：御风马 → 净化御风马 → 菩提御风马。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星）：
- * 「不转攻击力」「一转攻击力」两条曲线分别对应不转与一转及后续形态。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是
- * `decompose_image_id_skill_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」，本体 / 技能书 / 凭证都有数值。
- * `card_desc.xml` 里没有这张卡的结晶道具，真爱结晶留空；也没有食神谱与图鉴。
+ * 形态：御风马 → 净化御风马 → 菩提御风马。星级曲线（0~16 星）：「不转攻击力」「一转攻击力」
+ * 两条曲线分别对应不转与一转及后续形态。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是
+ * 「生肖宝珠」，本体 / 技能书 / 凭证都有数值。真爱结晶留空：没有这张卡的结晶道具；
+ * 也没有食神谱与图鉴。
  *
- * 售后服务：龙卷风贯穿整行、不可过火、不可反弹；CSV 的拐卡名单是「塔利亚神使」，
+ * 售后服务：龙卷风贯穿整行、不可过火、不可反弹；拐卡名单是「塔利亚神使」，
  * 塔利亚神使全部形态都能增幅，所以走吃追踪增幅（名单类）的直射路线
  * （[AttackRoutes.StraightPiercingTracking]），挂追踪槽（[thaliaTrackingSlot]，不限形态）
  * 与全能槽（战旗马）；不在平射名单里，也不挂反弹槽。
@@ -76,8 +71,7 @@ internal object WindRiderHorseCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，大标题写「攻击力(不转、一转)」，
-    // 不转与一转各占一条曲线。
+    // 星级：0~16 星，大标题写「攻击力(不转、一转)」，不转与一转各占一条曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -118,7 +112,7 @@ internal object WindRiderHorseCard : DefenseCard {
         costImages = listOf("x12278210", "x12278220", "x12278230", "x12278240"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -140,7 +134,7 @@ internal object WindRiderHorseCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，子弹数量、一转击飞与二转秒杀各一条。
+    // 人话解释：子弹数量、一转击飞与二转秒杀各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "1/1/2"),
         CardTrait(title = "击退", content = "陆、空军后退0.5格"),
@@ -156,7 +150,6 @@ internal object WindRiderHorseCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 附加说明取自 CSV additional_info 的附加说明小节。
     override val notes: String = """
         ## 附加说明
         - 可被宴飨女神增幅

@@ -31,17 +31,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.throwSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 索尔神使：金卡，CSV `card_data_3.csv` 的「索尔神使」一行。
+ * 索尔神使：金卡。
  *
- * 形态：索尔神使 → 索尔圣神 → 雷神·索尔 → 至尊雷神。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星，金卡另有 M / U），行标签照 `star_detail` 原文。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「神谕之石」；物品名由卡种模板按行补齐。
- * 食神谱记在 [cookeries]；图鉴的攻速加成参与技能表的攻速计算。
- * `card_desc.xml` 里没有这张卡的结晶道具，真爱结晶一栏不写。
- * 售后服务：投掷物是抛物线，吃投掷增幅而不是平射（[AttackRoutes.SingleLineThrow]）；投掷物不会被反弹，不挂反弹槽。
- * `support_1` / `support_2` 是金卡援护：横轴双鱼座技能等级、纵轴煮蛋器投手技能等级，格子里是加在总攻击力上的固定值，售后服务里用两把滑杆选等级。
+ * 形态：索尔神使 → 索尔圣神 → 雷神·索尔 → 至尊雷神。星级曲线（0~16 星，金卡另有 M / U），
+ * 行标签照录。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是「神谕之石」。食神谱记在
+ * [cookeries]；图鉴的攻速加成参与技能表的攻速计算。真爱结晶一栏留空：没有这张卡的结晶道具。
+ * 售后服务：投掷物是抛物线，吃投掷增幅而不是平射（[AttackRoutes.SingleLineThrow]）；
+ * 投掷物不会被反弹，不挂反弹槽。金卡援护：横轴双鱼座技能等级、纵轴煮蛋器投手技能等级，
+ * 格子里是加在总攻击力上的固定值，售后服务里用两把滑杆选等级。
  */
 internal object ThorEnvoyCard : DefenseCard {
 
@@ -84,7 +81,7 @@ internal object ThorEnvoyCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -105,7 +102,7 @@ internal object ThorEnvoyCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -116,7 +113,7 @@ internal object ThorEnvoyCard : DefenseCard {
         costs = listOf(1000, 1500, 2000, 2500, 3000, 3500, 4000, 8000),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「神谕之石」。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,
@@ -163,8 +160,8 @@ internal object ThorEnvoyCard : DefenseCard {
         "攻速提升10%，金卡收集点≥45可激活",
     )
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「雷神结晶」（0x14900040）补，
-    // 「嵌入真爱谱中，可以加强雷神的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「雷神结晶」（0x14900040），「嵌入真爱谱中，可以加强雷神的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "雷神结晶",
         image = "x14900040",

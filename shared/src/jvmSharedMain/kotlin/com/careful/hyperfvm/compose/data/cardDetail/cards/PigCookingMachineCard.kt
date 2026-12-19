@@ -31,23 +31,17 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 猪猪料理机：生肖卡，CSV `card_data_4.csv` 的「猪猪料理机」一行。
+ * 猪猪料理机：生肖卡。
  *
- * 形态：猪猪料理机 → 猪猪搅拌机 → 猪猪破壁机。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「其他方向」「后方向」两条攻击力行分别对应正后方与其余四路。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`get_*` 全是 0，说明这张卡目前不可兑换。
- * 食神谱记在 [cookeries]；图鉴是攻击力加成。
+ * 形态：猪猪料理机 → 猪猪搅拌机 → 猪猪破壁机。星级曲线（0~16 星），「其他方向」「后方向」
+ * 两条攻击力行分别对应正后方与其余四路。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是
+ * 「生肖宝珠」；目前不可兑换。食神谱记在 [cookeries]；图鉴是攻击力加成。
  *
- * 售后服务：五向子弹（[AttackRoutes.SeaStarBackward]），与其他海星类卡不同，这张卡的
- * 背向子弹能过火（吃平射增幅），且背向与其他方向的攻击力本来就是两套数值，
- * 所以两行各配一路：其他方向只吃五向，背向同时吃五向与平射；
- * 背向子弹还不受食神谱加成（其余加成照常），这一路在 [AttackRoutes.SeaStarBackward] 里
- * 用 `noCookery` 跳过食神谱那一段；
- * CSV 的拐卡名单同时写了「平射增幅卡」与「五向增幅卡」，两个槽位都挂；
- * 子弹可以被反弹，再挂反弹槽。
+ * 售后服务：五向子弹（[AttackRoutes.SeaStarBackward]），与其他海星类卡不同，
+ * 这张卡的背向子弹能过火（吃平射增幅），且背向与其他方向的攻击力本来就是两套数值，
+ * 所以两行各配一路：其他方向只吃五向，背向同时吃五向与平射；背向子弹还不受食神谱加成
+ * （其余加成照常），这一路在 [AttackRoutes.SeaStarBackward] 里用 `noCookery` 跳过食神谱那一段；
+ * 拐卡名单同时写了「平射增幅卡」与「五向增幅卡」，两个槽位都挂；子弹可以被反弹，再挂反弹槽。
  */
 internal object PigCookingMachineCard : DefenseCard {
 
@@ -84,7 +78,7 @@ internal object PigCookingMachineCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     // 大标题只写「攻击力」，方向写进行小标题。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
@@ -115,7 +109,7 @@ internal object PigCookingMachineCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -127,7 +121,7 @@ internal object PigCookingMachineCard : DefenseCard {
         costImages = listOf("x12252210", "x12252220", "x12252230", "x12252240"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -149,7 +143,7 @@ internal object PigCookingMachineCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，子弹数量与方向各一条。
+    // 人话解释：子弹数量与方向各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量(单方向)", content = "1/1/2"),
         CardTrait(title = "子弹方向", content = "±35.26°，±90°，180°"),
@@ -168,8 +162,8 @@ internal object PigCookingMachineCard : DefenseCard {
         "攻击力提升5%，猪年生肖卡收集点≥72可激活",
     )
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「猪猪料理机结晶」（0x14900063）补，
-    // 「嵌入真爱谱中，可以加强猪猪料理机的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「猪猪料理机结晶」（0x14900063），「嵌入真爱谱中，可以加强猪猪料理机的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "猪猪料理机结晶",
         image = "x14900063",

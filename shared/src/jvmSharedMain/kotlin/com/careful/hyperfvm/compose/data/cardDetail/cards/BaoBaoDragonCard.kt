@@ -28,15 +28,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 包包龙：生肖卡（管线类/传统直线类），CSV `card_data_4.csv` 的「包包龙」一行。
+ * 包包龙：生肖卡（管线类/传统直线类）。
  *
- * 形态：包包龙 → 懵懂包包龙 → 觉醒包包龙。
- * 星级表「攻击力(不转、一转)」两条行分别对应不转与一转形态（二转没有独立倍率行）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；
- * CSV 没有 `skill_image_id`，技能书图取 `decompose_image_id_skill_*`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；物品名从 `card_desc.xml` 反查。
- * `additional_info` 前半是三条食神谱（与小笼包系列同三条），后半的特殊子弹说明收进 [notes]。
+ * 形态：包包龙 → 懵懂包包龙 → 觉醒包包龙。星级表「攻击力(不转、一转)」
+ * 两条行分别对应不转与一转形态（二转没有独立倍率行）。技能 Lv0~Lv8 共 9 级。凭证一栏留空。
+ * 分解兑换的货币是「生肖宝珠」。附加说明前半是三条食神谱（与小笼包系列同三条），
+ * 后半的特殊子弹说明收进 [notes]。
  *
  * 售后服务：子弹只往正前方一条直线飞（[AttackRoutes.StraightLine]），吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤。
@@ -150,8 +147,8 @@ internal object BaoBaoDragonCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「包包龙结晶」（0x14900103）补，
-    // 「嵌入真爱谱中，可以加强包包龙的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「包包龙结晶」（0x14900103），「嵌入真爱谱中，可以加强包包龙的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "包包龙结晶",
         image = "x14900103",

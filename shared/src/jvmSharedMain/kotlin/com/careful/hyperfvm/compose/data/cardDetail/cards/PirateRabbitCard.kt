@@ -27,24 +27,17 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 海盗兔：生肖卡（追踪类/飞镖追踪），CSV `card_data_4.csv` 的「海盗兔」一行。
+ * 海盗兔：生肖卡（追踪类/飞镖追踪）。
  *
- * 形态：海盗兔 → 首领海盗兔 → 洛克斯海贼兔。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条攻击力曲线。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；CSV 没有 `skill_image_id`，
- * 技能书图取 `decompose_image_id_skill_*`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`get_*` 全是 0，
- * 说明这张卡目前不可兑换。
- * 没有食神谱，也没有图鉴。
- * 真爱结晶按 `card_desc.xml` 的「海盗兔结晶」补，「嵌入真爱谱中，可以加强海盗兔的攻击力」→
- * 攻击力 ×1.01~×1.5。CSV 的 `corresponding_golden_card_name` 是「无」，不列相关卡片。
+ * 形态：海盗兔 → 首领海盗兔 → 洛克斯海贼兔。星级曲线（0~16 星），只有一条攻击力曲线。技能
+ * Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」；目前不可兑换。没有食神谱，
+ * 也没有图鉴。真爱结晶：「海盗兔结晶」，「嵌入真爱谱中，可以加强海盗兔的攻击力」→
+ * 攻击力 ×1.01~×1.5。没有对应金卡，不列相关卡片。
  *
- * 售后服务：金属船锚全屏追踪（[AttackRoutes.TrackingDart]），吃追踪增幅（名单类）——
- * CSV 的拐卡名单是「莓果点心 / 香料虎 / 塔利亚神使」，三张不限形态全部可挂
- * （[dartTrackingSlot]）。若被命中老鼠未死亡，船锚会分裂出 1~3 发子弹（分裂数 = 周边
- * 老鼠数），CSV 写明分裂出的子弹同样享受追踪增幅，所以不拆行；另挂全能槽。
- * 船锚不是反弹子弹，不挂反弹槽。
+ * 售后服务：金属船锚全屏追踪（[AttackRoutes.TrackingDart]），吃追踪增幅（名单类）——拐卡名单是
+ * 「莓果点心 / 香料虎 / 塔利亚神使」，三张不限形态全部可挂（[dartTrackingSlot]）。
+ * 若被命中老鼠未死亡，船锚会分裂出 1~3 发子弹（分裂数 = 周边老鼠数），
+ * 分裂出的子弹同样享受追踪增幅，所以不拆行；另挂全能槽。船锚不是反弹子弹，不挂反弹槽。
  */
 internal object PirateRabbitCard : DefenseCard {
 
@@ -81,7 +74,7 @@ internal object PirateRabbitCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -102,8 +95,7 @@ internal object PirateRabbitCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // CSV 没有 skill_image_id，技能书图取 decompose_image_id_skill_*。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -115,7 +107,7 @@ internal object PirateRabbitCard : DefenseCard {
         costImages = listOf("x12262210", "x12262220", "x12262230", "x12262240"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需（全是 0，目前不可兑换）。
+    // 分解兑换：货币是「生肖宝珠」（数量全是 0，目前不可兑换）。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -137,7 +129,7 @@ internal object PirateRabbitCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change；「索敌方式」是追踪类的共同补充说明。
+    // 人话解释：「索敌方式」是追踪类的共同补充说明。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "3/3/4"),
         CardTrait(title = "弹射数量", content = "2/3/3"),
@@ -148,8 +140,8 @@ internal object PirateRabbitCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「海盗兔结晶」（0x14900090）补，
-    // 「嵌入真爱谱中，可以加强海盗兔的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「海盗兔结晶」（0x14900090），「嵌入真爱谱中，可以加强海盗兔的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "海盗兔结晶",
         image = "x14900090",
@@ -157,7 +149,6 @@ internal object PirateRabbitCard : DefenseCard {
         values = CrystalValues.Attack,
     )
 
-    // 附加说明取自 CSV 的 🤔 小节。
     override val notes: String = """
         ## 附加说明
         - 若被命中老鼠未死亡，子弹会以其为中心向周边5×5范围分裂出1~3发子弹（分裂数 = 周边老鼠数），每发子弹造成一次伤害

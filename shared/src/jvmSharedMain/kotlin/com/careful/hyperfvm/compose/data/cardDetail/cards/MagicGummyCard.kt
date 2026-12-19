@@ -21,18 +21,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 魔法软糖：普通卡，承载类（木盘 / 棉花两用），CSV `card_data_1.csv` 的「魔法软糖」一行。
+ * 魔法软糖：普通卡，承载类（木盘 / 棉花两用）。
  *
- * 形态：魔法软糖 → 魔法师软糖 → 魔导士软糖（不需要耗能）。
- * 星级表按 CSV 的 `star_detail` 拆两块：
- * 「体力」一张表两行——「作为盘子」是木盘类体力（实际数值），
- * 「作为棉花」是棉花类体力，CSV 以万为单位（0.36 万 → 3600），迁过来直接写实际数值；
- * 「承受时长」带单位说明「单位为分钟」，两行分别是在岩浆/海底与毒气中的承受时长。
- * 它既能当木盘又能当棉花，所以 CSV 的 `category` 只写「承载类」，没有细分类别。
+ * 形态：魔法软糖 → 魔法师软糖 → 魔导士软糖（不需要耗能）。星级表拆两块：「体力」一张表两行——
+ * 「作为盘子」是木盘类体力（实际数值），「作为棉花」是棉花类体力，数值以万为单位（0.36 万 →
+ * 3600），迁过来直接写实际数值；「承受时长」带单位说明「单位为分钟」，两行分别是在岩浆/
+ * 海底与毒气中的承受时长。它既能当木盘又能当棉花，所以分类只写「承载类」，没有细分类别。
  *
- * 这个「两用」正好对应融合卡葡萄味软糖的品阶附加：木盘体力与棉花体力两条曲线
- * 各吃一路附加（[StatRow.fusionHealth]），数据取自 CSV 的 `star` 前两行。
- * 转职凭证与 `additional_info` 都按 CSV 原文；没有分解兑换数据。
+ * 这个「两用」正好对应融合卡葡萄味软糖的品阶附加：木盘体力与棉花体力两条曲线各吃一路附加
+ * （[StatRow.fusionHealth]），数据取星级表前两行。没有转职凭证；附加说明照抄进 [notes]；
+ * 没有分解兑换数据。
  *
  * 二转「魔导士软糖」是融合卡「葡萄味软糖」初级融合的材料（[relatedFusionCard]）。
  * 承载卡不发子弹、也不参与攻击力计算，拐槽留空。
@@ -64,7 +62,7 @@ internal object MagicGummyCard : DefenseCard {
         ),
     )
 
-    // 耗能取自 CSV 的 `price` 列：不转 25，一转后不耗能。
+    // 耗能：不转 25，一转后不耗能。
     override val profile: CardProfile = CardProfile(
         health = "可强化",
         cooldown = "技能可提升",
@@ -73,7 +71,7 @@ internal object MagicGummyCard : DefenseCard {
         subCard = "差卡😡",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16；star_M / star_U 都是 null。
+    // 星级：0~16 星；M / U 没有数据。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "体力",
@@ -93,7 +91,7 @@ internal object MagicGummyCard : DefenseCard {
                 StatRow(
                     label = "作为棉花体力",
                     kind = StatKind.Health,
-                    // CSV 以万为单位（0.36 ~ 1.25 万），这里写实际数值。
+                    // 数值以万为单位（0.36 ~ 1.25 万），这里写实际数值。
                     values = stars(
                         3600.0, 3800.0, 4000.0, 4200.0, 4500.0, 4800.0, 5100.0, 5700.0,
                         6300.0, 6900.0, 7700.0, 8500.0, 9300.0, 10100.0, 10900.0, 11700.0,
@@ -133,7 +131,7 @@ internal object MagicGummyCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "冷却时间",
         detail = "冷却时间",
@@ -145,13 +143,12 @@ internal object MagicGummyCard : DefenseCard {
         costImages = listOf("x12262110", "x12262120", "x12262130", "x12262140"),
     )
 
-    /** 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。 */
+    /** 这张卡没有分解兑换数据。 */
     override val decompose: CardDecompose? = null
 
-    /** CSV 的 `transfer_certificate_info` 是「无」，没有转职凭证。 */
+    /** 没有转职凭证。 */
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "一转", content = "死亡造成3×3十字灰烬爆炸，作为盘子时可铲触"),
     )

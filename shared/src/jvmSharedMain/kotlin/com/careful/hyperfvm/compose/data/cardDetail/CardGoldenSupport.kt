@@ -3,8 +3,8 @@ package com.careful.hyperfvm.compose.data.cardDetail
 /**
  * 金卡的「金卡援护」数据：两条轴说明 + 一张加值表。
  *
- * CSV 的 `support_1` 记两条轴（横轴 / 纵轴分别是哪张材料卡的技能等级），
- * `support_2` 是一张 Markdown 表格：第一行是列头（0~8），第一列是纵轴等级。
+ * 两条轴说明记下横轴 / 纵轴分别是哪张材料卡的技能等级，
+ * 加值表是一张 Markdown 表格：第一行是列头（0~8），第一列是纵轴等级。
  *
  * 售后服务里只放两把滑杆（横轴 / 纵轴各一把）与当前加值，表格本身不给用户看；
  * 这里保持解析后的原样，取值由 [valueAt] 负责。
@@ -62,7 +62,7 @@ internal data class GoldenSupportSelection(
 )
 
 /**
- * 把 CSV `support_2` 的 Markdown 表格解析成 [CardGoldenSupport]。
+ * 把金卡援护的 Markdown 表格解析成 [CardGoldenSupport]。
  *
  * 只认这一种形态（`| |0|1|…|` 列头 + `|:---:|` 对齐行 + 数据行），解析失败直接抛出：
  * 数据是写死的，写错应该在第一次打开这张卡时就炸出来，而不是画一张对不上的表。

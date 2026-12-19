@@ -29,24 +29,22 @@ import com.careful.hyperfvm.compose.data.cardDetail.throwSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 雪芭煮蛋器：融合卡，CSV `card_data_2.csv` 的「雪芭煮蛋器」一行。
+ * 雪芭煮蛋器：融合卡。
  *
  * 形态：雪芭煮蛋器 → 臭豆腐煮蛋器 → 终结者煮蛋器（初级 / 深度 / 灵魂融合）。
  * 合成材料：强袭煮蛋器（二转）+ 水果雪芭投手（二转）→ 雪芭煮蛋器；
  * 铁板臭豆腐投手（二转）→ 臭豆腐煮蛋器；终结者酒架（二转）→ 终结者煮蛋器。
  * 四张材料卡的详情页都已重制，相关卡片一栏双向互相跳转（[relatedFusionMaterials]）。
  *
- * 融合卡没有转职凭证，凭证一栏不展示。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星）；`star_M` / `star_U` 没有数据。
- * 品阶数据取自 CSV 的 `star_fusion`：定身概率与定身时间（初级融合）、毒气伤害（深度融合）
- * 只展示；灵魂融合的附加攻击力参与「售后服务」里的攻击力计算（[FusionEffect.SoulAttack]）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
- * 没有可展示的分解兑换数据，也没有结晶。
- * 食神谱记在 [cookeries]；图鉴的攻速加成参与技能表的攻速计算。
+ * 融合卡没有转职凭证，凭证一栏不展示。星级曲线（0~16 星）；M / U 没有数据。品阶数据：
+ * 定身概率与定身时间（初级融合）、毒气伤害（深度融合）只展示；灵魂融合的附加攻击力参与
+ * 「售后服务」里的攻击力计算（[FusionEffect.SoulAttack]）。技能 Lv0~Lv8 共 9 级。
+ * 没有可展示的分解兑换数据，也没有结晶。食神谱记在 [cookeries]；
+ * 图鉴的攻速加成参与技能表的攻速计算。
  *
  * 售后服务：三种融合形态投出的都是抛物线投掷物，吃投掷增幅而不是平射
  * （[AttackRoutes.ThreeLaneThrow]；初级 / 深度为单线、灵魂融合后三行齐投，数值同构）；
- * 投掷物不会被反弹，不挂反弹槽。CSV 的 `corresponding_auxiliary_card` 是「投手增幅卡」，
+ * 投掷物不会被反弹，不挂反弹槽。拐卡名单是「投手增幅卡」，
  * 与其它投掷类卡一样挂投掷与全能两个槽位。
  */
 internal object SorbetEggBoilerCard : DefenseCard {
@@ -84,7 +82,7 @@ internal object SorbetEggBoilerCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -103,7 +101,6 @@ internal object SorbetEggBoilerCard : DefenseCard {
         ),
     )
 
-    // 品阶：CSV 的 star_fusion / star_fusion_detail / star_fusion_1..16。
     // 四个大标题按属性拆开，行标签只写融合形态，表格表头就是「定身概率（初级融合）」这类两行写法。
     // 只有灵魂融合的附加攻击力参与计算，其余三行只展示。
     override val fusion: CardFusion = CardFusion(
@@ -148,7 +145,7 @@ internal object SorbetEggBoilerCard : DefenseCard {
         ),
     )
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -164,7 +161,7 @@ internal object SorbetEggBoilerCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，按三种融合形态各一条。
+    // 人话解释：按三种融合形态各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "溅射伤害", content = "3×3范围35%"),
         CardTrait(title = "初级融合", content = "[定身概率] 定身 [定身时间] 秒"),
@@ -183,8 +180,8 @@ internal object SorbetEggBoilerCard : DefenseCard {
 
     override val notes: String = ""
 
-    // 相关卡片：四张材料卡的详情页都已建好，按 CSV 的合成顺序列出它们参与的融合阶段；
-    // 写成 getter，融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：四张材料卡的详情页都已建好，按合成顺序列出它们参与的融合阶段；写成 getter，
+    // 融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedFusionMaterials(
             EggBoilerThrowerCard to CardStage.FusionInitial,

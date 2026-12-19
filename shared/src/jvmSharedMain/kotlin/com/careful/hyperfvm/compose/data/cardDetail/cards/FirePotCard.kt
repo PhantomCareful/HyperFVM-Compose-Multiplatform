@@ -22,13 +22,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.relatedGoldenCard
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 火盆：普通卡，平射增幅卡里的基础款，对应 CSV `card_data_1.csv` 的「火盆」一行。
+ * 火盆：普通卡，平射增幅卡里的基础款。
  *
  * 三个形态：火盆 → 电子烤盘（体力增加 400%）→ 岩烧烤盘（威力增加 10%）。
  * 增幅倍率只有不转与二转两条曲线，一转只是把体力抬到 250，不改变倍率。
  *
- * `star_16` 在 CSV 里是 `0/0`，16 星就按 0 展示，不当缺数据吃掉；
- * 倍率超过 3.2 / 3.52 时游戏会强制改 0（见 [StatRow.cap]），Max / Ultra 未开放。
+ * 16 星一格是 `0/0`，按 0 展示，不当缺数据吃掉；倍率超过 3.2 / 3.52 时游戏会强制改 0
+ * （见 [StatRow.cap]），Max / Ultra 未开放。
  */
 internal object FirePotCard : DefenseCard {
 
@@ -58,7 +58,7 @@ internal object FirePotCard : DefenseCard {
     )
 
     override val profile: CardProfile = CardProfile(
-        // CSV 的 strength 只写两段（不转 / 二转），三形态的完整体力在 traits 里。
+        // 体力只写两段（不转 / 二转），三形态的完整体力在 traits 里。
         health = "50/250/250",
         cooldown = "7",
         category = "增幅类/子弹类增幅/平射增幅",
@@ -96,10 +96,10 @@ internal object FirePotCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    /** CSV 的 `skill` 写的是「该防御卡不支持技能」，技能一栏不展示。 */
+    /** 这张卡不支持技能。 */
     override val skill: CardSkill = CardSkill.Unsupported
 
-    /** 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。 */
+    /** 这张卡没有分解兑换数据。 */
     override val decompose: CardDecompose? = null
     override val certificates: List<TransferCertificate> = listOf(
         TransferCertificate(
@@ -125,18 +125,18 @@ internal object FirePotCard : DefenseCard {
 
     override val traits: List<CardTrait> = emptyList()
 
-    // CSV 的 additional_info 里三条食神谱（上等 / 秘制 / 极品各一张），
-    // 名字与加成都在分号分隔的原文里，卡图 id 用来反查弹层内容。
+    // 附加说明里三条食神谱（上等 / 秘制 / 极品各一张），名字与加成都在分号分隔的文本里，卡图 id
+    // 用来反查弹层内容。
     override val cookeries: List<CardCookery> = listOf(
         CardCookery(name = "麻辣烫", effect = "体力提升20%", image = "card_data_cookery_1_5"),
         CardCookery(name = "冷烤火鸡", effect = "冷却时间减少1秒", image = "card_data_cookery_2_7"),
         CardCookery(name = "毛血旺", effect = "增幅倍率提升0.1", image = "card_data_cookery_3_3"),
     )
 
-    /** CSV 的 `additional_info` 里没有「图鉴」小节。 */
+    /** 没有「图鉴」小节。 */
     override val collections: List<String> = emptyList()
 
-    // CSV 的 🤔附加说明 两条，按 Markdown 原样存：`**` 是粗体标记，「0🤯」的 emoji 照旧；
+    // 附加说明两条，按 Markdown 原样存：`**` 是粗体标记，「0🤯」的 emoji 照旧；
     // 标题行保留——弹层标题叫「小贴士」，正文里的小标题仍是「附加说明」。
     override val notes: String = """
         ## 附加说明
@@ -154,8 +154,8 @@ internal object FirePotCard : DefenseCard {
     /**
      * 这张卡自己能被哪些拐增幅。
      *
-     * 火盆是「拐」本身，CSV 里没有为它单独记白名单；等「各种数据」版块开始做增幅
-     * 计算时，再按目标卡的 `star` / `additional_info` 反查哪些平射增幅卡能吃到它。
+     * 火盆是「拐」本身，没有单独的拐卡白名单；等「各种数据」版块开始做增幅计算时，
+     * 再按目标卡的星级表 / 附加说明反查哪些平射增幅卡能吃到它。
      */
     override val amplifierSlots: List<AmplifierSlot> = emptyList()
 }

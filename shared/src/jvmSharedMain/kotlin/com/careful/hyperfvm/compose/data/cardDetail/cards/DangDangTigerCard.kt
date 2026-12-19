@@ -29,19 +29,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 铛铛虎：生肖卡，CSV `card_data_4.csv` 的「铛铛虎」一行。
+ * 铛铛虎：生肖卡。
  *
- * 形态：铛铛虎 → 速热铛铛虎 → 微波铛铛虎。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「不转」「一转」两条攻击力行分别对应不转与一转形态。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；物品名从 `card_desc.xml` 反查。
- * 真爱结晶按 `card_desc.xml` 的「铛铛虎结晶」补，「嵌入真爱谱中，可以加强铛铛虎的攻击力」→
+ * 形态：铛铛虎 → 速热铛铛虎 → 微波铛铛虎。星级曲线（0~16 星），「不转」「一转」
+ * 两条攻击力行分别对应不转与一转形态。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是
+ * 「生肖宝珠」。真爱结晶：「铛铛虎结晶」，「嵌入真爱谱中，可以加强铛铛虎的攻击力」→
  * 攻击力 ×1.01~×1.5。
  *
  * 售后服务：灼烧糕饼是抛物线投掷物，吃投掷增幅而不是平射（[AttackRoutes.BurnThrow]）；
- * CSV 的拐卡名单是「投手增幅卡」，与其它投掷类卡一样挂投掷与全能两个槽位。
+ * 拐卡名单是「投手增幅卡」，与其它投掷类卡一样挂投掷与全能两个槽位。
  */
 internal object DangDangTigerCard : DefenseCard {
 
@@ -78,7 +74,7 @@ internal object DangDangTigerCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -108,7 +104,7 @@ internal object DangDangTigerCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -120,7 +116,7 @@ internal object DangDangTigerCard : DefenseCard {
         costImages = listOf("x12259410", "x12259420", "x12259430", "x12259440"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -142,7 +138,7 @@ internal object DangDangTigerCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，攻击距离与逐形态的攻击范围各一条。
+    // 人话解释：攻击距离与逐形态的攻击范围各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击距离", content = "4格"),
         CardTrait(title = "攻击范围", content = "3×3十字/3×3十字/3×3"),
@@ -152,8 +148,7 @@ internal object DangDangTigerCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 card_desc.xml 的「铛铛虎结晶」补，
-    // 「嵌入真爱谱中，可以加强铛铛虎的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「铛铛虎结晶」，「嵌入真爱谱中，可以加强铛铛虎的攻击力」→ 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "铛铛虎结晶",
         image = "x14900079",

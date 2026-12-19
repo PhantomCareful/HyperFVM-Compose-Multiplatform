@@ -25,20 +25,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 灯影花糕：普通卡（直线射击类/A型穿透类（不可过火，不可反弹）/C.固定轨迹类），
- * CSV `card_data_1.csv` 的「灯影花糕」一行。
+ * 灯影花糕：普通卡（直线射击类/A型穿透类（不可过火，不可反弹）/C.固定轨迹类）。
  *
- * 形态：灯影花糕 → 初见灯影花糕 → 梦境灯影花糕。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「不转」「二转」两条攻击力行分别对应不转与二转形态（一转没有单独的曲线）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
- * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。
- * `card_desc.xml` 里没有这张卡的结晶道具，真爱结晶留空；也没有食神谱与图鉴。
+ * 形态：灯影花糕 → 初见灯影花糕 → 梦境灯影花糕。星级曲线（0~16 星），「不转」「二转」
+ * 两条攻击力行分别对应不转与二转形态（一转没有单独的曲线）。技能 Lv0~Lv8 共 9 级。
+ * 转职凭证按价格与解锁层数拆分。这张卡没有分解兑换数据。真爱结晶留空：没有这张卡的结晶道具；
+ * 也没有食神谱与图鉴。
  *
- * 售后服务：魂虫沿固定轨迹攻击（[AttackRoutes.FixedPath]），
- * CSV 的拐卡名单是「固定轨迹增幅卡」，挂固定轨迹槽（[fixedPathSlot]，
- * 音盒马 / 浮生茶 / 阿斯特神使三张任选）与全能槽（战旗马）；
+ * 售后服务：魂虫沿固定轨迹攻击（[AttackRoutes.FixedPath]），拐卡名单是「固定轨迹增幅卡」，
+ * 挂固定轨迹槽（[fixedPathSlot]，音盒马 / 浮生茶 / 阿斯特神使三张任选）与全能槽（战旗马）；
  * 不可过火、不可反弹，不挂反弹槽。
  */
 internal object LanternCakeCard : DefenseCard {
@@ -76,7 +71,7 @@ internal object LanternCakeCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、二转)",
@@ -106,7 +101,7 @@ internal object LanternCakeCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -142,7 +137,7 @@ internal object LanternCakeCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change，子弹数量与一转竖向子弹各一条。
+    // 人话解释：子弹数量与一转竖向子弹各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量(单方向)", content = "1/1/2"),
         CardTrait(

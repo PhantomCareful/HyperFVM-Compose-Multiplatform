@@ -25,20 +25,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 宙斯神使：金卡（追踪类/群轰追踪），CSV `card_data_3.csv` 的「宙斯神使」一行。
+ * 宙斯神使：金卡（追踪类/群轰追踪）。
  *
- * 形态：宙斯神使 → 宙斯圣神（三转）→ 天神·宙斯（四转）→ 至尊天神（终转）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星）加 `star_M` / `star_U`，
- * 「不转攻击力」「三转攻击力」两条曲线分别对应不转与三转及后续形态；
- * 「弱离子闪电」是四转起附带的那一发子弹，归入 [StatKind.Other] 只进星级表展示，
- * 不参与增幅计算（与冥神哈迪斯的蓝子弹同口径）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 分解兑换用金卡模板：本体 4 形态 + 4 本技能书 + 三 / 四 / 终转凭证各 3 张 + 进化凭证；
- * 进化凭证的图在 CSV 里是占位符 `card_data_x`，照录。
- * 食神谱与图鉴记在 [cookeries] / [collections]；CSV 没有真爱结晶记录。
- * CSV 的 🤔 附加说明小节记进 [notes]；定身记在人话解释的三转条目里。
- * 定身的触发时点 CSV 自相矛盾：`transfer_change` 写「一转后」，但 `base_info` 把定身写在
- * 三转形态的能力里、`additional_info` 也写「三转后」——按三转记录。
+ * 形态：宙斯神使 → 宙斯圣神（三转）→ 天神·宙斯（四转）→ 至尊天神（终转）。星级曲线（0~16 星 +
+ * M / U），「不转攻击力」「三转攻击力」两条曲线分别对应不转与三转及后续形态；「弱离子闪电」
+ * 是四转起附带的那一发子弹，归入 [StatKind.Other] 只进星级表展示，不参与增幅计算
+ * （与冥神哈迪斯的蓝子弹同口径）。技能 Lv0~Lv8 共 9 级。分解兑换用金卡模板：本体 4 形态 + 4
+ * 本技能书 + 三 / 四 / 终转凭证各 3 张 + 进化凭证；进化凭证的图是占位符 `card_data_x`，照录。
+ * 食神谱与图鉴记在 [cookeries] / [collections]；没有真爱结晶记录。附加说明记进 [notes]；
+ * 定身记在人话解释的三转条目里。定身时点的说法自相矛盾（一处写「一转后」，
+ * 三转形态的能力与附加说明都写「三转后」），按三转记录。
  *
  * 售后服务：全屏跟踪闪电，索敌单个目标、3×3 群体伤害、可对空
  * （[AttackRoutes.GroupBombardTracking]）；拐卡名单是精灵龙加塔利亚神使的四转与终转
@@ -85,7 +81,7 @@ internal object ZeusEnvoyCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     // 大标题只写「攻击力」，各形态的子弹写进行小标题。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
@@ -127,7 +123,7 @@ internal object ZeusEnvoyCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -139,7 +135,7 @@ internal object ZeusEnvoyCard : DefenseCard {
         costImages = listOf("x12242910", "x12242920", "x12242930", "x12242940"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「神谕之石」。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,
@@ -161,17 +157,15 @@ internal object ZeusEnvoyCard : DefenseCard {
             DecomposeEntry(image = "x13651090", decompose = 15, exchange = 0),
             DecomposeEntry(image = "x13652090", decompose = 15, exchange = 0),
             DecomposeEntry(image = "x13653090", decompose = 15, exchange = 0),
-            // 进化凭证：`decompose_compose` / `get_compose`；CSV 的图是占位符 `card_data_x`，照录。
+            // 进化凭证：图是占位符 `card_data_x`，照录。
             DecomposeEntry(image = "card_data_x", decompose = 0, exchange = 0),
         ),
     )
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，子弹数量与范围各一条；
-    // 「索敌方式」是群轰追踪类的共同补充说明。
-    // 定身时点 CSV 自相矛盾（transfer_change 写「一转后」、base_info 与 additional_info 写「三转后」），
-    // 按三转记录。
+    // 人话解释：子弹数量与范围各一条；「索敌方式」是群轰追踪类的共同补充说明。
+    // 定身时点的说法自相矛盾（一处写「一转后」，另一处写「三转后」），按三转记录。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "2/2/2.3/5"),
         CardTrait(title = "攻击范围", content = "3×3/3×3/3×3/5×5"),
@@ -198,7 +192,7 @@ internal object ZeusEnvoyCard : DefenseCard {
         - 食神谱需要20张食谱券 **（两期）** 兑换
     """.trimIndent()
 
-    // 相关卡片：CSV 没有指向合成原材料的字段（对应的增幅卡不算材料），暂无反向入口。
+    // 相关卡片：没有合成原材料的记录（对应的增幅卡不算材料），暂无反向入口。
     override val relatedCards: List<RelatedCard> = emptyList()
 
     // 拐卡名单：精灵龙不限形态，另加塔利亚神使的四转与终转；再挂全能槽。

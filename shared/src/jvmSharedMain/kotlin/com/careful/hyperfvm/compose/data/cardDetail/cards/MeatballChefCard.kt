@@ -22,18 +22,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 丸子厨师：普通卡（杂项类/近战类/A.拳击类），CSV `card_data_1.csv` 的「丸子厨师」一行。
+ * 丸子厨师：普通卡（杂项类/近战类/A.拳击类）。
  *
- * 形态：丸子厨师 → 盛宴丸子厨师（攻击范围扩大到前方3×3格）→ 传奇丸子厨师（拍击前方4×3格范围老鼠，几率暴击）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条「攻击力」曲线。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级，标题与副标题都写「攻击间隔」。
- * CSV 的 `transfer_certificate_info` 写「无」，凭证一栏留空。
- * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。
- * 人话解释取自 `transfer_change`（攻击范围与二转暴击）；附加说明照 CSV 的 🤔 小节保存进 [notes]。
- * 没有食神谱、图鉴与真爱结晶。
+ * 形态：丸子厨师 → 盛宴丸子厨师（攻击范围扩大到前方3×3格）→ 传奇丸子厨师
+ * （拍击前方4×3格范围老鼠，几率暴击）。星级曲线（0~16 星），只有一条「攻击力」曲线。技能
+ * Lv0~Lv8 共 9 级，标题与副标题都写「攻击间隔」。没有转职凭证。这张卡没有分解兑换数据。
+ * 人话解释：攻击范围与二转暴击；附加说明保存在 [notes]。没有食神谱、图鉴与真爱结晶。
  *
- * 售后服务：近身拍击前方老鼠，没有子弹飞行过程，CSV 拐卡名单是「无」，走近战路线
- * （[AttackRoutes.MeleeStrike]）：吃不到任何名单类 / 子弹类增幅，只挂全能槽（[universalSlot]）。
+ * 售后服务：近身拍击前方老鼠，没有子弹飞行过程，拐卡名单是「无」，走近战路线
+ * （[AttackRoutes.MeleeStrike]）：吃不到任何名单类 / 子弹类增幅，只挂全能槽
+ * （[universalSlot]）。
  */
 internal object MeatballChefCard : DefenseCard {
 
@@ -70,7 +68,7 @@ internal object MeatballChefCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，只有一条「攻击力」曲线。
+    // 星级：0~16 星，只有一条「攻击力」曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -91,7 +89,7 @@ internal object MeatballChefCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -105,10 +103,10 @@ internal object MeatballChefCard : DefenseCard {
 
     override val decompose: CardDecompose? = null
 
-    // CSV 的 transfer_certificate_info 写「无」，凭证一栏留空。
+    // 没有转职凭证。
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，两条按属性 / 阶段拆出标题。
+    // 人话解释：两条按属性 / 阶段拆出标题。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击范围", content = "3/4×3/5×3格（攻击范围包含自身所在格/列）"),
         CardTrait(title = "二转", content = "第4n次攻击造成1.5倍伤害（n∈N+）"),

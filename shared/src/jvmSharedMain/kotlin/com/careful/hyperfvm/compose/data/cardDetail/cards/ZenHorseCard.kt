@@ -22,13 +22,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.texts
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 禅心马：生肖卡，产能类/主职产火/特殊型，CSV `card_data_4.csv` 的「禅心马」一行。
+ * 禅心马：生肖卡，产能类/主职产火/特殊型。
  *
- * 形态：禅心马 → 一念禅心马 → 明镜禅心马。
- * 星级曲线是「返还比例」的百分比（10% → 55%），不参与产火增幅计算，只作展示。
- * 技能提升的是冷却时间（55 → 20 秒）。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；这张表的数据全是 0。
- * 没有真爱结晶与食神谱；返还公式与上限写在附加说明里。
+ * 形态：禅心马 → 一念禅心马 → 明镜禅心马。星级曲线是「返还比例」的百分比（10% → 55%），
+ * 不参与产火增幅计算，只作展示。技能提升的是冷却时间（55 → 20 秒）。分解兑换的货币是
+ * 「生肖宝珠」；数量全是 0。没有真爱结晶与食神谱；返还公式与上限写在附加说明里。
  */
 internal object ZenHorseCard : DefenseCard {
 
@@ -65,7 +63,7 @@ internal object ZenHorseCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，百分比按文本原样展示。
+    // 星级：0~16 星，百分比按文本原样展示。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "返还比例",
@@ -86,7 +84,7 @@ internal object ZenHorseCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "冷却时间",
         detail = "冷却时间",
@@ -95,7 +93,7 @@ internal object ZenHorseCard : DefenseCard {
         costImages = listOf("x12290210", "x12290220", "x12290230", "x12290240"),
     )
 
-    // 分解兑换：CSV 的 decompose_* / get_* 全部为 0，仍按模板铺满 12 行。
+    // 分解兑换：数量全是 0，仍按模板铺满 12 行。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -117,7 +115,7 @@ internal object ZenHorseCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change 四条；「X转后」的形态进标题。
+    // 人话解释：「X转后」的形态进标题。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "作用范围", content = "3×3/3×3/5×5"),
         CardTrait(title = "一转", content = "可将障碍转化成火苗"),

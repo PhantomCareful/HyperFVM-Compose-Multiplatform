@@ -29,16 +29,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 仙人掌刺身：普通卡（管线类/枪塔类），CSV `card_data_1.csv` 的「仙人掌刺身」一行。
+ * 仙人掌刺身：普通卡（管线类/枪塔类）。
  *
- * 形态：仙人掌刺身 → 仙人球刺身 → 仙人掌花刺身。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），没有 `star_M` / `star_U`。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
- * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。
- * 食神谱「沙坑羊排」记在 [cookeries]；`additional_info` 只剩一条附加说明，照抄进 [notes]。
- * 相关卡片：二转「仙人掌花刺身」是融合卡「仙人球海星刺身」初级融合的材料（[relatedFusionCard]）；
- * 融合卡「仙人掌花酒架」还没有详情页，另外的结果先留空。
+ * 形态：仙人掌刺身 → 仙人球刺身 → 仙人掌花刺身。星级曲线（0~16 星），没有 M / U。技能 Lv0~Lv8
+ * 共 9 级。转职凭证按价格与解锁层数拆分。这张卡没有分解兑换数据。食神谱「沙坑羊排」记在
+ * [cookeries]；附加说明只有一条，照抄进 [notes]。相关卡片：二转「仙人掌花刺身」是融合卡
+ * 「仙人球海星刺身」初级融合的材料（[relatedFusionCard]）；融合卡「仙人掌花酒架」还没有详情页，
+ * 另外的结果先留空。
  *
  * 售后服务：前方三行、正后方各一发共四发子弹，全部沿水平线直飞（[AttackRoutes.GunTower]），
  * 吃平射增幅；子弹被反弹时吃反弹卡的附伤。
@@ -143,8 +140,8 @@ internal object CactusSashimiCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「仙人掌刺身结晶」（0x14900111）补，
-    // 「嵌入真爱谱中，可以加强仙人掌刺身的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「仙人掌刺身结晶」（0x14900111），「嵌入真爱谱中，可以加强仙人掌刺身的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "仙人掌刺身结晶",
         image = "x14900111",

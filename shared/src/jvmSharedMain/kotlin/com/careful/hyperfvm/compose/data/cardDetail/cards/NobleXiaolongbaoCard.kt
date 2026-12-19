@@ -22,11 +22,10 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 贵族小笼包：普通卡（管线类/传统直线类），CSV `card_data_1.csv` 的「贵族小笼包」一行。
+ * 贵族小笼包：普通卡（管线类/传统直线类）。
  *
- * 形态：只有不转「贵族小笼包」（3366 活动专属），一转 / 二转暂未开放。
- * CSV 的 `skill` 写「该防御卡不支持技能」，技能一栏不展示；攻速固定 1.3 秒记在人话解释。
- * 作为副卡一栏是「无成功率(不是这种卡片你杀什么杀😓)」，照 CSV 原文展示。
+ * 形态：只有不转「贵族小笼包」（3366 活动专属），一转 / 二转暂未开放。这张卡不支持技能；
+ * 攻速固定 1.3 秒记在人话解释。作为副卡一栏是「无成功率(不是这种卡片你杀什么杀😓)」，照录展示。
  * 没有凭证、分解兑换、食神谱、真爱结晶与附加说明。
  *
  * 售后服务：子弹只往正前方一条直线飞（[AttackRoutes.StraightLine]），吃平射增幅；

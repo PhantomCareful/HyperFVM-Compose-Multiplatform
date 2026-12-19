@@ -22,17 +22,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 混沌神使：金卡（杂项类/吞噬类），CSV `card_data_3.csv` 的「混沌神使」一行。
+ * 混沌神使：金卡（杂项类/吞噬类）。
  *
- * 形态：混沌神使 → 混沌圣神 → 上古神·混沌 → 至尊上古神（不转 / 三转 / 四转 / 终转）。
- * 星级曲线取自 `star` / `star_detail` / `star_N`（0~16 星 + Max 3 / Ultra 2），只有一条「消化时间」曲线。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；
- * CSV 没有 `skill_image_id`，技能书图取 `decompose_image_id_skill_*`。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「神谕之石」；凭证一栏留空。
- * `support_1` / `support_2` 都是「无」，没有金卡援护数据；没有食神谱、图鉴与真爱结晶。
- * `additional_info` 的附加说明带一张「🤢无法吞噬🤢」单列表格，Markdown 原文保留在 [notes]，
- * 小贴士弹层的 MarkdownText 按表格渲染。
- * 吞噬类没有拐卡数据：不挂拐卡槽位，也不做攻击力计算。
+ * 形态：混沌神使 → 混沌圣神 → 上古神·混沌 → 至尊上古神（不转 / 三转 / 四转 / 终转）。星级曲线
+ * （0~16 星 + Max 3 / Ultra 2），只有一条「消化时间」曲线。技能 Lv0~Lv8 共 9 级。
+ * 分解兑换的货币是「神谕之石」；凭证一栏留空。没有金卡援护数据；没有食神谱、图鉴与真爱结晶。
+ * 附加说明带一张「🤢无法吞噬🤢」单列表格，Markdown 原文保留在 [notes]，小贴士弹层的
+ * MarkdownText 按表格渲染。吞噬类没有拐卡数据：不挂拐卡槽位，也不做攻击力计算。
  *
  * 相关卡片：两张原材料卡是吞噬龙与香辣年糕蟹（[relatedMaterials]）。
  */
@@ -77,7 +73,7 @@ internal object ChaosEnvoyCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U，只有一条「消化时间」曲线。
+    // 星级：0~16 星 + M / U，只有一条「消化时间」曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "消化时间",
@@ -98,8 +94,7 @@ internal object ChaosEnvoyCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // CSV 没有 skill_image_id，技能书图取 decompose_image_id_skill_*。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "冷却时间",
         detail = "冷却时间",
@@ -111,7 +106,7 @@ internal object ChaosEnvoyCard : DefenseCard {
         costImages = listOf("x12265010", "x12265020", "x12265030", "x12265040"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「神谕之石」。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,
@@ -133,14 +128,13 @@ internal object ChaosEnvoyCard : DefenseCard {
             DecomposeEntry(image = "x13631240", decompose = 28, exchange = 0),
             DecomposeEntry(image = "x13632240", decompose = 28, exchange = 118),
             DecomposeEntry(image = "x13633240", decompose = 28, exchange = 118),
-            // 进化凭证：`decompose_compose` / `get_compose`。
             DecomposeEntry(image = "x12101300", decompose = 2, exchange = 0),
         ),
     )
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，前三条不带阶段前缀的只有正文（title = null）。
+    // 人话解释：前三条不带阶段前缀的只有正文（title = null）。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "吸取范围", content = "自身右边第1格为中心5×5，四转后上下各延伸5×1格"),
         CardTrait(
@@ -179,9 +173,8 @@ internal object ChaosEnvoyCard : DefenseCard {
         |药罐鼠|
     """.trimIndent()
 
-    // 相关卡片：CSV 的 name_1_1 / name_1_2 指到这张金卡的两张原材料卡（二转形态：
-    // 成年吞噬龙、厨神年糕蟹）；写成 getter，金卡与原材料互相引用，初始化值会在 object
-    // 初始化时互相触发。
+    // 相关卡片：两张原材料卡（二转形态：成年吞噬龙、厨神年糕蟹）；写成 getter，
+    // 金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedMaterials(DevourDragonCard, SpicyRiceCakeCrabCard)
 

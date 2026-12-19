@@ -29,25 +29,18 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 巫蛊蛇：生肖卡（喷壶类/旋转喷壶类），CSV `card_data_4.csv` 的「巫蛊蛇」一行。
+ * 巫蛊蛇：生肖卡（喷壶类/旋转喷壶类）。
  *
- * 形态：巫蛊蛇 → 暗黑巫蛊蛇 → 秘术巫蛊蛇；不转形态向周围 3×3 范围连续发射 2 波蛊毒，
- * 一转增加 1 波蛊毒并提升百分比伤害，二转范围扩大到 5×5。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），两行攻击力
- * （不转 / 一转）；`star_M` / `star_U` 没有数据。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；
- * CSV 没有 `skill_image_id`，技能书图取 `decompose_image_id_skill_*`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；物品名由生肖卡模板按行补齐。
- * 食神谱「冰摇桃桃」攻击力 +35%。
- * CSV 的附加说明是一轮总伤害口径，写在 [starTableWarning]；百分比攻击的概率解释
- * 留在 [notes] 里。
- * 真爱结晶按 `card_desc.xml` 的「巫蛊蛇结晶」（0x14900127）补。
+ * 形态：巫蛊蛇 → 暗黑巫蛊蛇 → 秘术巫蛊蛇；不转形态向周围 3×3 范围连续发射 2 波蛊毒，一转增加 1
+ * 波蛊毒并提升百分比伤害，二转范围扩大到 5×5。星级曲线（0~16 星），两行攻击力（不转 / 一转）；
+ * M / U 没有数据。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」。食神谱
+ * 「冰摇桃桃」攻击力 +35%。附加说明是一轮总伤害口径，写在 [starTableWarning]；
+ * 百分比攻击的概率解释留在 [notes] 里。真爱结晶：「巫蛊蛇结晶」（0x14900127）。
  *
- * 售后服务：向周围连续发射蛊毒，吃喷壶增幅（[AttackRoutes.SprayLine]）。
- * CSV 的拐卡名单是「喷壶增幅卡」：魔杖蛇与塔拉萨神使只增幅「本行」的旋转喷壶类
- * （塔拉萨终转放 4 张卡后变为全屏）；加速榨汁机同样只认旋转喷壶类（不认咖啡喷壶类），
- * 三张都挂喷壶槽，另挂全能槽；喷射物不是子弹，不挂平射 / 投掷 / 反弹槽。
+ * 售后服务：向周围连续发射蛊毒，吃喷壶增幅（[AttackRoutes.SprayLine]）。拐卡名单是
+ * 「喷壶增幅卡」：魔杖蛇与塔拉萨神使只增幅「本行」的旋转喷壶类（塔拉萨终转放 4
+ * 张卡后变为全屏）；加速榨汁机同样只认旋转喷壶类（不认咖啡喷壶类），三张都挂喷壶槽，
+ * 另挂全能槽；喷射物不是子弹，不挂平射 / 投掷 / 反弹槽。
  */
 internal object CurseSnakeCard : DefenseCard {
 
@@ -84,7 +77,7 @@ internal object CurseSnakeCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，两行攻击力（不转在前、一转在后）。
+    // 星级：0~16 星，两行攻击力（不转在前、一转在后）。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -112,8 +105,7 @@ internal object CurseSnakeCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // CSV 没有 skill_image_id，技能书图取 decompose_image_id_skill_*。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -125,7 +117,7 @@ internal object CurseSnakeCard : DefenseCard {
         costImages = listOf("x12267010", "x12267020", "x12267030", "x12267040"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需（这张卡全部为 0）。
+    // 分解兑换：货币是「生肖宝珠」（数量全是 0）。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -147,7 +139,7 @@ internal object CurseSnakeCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change；百分比概率与上限按原文保留。
+    // 人话解释：百分比概率与上限照原样保留。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击范围", content = "3×3/3×3/5×5"),
         CardTrait(title = "百分比伤害", content = "5%/8%/8%"),
@@ -160,7 +152,7 @@ internal object CurseSnakeCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「巫蛊蛇结晶」（0x14900127）补。
+    // 真爱结晶：「巫蛊蛇结晶」（0x14900127）。
     override val crystal: CardCrystal = CardCrystal(
         name = "巫蛊蛇结晶",
         image = "x14900127",
@@ -168,13 +160,13 @@ internal object CurseSnakeCard : DefenseCard {
         values = CrystalValues.Attack,
     )
 
-    // 附加说明取自 CSV 的 🤔 小节；星级口径已移到 [starTableWarning]。
+    // 星级口径已移到 [starTableWarning]。
     override val notes: String = """
         ## 百分比攻击说明
         - 每波蛊毒均有5%概率额外触发百分比攻击，秒杀非精英鼠，对精英鼠造成满血百分比伤害；实际1轮至少触发1次概率为9.75%，一转14.2625%
     """.trimIndent()
 
-    // 星级表提醒：CSV 附加说明的一轮总伤害口径，插在「星级数据」标题与表格之间。
+    // 星级表提醒：附加说明的一轮总伤害口径，插在「星级数据」标题与表格之间。
     override val starTableWarning: String = RotatingKettleStarTableWarning
 
     override val relatedCards: List<RelatedCard> = emptyList()

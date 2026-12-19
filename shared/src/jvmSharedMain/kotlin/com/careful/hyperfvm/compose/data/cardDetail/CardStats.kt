@@ -50,7 +50,7 @@ internal enum class StatKind(val label: String, val unit: StatUnit) {
 }
 
 /**
- * 一格数据。CSV 里同一个单元格混着数字、"∞"、"拉完了"、空串与 "null"，
+ * 一格数据。原始数据里同一个单元格混着数字、"∞"、"拉完了"、空串与 "null"，
  * 这里分三态收口：能算的进 [Num]，只展示的进 [Text]，没有数据的进 [Missing]。
  */
 internal sealed interface StatValue {
@@ -113,7 +113,7 @@ internal class StatRow(
      *
      * 承载卡的「承受时长」本来就是从棉花体力算出来的（体力 ÷ 每秒伤害，上限
      * [CottonLifetimeMinutes] 分钟），葡萄味软糖的品阶附加把棉花体力抬高后，时长跟着现算；
-     * [values] 里保留 CSV 原值当底稿。
+     * [values] 里保留原值当底稿。
      */
     val healthDrainPerSecond: Double? = null,
 ) {
@@ -126,9 +126,9 @@ internal class StatRow(
 }
 
 /**
- * 数据块：对应 CSV 的 `star` 单元格，即一个 SmallTitle 下的整张表。
+ * 数据块：一个 SmallTitle 下的整张表。
  *
- * [title] 就是 `star` 列的原文（如「增幅倍率(不转、二转)」「体力」）。
+ * [title] 就是表头标题（如「增幅倍率(不转、二转)」「体力」）。
  * 能量喵这种一卡多类别的卡会有多个 Block：平射倍率、投手倍率、体力，
  * 前两个用 [amplifierCategory] 标明这条倍率属于哪个增幅类别。
  */
@@ -139,7 +139,7 @@ internal class StatBlock(
     /**
      * 仅增幅类 Block 需要：倍率落在哪个增幅类别上（反弹块填 [AmplifierCategory.Rebound]）。
      *
-     * CSV 的 `category` 有时只写到「子弹类增幅」这一层（如坩埚蛇），推不出具体类别，
+     * 类别有时只写到「子弹类增幅」这一层（如坩埚蛇），推不出具体类别，
      * 这时留 null：该块照常展示，但不进攻击力计算。
      */
     val amplifierCategory: AmplifierCategory? = null,

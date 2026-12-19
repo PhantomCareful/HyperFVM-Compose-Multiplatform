@@ -26,15 +26,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.throwSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 钵钵鸡：普通卡，CSV `card_data_1.csv` 的「钵钵鸡」一行。
+ * 钵钵鸡：普通卡。
  *
- * 形态：钵钵鸡 → 飘香钵钵鸡 → 川香钵钵鸡。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星，金卡另有 M / U），行标签照 `star_detail` 原文。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
- * CSV 的 `transfer_certificate_info` 是「无」，没有转职凭证。
- * 没有可展示的分解兑换数据。
- * 真爱结晶按 `card_desc.xml` 的「钵钵鸡结晶」补，「嵌入真爱谱中，可以加强XX的攻击力」→ 攻击力 ×1.01~×1.5。
- * 售后服务：投掷物是抛物线，吃投掷增幅而不是平射（[AttackRoutes.SingleLineThrow]）；投掷物不会被反弹，不挂反弹槽。
+ * 形态：钵钵鸡 → 飘香钵钵鸡 → 川香钵钵鸡。星级曲线（0~16 星，金卡另有 M / U），行标签照录。技能
+ * Lv0~Lv8 共 9 级。没有转职凭证。没有可展示的分解兑换数据。真爱结晶：「钵钵鸡结晶」，
+ * 「嵌入真爱谱中，可以加强XX的攻击力」→ 攻击力 ×1.01~×1.5。售后服务：投掷物是抛物线，
+ * 吃投掷增幅而不是平射（[AttackRoutes.SingleLineThrow]）；投掷物不会被反弹，不挂反弹槽。
  */
 internal object BoboChickenCard : DefenseCard {
 
@@ -71,7 +68,7 @@ internal object BoboChickenCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -92,7 +89,7 @@ internal object BoboChickenCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "小鸡间隔",
         detail = "小鸡间隔",
@@ -119,8 +116,7 @@ internal object BoboChickenCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 card_desc.xml 的「钵钵鸡结晶」补，
-    // 「嵌入真爱谱中，可以加强XX的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「钵钵鸡结晶」，「嵌入真爱谱中，可以加强XX的攻击力」→ 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "钵钵鸡结晶",
         image = "x14900134",

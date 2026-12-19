@@ -25,19 +25,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 阴阳蛇：生肖卡（直线射击类/特殊直线类），CSV `card_data_4.csv` 的「阴阳蛇」一行。
+ * 阴阳蛇：生肖卡（直线射击类/特殊直线类）。
  *
- * 形态：阴阳蛇 → 伯仲阴阳蛇 → 龙虎阴阳蛇。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），单行攻击力。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是
- * `decompose_image_id_skill_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`get_*` 全是 0，
- * 说明这张卡目前不可兑换。食神谱、图鉴与真爱结晶都没有。
+ * 形态：阴阳蛇 → 伯仲阴阳蛇 → 龙虎阴阳蛇。星级曲线（0~16 星），单行攻击力。技能 Lv0~Lv8 共 9
+ * 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」；目前不可兑换。食神谱、图鉴与真爱结晶都没有。
  *
  * 售后服务：子弹沿正前方直线飞行，能过火（吃平射增幅）、可被反弹
- * （[AttackRoutes.SpecialStraight]），二转阳蛇子弹附带穿透不另配路。
- * CSV 的拐卡名单是「平射增幅卡」，挂平射 / 全能 / 反弹三个槽位。
+ * （[AttackRoutes.SpecialStraight]），二转阳蛇子弹附带穿透不另配路。拐卡名单是「平射增幅卡」，
+ * 挂平射 / 全能 / 反弹三个槽位。
  */
 internal object YinYangSnakeCard : DefenseCard {
 
@@ -105,7 +100,7 @@ internal object YinYangSnakeCard : DefenseCard {
         costImages = listOf("x12271210", "x12271220", "x12271230", "x12271240"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需（全是 0）。
+    // 分解兑换：货币是「生肖宝珠」（数量全是 0）。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -127,8 +122,8 @@ internal object YinYangSnakeCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，子弹数量、阴蛇毒伤倍率与二转穿透各一条；
-    // 子弹可以被反弹、可以过火按实际规则补两条。
+    // 人话解释：子弹数量、阴蛇毒伤倍率与二转穿透各一条；子弹可以被反弹、
+    // 可以过火按实际规则补两条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "5/10/10"),
         CardTrait(title = "阴蛇毒伤倍率", content = "1/1/1.5"),
@@ -141,7 +136,7 @@ internal object YinYangSnakeCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 附加说明取自 CSV additional_info 的两个 🤔 小节（穿透 / 附加说明）。
+    // 附加说明取自两个 🤔 小节（穿透 / 附加说明）。
     override val notes: String = """
         ## 附加说明
         - 阴蛇可直接攻击幽灵鼠且首发附带“攻击力×火盆倍率×毒伤倍率”的毒伤，间隔1秒攻击1次，共3次，持续2.1秒

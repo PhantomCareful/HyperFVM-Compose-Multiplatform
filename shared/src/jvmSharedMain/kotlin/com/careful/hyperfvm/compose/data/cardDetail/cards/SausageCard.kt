@@ -22,18 +22,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 香肠：普通卡（专业防空/陆空兼备类/A），CSV `card_data_1.csv` 的「香肠」一行。
+ * 香肠：普通卡（专业防空/陆空兼备类/A）。
  *
- * 形态：只有不转「香肠」，一转 / 二转在 CSV 里都是「暂未开放」。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），单行攻击力。
- * 技能表对空、对地各一行间隔（`star_fusion_detail` 的两行「对空间隔」「对地间隔」），
- * Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空；也没有分解数据、食神谱与图鉴。
- * 真爱结晶 CSV 与 `card_desc.xml` 都没有这一项，不挂结晶。
+ * 形态：只有不转「香肠」，一转 / 二转都是「暂未开放」。星级曲线（0~16 星），单行攻击力。
+ * 技能表对空、对地各一行间隔（「对空间隔」「对地间隔」），Lv0~Lv8 共 9 级。凭证一栏留空；
+ * 也没有分解数据、食神谱与图鉴。没有真爱结晶。
  *
- * 售后服务：对空对地都是直线炮弹，但 CSV 的拐卡名单是「无」——
- * 任何子弹类 / 名单类增幅都不作用于它（[AttackRoutes.GroundAir]）；全能增幅照常生效，
- * 陆空兼备类不支持反弹，不挂反弹槽。
+ * 售后服务：对空对地都是直线炮弹，但拐卡名单是「无」——任何子弹类 / 名单类增幅都不作用于它
+ * （[AttackRoutes.GroundAir]）；全能增幅照常生效，陆空兼备类不支持反弹，不挂反弹槽。
  */
 internal object SausageCard : DefenseCard {
 
@@ -58,7 +54,7 @@ internal object SausageCard : DefenseCard {
         subCard = "中卡😭",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -79,8 +75,7 @@ internal object SausageCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill（「攻击间隔(对空、对地)」）与 skill_N 的两行数值，
-    // Lv0~Lv8 共 9 级；技能书是 skill_image_id_1..4。
+    // 技能：「攻击间隔(对空、对地)」两行数值，Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔(对空、对地)",
         detail = "",
@@ -109,7 +104,6 @@ internal object SausageCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change 是「无」。
     override val traits: List<CardTrait> = emptyList()
 
     override val cookeries: List<CardCookery> = emptyList()

@@ -27,7 +27,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 机枪咖啡杯：融合卡（管线类/传统直线类），CSV `card_data_2.csv` 的「机枪咖啡杯」一行。
+ * 机枪咖啡杯：融合卡（管线类/传统直线类）。
  *
  * 形态：机枪咖啡杯 → 喷壶咖啡杯 → 三叠咖啡杯（初级 / 深度融合 / 灵魂融合）。
  * 合成材料：骨瓷咖啡杯（咖啡杯二转，见 [CoffeeCupCard]）+ 格林机枪笼包（机枪小笼包二转，
@@ -36,22 +36,17 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * → 三叠咖啡杯。骨瓷咖啡杯既是初级融合材料又是灵魂融合材料，相关卡片里合并成一条
  * （「参与初级融合和灵魂融合」）。
  *
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），一行攻击力；
- * `star_M` / `star_U` 没有数据。
- * 品阶数据取自 CSV 的 `star_fusion`：初级 / 深度 / 灵魂三段附加攻击力各一行，
- * 三行共用一张表、逐级数值相同；三段都加在唯一一行「攻击力」上
+ * 星级曲线（0~16 星），一行攻击力；M / U 没有数据。品阶数据：初级 / 深度 /
+ * 灵魂三段附加攻击力各一行，三行共用一张表、逐级数值相同；三段都加在唯一一行「攻击力」上
  * （[FusionEffect.PrimarySingleAttack] / [FusionEffect.DeepSingleAttack] /
- * [FusionEffect.SoulSingleAttack]），按品阶滑杆与三个开关叠加。
- * CSV 的「两个附加总和 / 三个附加总和」是手动相加的结果，不迁移，界面按开关现算。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书沿用咖啡杯那一套。
- * 融合卡没有转职凭证；没有真爱结晶。
- * 食神谱「咖啡奶茶」冷却时间减少 1 秒、「猫屎咖啡」攻击力 +10%。
- * 穿透记在人话解释的深度融合条目里；附加说明记进 [notes]。
+ * [FusionEffect.SoulSingleAttack]），按品阶滑杆与三个开关叠加。「两个附加总和 / 三个附加总和」
+ * 是手动相加的结果，不迁移，界面按开关现算。技能 Lv0~Lv8 共 9 级；技能书沿用咖啡杯那一套。
+ * 融合卡没有转职凭证；没有真爱结晶。食神谱「咖啡奶茶」冷却时间减少 1 秒、「猫屎咖啡」攻击力
+ * +10%。穿透记在人话解释的深度融合条目里；附加说明记进 [notes]。
  *
- * 售后服务：CSV 的 `corresponding_auxiliary_card` 是「无」：与普通卡咖啡杯一样，
- * 没有任何名单类 / 子弹类增幅卡对它生效，但战旗马的全能增幅仍然生效（实机确认），
- * 只挂全能槽（[universalSlot]）；子弹仍走攻击路线（[AttackRoutes.StraightLine]），
- * 食神谱与品阶附加照常算进「各种数据」。
+ * 售后服务：没有专属拐卡：与普通卡咖啡杯一样，没有任何名单类 / 子弹类增幅卡对它生效，
+ * 但战旗马的全能增幅仍然生效（实机确认），只挂全能槽（[universalSlot]）；子弹仍走攻击路线
+ * （[AttackRoutes.StraightLine]），食神谱与品阶附加照常算进「各种数据」。
  */
 internal object MachineGunCoffeeCupCard : DefenseCard {
 
@@ -80,7 +75,7 @@ internal object MachineGunCoffeeCupCard : DefenseCard {
         ),
     )
 
-    // 耗能取自 CSV 的 `price` 列：0。
+    // 耗能：0。
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "7",
@@ -89,7 +84,7 @@ internal object MachineGunCoffeeCupCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16；star_M / star_U 都是 null。
+    // 星级：0~16 星；M / U 没有数据。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -108,7 +103,6 @@ internal object MachineGunCoffeeCupCard : DefenseCard {
         ),
     )
 
-    // 品阶：CSV 的 star_fusion / star_fusion_detail / star_fusion_1..16。
     // 三段附加共用一张表：大标题统一「附加攻击力」，行标签写融合形态；
     // 「两个附加总和 / 三个附加总和」是手动相加的结果，不迁，界面按开关现算。
     override val fusion: CardFusion = CardFusion(
@@ -146,7 +140,7 @@ internal object MachineGunCoffeeCupCard : DefenseCard {
         ),
     )
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -162,7 +156,7 @@ internal object MachineGunCoffeeCupCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，按三种融合形态各一条。
+    // 人话解释：按三种融合形态各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "3/3/9"),
         CardTrait(title = "深度融合", content = "子弹附带穿透效果"),

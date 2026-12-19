@@ -26,16 +26,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.texts
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 烈火虎：生肖卡，产能类/储能产火，CSV `card_data_4.csv` 的「烈火虎」一行。
+ * 烈火虎：生肖卡，产能类/储能产火。
  *
- * 形态：烈火虎 → 煤气烈火虎 → 燃油烈火虎。
- * 星级曲线有两条：储能比例（12% → 85%）与产火间隔（25 → 9 秒），拆成两个数据块，
- * 产火间隔那块才能吃到太阳饼的减秒。
- * 技能提升的是冷却时间（55 → 30 秒）。
- * 火苗产量固定（单朵 35，不转 1 朵 / 一转、二转各 2 朵）：挂产能增幅槽，人话解释里的
+ * 形态：烈火虎 → 煤气烈火虎 → 燃油烈火虎。星级曲线有两条：储能比例（12% → 85%）与产火间隔（25 →
+ * 9 秒），拆成两个数据块，产火间隔那块才能吃到太阳饼的减秒。技能提升的是冷却时间（55 → 30
+ * 秒）。火苗产量固定（单朵 35，不转 1 朵 / 一转、二转各 2 朵）：挂产能增幅槽，人话解释里的
  * 「单朵35」按产火公式算增幅后的单值（结晶、食神谱、炎焱兔都参与）；储能是主要功能，
- * 技能表不出增幅列，也不算一轮总产量。
- * 真爱结晶按 CSV 的说明保留（生产型固定加值）；分解货币是「生肖宝珠」。
+ * 技能表不出增幅列，也不算一轮总产量。真爱结晶按说明保留（生产型固定加值）；分解货币是
+ * 「生肖宝珠」。
  */
 internal object BlazeTigerCard : DefenseCard {
 
@@ -72,7 +70,7 @@ internal object BlazeTigerCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star 是「储能比例、产火间隔」两行，拆成两块——产火间隔那块才吃太阳饼减秒。
+    // 星级表是「储能比例、产火间隔」两行，拆成两块——产火间隔那块才吃太阳饼减秒。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "储能比例",
@@ -108,7 +106,7 @@ internal object BlazeTigerCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "冷却时间",
         detail = "冷却时间",
@@ -117,7 +115,7 @@ internal object BlazeTigerCard : DefenseCard {
         costImages = listOf("x12260810", "x12260820", "x12260830", "x12260840"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -139,7 +137,6 @@ internal object BlazeTigerCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change 三条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "储能上限", content = "1500/1500/3000"),
         // 「单朵35」是底稿，详情页按产火公式换成增幅后的单值。
@@ -155,7 +152,7 @@ internal object BlazeTigerCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV additional_info 的「真爱结晶等级说明」，产火型固定加值；只展示等级表。
+    // 真爱结晶：产火型固定加值；只展示等级表。
     override val crystal: CardCrystal = CardCrystal(
         name = "烈火虎结晶",
         image = "x14900084",

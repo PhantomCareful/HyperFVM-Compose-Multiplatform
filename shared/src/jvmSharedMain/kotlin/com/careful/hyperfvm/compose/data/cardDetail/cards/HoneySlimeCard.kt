@@ -27,18 +27,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.throwSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 蜂蜜史莱姆：普通卡（杂项类/衍生类），CSV `card_data_1.csv` 的「蜂蜜史莱姆」一行。
+ * 蜂蜜史莱姆：普通卡（杂项类/衍生类）。
  *
- * 形态：蜂蜜史莱姆 → 蜂糖史莱姆 → 蜂王浆史莱姆。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「蜂蜜史莱姆」「狂暴小史莱姆」两条攻击力行分别对应本体与召唤物。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * `card_data_1.csv` 没有分解字段、CSV 的 `transfer_certificate_info` 是「无」，
- * 分解与凭证两栏都留空（`card_desc.xml` 有转职凭证道具图，但没有价格与解锁层数）。
- * 没有食神谱与图鉴。
+ * 形态：蜂蜜史莱姆 → 蜂糖史莱姆 → 蜂王浆史莱姆。星级曲线（0~16 星），「蜂蜜史莱姆」
+ * 「狂暴小史莱姆」两条攻击力行分别对应本体与召唤物。技能 Lv0~Lv8 共 9 级。没有转职凭证，
+ * 也没有分解兑换数据（有转职凭证道具图，但没有价格与解锁层数）。没有食神谱与图鉴。
  *
- * 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「蜂蜜史莱姆结晶」（0x14900133）补，
- * 「嵌入真爱谱中，可以加强蜂蜜史莱姆的攻击力」→ 攻击力 ×1.01~×1.5。
+ * 真爱结晶：「蜂蜜史莱姆结晶」（0x14900133），「嵌入真爱谱中，可以加强蜂蜜史莱姆的攻击力」→
+ * 攻击力 ×1.01~×1.5。
  *
  * 售后服务：两条攻击力行各吃一种子弹类增幅——蜂蜜史莱姆的蜂蜜子弹（3×3 十字溅射
  * 同样吃投手增幅）走投掷增幅，狂暴小史莱姆的平射子弹走平射增幅
@@ -81,8 +77,7 @@ internal object HoneySlimeCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，大标题写「攻击力(蜂蜜史莱姆、狂暴小史莱姆)」，
-    // 本体与召唤物各占一条曲线。
+    // 星级：0~16 星，大标题写「攻击力(蜂蜜史莱姆、狂暴小史莱姆)」，本体与召唤物各占一条曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(蜂蜜史莱姆、狂暴小史莱姆)",
@@ -112,7 +107,7 @@ internal object HoneySlimeCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；技能书是 skill_image_id_1..4。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "冷却时间",
         detail = "冷却时间",
@@ -128,7 +123,6 @@ internal object HoneySlimeCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change 一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "1/2/2"),
     )
@@ -137,8 +131,8 @@ internal object HoneySlimeCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「蜂蜜史莱姆结晶」（0x14900133）补，
-    // 「嵌入真爱谱中，可以加强蜂蜜史莱姆的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「蜂蜜史莱姆结晶」（0x14900133），「嵌入真爱谱中，可以加强蜂蜜史莱姆的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "蜂蜜史莱姆结晶",
         image = "x14900133",
@@ -146,7 +140,7 @@ internal object HoneySlimeCard : DefenseCard {
         values = CrystalValues.Attack,
     )
 
-    // 附加说明与「小史莱姆生成说明」取自 CSV additional_info 的两个 🤔 小节；
+    // 附加说明与「小史莱姆生成说明」取自两个 🤔 小节
     // 文案已按实际规则修正：狂暴小史莱姆去掉没有数值的「在场时间」，
     // 生成说明补上「星级跟随母体、在场 20 秒后消失」，两个小节不空行。
     override val notes: String = """

@@ -27,19 +27,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 电流虎：生肖卡（追踪类/特殊追踪），CSV `card_data_4.csv` 的「电流虎」一行。
+ * 电流虎：生肖卡（追踪类/特殊追踪）。
  *
  * 形态：电流虎 → 磁铁电流虎（溅射附近 3 只老鼠）→ 氢能电流虎（增加 1 条闪电链）；
- * 向周围发射闪电链，对敌人持续造成高强度伤害。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条「攻击力」曲线；
- * 体力照 CSV 的 `strength` 写 200。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；
- * CSV 没有 `skill_image_id`，技能书图取 `decompose_image_id_skill_*`。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；这张表里没有凭证的价格与解锁层数，
- * 凭证一栏留空。真爱结晶按 `card_desc.xml` 的「电流虎结晶」补成攻击型；
- * 没有食神谱与图鉴。附加说明里的卡顿提醒单独放在基本资料顶部的警告卡（劝退提示）。
+ * 向周围发射闪电链，对敌人持续造成高强度伤害。星级曲线（0~16 星），只有一条「攻击力」曲线；体力
+ * 200。技能 Lv0~Lv8 共 9 级。分解兑换的货币是「生肖宝珠」；凭证一栏留空。真爱结晶：
+ * 「电流虎结晶」（攻击型）；没有食神谱与图鉴。附加说明里的卡顿提醒单独放在基本资料顶部的警告卡
+ * （劝退提示）。
  *
- * 售后服务：闪电链走特殊追踪路线（[AttackRoutes.SpecialTracking]）；CSV 的拐卡名单是「无」，
+ * 售后服务：闪电链走特殊追踪路线（[AttackRoutes.SpecialTracking]）；拐卡名单是「无」，
  * 没有专属拐卡，只挂全能槽（[universalSlot]），吃不到追踪增幅。
  */
 internal object ElectricTigerCard : DefenseCard {
@@ -77,7 +73,7 @@ internal object ElectricTigerCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，只有一条「攻击力」曲线。
+    // 星级：0~16 星，只有一条「攻击力」曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -97,8 +93,7 @@ internal object ElectricTigerCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // CSV 没有 skill_image_id，技能书图取 decompose_image_id_skill_*。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -110,7 +105,7 @@ internal object ElectricTigerCard : DefenseCard {
         costImages = listOf("x12259510", "x12259520", "x12259530", "x12259540"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -132,7 +127,6 @@ internal object ElectricTigerCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change 与 additional_info。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击范围", content = "5×5/5×5/7×7"),
         CardTrait(title = "子弹数量", content = "1/1/2"),
@@ -147,8 +141,8 @@ internal object ElectricTigerCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「电流虎结晶」（0x14900080）补，
-    // 「嵌入真爱谱中，可以加强电流虎的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「电流虎结晶」（0x14900080），「嵌入真爱谱中，可以加强电流虎的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "电流虎结晶",
         image = "x14900080",

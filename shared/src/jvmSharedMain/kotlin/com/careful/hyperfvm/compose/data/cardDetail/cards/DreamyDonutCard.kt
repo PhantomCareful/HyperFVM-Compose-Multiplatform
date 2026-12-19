@@ -27,20 +27,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 梦幻多拿滋：普通卡（专业防空/陆空兼备类/A），CSV `card_data_1.csv` 的「梦幻多拿滋」一行。
+ * 梦幻多拿滋：普通卡（专业防空/陆空兼备类/A）。
  *
- * 形态：梦幻多拿滋 → 仙女多拿滋 → 女王多拿滋。
- * 转职凭证的价格与解锁层数照 CSV 原文；凭证图从 `card_desc.xml` 反查
- * （一转 90/90 层对应 A/B 两件，二转 140/140/140 层对应 A/B/C 三件）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），单行攻击力。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
- * 食神谱「星云奶茶」攻击力 +15%。
+ * 形态：梦幻多拿滋 → 仙女多拿滋 → 女王多拿滋。转职凭证按价格与解锁层数拆分（一转 90/90 层对应
+ * A/B 两件，二转 140/140/140 层对应 A/B/C 三件）。星级曲线（0~16 星），单行攻击力。技能 Lv0~Lv8
+ * 共 9 级。食神谱「星云奶茶」攻击力 +15%。
  *
- * 售后服务：对空对地都是直线炮弹，但 CSV 的拐卡名单是「无」——
- * 任何子弹类 / 名单类增幅都不作用于它（[AttackRoutes.GroundAir]）；全能增幅照常生效，
- * 陆空兼备类不支持反弹，不挂反弹槽。
+ * 售后服务：对空对地都是直线炮弹，但拐卡名单是「无」——任何子弹类 / 名单类增幅都不作用于它
+ * （[AttackRoutes.GroundAir]）；全能增幅照常生效，陆空兼备类不支持反弹，不挂反弹槽。
  *
- * 相关卡片：本卡是合成金卡埃罗斯神使的材料之一（CSV 的 corresponding_golden_card_name）。
+ * 相关卡片：本卡是合成金卡埃罗斯神使的材料之一。
  */
 internal object DreamyDonutCard : DefenseCard {
 
@@ -77,7 +73,7 @@ internal object DreamyDonutCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -98,7 +94,7 @@ internal object DreamyDonutCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -134,7 +130,6 @@ internal object DreamyDonutCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "2/2/3"),
         CardTrait(title = "溅射伤害", content = "3×3范围0/25%/25%"),
@@ -146,8 +141,8 @@ internal object DreamyDonutCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「梦幻多拿滋结晶」（0x14900115）补，
-    // 「嵌入真爱谱中，可以加强梦幻多拿滋的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「梦幻多拿滋结晶」（0x14900115），「嵌入真爱谱中，可以加强梦幻多拿滋的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "梦幻多拿滋结晶",
         image = "x14900115",

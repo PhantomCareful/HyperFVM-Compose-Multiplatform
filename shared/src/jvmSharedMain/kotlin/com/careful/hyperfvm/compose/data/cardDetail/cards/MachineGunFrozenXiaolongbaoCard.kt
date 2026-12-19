@@ -23,11 +23,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 机枪冰冻小笼包：普通卡（管线类/传统直线类），CSV `card_data_1.csv` 的「机枪冰冻小笼包」一行。
+ * 机枪冰冻小笼包：普通卡（管线类/传统直线类）。
  *
- * 形态：只有不转「机枪冰冻小笼包」（需要放在双层冰冻小笼包上）。
- * 冷却时间由技能提升，技能数据 Lv0~Lv8 共 9 级；CSV 没有凭证、分解兑换与真爱结晶。
- * 「需要底座」「减速」都记在人话解释里；没有附加说明。
+ * 形态：只有不转「机枪冰冻小笼包」（需要放在双层冰冻小笼包上）。冷却时间由技能提升，技能数据
+ * Lv0~Lv8 共 9 级；没有凭证、分解兑换与真爱结晶。「需要底座」「减速」都记在人话解释里；
+ * 没有附加说明。
  *
  * 售后服务：子弹只往正前方一条直线飞（[AttackRoutes.StraightLine]），吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤。

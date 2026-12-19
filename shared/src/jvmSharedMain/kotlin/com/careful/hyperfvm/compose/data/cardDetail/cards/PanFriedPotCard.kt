@@ -28,20 +28,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.throwSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 生煎锅：普通卡，CSV `card_data_1.csv` 的「生煎锅」一行。
+ * 生煎锅：普通卡。
  *
- * 形态：生煎锅 → 水煎包锅 → 驴肉火烧锅。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「不转」「一转」两条攻击力行分别对应不转与一转形态。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 转职凭证的价格与解锁层数照 CSV 原文，凭证图 id 取自 `card_desc.xml` 的同名道具。
- * 没有可展示的分解兑换数据。
- * 食神谱记在 [cookeries]。
- * 真爱结晶按 `card_desc.xml` 的「生煎锅结晶」补，「嵌入真爱谱中，可以加强生煎锅的攻击力」→
- * 攻击力 ×1.01~×1.5。
+ * 形态：生煎锅 → 水煎包锅 → 驴肉火烧锅。星级曲线（0~16 星），「不转」「一转」
+ * 两条攻击力行分别对应不转与一转形态。技能 Lv0~Lv8 共 9 级。转职凭证按价格与解锁层数拆分。
+ * 没有可展示的分解兑换数据。食神谱记在 [cookeries]。真爱结晶：「生煎锅结晶」，「嵌入真爱谱中，
+ * 可以加强生煎锅的攻击力」→攻击力 ×1.01~×1.5。
  *
- * 售后服务：灼烧物是抛物线投掷物，吃投掷增幅而不是平射（[AttackRoutes.BurnThrow]）；
- * CSV 的拐卡名单是「投手增幅卡」，与其它投掷类卡一样挂投掷与全能两个槽位。
+ * 售后服务：灼烧物是抛物线投掷物，吃投掷增幅而不是平射（[AttackRoutes.BurnThrow]）；拐卡名单是
+ * 「投手增幅卡」，与其它投掷类卡一样挂投掷与全能两个槽位。
  */
 internal object PanFriedPotCard : DefenseCard {
 
@@ -78,7 +73,7 @@ internal object PanFriedPotCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -108,7 +103,7 @@ internal object PanFriedPotCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -144,7 +139,7 @@ internal object PanFriedPotCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change，攻击距离与逐形态的攻击范围各一条。
+    // 人话解释：攻击距离与逐形态的攻击范围各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击距离", content = "4格"),
         CardTrait(title = "攻击范围", content = "3×3十字/3×3十字/3×3"),
@@ -157,8 +152,7 @@ internal object PanFriedPotCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 card_desc.xml 的「生煎锅结晶」补，
-    // 「嵌入真爱谱中，可以加强生煎锅的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「生煎锅结晶」，「嵌入真爱谱中，可以加强生煎锅的攻击力」→ 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "生煎锅结晶",
         image = "x14900019",

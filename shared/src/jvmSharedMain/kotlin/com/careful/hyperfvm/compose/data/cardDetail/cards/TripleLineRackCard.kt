@@ -30,13 +30,10 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 三线酒架：普通卡（管线类/三线类），CSV `card_data_1.csv` 的「三线酒架」一行。
+ * 三线酒架：普通卡（管线类/三线类）。
  *
- * 形态：三线酒架 → 强力三线酒架 → 终结者酒架。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），没有 `star_M` / `star_U`。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
- * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。
+ * 形态：三线酒架 → 强力三线酒架 → 终结者酒架。星级曲线（0~16 星），没有 M / U。技能 Lv0~Lv8 共
+ * 9 级。转职凭证按价格与解锁层数拆分。这张卡没有分解兑换数据。
  *
  * 食神谱「拉菲限量版」在游戏里写「攻速提升5%」，实际数据是 3%：3% 在 20 帧 / 秒下
  * 只缩减 0.6 帧，向下取整后为 0，对攻击间隔没有实际效果，这里按实测的 3% 记。
@@ -147,8 +144,8 @@ internal object TripleLineRackCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「三线酒架结晶」（0x14900005）补，
-    // 「嵌入真爱谱中，可以加强三线酒架的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「三线酒架结晶」（0x14900005），「嵌入真爱谱中，可以加强三线酒架的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "三线酒架结晶",
         image = "x14900005",

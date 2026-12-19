@@ -24,15 +24,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.throwSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 巧克力投手：普通卡，CSV `card_data_1.csv` 的「巧克力投手」一行。
+ * 巧克力投手：普通卡。
  *
- * 形态：巧克力投手 → 浓情巧克力投手 → 脆心巧克力投手。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星，金卡另有 M / U），行标签照 `star_detail` 原文。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
- * CSV 的 `transfer_certificate_info` 是「无」，没有转职凭证。
- * 没有可展示的分解兑换数据。
- * `card_desc.xml` 里没有这张卡的结晶道具，真爱结晶一栏不写。
- * 售后服务：投掷物是抛物线，吃投掷增幅而不是平射（[AttackRoutes.SingleLineThrow]）；投掷物不会被反弹，不挂反弹槽。
+ * 形态：巧克力投手 → 浓情巧克力投手 → 脆心巧克力投手。星级曲线（0~16 星，金卡另有 M / U），
+ * 行标签照录。技能 Lv0~Lv8 共 9 级。没有转职凭证。没有可展示的分解兑换数据。真爱结晶一栏留空：
+ * 没有这张卡的结晶道具。售后服务：投掷物是抛物线，吃投掷增幅而不是平射
+ * （[AttackRoutes.SingleLineThrow]）；投掷物不会被反弹，不挂反弹槽。
  */
 internal object ChocolateThrowerCard : DefenseCard {
 
@@ -69,7 +66,7 @@ internal object ChocolateThrowerCard : DefenseCard {
         subCard = "中卡😭",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -90,7 +87,7 @@ internal object ChocolateThrowerCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",

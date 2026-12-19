@@ -22,13 +22,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.texts
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 钱罐猪：生肖卡，产能类/储能产火，CSV `card_data_4.csv` 的「钱罐猪」一行。
+ * 钱罐猪：生肖卡，产能类/储能产火。
  *
- * 形态：钱罐猪 → 彩晶钱罐猪 → 招财钱罐猪。
- * 星级曲线是「储能比例」的百分比（5% → 35%），不参与产火增幅计算，只作展示。
- * 技能提升的是冷却时间，但满级也是 90 秒——CSV 的附加说明写着「技能无效果」。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」。
- * 没有真爱结晶与食神谱；储能上限与附加说明收在人话解释与附加说明里。
+ * 形态：钱罐猪 → 彩晶钱罐猪 → 招财钱罐猪。星级曲线是「储能比例」的百分比（5% → 35%），
+ * 不参与产火增幅计算，只作展示。技能提升的是冷却时间，但满级也是 90 秒——附加说明写着
+ * 「技能无效果」。分解兑换的货币是「生肖宝珠」。没有真爱结晶与食神谱；
+ * 储能上限与附加说明收在人话解释与附加说明里。
  */
 internal object PiggyBankCard : DefenseCard {
 
@@ -65,7 +64,7 @@ internal object PiggyBankCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，百分比按文本原样展示。
+    // 星级：0~16 星，百分比按文本原样展示。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "储能比例",
@@ -86,17 +85,16 @@ internal object PiggyBankCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N；数值九级恒 90 秒（技能无效果）。
+    // 技能：数值九级恒 90 秒（技能无效果）。
     override val skill: CardSkill = CardSkill(
         title = "冷却时间",
         detail = "冷却时间",
         values = skillValues(90.0, 90.0, 90.0, 90.0, 90.0, 90.0, 90.0, 90.0, 90.0),
         costs = listOf(400, 600, 800, 1000, 1200, 1400, 1600, 8000),
-        // CSV 没记技能书图，用分解表里的四本技能书。
         costImages = listOf("x12244810", "x12244820", "x12244830", "x12244840"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -118,7 +116,6 @@ internal object PiggyBankCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change 一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "储能上限", content = "1000/1000/3000"),
     )

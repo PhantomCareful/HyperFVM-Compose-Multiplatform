@@ -19,18 +19,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 盾盾汪：生肖卡，竞技类，CSV `card_data_1.csv` 的「盾盾汪」一行。
+ * 盾盾汪：生肖卡，竞技类。
  *
- * 形态：盾盾汪 → 钢化盾盾汪（耗能减少 25）；CSV 的二转写着「暂未开放」，所以只有两个形态。
- * 星级表三列体力：「己方体力」分不转与一转两档，「敌方体力」一档，
- * 拆成两个 StatBlock，让表头能按「己方体力 / 敌方体力」再分小标题。
- * CSV 的 16 星一格是 350/350/1400（比 15 星的 1450/1200/1300 还低），明显是被截断的脏数据，
- * 这一格留空，等数据源修好再补。
- * CSV 的 `skill` 写的是「该防御卡不支持技能」，技能一栏不展示。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；技能书与二转凭证都是占位图，
- * `get_*` 只有本体与一转凭证有数。
- * 没有食神谱，也没有图鉴，也没有真爱结晶。
+ * 形态：盾盾汪 → 钢化盾盾汪（耗能减少 25）；二转暂未开放，所以只有两个形态。星级表三列体力：
+ * 「己方体力」分不转与一转两档，「敌方体力」一档，拆成两个 StatBlock，让表头能按「己方体力 /
+ * 敌方体力」再分小标题。16 星一格是 350/350/1400（比 15 星的 1450/1200/1300 还低），
+ * 明显是被截断的脏数据，这一格留空，等数据源修好再补。这张卡不支持技能。凭证一栏留空。
+ * 分解兑换的货币是「生肖宝珠」；技能书与二转凭证都是占位图，只有本体与一转凭证有数。
+ * 没有食神谱、图鉴与真爱结晶。
  *
  * 售后服务：把卡片放在对方区域、从地下钻出来阻挡子弹（不可与牛角面包共用），自己不发子弹，
  * 既不挂拐卡槽位，也不做攻击力计算。
@@ -64,9 +60,9 @@ internal object ShieldDogCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     // 大标题只写「己方体力」「敌方体力」，不转与一转写进行小标题。
-    // 16 星一格是 CSV 的脏数据（350/350/1400），留空。
+    // 16 星一格是脏数据（350/350/1400），留空。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "己方体力(不转、一转)",
@@ -113,7 +109,7 @@ internal object ShieldDogCard : DefenseCard {
 
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     // 二转没开放，这里只有两个形态行，后面接四个技能书占位与一转 / 二转凭证。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",

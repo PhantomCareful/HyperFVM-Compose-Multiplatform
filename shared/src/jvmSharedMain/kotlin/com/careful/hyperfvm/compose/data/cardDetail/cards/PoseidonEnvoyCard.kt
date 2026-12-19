@@ -32,23 +32,18 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 波塞冬神使：金卡（喷壶类/旋转喷壶类），CSV `card_data_3.csv` 的「波塞冬神使」一行。
+ * 波塞冬神使：金卡（喷壶类/旋转喷壶类）。
  *
- * 形态：波塞冬神使 → 波塞冬圣神（三转）→ 海神·波塞冬（四转）→ 至尊海神（终转）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星 + M / U），
- * 四行攻击力（不转 / 三转 / 四转 / 终转）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；
- * 这张表没有 `skill_image_id`，技能书图取 `decompose_image_id_skill_*`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「神谕之石」；物品名由金卡模板按行补齐。
- * 食神谱「冰摇桃桃」攻击力 +55%；图鉴加成是「冷却时间减少5秒」，金卡收集点≥54 可激活。
- * CSV 的附加说明是一轮总伤害口径，写在 [starTableWarning]。
- * 真爱结晶按 `card_desc.xml` 的「海神结晶」（0x14900041）补。
+ * 形态：波塞冬神使 → 波塞冬圣神（三转）→ 海神·波塞冬（四转）→ 至尊海神（终转）。星级曲线（0~16
+ * 星 + M / U），四行攻击力（不转 / 三转 / 四转 / 终转）。技能 Lv0~Lv8 共 9 级。凭证一栏留空。
+ * 分解兑换的货币是「神谕之石」。食神谱「冰摇桃桃」攻击力 +55%；图鉴加成是「冷却时间减少5秒」，
+ * 金卡收集点≥54 可激活。附加说明是一轮总伤害口径，写在 [starTableWarning]。真爱结晶：
+ * 「海神结晶」（0x14900041）。
  *
- * 售后服务：向周围 5×5 格发出水波攻击，吃喷壶增幅（[AttackRoutes.SprayLine]）。
- * CSV 的拐卡名单是「喷壶增幅卡」：魔杖蛇与塔拉萨神使只增幅「本行」的旋转喷壶类
- * （塔拉萨终转放 4 张卡后变为全屏）；加速榨汁机同样只认旋转喷壶类（不认咖啡喷壶类），
- * 三张都挂喷壶槽，另挂全能槽；喷射物不是子弹，不挂平射 / 投掷 / 反弹槽。
+ * 售后服务：向周围 5×5 格发出水波攻击，吃喷壶增幅（[AttackRoutes.SprayLine]）。拐卡名单是
+ * 「喷壶增幅卡」：魔杖蛇与塔拉萨神使只增幅「本行」的旋转喷壶类（塔拉萨终转放 4
+ * 张卡后变为全屏）；加速榨汁机同样只认旋转喷壶类（不认咖啡喷壶类），三张都挂喷壶槽，
+ * 另挂全能槽；喷射物不是子弹，不挂平射 / 投掷 / 反弹槽。
  *
  * 金卡援护：横轴为狮子座技能等级、纵轴为旋转咖啡喷壶技能等级，格子里的加值直接加在
  * 总攻击力上（[CardGoldenSupport]）。合成材料是原子咖啡壶与狮子座星宿
@@ -95,7 +90,7 @@ internal object PoseidonEnvoyCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U，四行攻击力。
+    // 星级：0~16 星 + M / U，四行攻击力。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、三转、四转、终转)",
@@ -143,8 +138,7 @@ internal object PoseidonEnvoyCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // 这张表没有 skill_image_id，技能书图取 decompose_image_id_skill_*。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -156,7 +150,7 @@ internal object PoseidonEnvoyCard : DefenseCard {
         costImages = listOf("x12242710", "x12242720", "x12242730", "x12242740"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「神谕之石」。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,
@@ -178,14 +172,12 @@ internal object PoseidonEnvoyCard : DefenseCard {
             DecomposeEntry(image = "x13651087", decompose = 28, exchange = 0),
             DecomposeEntry(image = "x13652087", decompose = 0, exchange = 95),
             DecomposeEntry(image = "x13653087", decompose = 0, exchange = 95),
-            // 进化凭证：`decompose_compose` / `get_compose`。
             DecomposeEntry(image = "x12100500", decompose = 8, exchange = 24),
         ),
     )
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击范围", content = "5×5/5×5/5×5/7×5"),
         CardTrait(title = "三转和四转", content = "攻击附带减速效果，减速10秒"),
@@ -202,7 +194,7 @@ internal object PoseidonEnvoyCard : DefenseCard {
         "冷却时间减少5秒，金卡收集点≥54可激活",
     )
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「海神结晶」（0x14900041）补。
+    // 真爱结晶：「海神结晶」（0x14900041）。
     override val crystal: CardCrystal = CardCrystal(
         name = "海神结晶",
         image = "x14900041",
@@ -212,7 +204,7 @@ internal object PoseidonEnvoyCard : DefenseCard {
 
     override val notes: String = ""
 
-    // 星级表提醒：CSV 附加说明的一轮总伤害口径，插在「星级数据」标题与表格之间。
+    // 星级表提醒：附加说明的一轮总伤害口径，插在「星级数据」标题与表格之间。
     override val starTableWarning: String = RotatingKettleStarTableWarning
 
     // 金卡援护：横轴是狮子座的技能等级、纵轴是旋转咖啡喷壶的技能等级，格子里是加在
@@ -237,8 +229,8 @@ internal object PoseidonEnvoyCard : DefenseCard {
         """.trimIndent(),
     )
 
-    // 相关卡片：CSV 的 base_info 指到这张金卡的两张原材料卡（二转形态）：原子咖啡壶与
-    // 狮子座星宿；写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：两张原材料卡（二转形态）：原子咖啡壶与狮子座星宿；写成 getter，
+    // 金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedMaterials(RotatingCoffeeKettleCard, LeoElfCard)
 

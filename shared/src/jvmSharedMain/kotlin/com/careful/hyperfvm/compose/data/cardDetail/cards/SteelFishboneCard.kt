@@ -23,19 +23,17 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 钢鱼刺：普通卡（杂项类/近战类/B.鱼刺类（无法被啃食）），CSV `card_data_1.csv` 的「钢鱼刺」一行。
+ * 钢鱼刺：普通卡（杂项类/近战类/B.鱼刺类（无法被啃食））。
  *
- * 形态：钢鱼刺 → 无座钢鱼刺（无需放在鱼刺上）→ 海贼王鱼刺（可对鱼刺上的老鼠减速）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条「攻击力」曲线。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能点照 CSV 原文
- * （400→1600 逐级 +200，最高级 8000），比常规卡便宜。
- * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
- * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。
- * 人话解释含一转无需底座、二转减速 12 秒与「需要底座」，附加说明进 [notes]。
- * 没有食神谱、图鉴与真爱结晶。
+ * 形态：钢鱼刺 → 无座钢鱼刺（无需放在鱼刺上）→ 海贼王鱼刺（可对鱼刺上的老鼠减速）。星级曲线
+ * （0~16 星），只有一条「攻击力」曲线。技能 Lv0~Lv8 共 9 级；技能点照录（400→1600 逐级 +200，
+ * 最高级 8000），比常规卡便宜。转职凭证按价格与解锁层数拆分。这张卡没有分解兑换数据。
+ * 人话解释含一转无需底座、二转减速 12 秒与「需要底座」，附加说明进 [notes]。没有食神谱、
+ * 图鉴与真爱结晶。
  *
- * 售后服务：刺破路过老鼠的双脚，没有子弹飞行过程，CSV 拐卡名单是「无」，走近战路线
- * （[AttackRoutes.MeleeStrike]）：吃不到任何名单类 / 子弹类增幅，只挂全能槽（[universalSlot]）。
+ * 售后服务：刺破路过老鼠的双脚，没有子弹飞行过程，拐卡名单是「无」，走近战路线
+ * （[AttackRoutes.MeleeStrike]）：吃不到任何名单类 / 子弹类增幅，只挂全能槽
+ * （[universalSlot]）。
  */
 internal object SteelFishboneCard : DefenseCard {
 
@@ -72,7 +70,7 @@ internal object SteelFishboneCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，只有一条「攻击力」曲线。
+    // 星级：0~16 星，只有一条「攻击力」曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -93,8 +91,7 @@ internal object SteelFishboneCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // 技能点照 CSV 原文（400→1600，最高级 8000）。
+    // 技能：Lv0~Lv8 共 9 级；技能点照录（400→1600，最高级 8000）。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -108,7 +105,7 @@ internal object SteelFishboneCard : DefenseCard {
 
     override val decompose: CardDecompose? = null
 
-    // 转职凭证：凭证图从 card_desc.xml 反查，层数照 CSV 的「解锁层数」。
+    // 转职凭证按解锁层数拆分。
     override val certificates: List<TransferCertificate> = listOf(
         TransferCertificate(
             title = "一转凭证",
@@ -131,7 +128,6 @@ internal object SteelFishboneCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "一转", content = "无需底座"),
         CardTrait(title = "二转", content = "攻击附带减速效果，减速12秒"),

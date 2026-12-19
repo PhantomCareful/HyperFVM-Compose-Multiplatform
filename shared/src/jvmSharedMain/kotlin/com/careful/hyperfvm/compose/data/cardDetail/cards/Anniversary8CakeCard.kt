@@ -25,18 +25,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.throwSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 8周年蛋糕：普通卡，CSV `card_data_1.csv` 的「8周年蛋糕」一行。
+ * 8周年蛋糕：普通卡。
  *
- * 形态：8周年蛋糕 → 8周年慕斯 → 8周年红丝绒。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星，金卡另有 M / U），行标签照 `star_detail` 原文。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
- * CSV 的 `transfer_certificate_info` 是「无」，没有转职凭证。
- * 没有可展示的分解兑换数据。
- * `card_desc.xml` 里没有这张卡的结晶道具，真爱结晶一栏不写。
- * 售后服务：投掷物是抛物线，吃投掷增幅而不是平射（[AttackRoutes.SingleLineThrow]）；投掷物不会被反弹，不挂反弹槽。
- * 附加说明里的「不吃增幅」指击杀灰烬那一段伤害，投掷出去的蛋糕子弹本身仍吃投掷增幅。
- * 相关卡片：二转「8周年红丝绒」是融合卡「奶油海星刺身」（仙人球海星刺身深度融合）的材料
- * （[relatedFusionCard]）。
+ * 形态：8周年蛋糕 → 8周年慕斯 → 8周年红丝绒。星级曲线（0~16 星，金卡另有 M / U），行标签照录。
+ * 技能 Lv0~Lv8 共 9 级。没有转职凭证。没有可展示的分解兑换数据。真爱结晶一栏留空：
+ * 没有这张卡的结晶道具。售后服务：投掷物是抛物线，吃投掷增幅而不是平射
+ * （[AttackRoutes.SingleLineThrow]）；投掷物不会被反弹，不挂反弹槽。附加说明里的「不吃增幅」
+ * 指击杀灰烬那一段伤害，投掷出去的蛋糕子弹本身仍吃投掷增幅。相关卡片：二转「8周年红丝绒」
+ * 是融合卡「奶油海星刺身」（仙人球海星刺身深度融合）的材料（[relatedFusionCard]）。
  */
 internal object Anniversary8CakeCard : DefenseCard {
 
@@ -73,7 +69,7 @@ internal object Anniversary8CakeCard : DefenseCard {
         subCard = "中卡😭",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -103,7 +99,7 @@ internal object Anniversary8CakeCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",

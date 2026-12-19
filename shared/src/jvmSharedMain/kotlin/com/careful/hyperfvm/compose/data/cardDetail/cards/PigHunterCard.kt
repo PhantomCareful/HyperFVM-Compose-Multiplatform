@@ -28,14 +28,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 猪猪猎手：生肖卡（管线类/三线类），CSV `card_data_4.csv` 的「猪猪猎手」一行。
+ * 猪猪猎手：生肖卡（管线类/三线类）。
  *
- * 形态：猪猪猎手 → 青铜猪猪猎手 → 王者猪猪猎手。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；物品名从 `card_desc.xml` 反查。
- * 子弹带穿透（`additional_info` 的「穿透」小节）；图鉴是攻击力加成，不是攻速。
+ * 形态：猪猪猎手 → 青铜猪猪猎手 → 王者猪猪猎手。星级曲线（0~16 星）。技能 Lv0~Lv8 共 9 级。
+ * 凭证一栏留空。分解兑换的货币是「生肖宝珠」。子弹带穿透（附加说明的「穿透」小节）；
+ * 图鉴是攻击力加成，不是攻速。
  *
  * 售后服务：三行子弹都沿正前方直飞（[AttackRoutes.ThreeLane]），全部吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤。图鉴的「攻击力提升10%」乘在攻击力公式的图鉴一段。
@@ -141,8 +138,8 @@ internal object PigHunterCard : DefenseCard {
         "攻击力提升10%，猪年生肖卡收集点≥72可激活",
     )
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「猪猪猎手结晶」（0x14900060）补，
-    // 「嵌入真爱谱中，可以加强猪猪猎手的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「猪猪猎手结晶」（0x14900060），「嵌入真爱谱中，可以加强猪猪猎手的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "猪猪猎手结晶",
         image = "x14900060",

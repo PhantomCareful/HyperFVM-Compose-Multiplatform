@@ -30,21 +30,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 哈迪斯神使：金卡（海星类），CSV `card_data_3.csv` 的「哈迪斯神使」一行。
+ * 哈迪斯神使：金卡（海星类）。
  *
- * 形态：哈迪斯神使 → 哈迪斯圣神（三转）→ 冥神·哈迪斯（四转）→ 至尊冥神（终转）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星 + M / U），
- * 三条攻击力行分别对应终转前的紫红子弹、终转前的蓝子弹与终转后的子弹。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「神谕之石」；物品名由卡种模板按行补齐。
- * `support_1` / `support_2` 都是「无」，这张金卡没有援护数据。
- * 食神谱记在 [cookeries]。
+ * 形态：哈迪斯神使 → 哈迪斯圣神（三转）→ 冥神·哈迪斯（四转）→ 至尊冥神（终转）。星级曲线（0~16
+ * 星 + M / U），三条攻击力行分别对应终转前的紫红子弹、终转前的蓝子弹与终转后的子弹。技能
+ * Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是「神谕之石」。没有援护数据。食神谱记在
+ * [cookeries]。
  *
  * 售后服务：五向子弹（[AttackRoutes.SeaStarFiveWay]），五个方向的子弹对增幅卡一视同仁：
- * 五向增幅、反弹增伤、全能增幅对五个方向全部有效，所以不分方向。
- * CSV 的拐卡名单只有「五向增幅卡」，不挂平射槽；子弹可以被反弹，挂反弹槽。
- * 合成材料是猪猪料理机与炭烧海星。
+ * 五向增幅、反弹增伤、全能增幅对五个方向全部有效，所以不分方向。拐卡名单只有「五向增幅卡」，
+ * 不挂平射槽；子弹可以被反弹，挂反弹槽。合成材料是猪猪料理机与炭烧海星。
  */
 internal object HadesEnvoyCard : DefenseCard {
 
@@ -87,7 +82,7 @@ internal object HadesEnvoyCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     // 大标题只写「攻击力」，各形态的子弹写进行小标题（蓝子弹只是其中一种子弹）。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
@@ -129,7 +124,7 @@ internal object HadesEnvoyCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -141,7 +136,7 @@ internal object HadesEnvoyCard : DefenseCard {
         costImages = listOf("x12257110", "x12257120", "x12257130", "x12257140"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「神谕之石」。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,
@@ -163,14 +158,13 @@ internal object HadesEnvoyCard : DefenseCard {
             DecomposeEntry(image = "x13631153", decompose = 28, exchange = 0),
             DecomposeEntry(image = "x13632153", decompose = 28, exchange = 102),
             DecomposeEntry(image = "x13633153", decompose = 28, exchange = 102),
-            // 进化凭证：`decompose_compose` / `get_compose`。
             DecomposeEntry(image = "x12100700", decompose = 2, exchange = 0),
         ),
     )
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，子弹数量与方向各一条。
+    // 人话解释：子弹数量与方向各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量(单方向)", content = "1/1.2/2.2/3"),
         CardTrait(title = "子弹方向", content = "±35.26°，±90°，180°"),
@@ -187,8 +181,8 @@ internal object HadesEnvoyCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「冥神结晶」（0x14900064）补，
-    // 「嵌入真爱谱中，可以加强冥神哈迪斯的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「冥神结晶」（0x14900064），「嵌入真爱谱中，可以加强冥神哈迪斯的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "冥神结晶",
         image = "x14900064",
@@ -198,8 +192,8 @@ internal object HadesEnvoyCard : DefenseCard {
 
     override val notes: String = ""
 
-    // 相关卡片：CSV 的 corresponding_golden_card_name 指到这张金卡的两张原材料卡（二转形态）；
-    // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：两张原材料卡（二转形态）；写成 getter，金卡与原材料互相引用，初始化值会在
+    // object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedMaterials(PigCookingMachineCard, CharcoalGrilledSeaStarCard)
 

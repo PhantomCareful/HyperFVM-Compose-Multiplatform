@@ -30,21 +30,17 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 炭烧海星：普通卡，CSV `card_data_1.csv` 的「炭烧海星」一行。
+ * 炭烧海星：普通卡。
  *
- * 形态：炭烧海星 → 芝士焗海星 → 芥末海星刺身。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条攻击力曲线。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 转职凭证的价格与解锁层数照 CSV 原文，凭证图 id 取自 `card_desc.xml` 的同名道具。
- * 没有可展示的分解兑换数据。
- * 食神谱记在 [cookeries]。
- * 真爱结晶按 `card_desc.xml` 的「炭烧海星结晶」补，「嵌入真爱谱中，可以加强炭烧海星的攻击力」→
+ * 形态：炭烧海星 → 芝士焗海星 → 芥末海星刺身。星级曲线（0~16 星），只有一条攻击力曲线。技能
+ * Lv0~Lv8 共 9 级。转职凭证按价格与解锁层数拆分。没有可展示的分解兑换数据。食神谱记在
+ * [cookeries]。真爱结晶：「炭烧海星结晶」，「嵌入真爱谱中，可以加强炭烧海星的攻击力」→
  * 攻击力 ×1.01~×1.5。
  *
  * 售后服务：五向子弹（[AttackRoutes.SeaStarFiveWay]），五个方向的子弹对增幅卡一视同仁：
- * 五向增幅、反弹增伤、全能增幅对五个方向全部有效，所以不分方向。
- * CSV 的拐卡名单只有「五向增幅卡」，不挂平射槽；二转后子弹可以被反弹，挂反弹槽。
- * 二转「芥末海星刺身」是融合卡「仙人球海星刺身」初级融合的材料（[relatedFusionCard]）。
+ * 五向增幅、反弹增伤、全能增幅对五个方向全部有效，所以不分方向。拐卡名单只有「五向增幅卡」，
+ * 不挂平射槽；二转后子弹可以被反弹，挂反弹槽。二转「芥末海星刺身」是融合卡「仙人球海星刺身」
+ * 初级融合的材料（[relatedFusionCard]）。
  */
 internal object CharcoalGrilledSeaStarCard : DefenseCard {
 
@@ -81,7 +77,7 @@ internal object CharcoalGrilledSeaStarCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -102,7 +98,7 @@ internal object CharcoalGrilledSeaStarCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -138,7 +134,7 @@ internal object CharcoalGrilledSeaStarCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change，子弹数量与方向各一条。
+    // 人话解释：子弹数量与方向各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量(单方向)", content = "1/1/2"),
         CardTrait(title = "子弹方向", content = "±35.26°，±90°，180°"),
@@ -153,8 +149,8 @@ internal object CharcoalGrilledSeaStarCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「炭烧海星结晶」（0x14900054）补，
-    // 「嵌入真爱谱中，可以加强炭烧海星的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「炭烧海星结晶」（0x14900054），「嵌入真爱谱中，可以加强炭烧海星的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "炭烧海星结晶",
         image = "x14900054",

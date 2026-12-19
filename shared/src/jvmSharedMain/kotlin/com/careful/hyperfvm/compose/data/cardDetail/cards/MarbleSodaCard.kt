@@ -22,19 +22,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 弹珠汽水：普通卡（直线射击类/特殊直线类），CSV `card_data_1.csv` 的「弹珠汽水」一行。
+ * 弹珠汽水：普通卡（直线射击类/特殊直线类）。
  *
- * 形态：弹珠汽水 → 香橙弹珠汽水 → 果味弹珠汽水。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），单行攻击力。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * `card_data_1.csv` 没有分解字段、CSV 的 `transfer_certificate_info` 是「无」，
- * 分解与凭证两栏都留空。食神谱、图鉴与真爱结晶都没有。
+ * 形态：弹珠汽水 → 香橙弹珠汽水 → 果味弹珠汽水。星级曲线（0~16 星），单行攻击力。技能 Lv0~Lv8
+ * 共 9 级。没有转职凭证，也没有分解兑换数据。食神谱、图鉴与真爱结晶都没有。
  *
- * 售后服务：CSV 的拐卡名单是「喷壶增幅卡」，实际生效的是魔杖蛇与塔拉萨神使（海洋女神），
- * 所以弹珠子弹走喷壶增幅路线（[AttackRoutes.StraightSpray]，吃名单类的喷壶增幅，
- * 不吃平射）；子弹不可反弹，不挂反弹槽；另挂全能槽（战旗马）。
- * CSV 的 `corresponding_auxiliary_card` 图标是魔杖蛇（x11122530）。
- * CSV 的融合卡「果味旋转咖啡壶」（x1170013e）还没迁，暂时不写「相关卡片」。
+ * 售后服务：拐卡名单是「喷壶增幅卡」，实际生效的是魔杖蛇与塔拉萨神使（海洋女神），
+ * 所以弹珠子弹走喷壶增幅路线（[AttackRoutes.StraightSpray]，吃名单类的喷壶增幅，不吃平射）；
+ * 子弹不可反弹，不挂反弹槽；另挂全能槽（战旗马）。拐卡图标是魔杖蛇（x11122530）。融合卡
+ * 「果味旋转咖啡壶」（x1170013e）还没迁，暂时不写「相关卡片」。
  */
 internal object MarbleSodaCard : DefenseCard {
 
@@ -106,7 +102,7 @@ internal object MarbleSodaCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，子弹数量、弹射范围、一转减速与二转碎冰各一条。
+    // 人话解释：子弹数量、弹射范围、一转减速与二转碎冰各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "1/2/3"),
         CardTrait(title = "弹射范围", content = "3×3/3×3/5×5"),
@@ -118,7 +114,7 @@ internal object MarbleSodaCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 附加说明取自 CSV additional_info 的两个 🤔 小节（减速 / 附加说明）。
+    // 附加说明取自两个 🤔 小节（减速 / 附加说明）。
     override val notes: String = """
         ## 附加说明
         - 可被魔杖蛇和海洋女神增幅

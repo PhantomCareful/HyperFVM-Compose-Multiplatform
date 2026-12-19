@@ -29,16 +29,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 机枪小笼包：普通卡（管线类/传统直线类），CSV `card_data_1.csv` 的「机枪小笼包」一行。
+ * 机枪小笼包：普通卡（管线类/传统直线类）。
  *
- * 形态：机枪小笼包 → 竹筒机枪小笼包 → 格林机枪笼包。
- * 冷却时间由技能提升（CSV 的 `cooldown` 写「技能可提升」），技能数据 Lv0~Lv8 共 9 级。
- * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
- * 真爱结晶按 `card_desc.xml` 的「机枪小笼包结晶」（0x14900012）补，攻击力 ×1.01~×1.5。
- * 「以双层小笼包为底座」记在人话解释里；CSV 没有附加说明。
- * CSV 的 `corresponding_fusion_card_name` 是「机枪菠萝面包」「机枪咖啡杯」：二转形态格林机枪笼包
- * 参与机枪咖啡杯的初级融合，已通过「相关卡片」互跳（[MachineGunCoffeeCupCard]）；
- * 机枪菠萝面包还没迁。
+ * 形态：机枪小笼包 → 竹筒机枪小笼包 → 格林机枪笼包。冷却时间由技能提升，技能数据 Lv0~Lv8 共 9
+ * 级。转职凭证按价格与解锁层数拆分。真爱结晶：「机枪小笼包结晶」（0x14900012），
+ * 攻击力 ×1.01~×1.5。「以双层小笼包为底座」记在人话解释里；没有附加说明。对应融合卡是
+ * 「机枪菠萝面包」「机枪咖啡杯」：二转形态格林机枪笼包参与机枪咖啡杯的初级融合，已通过
+ * 「相关卡片」互跳（[MachineGunCoffeeCupCard]）；机枪菠萝面包还没迁。
  *
  * 售后服务：子弹只往正前方一条直线飞（[AttackRoutes.StraightLine]），吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤。
@@ -156,9 +153,8 @@ internal object MachineGunXiaolongbaoCard : DefenseCard {
 
     override val notes: String = ""
 
-    // 相关卡片：二转形态格林机枪笼包参与融合卡机枪咖啡杯的初级融合
-    // （CSV 的 corresponding_fusion_card_name 是「机枪菠萝面包」「机枪咖啡杯」；
-    // 机枪菠萝面包还没迁）。
+    // 相关卡片：二转形态格林机枪笼包参与融合卡机枪咖啡杯的初级融合（对应融合卡是
+    // 「机枪菠萝面包」「机枪咖啡杯」；机枪菠萝面包还没迁）。
     override val relatedCards: List<RelatedCard>
         get() = relatedFusionCard(MachineGunCoffeeCupCard, CardStage.FusionInitial)
 

@@ -17,14 +17,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 牛角面包：普通卡，竞技类，CSV `card_data_1.csv` 的「牛角面包」一行。
+ * 牛角面包：普通卡，竞技类。
  *
- * CSV 的 base_info 里一转、二转都写着「暂未开放」，所以只有「牛角面包」一个形态。
- * 星级表是两条体力曲线（「己方体力」「敌方体力」），体力的生存判定与对方的钻地老鼠共用一张卡，
- * 两条曲线分别记在 [blocks] 里。
- * CSV 的 `skill` 写的是「该防御卡不支持技能」，技能一栏不展示。
- * `certificate` 是「无」，没有转职凭证；也没有可展示的分解兑换数据。
- * 食神谱记在 [cookeries]（体力提升 20%，叠在两条体力曲线上）；没有图鉴，也没有真爱结晶。
+ * 一转、二转都写着「暂未开放」，所以只有「牛角面包」一个形态。星级表是两条体力曲线
+ * （「己方体力」「敌方体力」），体力的生存判定与对方的钻地老鼠共用一张卡，两条曲线分别记在
+ * [blocks] 里。这张卡不支持技能。没有转职凭证；也没有可展示的分解兑换数据。食神谱记在
+ * [cookeries]（体力提升 20%，叠在两条体力曲线上）；没有图鉴，也没有真爱结晶。
  *
  * 售后服务：把卡片放在对方区域、从地下钻出来阻挡子弹，自己不发子弹，
  * 既不挂拐卡槽位，也不做攻击力计算。
@@ -52,7 +50,7 @@ internal object CroissantCard : DefenseCard {
         subCard = "中卡😭",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     // 大标题只写「体力」，己方与敌方写进行小标题。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(

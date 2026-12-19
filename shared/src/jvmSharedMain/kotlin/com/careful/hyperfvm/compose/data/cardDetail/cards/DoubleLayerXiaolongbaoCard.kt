@@ -23,11 +23,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 双层小笼包：普通卡（管线类/传统直线类），CSV `card_data_1.csv` 的「双层小笼包」一行。
+ * 双层小笼包：普通卡（管线类/传统直线类）。
  *
- * 形态：只有不转「双层小笼包」，一转 / 二转暂未开放。
- * 星级曲线、技能与食神谱都与小笼包同一套口径；这张卡同时是机枪小笼包 / 机枪冰冻小笼包的底座。
- * CSV 没有凭证、分解兑换与人话解释，也没有真爱结晶。
+ * 形态：只有不转「双层小笼包」，一转 / 二转暂未开放。星级曲线、
+ * 技能与食神谱都与小笼包同一套口径；这张卡同时是机枪小笼包 / 机枪冰冻小笼包的底座。没有凭证、
+ * 分解兑换与人话解释，也没有真爱结晶。
  *
  * 售后服务：子弹只往正前方一条直线飞（[AttackRoutes.StraightLine]），吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤。

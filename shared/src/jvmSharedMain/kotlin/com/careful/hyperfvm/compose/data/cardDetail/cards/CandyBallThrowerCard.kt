@@ -26,19 +26,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.throwSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 全能糖球投手：普通卡（投掷类/多线投手·追踪投手），CSV `card_data_1.csv` 的「全能糖球投手」一行。
+ * 全能糖球投手：普通卡（投掷类/多线投手·追踪投手）。
  *
- * 形态：全能糖球投手 → 水果糖全能投手 → 可可糖全能投手。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「不转」「一转」两条攻击力行分别对应不转与一转形态。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
- * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。
- * 食神谱「多元料理」记在 [cookeries]；子弹索敌机制照抄进 [notes]。
+ * 形态：全能糖球投手 → 水果糖全能投手 → 可可糖全能投手。星级曲线（0~16 星），「不转」「一转」
+ * 两条攻击力行分别对应不转与一转形态。技能 Lv0~Lv8 共 9 级。转职凭证按价格与解锁层数拆分。
+ * 这张卡没有分解兑换数据。食神谱「多元料理」记在 [cookeries]；子弹索敌机制照抄进 [notes]。
  *
- * 售后服务：投掷物在 3 行范围内追踪老鼠（[AttackRoutes.TrackingThrow]）。
- * 「追踪」只是索敌方式，这张卡不属于追踪类，CSV 的拐卡名单只有「投手增幅卡」，
- * 所以吃的是投掷增幅而不是追踪增幅；投掷物不会被反弹，不挂反弹槽。
+ * 售后服务：投掷物在 3 行范围内追踪老鼠（[AttackRoutes.TrackingThrow]）。「追踪」只是索敌方式，
+ * 这张卡不属于追踪类，拐卡名单只有「投手增幅卡」，所以吃的是投掷增幅而不是追踪增幅；
+ * 投掷物不会被反弹，不挂反弹槽。
  */
 internal object CandyBallThrowerCard : DefenseCard {
 
@@ -151,8 +147,8 @@ internal object CandyBallThrowerCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「全能糖球投手结晶」（0x14900139）补，
-    // 「嵌入真爱谱中，可以加强全能糖球投手的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「全能糖球投手结晶」（0x14900139），「嵌入真爱谱中，
+    // 可以加强全能糖球投手的攻击力」→ 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "全能糖球投手结晶",
         image = "x14900139",

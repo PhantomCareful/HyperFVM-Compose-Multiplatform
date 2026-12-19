@@ -23,14 +23,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 小笼包：普通卡（管线类/传统直线类），CSV `card_data_1.csv` 的「小笼包」一行。
+ * 小笼包：普通卡（管线类/传统直线类）。
  *
- * 形态：只有不转「小笼包」，一转 / 二转暂未开放。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），没有 `star_M` / `star_U`。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * CSV 没有凭证、分解兑换与人话解释；食神谱三条记在 [cookeries]。
- * `card_desc.xml` 里虽然写着「小笼包结晶」（0x14900001），但那个道具没有在游戏内正式上线，
- * 不挂结晶。
+ * 形态：只有不转「小笼包」，一转 / 二转暂未开放。星级曲线（0~16 星），没有 M / U。技能 Lv0~Lv8
+ * 共 9 级。没有凭证、分解兑换与人话解释；食神谱三条记在 [cookeries]。虽然写着「小笼包结晶」
+ * （0x14900001），但那个道具没有在游戏内正式上线，不挂结晶。
  *
  * 售后服务：子弹只往正前方一条直线飞（[AttackRoutes.StraightLine]），吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤。

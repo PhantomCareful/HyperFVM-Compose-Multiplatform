@@ -25,17 +25,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 红柳烤串机：普通卡（追踪类/直线追踪），CSV `card_data_1.csv` 的「红柳烤串机」一行。
+ * 红柳烤串机：普通卡（追踪类/直线追踪）。
  *
  * 形态：红柳烤串机 → 茴香红柳烤串机 → 星火红柳烤串机；不转向全屏喷射追踪鼠军的红柳肉串、
- * 对魂系老鼠造成高额伤害，一转攻击力大幅提高，二转子弹 +1。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「不转攻击力」「一转攻击力」两条曲线分别对应不转与一转形态；`star_M` / `star_U` 没有数据。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 转职凭证的价格与解锁层数照 CSV 的 `transfer_certificate_info`，凭证图 id 取自 `card_desc.xml`
- * 的同名道具（红柳烤串机(一转凭证A/B)、红柳烤串机(二转凭证A/B/C)）。
- * 这张卡只在 `card_data_1.csv` 里有数据，且该表没有分解兑换字段，[decompose] 留空。
- * 食神谱、图鉴与真爱结晶都没有。
+ * 对魂系老鼠造成高额伤害，一转攻击力大幅提高，二转子弹 +1。星级曲线（0~16 星），「不转攻击力」
+ * 「一转攻击力」两条曲线分别对应不转与一转形态；M / U 没有数据。技能 Lv0~Lv8 共 9 级。
+ * 转职凭证按价格与解锁层数拆分（红柳烤串机(一转凭证A/B)、红柳烤串机(二转凭证A/B/C)）。
+ * 这张卡没有分解兑换数据。食神谱、图鉴与真爱结晶都没有。
  *
  * 售后服务：红柳肉串全屏飞向最近的目标、沿途穿透（[AttackRoutes.LineTracking]）；
  * 拐卡名单是「喷壶增幅卡」，实际候选是加速榨汁机、魔杖蛇、塔拉萨神使
@@ -78,7 +74,7 @@ internal object HongliuGrillCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -106,7 +102,7 @@ internal object HongliuGrillCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；技能书是 skill_image_id_1..4。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -118,10 +114,10 @@ internal object HongliuGrillCard : DefenseCard {
         costImages = listOf("x122a0210", "x122a0220", "x122a0230", "x122a0240"),
     )
 
-    // 这张卡只在 card_data_1.csv 里出现，该表没有 decompose_* / get_* 字段，没有可展示的分解数据。
+    // 这张卡没有分解兑换数据。
     override val decompose: CardDecompose? = null
 
-    // 转职凭证：价格与解锁层数照 CSV 的 transfer_certificate_info，凭证图取自 card_desc.xml。
+    // 转职凭证按价格与解锁层数拆分。
     override val certificates: List<TransferCertificate> = listOf(
         TransferCertificate(
             title = "一转凭证",
@@ -144,7 +140,7 @@ internal object HongliuGrillCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change；「索敌方式」是直线追踪类的共同补充说明。
+    // 人话解释：「索敌方式」是直线追踪类的共同补充说明。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "1/1/2"),
         CardTrait(title = "索敌方式", content = "全屏索敌**最近**目标，穿透攻击沿途陆、空鼠军，命中后直线飞出"),

@@ -18,16 +18,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 鼠鼠蛋糕空投器：普通卡（追踪类/特殊追踪），CSV `card_data_1.csv` 的「鼠鼠蛋糕空投器」一行。
+ * 鼠鼠蛋糕空投器：普通卡（追踪类/特殊追踪）。
  *
- * 形态：鼠鼠蛋糕空投器 → 喵博士蛋糕空投器（蛋糕炸弹 +1，几率眩晕）；
- * CSV 的二转写的是「暂未开放」，只记两个形态（与麦芽糖同一处理）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条「冷却时间」曲线；
- * 这张卡不支持技能（[CardSkill.Unsupported]），也不发攻击力，不走攻击路线、拐槽留空。
- * `card_data_1.csv` 没有分解字段、CSV 的 `transfer_certificate_info` 是「无」，
- * 分解与凭证两栏都留空（`card_desc.xml` 有一转凭证道具图，但没有价格与解锁层数）。
- * CSV `category` 括号里的补充说明拆成「索敌方式」的人话解释，附加说明里的「攻击间隔」也并进人话解释。
- * 没有食神谱、图鉴与真爱结晶。
+ * 形态：鼠鼠蛋糕空投器 → 喵博士蛋糕空投器（蛋糕炸弹 +1，几率眩晕）；二转暂未开放，只记两个形态
+ * （与麦芽糖同一处理）。星级曲线（0~16 星），只有一条「冷却时间」曲线；这张卡不支持技能
+ * （[CardSkill.Unsupported]），也不发攻击力，不走攻击路线、拐槽留空。没有转职凭证，
+ * 也没有分解兑换数据（有一转凭证道具图，但没有价格与解锁层数）。分类括号里的补充说明拆成
+ * 「索敌方式」的人话解释，附加说明里的「攻击间隔」也并进人话解释。没有食神谱、图鉴与真爱结晶。
  */
 internal object MouseCakeAirdropperCard : DefenseCard {
 
@@ -58,7 +55,7 @@ internal object MouseCakeAirdropperCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，只有一条「冷却时间」曲线。
+    // 星级：0~16 星，只有一条「冷却时间」曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "冷却时间",
@@ -80,13 +77,13 @@ internal object MouseCakeAirdropperCard : DefenseCard {
 
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 这张卡只在 card_data_1.csv 里出现，该表没有 decompose_* / get_* 字段，没有可展示的分解数据。
+    // 这张卡没有分解兑换数据。
     override val decompose: CardDecompose? = null
 
-    // CSV 的 transfer_certificate_info 是「无」：card_desc.xml 有一转凭证道具图，但没有价格与解锁层数。
+    // 有一转凭证道具图，但没有价格与解锁层数。
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change；「索敌方式」取自 category 括号里的补充说明。
+    // 人话解释：「索敌方式」取自分类括号里的补充说明。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击波数", content = "3"),
         CardTrait(title = "单波子弹数量", content = "1/2"),

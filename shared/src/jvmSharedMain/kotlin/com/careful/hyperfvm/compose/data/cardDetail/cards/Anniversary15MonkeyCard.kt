@@ -24,21 +24,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 15周年猴赛雷：普通卡（直线射击类/A型穿透类（不可过火，不可反弹）/B.回旋类），
- * CSV `card_data_1.csv` 的「15周年猴赛雷」一行。
+ * 15周年猴赛雷：普通卡（直线射击类/A型穿透类（不可过火，不可反弹）/B.回旋类）。
  *
- * 形态：15周年猴赛雷 → 捕风手猴赛雷 → 艺术家猴赛雷。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星）：
- * 「不转攻击力」「一转攻击力」两条曲线分别对应不转与一转及后续形态。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * `card_data_1.csv` 没有分解字段、CSV 的 `transfer_certificate_info` 是「无」，
- * 分解与凭证两栏都留空；也没有食神谱与图鉴。
- * 真爱结晶按 `card_desc.xml` 的「15周年猴赛雷结晶」（0x14900138）补，
+ * 形态：15周年猴赛雷 → 捕风手猴赛雷 → 艺术家猴赛雷。星级曲线（0~16 星）：「不转攻击力」
+ * 「一转攻击力」两条曲线分别对应不转与一转及后续形态。技能 Lv0~Lv8 共 9 级。没有转职凭证，
+ * 也没有分解兑换数据；也没有食神谱与图鉴。真爱结晶：「15周年猴赛雷结晶」（0x14900138），
  * 「嵌入真爱谱中，可以加强15周年猴赛雷的攻击力」→ 攻击力 ×1.01~×1.5。
  *
- * 售后服务：香蕉子弹向前飞出后再飞回，附带穿透效果，不可过火、不可反弹；
- * CSV 的拐卡名单是「无」，吃不到任何名单类 / 子弹类增幅，只挂全能槽（战旗马），
- * 走只吃全能增幅的回旋路线（[AttackRoutes.StraightPiercingBoomerang]），不挂反弹槽。
+ * 售后服务：香蕉子弹向前飞出后再飞回，附带穿透效果，不可过火、不可反弹；拐卡名单是「无」，
+ * 吃不到任何名单类 / 子弹类增幅，只挂全能槽（战旗马），走只吃全能增幅的回旋路线
+ * （[AttackRoutes.StraightPiercingBoomerang]），不挂反弹槽。
  */
 internal object Anniversary15MonkeyCard : DefenseCard {
 
@@ -75,8 +70,7 @@ internal object Anniversary15MonkeyCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，大标题写「攻击力(不转、一转)」，
-    // 不转与一转各占一条曲线。
+    // 星级：0~16 星，大标题写「攻击力(不转、一转)」，不转与一转各占一条曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -121,7 +115,7 @@ internal object Anniversary15MonkeyCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，子弹数量一条。
+    // 人话解释：子弹数量一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "2/2/3"),
     )
@@ -130,8 +124,8 @@ internal object Anniversary15MonkeyCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「15周年猴赛雷结晶」（0x14900138）补，
-    // 「嵌入真爱谱中，可以加强15周年猴赛雷的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「15周年猴赛雷结晶」（0x14900138），「嵌入真爱谱中，
+    // 可以加强15周年猴赛雷的攻击力」→ 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "15周年猴赛雷结晶",
         image = "x14900138",
@@ -139,7 +133,6 @@ internal object Anniversary15MonkeyCard : DefenseCard {
         values = CrystalValues.Attack,
     )
 
-    // 附加说明取自 CSV additional_info 的附加说明小节。
     override val notes: String = """
         ## 附加说明
         - 飞出攻击0、-1行，飞回攻击0、+1行（向下为正）

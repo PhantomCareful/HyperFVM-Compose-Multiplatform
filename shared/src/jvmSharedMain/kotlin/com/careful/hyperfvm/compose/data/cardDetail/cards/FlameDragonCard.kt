@@ -29,25 +29,17 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 烈焰龙：生肖卡（喷壶类/咖啡喷壶类），CSV `card_data_4.csv` 的「烈焰龙」一行。
+ * 烈焰龙：生肖卡（喷壶类/咖啡喷壶类）。
  *
- * 形态：烈焰龙 → 火山烈焰龙 → 岩浆烈焰龙。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），两行攻击力
- * （不转 / 一转）；`star_M` / `star_U` 没有数据。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；
- * CSV 没有 `skill_image_id`，技能书图取 `decompose_image_id_skill_*`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；物品名由生肖卡模板按行补齐。
- * 食神谱「火焰冰淇淋」攻击力 +35%。
- * CSV 的 `corresponding_golden_card_name` 是「赫斯提亚神使」：二转形态岩浆烈焰龙
- * 是这张金卡的原材料之一（见 [relatedGoldenCard]）。
- * 真爱结晶按 `card_desc.xml` 的「烈焰龙结晶」（0x14900098）补，
- * 「嵌入真爱谱中，可以加强烈焰龙的攻击力」→ 攻击力 ×1.01~×1.5。
+ * 形态：烈焰龙 → 火山烈焰龙 → 岩浆烈焰龙。星级曲线（0~16 星），两行攻击力（不转 / 一转）；M / U
+ * 没有数据。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」。食神谱
+ * 「火焰冰淇淋」攻击力 +35%。对应金卡是「赫斯提亚神使」：
+ * 二转形态岩浆烈焰龙是这张金卡的原材料之一（见 [relatedGoldenCard]）。真爱结晶：「烈焰龙结晶」
+ * （0x14900098），「嵌入真爱谱中，可以加强烈焰龙的攻击力」→ 攻击力 ×1.01~×1.5。
  *
- * 售后服务：向前方喷射高温穿透火焰，吃喷壶增幅（[AttackRoutes.SprayLine]）。
- * CSV 的拐卡名单是「喷壶增幅卡」：魔杖蛇与塔拉萨神使都只增幅「本行」的咖啡喷壶类
- * （塔拉萨终转放 4 张卡后变为全屏），挂喷壶与全能两个槽位；
- * 喷射物不是子弹，不挂平射 / 投掷 / 反弹槽。
+ * 售后服务：向前方喷射高温穿透火焰，吃喷壶增幅（[AttackRoutes.SprayLine]）。拐卡名单是
+ * 「喷壶增幅卡」：魔杖蛇与塔拉萨神使都只增幅「本行」的咖啡喷壶类（塔拉萨终转放 4
+ * 张卡后变为全屏），挂喷壶与全能两个槽位；喷射物不是子弹，不挂平射 / 投掷 / 反弹槽。
  */
 internal object FlameDragonCard : DefenseCard {
 
@@ -84,7 +76,7 @@ internal object FlameDragonCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，两行攻击力（不转在前、一转在后）。
+    // 星级：0~16 星，两行攻击力（不转在前、一转在后）。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -112,8 +104,7 @@ internal object FlameDragonCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // CSV 没有 skill_image_id，技能书图取 decompose_image_id_skill_*。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -125,7 +116,7 @@ internal object FlameDragonCard : DefenseCard {
         costImages = listOf("x12263410", "x12263420", "x12263430", "x12263440"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -147,7 +138,6 @@ internal object FlameDragonCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击范围", content = "1/1/3行"),
     )
@@ -158,7 +148,7 @@ internal object FlameDragonCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「烈焰龙结晶」（0x14900098）补。
+    // 真爱结晶：「烈焰龙结晶」（0x14900098）。
     override val crystal: CardCrystal = CardCrystal(
         name = "烈焰龙结晶",
         image = "x14900098",
@@ -166,15 +156,14 @@ internal object FlameDragonCard : DefenseCard {
         values = CrystalValues.Attack,
     )
 
-    // 附加说明取自 CSV 的 🤔 小节；食神谱已记在 [cookeries]。
+    // 食神谱已记在 [cookeries]。
     override val notes: String = """
         ## 附加说明
         - 可以攻击到幽灵鼠和非主流鼠，无法攻击到蛤蜊鼠
         - 有漏怪现象🤯
     """.trimIndent()
 
-    // 相关卡片：二转形态岩浆烈焰龙是金卡赫斯提亚神使的原材料之一
-    // （CSV 的 corresponding_golden_card_name）。
+    // 相关卡片：二转形态岩浆烈焰龙是金卡赫斯提亚神使的原材料之一。
     override val relatedCards: List<RelatedCard>
         get() = relatedGoldenCard(HestiaEnvoyCard)
 

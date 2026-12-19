@@ -23,21 +23,17 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 蜜糖陷阱：普通卡（追踪类/专注追踪），CSV `card_data_1.csv` 的「蜜糖陷阱」一行。
+ * 蜜糖陷阱：普通卡（追踪类/专注追踪）。
  *
- * 形态：蜜糖陷阱 → 香浓蜜糖陷阱 → 王冠蜜糖陷阱；在格子上留下蜜糖陷阱，
- * 吸引蜜蜂攻击精英鼠军，一转痛击 BOSS，二转蜜蜂 +3。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条「攻击力」曲线。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * `card_data_1.csv` 没有分解字段、CSV 的 `transfer_certificate_info` 是「无」，
- * 分解与凭证两栏都留空（`card_desc.xml` 有凭证道具图，但没有价格与解锁层数）。
- * 食神谱、图鉴与真爱结晶都没有。
+ * 形态：蜜糖陷阱 → 香浓蜜糖陷阱 → 王冠蜜糖陷阱；在格子上留下蜜糖陷阱，吸引蜜蜂攻击精英鼠军，
+ * 一转痛击 BOSS，二转蜜蜂 +3。星级曲线（0~16 星），只有一条「攻击力」曲线。技能 Lv0~Lv8 共 9
+ * 级。没有转职凭证，也没有分解兑换数据（有凭证道具图，但没有价格与解锁层数）。食神谱、
+ * 图鉴与真爱结晶都没有。
  *
- * 售后服务：CSV 的拐卡名单是「无」，没有专属拐卡；但战旗马的全能增幅仍然生效，
- * 所以只挂全能槽（[universalSlot]）。蜜蜂仍走攻击路线（[AttackRoutes.FocusTracking]），
- * 星级表的攻击力照常展示。
- * 相关卡片：二转形态「王冠蜜糖陷阱」是融合卡「王冠海星刺身」（仙人球海星刺身灵魂融合）的材料
- * （[relatedFusionCard]）。
+ * 售后服务：拐卡名单是「无」，没有专属拐卡；但战旗马的全能增幅仍然生效，所以只挂全能槽
+ * （[universalSlot]）。蜜蜂仍走攻击路线（[AttackRoutes.FocusTracking]），
+ * 星级表的攻击力照常展示。相关卡片：二转形态「王冠蜜糖陷阱」是融合卡「王冠海星刺身」
+ * （仙人球海星刺身灵魂融合）的材料（[relatedFusionCard]）。
  */
 internal object HoneyTrapCard : DefenseCard {
 
@@ -74,7 +70,7 @@ internal object HoneyTrapCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，只有一条「攻击力」曲线。
+    // 星级：0~16 星，只有一条「攻击力」曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -95,7 +91,7 @@ internal object HoneyTrapCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "准备时间",
         detail = "准备时间",
@@ -111,7 +107,7 @@ internal object HoneyTrapCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change；索敌优先级取自 additional_info 的 🤔 小节。
+    // 人话解释：索敌优先级取自附加说明的 🤔 小节。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "一转", content = "对BOSS造成2倍伤害"),
         CardTrait(title = "召唤", content = "每 **攻击间隔÷3** 秒召唤1/1/2只蜜蜂，集满3/3/6只后飞出攻击全屏鼠军"),

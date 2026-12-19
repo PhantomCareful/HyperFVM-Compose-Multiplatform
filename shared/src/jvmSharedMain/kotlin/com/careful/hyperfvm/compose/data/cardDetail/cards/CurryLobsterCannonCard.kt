@@ -26,20 +26,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 咖喱龙虾炮：普通卡（追踪类/群轰追踪），CSV `card_data_1.csv` 的「咖喱龙虾炮」一行。
+ * 咖喱龙虾炮：普通卡（追踪类/群轰追踪）。
  *
- * 形态：咖喱龙虾炮 → 麻辣龙虾炮 → 加农龙虾炮。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「不转攻击力」「一转攻击力」两条曲线分别对应不转与一转及后续形态；
- * `star_M` / `star_U` 没有数据。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 转职凭证的价格与解锁层数照 CSV 原文，凭证图 id 取自 `card_desc.xml` 的同名道具
- * （咖喱龙虾炮(一转凭证A/B)、咖喱龙虾炮(二转凭证A/B/C)）。
- * 没有可展示的分解兑换数据。
- * 食神谱记在 [cookeries]。
- * 真爱结晶按 `card_desc.xml` 的「咖喱龙虾炮结晶」补，「嵌入真爱谱中，可以加强咖喱龙虾炮的攻击力」→
- * 攻击力 ×1.01~×1.5。
- * 「无需气泡」「减速」取自 CSV additional_info 的 🫧 / 🧊 小节。
+ * 形态：咖喱龙虾炮 → 麻辣龙虾炮 → 加农龙虾炮。星级曲线（0~16 星），「不转攻击力」「一转攻击力」
+ * 两条曲线分别对应不转与一转及后续形态；M / U 没有数据。技能 Lv0~Lv8 共 9 级。
+ * 转职凭证按价格与解锁层数拆分（咖喱龙虾炮(一转凭证A/B)、咖喱龙虾炮(二转凭证A/B/C)）。
+ * 没有可展示的分解兑换数据。食神谱记在 [cookeries]。真爱结晶：「咖喱龙虾炮结晶」，
+ * 「嵌入真爱谱中，可以加强咖喱龙虾炮的攻击力」→攻击力 ×1.01~×1.5。「无需气泡」「减速」
+ * 取自附加说明的 🫧 / 🧊 小节。
  *
  * 售后服务：向最近的老鼠投掷龙虾球，落点造成 3×3 群体伤害、可对空
  * （[AttackRoutes.GroupBombardTracking]）；拐卡名单只有精灵龙一位
@@ -81,7 +75,7 @@ internal object CurryLobsterCannonCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     // 大标题只写「攻击力」，两条曲线分别写进行小标题。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
@@ -112,7 +106,7 @@ internal object CurryLobsterCannonCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -148,7 +142,7 @@ internal object CurryLobsterCannonCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change；「索敌方式」是群轰追踪类的共同补充说明。
+    // 人话解释：「索敌方式」是群轰追踪类的共同补充说明。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "1/1/2"),
         CardTrait(title = "一转", content = "炮弹附带减速效果，减速10秒"),
@@ -163,8 +157,8 @@ internal object CurryLobsterCannonCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「咖喱龙虾炮结晶」（0x14900053）补，
-    // 「嵌入真爱谱中，可以加强咖喱龙虾炮的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「咖喱龙虾炮结晶」（0x14900053），「嵌入真爱谱中，可以加强咖喱龙虾炮的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "咖喱龙虾炮结晶",
         image = "x14900053",

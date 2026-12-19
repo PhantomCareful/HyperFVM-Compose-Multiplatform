@@ -22,18 +22,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 鱼刺：普通卡（杂项类/近战类/B.鱼刺类（无法被啃食）），CSV `card_data_1.csv` 的「鱼刺」一行。
+ * 鱼刺：普通卡（杂项类/近战类/B.鱼刺类（无法被啃食））。
  *
- * 形态：只有不转「鱼刺」一个形态；CSV 的一转 / 二转写「暂未开放」，只记不转形态。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条「攻击力」曲线。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级，标题与副标题都写「攻击间隔」。
- * CSV 的 `transfer_certificate_info` 与 `transfer_change` 都写「无」，凭证与人话解释留空。
- * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。
- * 附加说明（秒杀轮胎鼠等）照 CSV 的 🤔 小节保存进 [notes]。
+ * 形态：只有不转「鱼刺」一个形态；一转 / 二转暂未开放，只记不转形态。星级曲线（0~16 星），
+ * 只有一条「攻击力」曲线。技能 Lv0~Lv8 共 9 级，标题与副标题都写「攻击间隔」。
+ * 没有转职凭证与人话解释。这张卡没有分解兑换数据。附加说明（秒杀轮胎鼠等）保存在 [notes]。
  * 没有食神谱、图鉴与真爱结晶。
  *
- * 售后服务：刺破路过老鼠的双脚，没有子弹飞行过程，CSV 拐卡名单是「无」，走近战路线
- * （[AttackRoutes.MeleeStrike]）：吃不到任何名单类 / 子弹类增幅，只挂全能槽（[universalSlot]）。
+ * 售后服务：刺破路过老鼠的双脚，没有子弹飞行过程，拐卡名单是「无」，走近战路线
+ * （[AttackRoutes.MeleeStrike]）：吃不到任何名单类 / 子弹类增幅，只挂全能槽
+ * （[universalSlot]）。
  */
 internal object FishboneCard : DefenseCard {
 
@@ -58,7 +56,7 @@ internal object FishboneCard : DefenseCard {
         subCard = "中卡😭",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，只有一条「攻击力」曲线。
+    // 星级：0~16 星，只有一条「攻击力」曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -79,7 +77,7 @@ internal object FishboneCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -93,10 +91,10 @@ internal object FishboneCard : DefenseCard {
 
     override val decompose: CardDecompose? = null
 
-    // CSV 的 transfer_certificate_info 写「无」，凭证一栏留空。
+    // 没有转职凭证。
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // CSV 的 transfer_change 写「无」，人话解释留空。
+    // 没有人话解释。
     override val traits: List<CardTrait> = emptyList()
 
     override val cookeries: List<CardCookery> = emptyList()

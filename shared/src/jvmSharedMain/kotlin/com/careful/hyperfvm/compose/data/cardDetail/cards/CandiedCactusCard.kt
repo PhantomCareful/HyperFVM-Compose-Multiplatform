@@ -24,22 +24,19 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 糖渍刺梨：普通卡（杂项类/近战类/B.鱼刺类（无法被啃食）），CSV `card_data_1.csv` 的「糖渍刺梨」一行。
+ * 糖渍刺梨：普通卡（杂项类/近战类/B.鱼刺类（无法被啃食））。
  *
- * 形态：糖渍刺梨 → 烟熏刺梨（伤害提升30%）→ 生腌酸刺梨（几率眩晕+死亡爆炸）。
- * 二转形态「生腌酸刺梨」同时是融合卡「刺梨烧烤盘」初级融合的材料（[relatedFusionCard]）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星）：「不转」「一转」两条
- * 攻击力行分别对应不转与一转形态（一转伤害提升 30%）；二转沿用一转的攻击力。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级，标题与副标题都写「攻击间隔」。
- * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
- * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。
- * 人话解释取自 `transfer_change`（二转眩晕与死亡爆炸）；`additional_info` 里 🤔 之前的
- * 食神谱「营地炖肉」（冷却时间减少 3 秒）进 [cookeries]，
- * 附加说明进 [notes]。没有图鉴与真爱结晶。
+ * 形态：糖渍刺梨 → 烟熏刺梨（伤害提升30%）→ 生腌酸刺梨（几率眩晕+死亡爆炸）。二转形态
+ * 「生腌酸刺梨」同时是融合卡「刺梨烧烤盘」初级融合的材料（[relatedFusionCard]）。星级曲线（0~16
+ * 星）：「不转」「一转」两条攻击力行分别对应不转与一转形态（一转伤害提升 30%）；
+ * 二转沿用一转的攻击力。技能 Lv0~Lv8 共 9 级，标题与副标题都写「攻击间隔」。
+ * 转职凭证按价格与解锁层数拆分。这张卡没有分解兑换数据。人话解释：二转眩晕与死亡爆炸；
+ * 附加说明里 🤔 之前的食神谱「营地炖肉」（冷却时间减少 3 秒）进 [cookeries]，附加说明进
+ * [notes]。没有图鉴与真爱结晶。
  *
- * 售后服务：刺破路过老鼠的双脚，没有子弹飞行过程，CSV 拐卡名单是「无」，走近战路线
- * （[AttackRoutes.MeleeStrike]）：吃不到任何名单类 / 子弹类增幅，只挂全能槽（[universalSlot]）。
- * 食神谱「营地炖肉」只参与冷却计算。
+ * 售后服务：刺破路过老鼠的双脚，没有子弹飞行过程，拐卡名单是「无」，走近战路线
+ * （[AttackRoutes.MeleeStrike]）：吃不到任何名单类 / 子弹类增幅，只挂全能槽
+ * （[universalSlot]）。食神谱「营地炖肉」只参与冷却计算。
  */
 internal object CandiedCactusCard : DefenseCard {
 
@@ -76,8 +73,8 @@ internal object CandiedCactusCard : DefenseCard {
         subCard = "中卡😭",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，大标题写「攻击力(不转、一转)」，
-    // 两条曲线分别写进行小标题；二转沿用一转的数值。
+    // 星级：0~16 星，大标题写「攻击力(不转、一转)」，两条曲线分别写进行小标题；
+    // 二转沿用一转的数值。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -107,7 +104,7 @@ internal object CandiedCactusCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -121,7 +118,7 @@ internal object CandiedCactusCard : DefenseCard {
 
     override val decompose: CardDecompose? = null
 
-    // 转职凭证：凭证图从 card_desc.xml 反查，层数照 CSV 的「解锁层数」。
+    // 转职凭证按解锁层数拆分。
     override val certificates: List<TransferCertificate> = listOf(
         TransferCertificate(
             title = "一转凭证",
@@ -144,7 +141,6 @@ internal object CandiedCactusCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "二转", content = "攻击附带眩晕效果，10%概率眩晕1.5秒；死亡3×3十字爆炸（中心无2倍伤）"),
     )

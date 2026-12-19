@@ -20,13 +20,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.productionSlot
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 7周年蜡烛：普通卡，产能类/主职产火/常规型，CSV `card_data_1.csv` 的「7周年蜡烛」一行。
+ * 7周年蜡烛：普通卡，产能类/主职产火/常规型。
  *
- * 形态：只有不转的 7周年蜡烛（一转、二转暂未开放）。
- * 星级曲线只有一条产火间隔，且 0~16 星恒为 25 秒，升星不缩短间隔。
- * 这张卡不支持技能，固定每 25 秒产 15（小）/ 25（大）火。
- * 真爱结晶按 `card_desc.xml` 查找没有对应物品，不记结晶；食神谱与图鉴 CSV 也都没有。
- * 售后服务的拐卡槽位只有产能增幅（炎焱兔）。
+ * 形态：只有不转的 7周年蜡烛（一转、二转暂未开放）。星级曲线只有一条产火间隔，且 0~16 星恒为 25
+ * 秒，升星不缩短间隔。这张卡不支持技能，固定每 25 秒产 15（小）/ 25（大）火。真爱结晶留空：
+ * 没有对应物品；食神谱与图鉴也都没有。售后服务的拐卡槽位只有产能增幅（炎焱兔）。
  */
 internal object Anniversary7CandleCard : DefenseCard {
 
@@ -51,7 +49,7 @@ internal object Anniversary7CandleCard : DefenseCard {
         subCard = "差卡😡",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，产火间隔恒 25 秒。
+    // 星级：0~16 星，产火间隔恒 25 秒。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "产火间隔",
@@ -78,7 +76,6 @@ internal object Anniversary7CandleCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change 一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "火苗产量", content = "每25秒产火15（小）/25（大）"),
         CardTrait(title = "成长时间", content = "90秒"),

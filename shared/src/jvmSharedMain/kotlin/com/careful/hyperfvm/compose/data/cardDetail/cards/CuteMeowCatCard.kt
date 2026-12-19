@@ -30,26 +30,19 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 卖萌喵：生肖卡（直线射击类/B型穿透类（可过火，可反弹）/A.直射类），
- * CSV `card_data_4.csv` 的「卖萌喵」一行。
+ * 卖萌喵：生肖卡（直线射击类/B型穿透类（可过火，可反弹）/A.直射类）。
  *
- * 形态：卖萌喵 → 核能卖萌喵 → 原子卖萌喵。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「不转攻击力」「一转攻击力」两条曲线；`star_M` / `star_U` 没有数据。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是
- * `decompose_image_id_skill_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」。
- * 食神谱「普罗旺斯鱼汤」攻击力提升10%；穿透取自 additional_info 的 🪡穿透小节；
- * 💡讲故事小节记进 [notes]。
- * 真爱结晶按 `card_desc.xml` 的「卖萌喵结晶」（0x14900067）补，
- * 「嵌入真爱谱中，可以加强卖萌喵卡片的攻击力」→ 攻击力 ×1.01~×1.5。
+ * 形态：卖萌喵 → 核能卖萌喵 → 原子卖萌喵。星级曲线（0~16 星），「不转攻击力」「一转攻击力」
+ * 两条曲线；M / U 没有数据。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」。
+ * 食神谱「普罗旺斯鱼汤」攻击力提升10%；穿透取自附加说明的 🪡穿透小节；💡讲故事小节记进
+ * [notes]。真爱结晶：「卖萌喵结晶」（0x14900067），「嵌入真爱谱中，
+ * 可以加强卖萌喵卡片的攻击力」→ 攻击力 ×1.01~×1.5。
  *
  * 售后服务：喵爪沿正前方直飞并附带穿透，能过火（吃平射增幅）、可被反弹吃反弹增伤
- * （[AttackRoutes.StraightPiercingFire]）；CSV 的拐卡名单是「平射增幅卡」
- * （图标 x11190154 金牛座精灵），挂平射 / 全能 / 反弹三个槽位。
+ * （[AttackRoutes.StraightPiercingFire]）；拐卡名单是「平射增幅卡」（图标 x11190154
+ * 金牛座精灵），挂平射 / 全能 / 反弹三个槽位。
  *
- * 相关卡片：二转形态原子卖萌喵是金卡奥丁神使的合成材料之一（CSV 的 corresponding_golden_card_name）。
+ * 相关卡片：二转形态原子卖萌喵是金卡奥丁神使的合成材料之一。
  */
 internal object CuteMeowCatCard : DefenseCard {
 
@@ -86,7 +79,7 @@ internal object CuteMeowCatCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，star_M / star_U 都是 null。
+    // 星级：0~16 星，M / U 没有数据。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -116,8 +109,7 @@ internal object CuteMeowCatCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // 技能书图取分解兑换表里的 decompose_image_id_skill_1..4。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -129,7 +121,7 @@ internal object CuteMeowCatCard : DefenseCard {
         costImages = listOf("x12256310", "x12256320", "x12256330", "x12256340"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -151,7 +143,7 @@ internal object CuteMeowCatCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，子弹数量一条；穿透取自 additional_info 的 🪡穿透小节。
+    // 人话解释：子弹数量一条；穿透取自附加说明的 🪡穿透小节。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "1/1/2"),
         CardTrait(title = "穿透", content = "子弹附带穿透效果"),
@@ -163,8 +155,8 @@ internal object CuteMeowCatCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「卖萌喵结晶」（0x14900067）补，
-    // 「嵌入真爱谱中，可以加强卖萌喵卡片的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「卖萌喵结晶」（0x14900067），「嵌入真爱谱中，可以加强卖萌喵卡片的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "卖萌喵结晶",
         image = "x14900067",
@@ -172,14 +164,13 @@ internal object CuteMeowCatCard : DefenseCard {
         values = CrystalValues.Attack,
     )
 
-    // 附加说明取自 CSV additional_info 的 💡讲故事小节。
     override val notes: String = """
         ## 讲故事
         - 早期卖萌喵一转增伤30%，二转增伤35%**（相比基础形态）**，后被修复
     """.trimIndent()
 
-    // 相关卡片：本卡是合成金卡奥丁神使的材料之一（CSV 的 corresponding_golden_card_name）；
-    // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：本卡是合成金卡奥丁神使的材料之一；写成 getter，金卡与原材料互相引用，
+    // 初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedGoldenCard(OdinEnvoyCard)
 

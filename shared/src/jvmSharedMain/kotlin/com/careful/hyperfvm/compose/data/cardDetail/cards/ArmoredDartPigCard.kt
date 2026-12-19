@@ -24,23 +24,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 铁甲飞镖猪：生肖卡（追踪类/飞镖追踪），CSV `card_data_4.csv` 的「铁甲飞镖猪」一行。
+ * 铁甲飞镖猪：生肖卡（追踪类/飞镖追踪）。
  *
- * 形态：铁甲飞镖猪 → 银甲飞镖猪 → 金甲飞镖猪。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条攻击力曲线。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；CSV 没有 `skill_image_id`，
- * 技能书图取 `decompose_image_id_skill_*`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`get_*` 全是 0，
- * 说明这张卡目前不可兑换。
- * 没有食神谱，也没有图鉴。
- * `card_desc.xml` 里没有这张卡的结晶道具，真爱结晶留空。
- * 「减速」取自 CSV additional_info 的 🧊 小节。
- * CSV 的 `corresponding_golden_card_name` 是「无」，不列相关卡片。
+ * 形态：铁甲飞镖猪 → 银甲飞镖猪 → 金甲飞镖猪。星级曲线（0~16 星），只有一条攻击力曲线。技能
+ * Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」；目前不可兑换。没有食神谱，
+ * 也没有图鉴。真爱结晶留空：没有这张卡的结晶道具。「减速」取自附加说明的 🧊 小节。
+ * 没有对应金卡，不列相关卡片。
  *
- * 售后服务：飞镖全屏跟踪（[AttackRoutes.TrackingDart]），吃追踪增幅（名单类）——
- * CSV 的拐卡名单是「莓果点心 / 香料虎 / 塔利亚神使」，三张不限形态全部可挂
- * （[dartTrackingSlot]），另挂全能槽；飞镖不是反弹子弹，不挂反弹槽。
+ * 售后服务：飞镖全屏跟踪（[AttackRoutes.TrackingDart]），吃追踪增幅（名单类）——拐卡名单是
+ * 「莓果点心 / 香料虎 / 塔利亚神使」，三张不限形态全部可挂（[dartTrackingSlot]），另挂全能槽；
+ * 飞镖不是反弹子弹，不挂反弹槽。
  */
 internal object ArmoredDartPigCard : DefenseCard {
 
@@ -77,7 +70,7 @@ internal object ArmoredDartPigCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -98,8 +91,7 @@ internal object ArmoredDartPigCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // CSV 没有 skill_image_id，技能书图取 decompose_image_id_skill_*。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -111,7 +103,7 @@ internal object ArmoredDartPigCard : DefenseCard {
         costImages = listOf("x12255210", "x12255220", "x12255230", "x12255240"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需（全是 0，目前不可兑换）。
+    // 分解兑换：货币是「生肖宝珠」（数量全是 0，目前不可兑换）。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -133,7 +125,7 @@ internal object ArmoredDartPigCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change；「索敌方式」是追踪类的共同补充说明。
+    // 人话解释：「索敌方式」是追踪类的共同补充说明。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "4/5/6"),
         CardTrait(title = "一转", content = "子弹附带减速效果，减速4秒"),

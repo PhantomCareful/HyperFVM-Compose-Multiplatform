@@ -20,14 +20,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 烧鸡：普通卡，竞技类，CSV `card_data_1.csv` 的「烧鸡」一行。
+ * 烧鸡：普通卡，竞技类。
  *
- * 形态：烧鸡 → 美味烤鸡 → 奥尔良烤鸡。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条攻击力曲线。
- * CSV 的 `skill` 写的是「该防御卡不支持技能」，技能一栏不展示。
- * 转职凭证的价格与解锁层数照 CSV 原文，凭证图 id 取自 `card_desc.xml` 的同名道具。
- * 没有可展示的分解兑换数据。
- * 食神谱两条都记在 [cookeries]；没有图鉴，也没有真爱结晶。
+ * 形态：烧鸡 → 美味烤鸡 → 奥尔良烤鸡。星级曲线（0~16 星），只有一条攻击力曲线。
+ * 这张卡不支持技能。转职凭证按价格与解锁层数拆分。没有可展示的分解兑换数据。食神谱两条都记在
+ * [cookeries]；没有图鉴，也没有真爱结晶。
  *
  * 售后服务：竞技类直接打对方区域（[AttackRoutes.ArenaStrike]），自己不发子弹，不挂拐卡槽位；
  * 但食神谱「劲爆鸡米花」有攻击力提升10%，所以攻击力计算表照常出列：
@@ -68,7 +65,7 @@ internal object RoastChickenCard : DefenseCard {
         subCard = "中卡😭/好卡😀/好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",

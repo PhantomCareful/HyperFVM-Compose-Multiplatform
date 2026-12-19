@@ -23,22 +23,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 关东煮喷锅：普通卡（喷壶类/咖啡喷壶类），CSV `card_data_1.csv` 的「关东煮喷锅」一行。
+ * 关东煮喷锅：普通卡（喷壶类/咖啡喷壶类）。
  *
- * 形态：关东煮喷锅 → 福袋关东煮喷锅 → 海鲜关东煮喷锅。
- * 转职凭证的价格与解锁层数照 CSV 原文，凭证图从 `card_desc.xml` 反查
- * （一转 55/55 层对应 A/B 两件，二转 90/90/90 层对应 A/B/C 三件）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），两行攻击力
- * （不转 / 一转）；`star_M` / `star_U` 没有数据。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
- * 没有可展示的分解兑换数据；没有真爱结晶。
- * 食神谱「关东煮」攻击力 +10%。
- * 没有对应金卡，也没有融合卡。
+ * 形态：关东煮喷锅 → 福袋关东煮喷锅 → 海鲜关东煮喷锅。转职凭证按价格与解锁层数拆分（一转 55/55
+ * 层对应 A/B 两件，二转 90/90/90 层对应 A/B/C 三件）。星级曲线（0~16 星），两行攻击力（不转 /
+ * 一转）；M / U 没有数据。技能 Lv0~Lv8 共 9 级。没有可展示的分解兑换数据；没有真爱结晶。食神谱
+ * 「关东煮」攻击力 +10%。没有对应金卡，也没有融合卡。
  *
- * 售后服务：向三个方向喷出有贯穿效果的气体，吃喷壶增幅（[AttackRoutes.SprayLine]）。
- * CSV 的拐卡名单是「喷壶增幅卡」：魔杖蛇与塔拉萨神使都只增幅「本行」的咖啡喷壶类
- * （塔拉萨终转放 4 张卡后变为全屏），挂喷壶与全能两个槽位；
- * 喷射物不是子弹，不挂平射 / 投掷 / 反弹槽。
+ * 售后服务：向三个方向喷出有贯穿效果的气体，吃喷壶增幅（[AttackRoutes.SprayLine]）。拐卡名单是
+ * 「喷壶增幅卡」：魔杖蛇与塔拉萨神使都只增幅「本行」的咖啡喷壶类（塔拉萨终转放 4
+ * 张卡后变为全屏），挂喷壶与全能两个槽位；喷射物不是子弹，不挂平射 / 投掷 / 反弹槽。
  */
 internal object OdenPotCard : DefenseCard {
 
@@ -75,7 +69,7 @@ internal object OdenPotCard : DefenseCard {
         subCard = "中卡😭/好卡😀/好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，两行攻击力（不转在前、一转在后）。
+    // 星级：0~16 星，两行攻击力（不转在前、一转在后）。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -103,7 +97,7 @@ internal object OdenPotCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -117,7 +111,6 @@ internal object OdenPotCard : DefenseCard {
 
     override val decompose: CardDecompose? = null
 
-    // 凭证：CSV 的 transfer_certificate_info；图 id 取自 card_desc.xml 的同名道具。
     override val certificates: List<TransferCertificate> = listOf(
         TransferCertificate(
             title = "一转凭证",
@@ -140,7 +133,6 @@ internal object OdenPotCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击范围", content = "前方、上方、下方各4格/二转一行一列"),
         CardTrait(title = "自身格", content = "3/3/1倍伤害"),
@@ -153,7 +145,7 @@ internal object OdenPotCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 附加说明取自 CSV 的 🤔 小节；食神谱已记在 [cookeries]。
+    // 食神谱已记在 [cookeries]。
     override val notes: String = """
         ## 附加说明
         - 可以攻击到幽灵鼠和非主流鼠，无法攻击到蛤蜊鼠

@@ -29,18 +29,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 俱吠罗神使：金卡（追踪类/直线追踪），CSV `card_data_3.csv` 的「俱吠罗神使」一行。
+ * 俱吠罗神使：金卡（追踪类/直线追踪）。
  *
  * 形态：俱吠罗神使 → 俱吠罗圣神（三转）→ 护法神·俱吠罗（四转）→ 至尊护法神（终转）。
- * 不转连续喷射 3 发群体追踪子弹，三转攻击力提升并额外秒杀部分特殊鼠，
- * 四转子弹 +1、可伤害地鼠，终转子弹 +2、对 BOSS 造成基础形态攻击力的 2 倍伤害。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星）加 `star_M` / `star_U`，
- * 「不转攻击力」「三转攻击力」两条曲线分别对应不转与三转及后续形态。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；
- * CSV 没有 `skill_image_id`，技能书图取 `decompose_image_id_skill_*`。
+ * 不转连续喷射 3 发群体追踪子弹，三转攻击力提升并额外秒杀部分特殊鼠，四转子弹 +1、可伤害地鼠，
+ * 终转子弹 +2、对 BOSS 造成基础形态攻击力的 2 倍伤害。星级曲线（0~16 星 + M / U），
+ * 「不转攻击力」「三转攻击力」两条曲线分别对应不转与三转及后续形态。技能 Lv0~Lv8 共 9 级。
  * 分解兑换用金卡模板：本体 4 形态 + 4 本技能书 + 三 / 四 / 终转凭证各 3 张 + 进化凭证，
- * 进化凭证的图在 CSV 里是 `x12102000`（「护法神俱吠罗进化凭证」的真图）。
- * 食神谱、图鉴与金卡援护都没有；真爱结晶按 `card_desc.xml` 的「护法神结晶」补。
+ * 进化凭证的图是 `x12102000`（「护法神俱吠罗进化凭证」的真图）。食神谱、图鉴与金卡援护都没有；
+ * 真爱结晶：「护法神结晶」。
  *
  * 售后服务：追踪子弹全屏飞向最近的目标、沿途穿透（[AttackRoutes.LineTracking]）；
  * 拐卡名单是「喷壶增幅卡」，实际候选是加速榨汁机、魔杖蛇、塔拉萨神使
@@ -89,7 +86,7 @@ internal object KuberaEnvoyCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     // 大标题只写「攻击力」，两条曲线（不转 / 三转）分别写进行小标题。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
@@ -120,8 +117,7 @@ internal object KuberaEnvoyCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // CSV 没有 skill_image_id，技能书图取 decompose_image_id_skill_*。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -133,7 +129,7 @@ internal object KuberaEnvoyCard : DefenseCard {
         costImages = listOf("x12293210", "x12293220", "x12293230", "x12293240"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「神谕之石」。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,
@@ -155,14 +151,14 @@ internal object KuberaEnvoyCard : DefenseCard {
             DecomposeEntry(image = "x13631324", decompose = 28, exchange = 0),
             DecomposeEntry(image = "x13632324", decompose = 0, exchange = 118),
             DecomposeEntry(image = "x13633324", decompose = 0, exchange = 118),
-            // 进化凭证：`decompose_compose` / `get_compose`；图是「护法神俱吠罗进化凭证」x12102000。
+            // 进化凭证：图是「护法神俱吠罗进化凭证」x12102000。
             DecomposeEntry(image = "x12102000", decompose = 12, exchange = 0),
         ),
     )
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change；「索敌方式」是直线追踪类的共同补充说明。
+    // 人话解释：「索敌方式」是直线追踪类的共同补充说明。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "3/3/4/6"),
         CardTrait(title = "三转", content = "额外秒杀：炎团鼠、神风滑翔鼠、爆米花鼠、堕天使鼠、深渊电流骷髅鼠、黏团鼠"),
@@ -176,7 +172,7 @@ internal object KuberaEnvoyCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「护法神结晶」（0x14900141）补。
+    // 真爱结晶：「护法神结晶」（0x14900141）。
     override val crystal: CardCrystal = CardCrystal(
         name = "护法神结晶",
         image = "x14900141",

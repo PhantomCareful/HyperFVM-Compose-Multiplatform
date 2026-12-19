@@ -26,12 +26,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 玉蜀黍：普通卡（管线类/传统直线类），CSV `card_data_1.csv` 的「玉蜀黍」一行。
+ * 玉蜀黍：普通卡（管线类/传统直线类）。
  *
- * 形态：玉蜀黍 → 奶油玉米机枪 → 加农玉米机枪。
- * 星级表「攻击力(不转、二转)」两条行分别对应不转与二转形态（一转没有独立倍率行）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；CSV 没有凭证与分解兑换。
- * 真爱结晶按 `card_desc.xml` 的「玉蜀黍结晶」（0x14900010）补，攻击力 ×1.01~×1.5。
+ * 形态：玉蜀黍 → 奶油玉米机枪 → 加农玉米机枪。星级表「攻击力(不转、二转)」
+ * 两条行分别对应不转与二转形态（一转没有独立倍率行）。技能 Lv0~Lv8 共 9 级；
+ * 没有凭证与分解兑换。真爱结晶：「玉蜀黍结晶」（0x14900010），攻击力 ×1.01~×1.5。
  *
  * 售后服务：子弹只往正前方一条直线飞（[AttackRoutes.StraightLine]），吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤。

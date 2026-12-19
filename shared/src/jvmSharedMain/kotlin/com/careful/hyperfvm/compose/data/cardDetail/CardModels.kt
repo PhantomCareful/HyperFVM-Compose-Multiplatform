@@ -27,10 +27,10 @@ internal enum class CardStage(val label: String) {
 /** 一个形态：名字、小图、阶段、能力描述。 */
 internal class CardForm(
     val name: String,
-    /** 小图 id（CSV 的 image_id_N）。 */
+    /** 小图 id。 */
     val image: String,
     val stage: CardStage,
-    /** 该形态的能力描述，已去掉 CSV 里的「能力：」前缀。 */
+    /** 该形态的能力描述。 */
     val ability: String = "",
 ) {
     /** 大图 id：数据包里每张小图都配一张同名的 `_big` 图。 */
@@ -38,7 +38,7 @@ internal class CardForm(
 }
 
 /**
- * 增幅类别，与游戏内 `category` 的「增幅类/…」一一对应。
+ * 增幅类别，与游戏内的「增幅类/…」一一对应。
  *
  * [lane] 决定这个类别落在攻击力公式的哪个倍率位：
  * 子弹类进 `bulletAmplifier`，名单类进 `listAmplifier`，
@@ -76,7 +76,7 @@ internal class AmplifierRef(
 /**
  * 二维数组的一行：同一行内的候选互斥，只能选一个。
  *
- * 行数就是这张卡能吃几种拐。CSV 里「莓果点心 / 香料虎 / 塔利亚神使」这种多行值
+ * 行数就是这张卡能吃几种拐。原表里「莓果点心 / 香料虎 / 塔利亚神使」这种多行值
  * 是同一类别的备选，折成一行三个候选；「平射增幅卡 + 五向增幅卡」才是两行。
  */
 internal class AmplifierSlot(
@@ -106,7 +106,7 @@ internal class TransferCertificatePiece(
 /**
  * 一次转职的凭证。
  *
- * CSV 里是一整串（「价格：3000×2=6000威望 / 解锁层数：75、85」），这里拆成单张价格与
+ * 原始数据是一整串（「价格：3000×2=6000威望 / 解锁层数：75、85」），这里拆成单张价格与
  * 总花费两个数，PAD 上一行还原成原文，手机上一张凭证一条、末尾再补一条总花费。
  */
 internal class TransferCertificate(
@@ -132,7 +132,7 @@ internal class TransferCertificate(
 /**
  * 一张能增幅这张卡的食神谱。
  *
- * CSV 的 `additional_info` 里每条形如「麻辣烫；体力提升20%；card_data_cookery_1_5」，
+ * 每条形如「麻辣烫；体力提升20%；card_data_cookery_1_5」，
  * 分号切开的依次是食神谱名、这一条加成、数据包里的食神谱卡图。这里只记「吃哪几张
  * 食神谱」，打开食神谱详情页时再用 [image] 去 CookeryData 反查完整内容——获取途径、
  * 合成材料、增幅名单都只有那一份，不会在 379 张卡的数据里各抄一遍。
@@ -176,7 +176,7 @@ internal class SkillSeries(
 /**
  * 技能数据：技能提升的对象与 Lv0~Lv8 的数值，外加升到下一级所需的技能点。
  *
- * CSV 的 `skill` 写「该防御卡不支持技能」时用 [Unsupported]；[supported] 为 false，
+ * 原表的技能写「该防御卡不支持技能」时用 [Unsupported]；[supported] 为 false，
  * 「技能数据」版块整块不出现。
  *
  * 单行技能填 [values]；产能卡这类一表多行的技能填 [series]，两者不能同时填写。
@@ -184,13 +184,13 @@ internal class SkillSeries(
 internal class CardSkill(
     /** 技能提升的对象，如「冷却时间」「持续时间」。 */
     val title: String,
-    /** 表头的第二行，如「攻击间隔」；CSV 没写时与 [title] 相同。 */
+    /** 表头的第二行，如「攻击间隔」；没写时与 [title] 相同。 */
     val detail: String,
     /** Lv0 ~ Lv8 共 9 格技能数值；不支持技能、或改用 [series] 的多行技能时为空。 */
     val values: List<StatValue>,
     /** Lv1 ~ Lv8 升到下一级所需的技能点，共 8 格。 */
     val costs: List<Int>,
-    /** 技能书图 id（CSV 的 `skill_image_id_1..4`），与技能点的四段一一对应。 */
+    /** 技能书图 id，与技能点的四段一一对应。 */
     val costImages: List<String> = emptyList(),
     /**
      * 多行技能数值（产能卡这类一张表列多行的卡）：每行一个提升对象，行的顺序即表格的列顺序。
@@ -250,7 +250,7 @@ internal class DecomposeEntry(
 /**
  * 分解兑换数据：分解得到、兑换消耗同一种货币（如「生肖宝珠」）。
  *
- * CSV 里 `decompose_*` 是分解所得，`get_*` 是兑换所需，成对的字段名共用同一张物品图；
+ * 分解所得与兑换所需共用同一张物品图；
  * 行结构由卡种决定，用 [goldenDecompose] / [constellationDecompose] / [zodiacDecompose]
  * 三个模板构造，展示名按行自动补齐。
  */
@@ -282,7 +282,7 @@ internal class CardAmplifyToggle(
 /**
  * 售后服务里的「叠加增幅」滑杆小节（目前只有元气牛用）。
  *
- * CSV 的叠加说明写「最终攻击力=基础攻击力×[1+……]，在场 N 只后到达上限」。
+ * 叠加说明是「最终攻击力=基础攻击力×[1+……]，在场 N 只后到达上限」。
  * 与 [CardAmplifyToggle] 的固定加值不同，它乘在基础攻击力上，所以用滑杆选只数，
  * 而不是一个开关——元气牛实际游戏内可能放不满，只数要能停在中间档。
  *
@@ -351,7 +351,7 @@ internal class CardCrossRowBoost(
  * 人话解释的一条。
  *
  * 详情页与导出图把 [title] 做成带底色的标签（[com.careful.hyperfvm.compose.ui.TagLabel]），
- * [content] 排在右侧；整句没有冒号时只有正文。CSV 里「X转后，……」这类按转职阶段解锁的说明，
+ * [content] 排在右侧；整句没有冒号时只有正文。原表里「X转后，……」这类按转职阶段解锁的说明，
  * 把阶段（「一转」「二转」）放进 [title]，剩余部分作正文。
  */
 internal class CardTrait(
@@ -419,7 +419,7 @@ internal const val RotatingKettleStarTableWarning = "数据均为卡片一轮攻
  * 接口只负责让详情页、目录页、增幅索引能把它们放进同一个列表。
  */
 internal interface DefenseCard {
-    /** 图片 id（CSV 的 image_id_0），跨进程稳定的标识。 */
+    /** 图片 id，跨进程稳定的标识。 */
     val id: String
 
     val kind: CardKind
@@ -458,7 +458,7 @@ internal interface DefenseCard {
     val cookeries: List<CardCookery>
 
     /**
-     * 图鉴加成（CSV 的 `## 图鉴` 小节），一条一行原文，格式为「加成，激活条件」，
+     * 图鉴加成，一条一行原文，格式为「加成，激活条件」，
      * 如「增幅倍率提升0.1，星座卡收集点≥42可激活」。
      *
      * 详情页不铺开，只作为「参与计算」弹层里的开关项。
@@ -504,7 +504,7 @@ internal interface DefenseCard {
     val stackAmplify: CardStackAmplify? get() = null
 
     /**
-     * 附加说明（Markdown）：CSV `additional_info` 里第一个以 🤔 开头的小节起的全部内容。
+     * 附加说明（Markdown）：第一个以 🤔 开头的小节起的全部内容。
      *
      * 每个小节都保留为 `## ` 标题行（emoji 已去掉），正文里的 emoji 与 `**` 粗体标记保留；
      * 详情页与导出图按小节各放一张卡直接展示（见 [toNoteSections]）；
@@ -513,7 +513,7 @@ internal interface DefenseCard {
     val notes: String
 
     /**
-     * 劝退提示：CSV `transfer_change` 里明确不建议使用这张卡的提醒，纯文本，不按 Markdown 写。
+     * 劝退提示：明确不建议使用这张卡的提醒，纯文本，不按 Markdown 写。
      *
      * 详情页放在「基本资料」最顶部，用警告卡（淡粉底 + 亮红字）展示：
      * 「劝退提示」固定作标题，这里的内容作摘要；空串表示这张卡没有劝退提示。
@@ -525,7 +525,7 @@ internal interface DefenseCard {
      * 星级表的醒目标注：插在「星级数据」小节标题与表格之间，用警告卡（淡粉底 + 亮红字）展示。
      *
      * 旋转喷壶类 6 张卡的星级数据都是一轮攻击的总伤害（旋转圈数不影响总伤害），
-     * CSV 的特别提示 / 附加说明统一写成「数据均为卡片一轮攻击所造成的总伤害，无需考虑旋转圈数问题！」；
+     * 特别提示 / 附加说明统一写成「数据均为卡片一轮攻击所造成的总伤害，无需考虑旋转圈数问题！」；
      * null 表示这张卡的星级表不需要提醒。
      */
     val starTableWarning: String? get() = null
@@ -533,8 +533,8 @@ internal interface DefenseCard {
     /**
      * 相关卡片：合成关系的两个方向。
      *
-     * 金卡页列出两张原材料（默认二转名 + 二转卡图，少数金卡按 CSV 锁的是一转，如忒提丝神使）；
-     * 原材料页反过来只有一张金卡（不转名 + 不转卡图）。CSV 的 `corresponding_golden_card_name`
+     * 金卡页列出两张原材料（默认二转名 + 二转卡图，少数金卡锁的是一转，如忒提丝神使）；
+     * 原材料页反过来只有一张金卡（不转名 + 不转卡图）。金卡对应关系
      * 记在原材料那一行，两边分别用 [relatedMaterials] / [relatedGoldenCard] 拼出来，
      * 展示形态与文案都只在那处定。融合卡与它的材料卡之间用 [relatedFusionMaterials] /
      * [relatedFusionCard] 互列，两边都写材料参与的融合阶段（「参与初级融合」这类）。

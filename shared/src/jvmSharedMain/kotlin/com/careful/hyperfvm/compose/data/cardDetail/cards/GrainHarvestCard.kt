@@ -22,14 +22,10 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 五谷丰登：普通卡，CSV `card_data_1.csv` 的「五谷丰登」一行。
+ * 五谷丰登：普通卡。
  *
- * 形态：五谷丰登 → 五谷营养餐 → 杂粮大丰收。
- * CSV 的 `transfer_certificate_info` 是「无」，没有转职凭证。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），`star_M` / `star_U` 没有数据的列在页面上自动隐藏。
- * 品阶数据只有融合卡的 `star_fusion` 才有，这张卡没有。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
- * 没有可展示的分解兑换数据。
+ * 形态：五谷丰登 → 五谷营养餐 → 杂粮大丰收。没有转职凭证。星级曲线（0~16 星），M / U 没有数据，
+ * 页面上自动隐藏。这张卡没有品阶数据。技能 Lv0~Lv8 共 9 级。没有可展示的分解兑换数据。
  *
  * 一转 / 二转的叠加增幅在售后服务里实现：作为拐卡被长按一转 / 二转形态时，
  * 弹层里多一节「叠加增幅」，可选第二张五向增幅卡（龙须面 / 同阶段五谷丰登 / 五行蛇 /
@@ -71,7 +67,7 @@ internal object GrainHarvestCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "增幅倍率",
@@ -102,7 +98,7 @@ internal object GrainHarvestCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "冷却时间",
         detail = "冷却时间",

@@ -17,16 +17,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 贪食蛙：普通卡（杂项类/吞噬类），CSV `card_data_1.csv` 的「贪食蛙」一行。
+ * 贪食蛙：普通卡（杂项类/吞噬类）。
  *
- * 形态：只有不转形态「贪食蛙」；CSV 的一转、二转写的是「暂未开放」，只记不转形态。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条「消化时间」曲线
- * （15 星写 5 秒，照 CSV 原文抄录）。
- * CSV 的 `skill` 写「该防御卡不支持技能」，技能表留空；
- * `transfer_certificate_info` 与 `transfer_change` 都是「无」，凭证与人话解释两栏留空。
- * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据；
- * 没有食神谱、图鉴与真爱结晶。
- * 吞噬类没有拐卡数据：不挂拐卡槽位，也不做攻击力计算。
+ * 形态：只有不转形态「贪食蛙」；一转、二转暂未开放，只记不转形态。星级曲线（0~16 星），只有一条
+ * 「消化时间」曲线（15 星写 5 秒，照录）。这张卡不支持技能；没有转职凭证与人话解释。
+ * 这张卡没有分解兑换数据。没有食神谱、图鉴与真爱结晶。吞噬类没有拐卡数据：不挂拐卡槽位，
+ * 也不做攻击力计算。
  */
 internal object GreedyFrogCard : DefenseCard {
 
@@ -51,7 +47,7 @@ internal object GreedyFrogCard : DefenseCard {
         subCard = "中卡😭",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，只有一条「消化时间」曲线。
+    // 星级：0~16 星，只有一条「消化时间」曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "消化时间",
@@ -72,16 +68,16 @@ internal object GreedyFrogCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    /** CSV 的 `skill` 写「该防御卡不支持技能」，技能表留空。 */
+    /** 这张卡不支持技能。 */
     override val skill: CardSkill = CardSkill.Unsupported
 
-    /** 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。 */
+    /** 这张卡没有分解兑换数据。 */
     override val decompose: CardDecompose? = null
 
-    /** CSV 的 `transfer_certificate_info` 是「无」，没有转职凭证。 */
+    /** 没有转职凭证。 */
     override val certificates: List<TransferCertificate> = emptyList()
 
-    /** CSV 的 `transfer_change` 是「无」，没有人话解释。 */
+    /** 没有人话解释。 */
     override val traits: List<CardTrait> = emptyList()
 
     override val cookeries: List<CardCookery> = emptyList()

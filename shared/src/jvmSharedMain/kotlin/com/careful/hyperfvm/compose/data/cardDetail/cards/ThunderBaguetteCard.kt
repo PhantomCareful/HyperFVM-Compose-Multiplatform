@@ -20,20 +20,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 雷电长棍面包：普通卡（杂项类/连携类，CSV 的 `category` 列写「灰烬类/常驻型/A.连携类」），
- * CSV `card_data_1.csv` 的「雷电长棍面包」一行。
+ * 雷电长棍面包：普通卡（杂项类/连携类，游戏内分类是「灰烬类/常驻型/A.连携类」）。
  *
- * 形态：雷电长棍面包 → 节能面包（能量消耗减少）→ 负离子面包（可连续电击2次）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条「攻击间隔」曲线，
- * 归入 [StatKind.AttackInterval]。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级：CSV 同时记了实际数值与理想数值，
- * 最新版本已把冷却问题修好，这里只保留理想数值（60→28），标题与副标题都写「冷却时间」。
- * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
- * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。
- * 食神谱「面包家族」记在 [cookeries]（攻击间隔减少 1.5 秒、体力提升 20%），
- * 勾选后由攻击间隔减免参与星级表「攻击间隔」行的计算。
- * 附加说明照 CSV 的 🤔 小节保存进 [notes]，冷却 bug 的旧吐槽随修复一并删去。
- * 连携电击是固定 900 灰烬伤害、没有攻击力星级表：不挂拐卡槽位，也不做攻击力计算。
+ * 形态：雷电长棍面包 → 节能面包（能量消耗减少）→ 负离子面包（可连续电击2次）。星级曲线（0~16
+ * 星），只有一条「攻击间隔」曲线，归入 [StatKind.AttackInterval]。技能 Lv0~Lv8 共 9 级：
+ * 同时有实际数值与理想数值，最新版本已把冷却问题修好，这里只保留理想数值（60→28），
+ * 标题与副标题都写「冷却时间」。转职凭证按价格与解锁层数拆分。这张卡没有分解兑换数据。食神谱
+ * 「面包家族」记在 [cookeries]（攻击间隔减少 1.5 秒、体力提升 20%），
+ * 勾选后由攻击间隔减免参与星级表「攻击间隔」行的计算。附加说明保存在 [notes]，冷却 bug
+ * 的旧吐槽随修复一并删去。连携电击是固定 900 灰烬伤害、没有攻击力星级表：不挂拐卡槽位，
+ * 也不做攻击力计算。
  */
 internal object ThunderBaguetteCard : DefenseCard {
 
@@ -70,7 +66,7 @@ internal object ThunderBaguetteCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，只有一条「攻击间隔」曲线。
+    // 星级：0~16 星，只有一条「攻击间隔」曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击间隔",
@@ -91,7 +87,7 @@ internal object ThunderBaguetteCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 同时给了实际数值与理想数值，游戏已修复冷却问题，只保留理想数值。
+    // 技能：同时给了实际数值与理想数值，游戏已修复冷却问题，只保留理想数值。
     override val skill: CardSkill = CardSkill(
         title = "冷却时间",
         detail = "冷却时间",
@@ -103,10 +99,10 @@ internal object ThunderBaguetteCard : DefenseCard {
         costImages = listOf("x12211310", "x12211320", "x12211330", "x12211340"),
     )
 
-    // 这张卡只在 card_data_1.csv 里出现，该表没有 decompose_* / get_* 字段，没有可展示的分解数据。
+    // 这张卡没有分解兑换数据。
     override val decompose: CardDecompose? = null
 
-    // 转职凭证：凭证图从 card_desc.xml 反查，层数照 CSV 的「解锁层数」。
+    // 转职凭证按解锁层数拆分。
     override val certificates: List<TransferCertificate> = listOf(
         TransferCertificate(
             title = "一转凭证",
@@ -129,7 +125,6 @@ internal object ThunderBaguetteCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "二转", content = "连续电击间隔1秒，攻速小于1.45秒则同时电击2次"),
     )

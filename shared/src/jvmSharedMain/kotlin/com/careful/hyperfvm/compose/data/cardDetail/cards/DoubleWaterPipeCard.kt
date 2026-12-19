@@ -30,13 +30,10 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 双向水管：普通卡（管线类/水管类），CSV `card_data_1.csv` 的「双向水管」一行。
+ * 双向水管：普通卡（管线类/水管类）。
  *
- * 形态：双向水管 → 控温双向水管 → 合金水管。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），没有 `star_M` / `star_U`。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
- * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。
+ * 形态：双向水管 → 控温双向水管 → 合金水管。星级曲线（0~16 星），没有 M / U。技能 Lv0~Lv8 共 9
+ * 级。转职凭证按价格与解锁层数拆分。这张卡没有分解兑换数据。
  *
  * 售后服务：子弹全部往前后两个方向直飞（[AttackRoutes.ForwardBack]），吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤。两张槽位都能在「售后服务」里换卡、调星级。
@@ -141,8 +138,8 @@ internal object DoubleWaterPipeCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「双向水管结晶」（0x14900011）补，
-    // 「嵌入真爱谱中，可以加强双向水管的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「双向水管结晶」（0x14900011），「嵌入真爱谱中，可以加强双向水管的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "双向水管结晶",
         image = "x14900011",

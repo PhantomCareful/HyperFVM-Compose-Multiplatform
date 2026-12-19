@@ -28,14 +28,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 枪塔喵：生肖卡，CSV `card_data_4.csv` 的「枪塔喵」一行。
+ * 枪塔喵：生肖卡。
  *
- * 形态：枪塔喵 → 榴弹枪塔喵 → 射线枪塔喵。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），没有 `star_M` / `star_U`。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`get_*` 全是 0，说明这张卡目前不可兑换。
- * `additional_info` 只有一条附加说明，照抄进 [notes]；拐卡名单只有平射增幅卡。
+ * 形态：枪塔喵 → 榴弹枪塔喵 → 射线枪塔喵。星级曲线（0~16 星），没有 M / U。技能 Lv0~Lv8 共 9
+ * 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」；目前不可兑换。附加说明只有一条，照抄进
+ * [notes]；拐卡名单只有平射增幅卡。
  *
  * 售后服务：前方三行、正后方各一发共四发子弹，全部沿水平线直飞（[AttackRoutes.GunTower]），
  * 吃平射增幅；子弹被反弹时吃反弹卡的附伤。
@@ -135,8 +132,8 @@ internal object GunTowerCatCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「枪塔喵结晶」（0x14900068）补，
-    // 「嵌入真爱谱中，可以加强枪塔喵卡片的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「枪塔喵结晶」（0x14900068），「嵌入真爱谱中，可以加强枪塔喵卡片的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "枪塔喵结晶",
         image = "x14900068",

@@ -28,15 +28,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 砰砰鸡：生肖卡（管线类/三线类），CSV `card_data_4.csv` 的「砰砰鸡」一行。
+ * 砰砰鸡：生肖卡（管线类/三线类）。
  *
- * 形态：砰砰鸡 → 固岩砰砰鸡 → 暗殇砰砰鸡。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星）：
- * 「不转」「二转」两条攻击力行分别对应不转与二转形态（二转额外提升子弹威力）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；物品名从 `card_desc.xml` 反查。
- * `additional_info` 只有图鉴，没有食神谱与附加说明。
+ * 形态：砰砰鸡 → 固岩砰砰鸡 → 暗殇砰砰鸡。星级曲线（0~16 星）：「不转」「二转」
+ * 两条攻击力行分别对应不转与二转形态（二转额外提升子弹威力）。技能 Lv0~Lv8 共 9 级。
+ * 凭证一栏留空。分解兑换的货币是「生肖宝珠」。附加说明只有图鉴，没有食神谱。
  *
  * 售后服务：三行子弹都沿正前方直飞（[AttackRoutes.ThreeLane]），全部吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤。图鉴的「攻速提升10%」在技能表里按帧折算攻击间隔：
@@ -151,8 +147,8 @@ internal object BangBangChickenCard : DefenseCard {
         "攻速提升10%，鸡年生肖卡收集点≥24可激活",
     )
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「砰砰鸡结晶」（0x14900034）补，
-    // 「嵌入真爱谱中，可以加强砰砰鸡的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「砰砰鸡结晶」（0x14900034），「嵌入真爱谱中，可以加强砰砰鸡的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "砰砰鸡结晶",
         image = "x14900034",

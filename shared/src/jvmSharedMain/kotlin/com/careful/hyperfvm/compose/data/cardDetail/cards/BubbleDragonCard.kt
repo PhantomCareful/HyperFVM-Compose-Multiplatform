@@ -26,18 +26,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 泡泡龙：生肖卡（专业防空/陆空兼备类/A），CSV `card_data_4.csv` 的「泡泡龙」一行。
+ * 泡泡龙：生肖卡（专业防空/陆空兼备类/A）。
  *
- * 形态：泡泡龙 → 蓝鳍泡泡龙 → 彩色泡泡龙。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），单行攻击力。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；物品名从 `card_desc.xml` 反查。
- * 食神谱「M双层堡」攻击力 +15%；真爱结晶按 `card_desc.xml` 的「泡泡龙结晶」补成攻击型。
+ * 形态：泡泡龙 → 蓝鳍泡泡龙 → 彩色泡泡龙。星级曲线（0~16 星），单行攻击力。技能 Lv0~Lv8 共 9
+ * 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」。食神谱「M双层堡」攻击力 +15%；真爱结晶
+ * 「泡泡龙结晶」（攻击型）。
  *
- * 售后服务：对空对地都是直线炮弹，但 CSV 的拐卡名单是「无」——
- * 任何子弹类 / 名单类增幅都不作用于它（[AttackRoutes.GroundAir]）；全能增幅照常生效，
- * 陆空兼备类不支持反弹，不挂反弹槽。
+ * 售后服务：对空对地都是直线炮弹，但拐卡名单是「无」——任何子弹类 / 名单类增幅都不作用于它
+ * （[AttackRoutes.GroundAir]）；全能增幅照常生效，陆空兼备类不支持反弹，不挂反弹槽。
  */
 internal object BubbleDragonCard : DefenseCard {
 
@@ -74,7 +70,7 @@ internal object BubbleDragonCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -95,7 +91,7 @@ internal object BubbleDragonCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -107,7 +103,7 @@ internal object BubbleDragonCard : DefenseCard {
         costImages = listOf("x12264010", "x12264020", "x12264030", "x12264040"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需（全是 0）。
+    // 分解兑换：货币是「生肖宝珠」（数量全是 0）。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -129,7 +125,6 @@ internal object BubbleDragonCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "2/2/3"),
         CardTrait(title = "溅射伤害", content = "3×3范围30%"),
@@ -142,8 +137,8 @@ internal object BubbleDragonCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「泡泡龙结晶」（0x14900100）补，
-    // 「嵌入真爱谱中，可以加强泡泡龙的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「泡泡龙结晶」（0x14900100），「嵌入真爱谱中，可以加强泡泡龙的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "泡泡龙结晶",
         image = "x14900100",

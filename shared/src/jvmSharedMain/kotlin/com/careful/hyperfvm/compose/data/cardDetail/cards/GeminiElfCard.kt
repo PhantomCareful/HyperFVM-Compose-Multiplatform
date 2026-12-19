@@ -27,15 +27,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 双子座精灵：星座卡，产能类/主职产火/常规型，CSV `card_data_4.csv` 的「双子座精灵」一行。
+ * 双子座精灵：星座卡，产能类/主职产火/常规型。
  *
- * 形态：双子座精灵 → 双子座战将 → 双子座星宿。
- * 星级曲线只有一条产火间隔（25 → 9 秒），没有 Max / Ultra。
- * 技能「火苗产量」分两行：不转一轮（4 朵）与二转一轮（6 朵）是整轮产量，
- * 后面各补一列增幅产量。
- * 真爱结晶是生产型，直接加固定值；食神谱一栏 CSV 没有记录。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「星座碎片」。
- * 「不支持任何秒产」记在人话解释里；二转前的劝退提示单独放在基本资料顶部的警告卡。
+ * 形态：双子座精灵 → 双子座战将 → 双子座星宿。星级曲线只有一条产火间隔（25 → 9 秒），没有 Max /
+ * Ultra。技能「火苗产量」分两行：不转一轮（4 朵）与二转一轮（6 朵）是整轮产量，
+ * 后面各补一列增幅产量。真爱结晶是生产型，直接加固定值；没有食神谱记录。分解兑换的货币是
+ * 「星座碎片」。「不支持任何秒产」记在人话解释里；二转前的劝退提示单独放在基本资料顶部的警告
+ * 卡。
  *
  * 相关卡片：双子座是合成阿波罗神使的原材料（[relatedGoldenCard]）。
  */
@@ -74,7 +72,7 @@ internal object GeminiElfCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，一条产火间隔曲线（25 → 9 秒）。
+    // 星级：0~16 星，一条产火间隔曲线（25 → 9 秒）。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "产火间隔",
@@ -101,7 +99,6 @@ internal object GeminiElfCard : DefenseCard {
         detail = "",
         values = emptyList(),
         costs = listOf(1000, 1500, 2000, 2500, 3000, 3500, 4000, 8000),
-        // CSV 没记技能书图，用分解表里的四本技能书。
         costImages = listOf("x12241810", "x12241820", "x12241830", "x12241840"),
         series = listOf(
             SkillSeries(
@@ -117,7 +114,7 @@ internal object GeminiElfCard : DefenseCard {
         ),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「星座碎片」。
     override val decompose: CardDecompose = constellationDecompose(
         currency = "星座碎片",
         forms = forms,
@@ -154,7 +151,7 @@ internal object GeminiElfCard : DefenseCard {
         "冷却时间减少5秒，星座卡收集点≥27可激活",
     )
 
-    // 真爱结晶：CSV additional_info 的「真爱结晶等级说明」，产火型固定加值。
+    // 真爱结晶：产火型固定加值。
     override val crystal: CardCrystal = CardCrystal(
         name = "双子座结晶",
         image = "x14900020",
@@ -162,7 +159,7 @@ internal object GeminiElfCard : DefenseCard {
         values = CrystalValues.Production,
     )
 
-    // 劝退提示：CSV transfer_change 里的两条提醒合成一段，作基本资料顶部警告卡的摘要。
+    // 劝退提示：两条提醒合成一段，作基本资料顶部警告卡的摘要。
     override val warning: String = """
         此卡在未二转时、不仅耗火不低、产量低、冷却慢还没有秒产，完全是天坑级别的卡片。
         没有能力弄二转高技能的话千万不要碰这张卡，尤其是新手和平民玩家！！！

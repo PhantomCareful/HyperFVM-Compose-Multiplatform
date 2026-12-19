@@ -19,7 +19,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 蛇羹煲：普通卡，产能类/主职产火/特殊型，CSV `card_data_1.csv` 的「蛇羹煲」一行。
+ * 蛇羹煲：普通卡，产能类/主职产火/特殊型。
  *
  * 形态：蛇羹煲 → 厨圣蛇羹煲 → 帝王蛇羹煲。
  * 星级曲线只有一条冷却时间（48 → 7 秒）。
@@ -62,7 +62,7 @@ internal object SnakeSoupPotCard : DefenseCard {
         subCard = "差卡😡",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，一条冷却时间曲线（48 → 7 秒）。
+    // 星级：0~16 星，一条冷却时间曲线（48 → 7 秒）。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "冷却时间",
@@ -89,7 +89,7 @@ internal object SnakeSoupPotCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change 一条；「二转后」的形态进标题。
+    // 人话解释：「二转后」的形态进标题。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "二转", content = "返还能量×2"),
     )

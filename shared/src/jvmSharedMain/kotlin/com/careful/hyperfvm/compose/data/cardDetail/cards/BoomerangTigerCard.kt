@@ -26,24 +26,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 回旋虎：生肖卡（直线射击类/A型穿透类（不可过火，不可反弹）/B.回旋类），
- * CSV `card_data_4.csv` 的「回旋虎」一行。
+ * 回旋虎：生肖卡（直线射击类/A型穿透类（不可过火，不可反弹）/B.回旋类）。
  *
- * 形态：回旋虎 → 高能回旋虎 → 宗师回旋虎。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条攻击力曲线。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；CSV 没记技能书，
- * 技能书图取分解兑换表里的 `decompose_image_id_skill_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`get_*` 全是 0，
- * 说明这张卡目前不可兑换。
- * 真爱结晶按 `card_desc.xml` 的「回旋虎结晶」（0x14900083）补，
- * 「嵌入真爱谱中，可以加强回旋虎的攻击力」→ 攻击力 ×1.01~×1.5。
+ * 形态：回旋虎 → 高能回旋虎 → 宗师回旋虎。星级曲线（0~16 星），只有一条攻击力曲线。技能 Lv0~Lv8
+ * 共 9 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」；目前不可兑换。真爱结晶：「回旋虎结晶」
+ * （0x14900083），「嵌入真爱谱中，可以加强回旋虎的攻击力」→ 攻击力 ×1.01~×1.5。
  * 没有食神谱与图鉴。
  *
- * 售后服务：回旋镖子弹向前飞出后再飞回，飞回时背击伤害翻倍，附带穿透效果，
- * 不可过火、不可反弹；CSV 的拐卡名单是「无」，吃不到任何名单类 / 子弹类增幅，
- * 只挂全能槽（战旗马），走只吃全能增幅的回旋路线（[AttackRoutes.StraightPiercingBoomerang]），
- * 不挂反弹槽。
+ * 售后服务：回旋镖子弹向前飞出后再飞回，飞回时背击伤害翻倍，附带穿透效果，不可过火、不可反弹；
+ * 拐卡名单是「无」，吃不到任何名单类 / 子弹类增幅，只挂全能槽（战旗马），
+ * 走只吃全能增幅的回旋路线（[AttackRoutes.StraightPiercingBoomerang]），不挂反弹槽。
  */
 internal object BoomerangTigerCard : DefenseCard {
 
@@ -80,7 +72,7 @@ internal object BoomerangTigerCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，只有一条攻击力曲线。
+    // 星级：0~16 星，只有一条攻击力曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -101,8 +93,7 @@ internal object BoomerangTigerCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // 技能书图取分解兑换表里的 decompose_image_id_skill_1..4。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -114,7 +105,7 @@ internal object BoomerangTigerCard : DefenseCard {
         costImages = listOf("x12260210", "x12260220", "x12260230", "x12260240"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需（全是 0）。
+    // 分解兑换：货币是「生肖宝珠」（数量全是 0）。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -136,8 +127,7 @@ internal object BoomerangTigerCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，子弹数量与背击伤害倍数各一条；
-    // 穿透取自 additional_info 的 🪡穿透 小节。
+    // 人话解释：子弹数量与背击伤害倍数各一条；穿透取自附加说明的 🪡穿透小节。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "2/3/3"),
         CardTrait(title = "背击伤害倍数", content = "2/2/3"),
@@ -148,8 +138,8 @@ internal object BoomerangTigerCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「回旋虎结晶」（0x14900083）补，
-    // 「嵌入真爱谱中，可以加强回旋虎的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「回旋虎结晶」（0x14900083），「嵌入真爱谱中，可以加强回旋虎的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "回旋虎结晶",
         image = "x14900083",
@@ -157,7 +147,6 @@ internal object BoomerangTigerCard : DefenseCard {
         values = CrystalValues.Attack,
     )
 
-    // 附加说明取自 CSV additional_info 的 💡讲故事小节。
     override val notes: String = """
         ## 讲故事
         - 测试期回旋虎的攻击力比现在高，攻击速度比现在快，并且能量守恒，但正式更新时迎来一波削弱

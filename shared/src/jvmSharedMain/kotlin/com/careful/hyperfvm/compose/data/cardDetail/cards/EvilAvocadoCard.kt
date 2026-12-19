@@ -21,18 +21,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 邪恶牛油果：普通卡，CSV `card_data_1.csv` 的「邪恶牛油果」一行。
+ * 邪恶牛油果：普通卡。
  *
- * 形态：邪恶牛油果 → 沙沙牛油果 → 桑巴牛油果。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条攻击力曲线。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * CSV 的 `transfer_certificate_info` 是「无」，没有转职凭证。
- * 没有可展示的分解兑换数据。
- * 没有食神谱，也没有真爱结晶。
+ * 形态：邪恶牛油果 → 沙沙牛油果 → 桑巴牛油果。星级曲线（0~16 星），只有一条攻击力曲线。技能
+ * Lv0~Lv8 共 9 级。没有转职凭证。没有可展示的分解兑换数据。没有食神谱，也没有真爱结晶。
  *
- * 售后服务：这是海星类里的特例——CSV 的拐卡名单是「无」，**不能被任何五向增幅卡增幅**，
- * 所以只挂全能增幅槽（[universalSlot]），不挂五向槽，也不挂反弹槽（子弹不会被反弹）。
- * 子弹向 0°、±35.26° 三个方向扇射，攻击力计算照常走 [AttackRoutes.SeaStarFiveWay]。
+ * 售后服务：这是海星类里的特例——拐卡名单是「无」，**不能被任何五向增幅卡增幅**，
+ * 所以只挂全能增幅槽（[universalSlot]），不挂五向槽，也不挂反弹槽（子弹不会被反弹）。子弹向
+ * 0°、±35.26° 三个方向扇射，攻击力计算照常走 [AttackRoutes.SeaStarFiveWay]。
  */
 internal object EvilAvocadoCard : DefenseCard {
 
@@ -69,7 +65,7 @@ internal object EvilAvocadoCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -90,7 +86,7 @@ internal object EvilAvocadoCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -106,7 +102,7 @@ internal object EvilAvocadoCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，子弹数量、方向与一转减速各一条。
+    // 人话解释：子弹数量、方向与一转减速各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量(单方向)", content = "1/1/2"),
         CardTrait(title = "子弹方向", content = "0°、±35.26°"),

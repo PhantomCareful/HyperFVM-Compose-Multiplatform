@@ -23,18 +23,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 奶茶猪：生肖卡（专业防空/陆空兼备类/C），CSV `card_data_4.csv` 的「奶茶猪」一行。
+ * 奶茶猪：生肖卡（专业防空/陆空兼备类/C）。
  *
- * 形态：奶茶猪 → 紫薯奶茶猪 → 爆弹奶茶猪。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），两行攻击力
- * （对空 / 对地，对空在前）；`star_M` / `star_U` 没有数据。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；物品名从 `card_desc.xml` 反查。
- * 图鉴「攻击力提升5%」记在 [collections]；没有结晶。
+ * 形态：奶茶猪 → 紫薯奶茶猪 → 爆弹奶茶猪。星级曲线（0~16 星），两行攻击力（对空 / 对地，
+ * 对空在前）；M / U 没有数据。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是
+ * 「生肖宝珠」。图鉴「攻击力提升5%」记在 [collections]；没有结晶。
  *
- * 售后服务：对地子弹直线飞行、对空子弹全屏追踪，但 CSV 的拐卡名单是「无」——
- * 无论直线还是追踪都不在任何子弹类 / 名单类增幅的名单里，两行都吃不到外部倍率
+ * 售后服务：对地子弹直线飞行、对空子弹全屏追踪，但拐卡名单是「无」
+ * ——无论直线还是追踪都不在任何子弹类 / 名单类增幅的名单里，两行都吃不到外部倍率
  * （[AttackRoutes.GroundAir]）；图鉴与全能增幅照常生效。陆空兼备类不支持反弹，不挂反弹槽。
  */
 internal object MilkTeaPigCard : DefenseCard {
@@ -72,7 +68,7 @@ internal object MilkTeaPigCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，两行攻击力（对空在前、对地在后）。
+    // 星级：0~16 星，两行攻击力（对空在前、对地在后）。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -100,7 +96,7 @@ internal object MilkTeaPigCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -112,7 +108,7 @@ internal object MilkTeaPigCard : DefenseCard {
         costImages = listOf("x12248210", "x12248220", "x12248230", "x12248240"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需（全是 0）。
+    // 分解兑换：货币是「生肖宝珠」（数量全是 0）。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -134,7 +130,6 @@ internal object MilkTeaPigCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "2+1/3+1/4+2（对空+对地）"),
     )

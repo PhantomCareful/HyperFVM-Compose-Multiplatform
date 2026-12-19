@@ -50,7 +50,7 @@ internal object AmplifierCards {
      * 平射增幅卡。
      *
      * 能量喵同时有平射与投掷两套倍率（[DefenseCard.blocks] 里两个块），两个组里各出现一次；
-     * 坩埚蛇的 CSV 类别只写到「子弹类增幅」，但能力是给穿过的直线子弹附魔，按平射归组。
+     * 坩埚蛇的类别只写到「子弹类增幅」，但能力是给穿过的直线子弹附魔，按平射归组。
      */
     val straight: List<DefenseCard> = listOf(
         FirePotCard,

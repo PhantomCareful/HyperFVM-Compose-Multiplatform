@@ -19,14 +19,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 苏打气泡：普通卡，承载类/棉花类，CSV `card_data_1.csv` 的「苏打气泡」一行。
+ * 苏打气泡：普通卡，承载类/棉花类。
  *
- * 形态：苏打气泡 → 五彩香皂泡泡（不耗能量）；CSV 的二转写的是「暂未开放」，只记两个形态。
- * 星级表按 CSV 的 `star_detail` 拆两块：
- * 「体力」的 CSV 以万为单位（0.36 万 → 3600），迁过来直接写实际数值；
- * 「承受时长」带单位说明「单位为分钟」，只在海底使用，所以只有一行。
- * 没有二转，转职凭证只有一转的两张；CSV 的 `transfer_change` 是「无」，没有转职变化的人话解释。
- * `additional_info` 是三条通用说明，进小贴士；没有食神谱、图鉴与分解兑换数据。
+ * 形态：苏打气泡 → 五彩香皂泡泡（不耗能量）；二转暂未开放，只记两个形态。星级表拆两块：「体力」
+ * 的数值以万为单位（0.36 万 → 3600），迁过来直接写实际数值；「承受时长」带单位说明
+ * 「单位为分钟」，只在海底使用，所以只有一行。没有二转，转职凭证只有一转的两张；
+ * 没有转职变化的人话解释。附加说明是三条通用说明，进小贴士；没有食神谱、图鉴与分解兑换数据。
  *
  * 承载卡不发子弹、也不参与攻击力计算，拐槽留空。
  */
@@ -51,7 +49,7 @@ internal object SodaBubbleCard : DefenseCard {
         ),
     )
 
-    // 耗能取自 CSV 的 `price` 列：不转 25，一转后不耗能。
+    // 耗能：不转 25，一转后不耗能。
     override val profile: CardProfile = CardProfile(
         health = "可强化",
         cooldown = "技能可提升",
@@ -60,7 +58,7 @@ internal object SodaBubbleCard : DefenseCard {
         subCard = "差卡😡",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16；star_M / star_U 都是 null。
+    // 星级：0~16 星；M / U 没有数据。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "体力",
@@ -69,7 +67,7 @@ internal object SodaBubbleCard : DefenseCard {
                 StatRow(
                     label = "体力",
                     kind = StatKind.Health,
-                    // CSV 以万为单位（0.36 ~ 1.25 万），这里写实际数值。
+                    // 数值以万为单位（0.36 ~ 1.25 万），这里写实际数值。
                     values = stars(
                         3600.0, 3800.0, 4000.0, 4200.0, 4500.0, 4800.0, 5100.0, 5700.0,
                         6300.0, 6900.0, 7700.0, 8500.0, 9300.0, 10100.0, 10900.0, 11700.0,
@@ -99,7 +97,7 @@ internal object SodaBubbleCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "冷却时间",
         detail = "冷却时间",
@@ -111,7 +109,7 @@ internal object SodaBubbleCard : DefenseCard {
         costImages = listOf("x12244010", "x12244020", "x12244030", "x12244040"),
     )
 
-    /** 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。 */
+    /** 这张卡没有分解兑换数据。 */
     override val decompose: CardDecompose? = null
 
     // 转职凭证：二转还没开放，只有一转的两张。
@@ -127,7 +125,7 @@ internal object SodaBubbleCard : DefenseCard {
         ),
     )
 
-    /** CSV 的 `transfer_change` 是「无」，没有转职变化的人话解释。 */
+    /** 没有转职变化的人话解释。 */
     override val traits: List<CardTrait> = emptyList()
 
     override val cookeries: List<CardCookery> = emptyList()

@@ -26,15 +26,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 暖暖鸡：生肖卡，产能类/主职产火/常规型，CSV `card_data_4.csv` 的「暖暖鸡」一行。
+ * 暖暖鸡：生肖卡，产能类/主职产火/常规型。
  *
- * 形态：暖暖鸡 → 焰羽暖暖鸡 → 日耀暖暖鸡。
- * 星级曲线只有一条产火间隔（25 → 9 秒）。
- * 技能「火苗产量」分三行：不转一轮（3 朵）、一转一轮（4 朵）与
- * 二转一轮（5 朵）是整轮产量，后面各补一列增幅产量；表尾补一句
- * 「加成采用四舍五入取整」（与咕咕鸡的向下取整不同）。
- * 真爱结晶是生产型，直接加固定值；食神谱一栏 CSV 没有记录。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」。
+ * 形态：暖暖鸡 → 焰羽暖暖鸡 → 日耀暖暖鸡。星级曲线只有一条产火间隔（25 → 9 秒）。技能
+ * 「火苗产量」分三行：不转一轮（3 朵）、一转一轮（4 朵）与二转一轮（5 朵）是整轮产量，
+ * 后面各补一列增幅产量；表尾补一句「加成采用四舍五入取整」（与咕咕鸡的向下取整不同）。
+ * 真爱结晶是生产型，直接加固定值；没有食神谱记录。分解兑换的货币是「生肖宝珠」。
  * 「不支持任何秒产」记在人话解释里；二转前的劝退提示单独放在基本资料顶部的警告卡。
  */
 internal object WarmChickenCard : DefenseCard {
@@ -72,7 +69,7 @@ internal object WarmChickenCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，一条产火间隔曲线（25 → 9 秒）。
+    // 星级：0~16 星，一条产火间隔曲线（25 → 9 秒）。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "产火间隔",
@@ -119,7 +116,7 @@ internal object WarmChickenCard : DefenseCard {
         ),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -157,7 +154,7 @@ internal object WarmChickenCard : DefenseCard {
         "冷却时间减少5秒，鸡年生肖卡收集点≥12可激活",
     )
 
-    // 真爱结晶：CSV additional_info 的「真爱结晶等级说明」，产火型固定加值。
+    // 真爱结晶：产火型固定加值。
     override val crystal: CardCrystal = CardCrystal(
         name = "暖暖鸡结晶",
         image = "x14900033",
@@ -165,7 +162,7 @@ internal object WarmChickenCard : DefenseCard {
         values = CrystalValues.Production,
     )
 
-    // 劝退提示：CSV transfer_change 里的两条提醒合成一段，作基本资料顶部警告卡的摘要。
+    // 劝退提示：两条提醒合成一段，作基本资料顶部警告卡的摘要。
     override val warning: String = """
         此卡在未二转时、不仅耗火不低、产量低、冷却慢还没有秒产，完全是天坑级别的卡片。
         没有能力弄二转高技能的话千万不要碰这张卡，尤其是新手和平民玩家！！！

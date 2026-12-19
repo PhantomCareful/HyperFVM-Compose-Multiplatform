@@ -19,8 +19,8 @@ internal enum class CrystalKind(val label: String) {
  * 其余两类存固定加值。结晶只会是五种数值表之一（见 [CrystalValues]），
  * 卡面数据直接引用对应的表，不再逐张抄写。
  *
- * 攻击型结晶直接乘在攻击力公式的结晶一段（`card_desc.xml` 里写着
- * 「嵌入真爱谱中，可以加强XX的攻击力」，CSV 不记，构建时按卡名反查补上）；
+ * 攻击型结晶直接乘在攻击力公式的结晶一段（游戏里写作
+ * 「嵌入真爱谱中，可以加强XX的攻击力」）；
  * 增幅型结晶叠到星级倍率表上，与食神谱、品阶同一套口径。
  */
 internal class CardCrystal(

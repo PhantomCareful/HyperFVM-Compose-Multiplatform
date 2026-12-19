@@ -24,22 +24,17 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 云霞马：生肖卡（直线射击类/A型穿透类（不可过火，不可反弹）/A.直射类），
- * CSV `card_data_4.csv` 的「云霞马」一行。
+ * 云霞马：生肖卡（直线射击类/A型穿透类（不可过火，不可反弹）/A.直射类）。
  *
- * 形态：云霞马 → 绵绵云霞马 → 绚丽云霞马。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星）：
- * 「不转攻击力」「一转攻击力」两条曲线分别对应不转与一转及后续形态。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是
- * `decompose_image_id_skill_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏留空。
- * 分解兑换取自 `decompose_*` / `get_*`：两组数量全是 0（游戏里还没上架），照录 12 行。
- * `card_desc.xml` 里没有这张卡的结晶道具，真爱结晶留空；也没有食神谱与图鉴。
+ * 形态：云霞马 → 绵绵云霞马 → 绚丽云霞马。星级曲线（0~16 星）：「不转攻击力」「一转攻击力」
+ * 两条曲线分别对应不转与一转及后续形态。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换：
+ * 两组数量全是 0（游戏里还没上架），照录 12 行。真爱结晶留空：没有这张卡的结晶道具；
+ * 也没有食神谱与图鉴。
  *
- * 售后服务：云雾子弹向前方三行依次喷射、穿透，不可过火、不可反弹；
- * CSV 的拐卡名单是「喷壶增幅卡」（图标 x11122530 魔杖蛇），实际可被魔杖蛇与塔拉萨神使增幅，
- * 所以走吃喷壶增幅（名单类）的直射路线（[AttackRoutes.StraightPiercingSpray]），
- * 挂喷壶槽（[spraySlot]）与全能槽（战旗马）；不在平射名单里，也不挂反弹槽。
+ * 售后服务：云雾子弹向前方三行依次喷射、穿透，不可过火、不可反弹；拐卡名单是「喷壶增幅卡」
+ * （图标 x11122530 魔杖蛇），实际可被魔杖蛇与塔拉萨神使增幅，所以走吃喷壶增幅（名单类）
+ * 的直射路线（[AttackRoutes.StraightPiercingSpray]），挂喷壶槽（[spraySlot]）与全能槽
+ * （战旗马）；不在平射名单里，也不挂反弹槽。
  */
 internal object CloudHorseCard : DefenseCard {
 
@@ -76,8 +71,7 @@ internal object CloudHorseCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，大标题写「攻击力(不转、一转)」，
-    // 不转与一转各占一条曲线。
+    // 星级：0~16 星，大标题写「攻击力(不转、一转)」，不转与一转各占一条曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -118,7 +112,7 @@ internal object CloudHorseCard : DefenseCard {
         costImages = listOf("x12296210", "x12296220", "x12296230", "x12296240"),
     )
 
-    // 分解兑换：CSV 的 decompose_* / get_* 两组数量全是 0，照录 12 行。
+    // 分解兑换：两组数量全是 0，照录 12 行。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -140,7 +134,7 @@ internal object CloudHorseCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，单行子弹数量与致盲轮次各一条。
+    // 人话解释：单行子弹数量与致盲轮次各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量(单行)", content = "1/1/2"),
         CardTrait(title = "致盲", content = "老鼠对卡片攻击伤害变为0。第4n/4n/2n轮攻击产生致盲效果（n∈N+），持续3秒"),
@@ -151,7 +145,6 @@ internal object CloudHorseCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 附加说明取自 CSV additional_info 的致盲效果说明与附加说明两个小节。
     override val notes: String = """
         ## 附加说明
         - 被魔杖蛇、海洋女神增幅

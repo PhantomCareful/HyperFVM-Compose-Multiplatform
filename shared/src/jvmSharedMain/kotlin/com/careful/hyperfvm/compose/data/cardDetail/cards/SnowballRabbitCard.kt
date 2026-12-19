@@ -29,24 +29,19 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 雪球兔：生肖卡（追踪类/散点追踪），CSV `card_data_4.csv` 的「雪球兔」一行。
+ * 雪球兔：生肖卡（追踪类/散点追踪）。
  *
  * 形态：雪球兔 → 见习雪球兔 → 导师雪球兔；不转召唤雪球同时攻击全屏最多 5 只老鼠，
- * 一转后同类卡伤害可以加成，二转攻击附加溅射、数量 +3。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），CSV 只有一条「攻击力」，
- * 按原样只出一行——叠加不改变增幅前的攻击力，一转与不转数值相同，不为叠加拆同值行；
- * `star_M` / `star_U` 没有数据。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；
- * CSV 没有 `skill_image_id`，技能书图取 `decompose_image_id_skill_*`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；物品名由生肖卡模板按行补齐。
- * 真爱结晶按 `card_desc.xml` 的「雪球兔结晶」补。
+ * 一转后同类卡伤害可以加成，二转攻击附加溅射、数量 +3。星级曲线（0~16 星），只有一条
+ * 「攻击力」，按原样只出一行——叠加不改变增幅前的攻击力，一转与不转数值相同，不为叠加拆同值行；
+ * M / U 没有数据。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」。真爱结晶：
+ * 「雪球兔结晶」。
  *
- * 叠加增幅（[crossRowBoost]）：CSV 的叠加说明写
- * 「最终攻击力=基础攻击力×[1+0.08×(场上同形态雪球兔数量-1)]，在场 9 只后(1.64 倍)到达上限」，
- * 是一转能力（[CardCrossRowBoost.stage] 是一转）：星级表照常只展示原始曲线（一转与不转
- * 增幅前相同），增幅攻击力分「不转」（基础列）与「一转」两列；售后服务只放一个开关，
- * 打开即按叠满 ×1.64，不做只数滑杆——这类卡游戏内一定会放满。
+ * 叠加增幅（[crossRowBoost]）：叠加说明写「最终攻击力=基础攻击力×
+ * [1+0.08×(场上同形态雪球兔数量-1)]，在场 9 只后(1.64 倍)到达上限」，是一转能力
+ * （[CardCrossRowBoost.stage] 是一转）：星级表照常只展示原始曲线（一转与不转增幅前相同），
+ * 增幅攻击力分「不转」（基础列）与「一转」两列；售后服务只放一个开关，打开即按叠满 ×1.64，
+ * 不做只数滑杆——这类卡游戏内一定会放满。
  *
  * 售后服务：雪球全屏飞向单个目标（[AttackRoutes.ScatterTracking]）；拐卡名单是精灵龙
  * 加塔利亚神使的四转与终转（[spiritDragonThaliaLateTrackingSlot]），另挂全能槽，不挂反弹槽。
@@ -86,8 +81,8 @@ internal object SnowballRabbitCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，只有一条「攻击力」曲线，按原样出一行；
-    // 一转与不转在增幅前的攻击力相同，叠加只体现在增幅攻击力补出的「一转」列上。
+    // 星级：0~16 星，只有一条「攻击力」曲线，按原样出一行；一转与不转在增幅前的攻击力相同，
+    // 叠加只体现在增幅攻击力补出的「一转」列上。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -107,8 +102,7 @@ internal object SnowballRabbitCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // CSV 没有 skill_image_id，技能书图取 decompose_image_id_skill_*。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -120,7 +114,7 @@ internal object SnowballRabbitCard : DefenseCard {
         costImages = listOf("x12261510", "x12261520", "x12261530", "x12261540"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -142,7 +136,7 @@ internal object SnowballRabbitCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change；「索敌方式」是散点追踪类的共同补充说明。
+    // 人话解释：「索敌方式」是散点追踪类的共同补充说明。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击上限", content = "5/5/8"),
         CardTrait(title = "二转", content = "雪球附加3×3范围20%溅射伤害"),
@@ -153,7 +147,7 @@ internal object SnowballRabbitCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「雪球兔结晶」（0x14900089）补。
+    // 真爱结晶：「雪球兔结晶」（0x14900089）。
     override val crystal: CardCrystal = CardCrystal(
         name = "雪球兔结晶",
         image = "x14900089",

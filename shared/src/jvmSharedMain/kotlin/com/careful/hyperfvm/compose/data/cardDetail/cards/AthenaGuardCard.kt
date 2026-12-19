@@ -27,16 +27,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 雅典娜守护：普通卡（追踪类/群轰追踪），CSV `card_data_4.csv` 的「雅典娜守护」一行。
+ * 雅典娜守护：普通卡（追踪类/群轰追踪）。
  *
- * 形态：雅典娜守护 → 雅典娜圣衣 → 雅典娜光辉。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），一行攻击力；
- * `star_M` / `star_U` 没有数据。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * CSV 没有转职凭证，价格与层数写进 [decompose] 的兑换列。
- * 食神谱与图鉴记在 [cookeries] / [collections]。
- * 真爱结晶按 `card_desc.xml` 的「雅典娜结晶」补，「嵌入真爱谱中，可以加强雅典娜守护的攻击力」→
- * 攻击力 ×1.01~×1.5。
+ * 形态：雅典娜守护 → 雅典娜圣衣 → 雅典娜光辉。星级曲线（0~16 星），一行攻击力；M / U 没有数据。
+ * 技能 Lv0~Lv8 共 9 级。没有转职凭证，价格与层数写进 [decompose] 的兑换列。食神谱与图鉴记在
+ * [cookeries] / [collections]。真爱结晶：「雅典娜结晶」，「嵌入真爱谱中，
+ * 可以加强雅典娜守护的攻击力」→攻击力 ×1.01~×1.5。
  *
  * 售后服务：高频率激光全屏跟踪轰炸，索敌单个目标、3×3 群体伤害、可对空
  * （[AttackRoutes.GroupBombardTracking]）；拐卡名单是精灵龙加塔利亚神使的四转与终转
@@ -77,7 +73,7 @@ internal object AthenaGuardCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -98,7 +94,7 @@ internal object AthenaGuardCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -110,7 +106,7 @@ internal object AthenaGuardCard : DefenseCard {
         costImages = listOf("x12241a10", "x12241a20", "x12241a30", "x12241a40"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「星座碎片」。
     override val decompose: CardDecompose = constellationDecompose(
         currency = "星座碎片",
         forms = forms,
@@ -132,7 +128,7 @@ internal object AthenaGuardCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change；「索敌方式」是群轰追踪类的共同补充说明。
+    // 人话解释：「索敌方式」是群轰追踪类的共同补充说明。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "1/1/2"),
         CardTrait(title = "索敌方式", content = "全屏索敌单个目标，造成3×3群体伤害，可对空"),
@@ -146,8 +142,8 @@ internal object AthenaGuardCard : DefenseCard {
         "攻击力提升5%，星座卡收集点≥54可激活",
     )
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「雅典娜结晶」（0x14900027）补，
-    // 「嵌入真爱谱中，可以加强雅典娜守护的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「雅典娜结晶」（0x14900027），「嵌入真爱谱中，可以加强雅典娜守护的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "雅典娜结晶",
         image = "x14900027",

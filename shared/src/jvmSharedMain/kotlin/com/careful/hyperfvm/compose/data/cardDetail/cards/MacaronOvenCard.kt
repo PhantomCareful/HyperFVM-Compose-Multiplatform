@@ -23,16 +23,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.trackingSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 马卡龙烤箱：普通卡，CSV `card_data_1.csv` 的「马卡龙烤箱」一行。
+ * 马卡龙烤箱：普通卡。
  *
- * 形态：马卡龙烤箱 → 抹茶马卡龙烤箱 → 幻彩马卡龙烤箱。
- * 星级只有一条「攻击力」曲线，三个形态共用（CSV 的 `star` 单元格没按形态拆）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 没有可展示的分解兑换数据，也没有食神谱、图鉴与真爱结晶。
+ * 形态：马卡龙烤箱 → 抹茶马卡龙烤箱 → 幻彩马卡龙烤箱。星级只有一条「攻击力」曲线，三个形态共用
+ * （没有按形态拆）。技能 Lv0~Lv8 共 9 级。凭证一栏留空。没有可展示的分解兑换数据，
+ * 也没有食神谱、图鉴与真爱结晶。
  *
- * 售后服务：这张卡的拐卡名单是个特例——CSV 写的是「塔利亚神使 / 精灵龙」，
- * 两张都是追踪增幅（名单类）而不是投手增幅卡。所以只挂追踪增幅槽（[trackingSlot]）+ 全能增幅槽，
+ * 售后服务：这张卡的拐卡名单是个特例——拐卡名单写的是「塔利亚神使 / 精灵龙」，两张都是追踪增幅
+ * （名单类）而不是投手增幅卡。所以只挂追踪增幅槽（[trackingSlot]）+ 全能增幅槽，
  * 不挂投掷增幅槽；攻击路线也吃追踪增幅而不是投掷增幅（[AttackRoutes.TrackingRosterThrow]）。
  * 「追踪」在二转才解锁，但不转 / 一转打出的 3 行投掷物同样在追踪增幅名单里，槽位不分形态。
  */
@@ -71,7 +69,7 @@ internal object MacaronOvenCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -92,7 +90,7 @@ internal object MacaronOvenCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -108,7 +106,6 @@ internal object MacaronOvenCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "索敌范围", content = "3/3/5行中距离最近的鼠军"),
         CardTrait(title = "子弹范围", content = "3×3"),

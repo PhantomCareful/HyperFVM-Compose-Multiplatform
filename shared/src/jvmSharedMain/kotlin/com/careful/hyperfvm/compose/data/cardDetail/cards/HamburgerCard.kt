@@ -18,15 +18,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 汉堡包：普通卡（杂项类/吞噬类），CSV `card_data_1.csv` 的「汉堡包」一行。
+ * 汉堡包：普通卡（杂项类/吞噬类）。
  *
- * 形态：汉堡包 → 天椒双层堡（吞噬前方 3 格范围内部分老鼠）→ 牛肉双黑汉堡（消化后释放 5×5 范围毒气）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条「消化时间」曲线。
- * CSV 的 `skill` 写「该防御卡不支持技能」，技能表留空。
- * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
- * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。
- * 食神谱「美食豪华套餐」记在 [cookeries]；`additional_info` 的附加说明照抄进 [notes]。
- * 吞噬类没有拐卡数据：不挂拐卡槽位，也不做攻击力计算。
+ * 形态：汉堡包 → 天椒双层堡（吞噬前方 3 格范围内部分老鼠）→ 牛肉双黑汉堡（消化后释放 5×5
+ * 范围毒气）。星级曲线（0~16 星），只有一条「消化时间」曲线。这张卡不支持技能。
+ * 转职凭证按价格与解锁层数拆分。这张卡没有分解兑换数据。食神谱「美食豪华套餐」记在
+ * [cookeries]；附加说明照抄进 [notes]。吞噬类没有拐卡数据：不挂拐卡槽位，也不做攻击力计算。
  */
 internal object HamburgerCard : DefenseCard {
 
@@ -63,7 +60,7 @@ internal object HamburgerCard : DefenseCard {
         subCard = "中卡😭/好卡😀/好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，只有一条「消化时间」曲线。
+    // 星级：0~16 星，只有一条「消化时间」曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "消化时间",
@@ -84,13 +81,13 @@ internal object HamburgerCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    /** CSV 的 `skill` 写「该防御卡不支持技能」，技能表留空。 */
+    /** 这张卡不支持技能。 */
     override val skill: CardSkill = CardSkill.Unsupported
 
-    /** 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。 */
+    /** 这张卡没有分解兑换数据。 */
     override val decompose: CardDecompose? = null
 
-    // 转职凭证：凭证图从 card_desc.xml 反查，层数照 CSV 的「解锁层数」。
+    // 转职凭证按解锁层数拆分。
     override val certificates: List<TransferCertificate> = listOf(
         TransferCertificate(
             title = "一转凭证",
@@ -113,7 +110,7 @@ internal object HamburgerCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change，两条都按阶段拆出标题。
+    // 人话解释：两条都按阶段拆出标题。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "一转", content = "吞噬本格+前3格（无法作用于BOSS）"),
         CardTrait(title = "二转", content = "消化完释放5×5范围5次30伤害的毒气（0.5秒一次，持续2.5秒）"),

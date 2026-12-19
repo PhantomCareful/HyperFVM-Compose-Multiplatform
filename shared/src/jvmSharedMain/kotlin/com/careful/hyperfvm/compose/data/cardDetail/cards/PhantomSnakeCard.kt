@@ -27,19 +27,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 幻影蛇：生肖卡，CSV `card_data_4.csv` 的「幻影蛇」一行。
+ * 幻影蛇：生肖卡。
  *
- * 形态：幻影蛇 → 羽翼幻影蛇 → 金盔幻影蛇。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「不转」「一转」两条攻击力行分别对应不转与一转形态。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`decompose_*` 全是 0、`get_*` 非 0，
- * 说明这张卡不能在商店兑换，只能分解成宝珠。
- * 溅射记在 [traits]，子弹索敌机制照抄进 [notes]。
+ * 形态：幻影蛇 → 羽翼幻影蛇 → 金盔幻影蛇。星级曲线（0~16 星），「不转」「一转」
+ * 两条攻击力行分别对应不转与一转形态。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是
+ * 「生肖宝珠」；不能兑换，只能分解成宝珠。溅射记在 [traits]，子弹索敌机制照抄进 [notes]。
  *
  * 售后服务：投掷物在 3 行（金盔幻影蛇 5 行）范围内追踪老鼠（[AttackRoutes.TrackingThrow]）。
- * 「追踪」只是索敌方式，这张卡不属于追踪类，CSV 的拐卡名单只有「投手增幅卡」，
+ * 「追踪」只是索敌方式，这张卡不属于追踪类，拐卡名单只有「投手增幅卡」，
  * 所以吃的是投掷增幅而不是追踪增幅；投掷物不会被反弹，不挂反弹槽。
  */
 internal object PhantomSnakeCard : DefenseCard {
@@ -148,8 +143,8 @@ internal object PhantomSnakeCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「幻影蛇结晶」（0x14900126）补，
-    // 「嵌入真爱谱中，可以加强幻影蛇的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「幻影蛇结晶」（0x14900126），「嵌入真爱谱中，可以加强幻影蛇的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "幻影蛇结晶",
         image = "x14900126",

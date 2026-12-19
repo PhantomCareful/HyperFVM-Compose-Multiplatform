@@ -26,14 +26,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 火焰牛：生肖卡，产能类/主职产火/常规型，CSV `card_data_4.csv` 的「火焰牛」一行。
+ * 火焰牛：生肖卡，产能类/主职产火/常规型。
  *
- * 形态：火焰牛 → 幽蓝火焰牛 → 幻紫火焰牛。
- * 星级曲线只有一条产火间隔（25 → 9 秒）。
- * 技能「火苗产量」分两行：不转一轮（2 朵）与一转一轮（3 朵）
- * 是整轮产量，后面各补一列增幅产量。
- * 真爱结晶是生产型，直接加固定值；食神谱与图鉴 CSV 都没有记录。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」。
+ * 形态：火焰牛 → 幽蓝火焰牛 → 幻紫火焰牛。星级曲线只有一条产火间隔（25 → 9 秒）。技能
+ * 「火苗产量」分两行：不转一轮（2 朵）与一转一轮（3 朵）是整轮产量，后面各补一列增幅产量。
+ * 真爱结晶是生产型，直接加固定值；食神谱与图鉴都没有记录。分解兑换的货币是「生肖宝珠」。
  * 秒产分形态：不转、一转只有延迟秒产，二转放下即产火（落地秒产）。
  */
 internal object FlameOxCard : DefenseCard {
@@ -71,7 +68,7 @@ internal object FlameOxCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，一条产火间隔曲线（25 → 9 秒）。
+    // 星级：0~16 星，一条产火间隔曲线（25 → 9 秒）。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "产火间隔",
@@ -113,7 +110,7 @@ internal object FlameOxCard : DefenseCard {
         ),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -146,7 +143,7 @@ internal object FlameOxCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV additional_info 的「真爱结晶等级说明」，产火型固定加值。
+    // 真爱结晶：产火型固定加值。
     override val crystal: CardCrystal = CardCrystal(
         name = "火焰牛结晶",
         image = "x14900073",

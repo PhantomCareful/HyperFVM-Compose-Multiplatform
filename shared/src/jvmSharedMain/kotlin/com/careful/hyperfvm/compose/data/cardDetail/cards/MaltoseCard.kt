@@ -19,16 +19,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 麦芽糖：普通卡，承载类/棉花类，CSV `card_data_1.csv` 的「麦芽糖」一行。
+ * 麦芽糖：普通卡，承载类/棉花类。
  *
- * 形态：麦芽糖 → 莓莓麦芽糖（不消耗能量）；CSV 的二转写的是「暂未开放」，只记两个形态。
- * 星级表按 CSV 的 `star_detail` 拆两块：
- * 「体力」的 CSV 以万为单位（3.6 万 → 36000），迁过来直接写实际数值；
- * 「承受时长」带单位说明「单位为分钟」，两行分别是在岩浆/海底与毒气中的承受时长，
- * 岩浆/海底恒定 20 分钟。
- * 没有二转，转职凭证只有一转的两张（两张的解锁层数在 CSV 里都写 95）。
- * CSV 的 `transfer_change` 是「无」，没有转职变化的人话解释；
- * `additional_info` 是三条通用说明，进小贴士；没有食神谱、图鉴与分解兑换数据。
+ * 形态：麦芽糖 → 莓莓麦芽糖（不消耗能量）；二转暂未开放，只记两个形态。星级表拆两块：「体力」
+ * 的数值以万为单位（3.6 万 → 36000），迁过来直接写实际数值；「承受时长」带单位说明
+ * 「单位为分钟」，两行分别是在岩浆/海底与毒气中的承受时长，岩浆/海底恒定 20 分钟。没有二转，
+ * 转职凭证只有一转的两张（两张的解锁层数都写 95）。没有转职变化的人话解释；
+ * 附加说明是三条通用说明，进小贴士；没有食神谱、图鉴与分解兑换数据。
  *
  * 承载卡不发子弹、也不参与攻击力计算，拐槽留空。
  */
@@ -53,7 +50,7 @@ internal object MaltoseCard : DefenseCard {
         ),
     )
 
-    // 耗能取自 CSV 的 `price` 列：不转 55，一转后不耗能。
+    // 耗能：不转 55，一转后不耗能。
     override val profile: CardProfile = CardProfile(
         health = "可强化",
         cooldown = "技能可提升",
@@ -62,7 +59,7 @@ internal object MaltoseCard : DefenseCard {
         subCard = "差卡😡",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16；star_M / star_U 都是 null。
+    // 星级：0~16 星；M / U 没有数据。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "体力",
@@ -71,7 +68,7 @@ internal object MaltoseCard : DefenseCard {
                 StatRow(
                     label = "体力",
                     kind = StatKind.Health,
-                    // CSV 以万为单位（3.6 ~ 12.5 万），这里写实际数值。
+                    // 数值以万为单位（3.6 ~ 12.5 万），这里写实际数值。
                     values = stars(
                         36000.0, 38000.0, 40000.0, 42000.0, 45000.0, 48000.0, 51000.0, 57000.0,
                         63000.0, 69000.0, 77000.0, 85000.0, 93000.0, 101000.0, 109000.0, 117000.0,
@@ -89,7 +86,7 @@ internal object MaltoseCard : DefenseCard {
                 StatRow(
                     label = "岩浆/海底",
                     kind = StatKind.Other,
-                    // CSV 原文每格都是 20，承受时长封顶 20 分钟。
+                    // 每格都是 20，承受时长封顶 20 分钟。
                     values = stars(
                         20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0,
                         20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0,
@@ -111,7 +108,7 @@ internal object MaltoseCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "冷却时间",
         detail = "冷却时间",
@@ -123,7 +120,7 @@ internal object MaltoseCard : DefenseCard {
         costImages = listOf("x12258810", "x12258820", "x12258830", "x12258840"),
     )
 
-    /** 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。 */
+    /** 这张卡没有分解兑换数据。 */
     override val decompose: CardDecompose? = null
 
     // 转职凭证：二转还没开放，只有一转的两张（两张的解锁层数都写 95）。
@@ -139,7 +136,7 @@ internal object MaltoseCard : DefenseCard {
         ),
     )
 
-    /** CSV 的 `transfer_change` 是「无」，没有转职变化的人话解释。 */
+    /** 没有转职变化的人话解释。 */
     override val traits: List<CardTrait> = emptyList()
 
     override val cookeries: List<CardCookery> = emptyList()

@@ -21,7 +21,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 地心火栗：普通卡，产能类/主职产火/特殊型，CSV `card_data_1.csv` 的「地心火栗」一行。
+ * 地心火栗：普通卡，产能类/主职产火/特殊型。
  *
  * 形态：地心火栗 → 碳烤地心火栗 → 焦糖地心火栗。
  * 星级曲线是「火苗产量」的两行（不转 / 二转），不是产火间隔；产量固定、
@@ -65,7 +65,7 @@ internal object CoreChestnutCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，两行都是释放的火苗产量。
+    // 星级：0~16 星，两行都是释放的火苗产量。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "火苗产量(不转、二转)",
@@ -95,7 +95,7 @@ internal object CoreChestnutCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "准备时间",
         detail = "准备时间",
@@ -128,7 +128,6 @@ internal object CoreChestnutCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change 两条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "一转", content = "准备结束返还50火苗"),
         CardTrait(

@@ -26,25 +26,18 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 麻辣香锅：普通卡（喷壶类/咖啡喷壶类），CSV `card_data_1.csv` 的「麻辣香锅」一行。
+ * 麻辣香锅：普通卡（喷壶类/咖啡喷壶类）。
  *
- * 形态：麻辣香锅 → 孜然羊肉锅 → 酱香鱿鱼锅。
- * 转职凭证的价格与解锁层数照 CSV 原文，凭证图从 `card_desc.xml` 反查
- * （一转 60/70 层对应 A/B 两件，二转 80/90/100 层对应 A/B/C 三件）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），两行攻击力
- * （不转 / 一转）；`star_M` / `star_U` 没有数据。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
- * 没有可展示的分解兑换数据。
- * 食神谱「老北京涮锅」攻击力 +10%。
- * 真爱结晶按 `card_desc.xml` 的「麻辣香锅结晶」（0x14900018）补，
- * 「嵌入真爱谱中，可以加强麻辣香锅的攻击力」→ 攻击力 ×1.01~×1.5。
- * CSV 的 `corresponding_fusion_card_name` 是「酱香锅烤栗子」（x11700040），
- * 这张融合卡还没迁，迁完再补「相关卡片」。
+ * 形态：麻辣香锅 → 孜然羊肉锅 → 酱香鱿鱼锅。转职凭证按价格与解锁层数拆分（一转 60/70 层对应 A/B
+ * 两件，二转 80/90/100 层对应 A/B/C 三件）。星级曲线（0~16 星），两行攻击力（不转 / 一转）；M /
+ * U 没有数据。技能 Lv0~Lv8 共 9 级。没有可展示的分解兑换数据。食神谱「老北京涮锅」攻击力 +10%。
+ * 真爱结晶：「麻辣香锅结晶」（0x14900018），「嵌入真爱谱中，可以加强麻辣香锅的攻击力」→
+ * 攻击力 ×1.01~×1.5。对应融合卡是「酱香锅烤栗子」（x11700040），这张融合卡还没迁，迁完再补
+ * 「相关卡片」。
  *
- * 售后服务：蓄力后向前方区域喷出火焰墙，吃喷壶增幅（[AttackRoutes.SprayLine]）。
- * CSV 的拐卡名单是「喷壶增幅卡」：魔杖蛇与塔拉萨神使都只增幅「本行」的咖啡喷壶类
- * （塔拉萨终转放 4 张卡后变为全屏），挂喷壶与全能两个槽位；
- * 喷射物不是子弹，不挂平射 / 投掷 / 反弹槽。
+ * 售后服务：蓄力后向前方区域喷出火焰墙，吃喷壶增幅（[AttackRoutes.SprayLine]）。拐卡名单是
+ * 「喷壶增幅卡」：魔杖蛇与塔拉萨神使都只增幅「本行」的咖啡喷壶类（塔拉萨终转放 4
+ * 张卡后变为全屏），挂喷壶与全能两个槽位；喷射物不是子弹，不挂平射 / 投掷 / 反弹槽。
  */
 internal object SpicyHotpotCard : DefenseCard {
 
@@ -81,7 +74,7 @@ internal object SpicyHotpotCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，两行攻击力（不转在前、一转在后）。
+    // 星级：0~16 星，两行攻击力（不转在前、一转在后）。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -109,7 +102,7 @@ internal object SpicyHotpotCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -123,7 +116,6 @@ internal object SpicyHotpotCard : DefenseCard {
 
     override val decompose: CardDecompose? = null
 
-    // 凭证：CSV 的 transfer_certificate_info；图 id 取自 card_desc.xml 的同名道具。
     override val certificates: List<TransferCertificate> = listOf(
         TransferCertificate(
             title = "一转凭证",
@@ -146,7 +138,7 @@ internal object SpicyHotpotCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change，攻击距离与攻击范围各一条。
+    // 人话解释：攻击距离与攻击范围各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击距离", content = "4/4/5"),
         CardTrait(title = "攻击范围", content = "4×3/4×3/5×3"),
@@ -158,7 +150,7 @@ internal object SpicyHotpotCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「麻辣香锅结晶」（0x14900018）补。
+    // 真爱结晶：「麻辣香锅结晶」（0x14900018）。
     override val crystal: CardCrystal = CardCrystal(
         name = "麻辣香锅结晶",
         image = "x14900018",
@@ -166,7 +158,7 @@ internal object SpicyHotpotCard : DefenseCard {
         values = CrystalValues.Attack,
     )
 
-    // 附加说明取自 CSV 的 🤔 小节；食神谱已记在 [cookeries]。
+    // 食神谱已记在 [cookeries]。
     override val notes: String = """
         ## 附加说明
         - 火焰伤害次数不稳定，一般情况下为5次

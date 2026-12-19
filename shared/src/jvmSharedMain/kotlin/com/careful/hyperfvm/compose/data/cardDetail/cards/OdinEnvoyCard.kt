@@ -30,26 +30,21 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 奥丁神使：金卡（直线射击类/B型穿透类（可过火，可反弹）/A.直射类），
- * CSV `card_data_3.csv` 的「奥丁神使」一行。
+ * 奥丁神使：金卡（直线射击类/B型穿透类（可过火，可反弹）/A.直射类）。
  *
- * 形态：奥丁神使 → 奥丁圣神（三转）→ 主神·奥丁（四转）→ 至尊主神（终转）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星 + M / U），
- * 「不转攻击力」「三转攻击力」两条曲线；四转与终转的能力都是增加子弹数量，单发攻击力沿用三转行。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「神谕之石」；进化凭证是「主神奥丁进化凭证」。
- * 食神谱「普罗旺斯鱼汤」攻击力提升15%。
- * 真爱结晶按 `card_desc.xml` 的「主神结晶」（0x14900096）补，
- * 「嵌入真爱谱中，可以加强主神奥丁的攻击力」→ 攻击力 ×1.01~×1.5。
- * 穿透取自 additional_info 的 🪡穿透小节；💡讲故事小节记进 [notes]。
+ * 形态：奥丁神使 → 奥丁圣神（三转）→ 主神·奥丁（四转）→ 至尊主神（终转）。星级曲线（0~16 星 +
+ * M / U），「不转攻击力」「三转攻击力」两条曲线；四转与终转的能力都是增加子弹数量，
+ * 单发攻击力沿用三转行。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是「神谕之石」；
+ * 进化凭证是「主神奥丁进化凭证」。食神谱「普罗旺斯鱼汤」攻击力提升15%。真爱结晶：「主神结晶」
+ * （0x14900096），「嵌入真爱谱中，可以加强主神奥丁的攻击力」→ 攻击力 ×1.01~×1.5。
+ * 穿透取自附加说明的 🪡穿透小节；💡讲故事小节记进 [notes]。
  *
  * 售后服务：短矛子弹沿正前方直飞并附带穿透，能过火（吃平射增幅）、可被反弹吃反弹增伤
- * （[AttackRoutes.StraightPiercingFire]）；CSV 的拐卡名单是「平射增幅卡」
- * （图标 x1119015a 洛基神使），挂平射 / 全能 / 反弹三个槽位。
+ * （[AttackRoutes.StraightPiercingFire]）；拐卡名单是「平射增幅卡」（图标 x1119015a
+ * 洛基神使），挂平射 / 全能 / 反弹三个槽位。
  *
- * 相关卡片：CSV 的 `name_1_1` / `name_1_2` 锁的是两张材料卡的二转形态
- * （原子卖萌喵 / 炙烤五香灯笼鱼），两张都已构建，通过「相关卡片」双向互跳。
+ * 相关卡片：合成材料是两张材料卡的二转形态（原子卖萌喵 / 炙烤五香灯笼鱼），两张都已构建，通过
+ * 「相关卡片」双向互跳。
  */
 internal object OdinEnvoyCard : DefenseCard {
 
@@ -92,7 +87,7 @@ internal object OdinEnvoyCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U，两条攻击力曲线。
+    // 星级：0~16 星 + M / U，两条攻击力曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、三转)",
@@ -122,7 +117,7 @@ internal object OdinEnvoyCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -134,7 +129,7 @@ internal object OdinEnvoyCard : DefenseCard {
         costImages = listOf("x12259910", "x12259920", "x12259930", "x12259940"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「神谕之石」。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,
@@ -156,14 +151,14 @@ internal object OdinEnvoyCard : DefenseCard {
             DecomposeEntry(image = "x13631187", decompose = 28, exchange = 0),
             DecomposeEntry(image = "x13632187", decompose = 0, exchange = 116),
             DecomposeEntry(image = "x13633187", decompose = 0, exchange = 116),
-            // 进化凭证：`decompose_compose` / `get_compose`；图是「主神奥丁进化凭证」x12100900。
+            // 进化凭证：图是「主神奥丁进化凭证」x12100900。
             DecomposeEntry(image = "x12100900", decompose = 2, exchange = 0),
         ),
     )
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，子弹数量一条；穿透取自 additional_info 的 🪡穿透小节。
+    // 人话解释：子弹数量一条；穿透取自附加说明的 🪡穿透小节。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "2/2/3/4"),
         CardTrait(title = "穿透", content = "子弹附带穿透效果"),
@@ -175,8 +170,8 @@ internal object OdinEnvoyCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「主神结晶」（0x14900096）补，
-    // 「嵌入真爱谱中，可以加强主神奥丁的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「主神结晶」（0x14900096），「嵌入真爱谱中，可以加强主神奥丁的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "主神结晶",
         image = "x14900096",
@@ -184,14 +179,13 @@ internal object OdinEnvoyCard : DefenseCard {
         values = CrystalValues.Attack,
     )
 
-    // 附加说明取自 CSV additional_info 的 💡讲故事小节。
     override val notes: String = """
         ## 讲故事
         - 主神测试期的攻击力并不算强，进化后变弱，甚至可以称为“冥神2.0”。但正式更新时史诗级加强成现在所看到的强度
     """.trimIndent()
 
-    // 相关卡片：CSV 的 name_1_1 / name_1_2 是两张材料卡的二转形态（原子卖萌喵 / 炙烤五香灯笼鱼）；
-    // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：两张材料卡都是二转形态（原子卖萌喵 / 炙烤五香灯笼鱼）；写成 getter，
+    // 金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedMaterials(CuteMeowCatCard, GrilledLanternfishCard)
 

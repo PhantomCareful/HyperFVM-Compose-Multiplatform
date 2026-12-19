@@ -27,22 +27,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 赫斯提亚神使：金卡（喷壶类/咖啡喷壶类），CSV `card_data_3.csv` 的「赫斯提亚神使」一行。
+ * 赫斯提亚神使：金卡（喷壶类/咖啡喷壶类）。
  *
  * 形态：赫斯提亚神使 → 赫斯提亚圣神（三转）→ 圣火女神·赫斯提亚（四转）→ 至尊圣火女神（终转）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星 + M / U）：
- * 「不转攻击力」「三转攻击力」两条来自 CSV；终转增幅前的攻击力与三转相同，
- * 所以不占星级表的新行，只在增幅攻击力里补一列「终转」常驻。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；CSV 没记技能书，
- * 技能书图取分解兑换表里的 `decompose_image_id_skill_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「神谕之石」；物品名由卡种模板按行补齐。
- * 食神谱记在 [cookeries]。
+ * 星级曲线（0~16 星 + M / U）：「不转攻击力」「三转攻击力」两条；终转增幅前的攻击力与三转相同，
+ * 所以不占星级表的新行，只在增幅攻击力里补一列「终转」常驻。技能 Lv0~Lv8 共 9 级。
+ * 凭证一栏留空。分解兑换的货币是「神谕之石」。食神谱记在 [cookeries]。
  *
- * 售后服务：向前方 3 行释放神圣穿透型火焰，吃喷壶增幅（[AttackRoutes.SprayLine]）。
- * CSV 的拐卡名单是「喷壶增幅卡」：魔杖蛇与塔拉萨神使都只增幅「本行」的咖啡喷壶类
- * （塔拉萨终转放 4 张卡后变为全屏），挂喷壶与全能两个槽位；
- * 喷射物不是子弹，不挂平射 / 投掷 / 反弹槽。
+ * 售后服务：向前方 3 行释放神圣穿透型火焰，吃喷壶增幅（[AttackRoutes.SprayLine]）。拐卡名单是
+ * 「喷壶增幅卡」：魔杖蛇与塔拉萨神使都只增幅「本行」的咖啡喷壶类（塔拉萨终转放 4
+ * 张卡后变为全屏），挂喷壶与全能两个槽位；喷射物不是子弹，不挂平射 / 投掷 / 反弹槽。
  *
  * 档位增幅：[crossRowBoost] 是这张卡自己的叠加机制（终转生效，场上任意形态圣火女神
  * 凑满 8 只时攻击力 ×1.5）。星级表不加行，增幅攻击力里补一列「终转」常驻；
@@ -90,7 +84,7 @@ internal object HestiaEnvoyCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     // 大标题只写两条曲线：终转增幅前的攻击力与三转相同，不单列；
     // 终转叠满 8 只圣火女神的 ×1.5 由叠加增幅开关叠在增幅攻击力的「终转」列上。
     override val blocks: List<StatBlock> = listOf(
@@ -122,7 +116,7 @@ internal object HestiaEnvoyCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -134,7 +128,7 @@ internal object HestiaEnvoyCard : DefenseCard {
         costImages = listOf("x12267110", "x12267120", "x12267130", "x12267140"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「神谕之石」。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,
@@ -156,14 +150,12 @@ internal object HestiaEnvoyCard : DefenseCard {
             DecomposeEntry(image = "x13631267", decompose = 28, exchange = 0),
             DecomposeEntry(image = "x13632267", decompose = 28, exchange = 109),
             DecomposeEntry(image = "x13633267", decompose = 28, exchange = 109),
-            // 进化凭证：`decompose_compose` / `get_compose`。
             DecomposeEntry(image = "x12101900", decompose = 2, exchange = 0),
         ),
     )
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击范围", content = "3行"),
         CardTrait(title = "三转", content = "击杀灰烬、20%概率附带眩晕效果，眩晕2秒"),
@@ -177,7 +169,7 @@ internal object HestiaEnvoyCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 附加说明取自 CSV 的 🤔 小节；食神谱已记在 [cookeries]。
+    // 食神谱已记在 [cookeries]。
     override val notes: String = """
         ## 同类卡伤害叠加说明
         - 终转攻击力 = 基础攻击力 × (1 + 0.08 × (场上任意形态圣火女神数量 - 1))
@@ -186,9 +178,8 @@ internal object HestiaEnvoyCard : DefenseCard {
         - 可以攻击到幽灵鼠和非主流鼠，无法攻击到蛤蜊鼠
     """.trimIndent()
 
-    // 相关卡片：CSV 的 corresponding_golden_card_name 没有，但 base_info 的 name_1_1/name_1_2
-    // 指到这张金卡的两张原材料卡（二转形态）：岩浆烈焰龙与海鲜肥牛锅；
-    // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：两张原材料卡（二转形态）：岩浆烈焰龙与海鲜肥牛锅；写成 getter，
+    // 金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedMaterials(FlameDragonCard, BeefHotpotCard)
 

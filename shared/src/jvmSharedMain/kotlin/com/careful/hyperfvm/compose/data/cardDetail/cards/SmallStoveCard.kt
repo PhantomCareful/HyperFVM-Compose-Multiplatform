@@ -26,17 +26,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 小火炉：普通卡，产能类/主职产火/常规型，CSV `card_data_1.csv` 的「小火炉」一行。
+ * 小火炉：普通卡，产能类/主职产火/常规型。
  *
- * 形态：小火炉 → 日光炉 → 太阳能高效炉。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条产火间隔曲线。
- * 技能「火苗产量」分两行：不转一轮（单朵）与二转一轮（双朵），两行的数值都是整轮产量，
- * 单值由「一轮产量 ÷ 朵数」反推；一轮产量行后面由产火公式补一列增幅产量。
- * 食神谱「太阳饼」的火苗产量提升30% 乘在单值上；真爱结晶是生产型，直接加固定值。
+ * 形态：小火炉 → 日光炉 → 太阳能高效炉。星级曲线（0~16 星），只有一条产火间隔曲线。技能
+ * 「火苗产量」分两行：不转一轮（单朵）与二转一轮（双朵），两行的数值都是整轮产量，单值由
+ * 「一轮产量 ÷ 朵数」反推；一轮产量行后面由产火公式补一列增幅产量。食神谱「太阳饼」
+ * 的火苗产量提升30% 乘在单值上；真爱结晶是生产型，直接加固定值。
  * 售后服务的拐卡槽位只有产能增幅一类（炎焱兔）。
  *
- * 相关卡片：小火炉是合成阿波罗神使的原材料（[relatedGoldenCard]）；
- * CSV 里对应的融合卡「火炉菠萝面包」尚未重制，暂不列出。
+ * 相关卡片：小火炉是合成阿波罗神使的原材料（[relatedGoldenCard]）；对应的融合卡「火炉菠萝面包」
+ * 尚未重制，暂不列出。
  */
 internal object SmallStoveCard : DefenseCard {
 
@@ -73,7 +72,7 @@ internal object SmallStoveCard : DefenseCard {
         subCard = "差卡😡/好卡😀/好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，一条产火间隔曲线（25 → 9 秒）。
+    // 星级：0~16 星，一条产火间隔曲线（25 → 9 秒）。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "产火间隔",
@@ -139,7 +138,6 @@ internal object SmallStoveCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change 一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "产火朵数", content = "1/1/2"),
         CardTrait(
@@ -154,7 +152,7 @@ internal object SmallStoveCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV additional_info 的「真爱结晶等级说明」，产火型固定加值。
+    // 真爱结晶：产火型固定加值。
     override val crystal: CardCrystal = CardCrystal(
         name = "小火炉结晶",
         image = "x14900002",

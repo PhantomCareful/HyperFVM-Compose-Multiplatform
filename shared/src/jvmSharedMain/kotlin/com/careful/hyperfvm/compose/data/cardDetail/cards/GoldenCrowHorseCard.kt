@@ -24,21 +24,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 金乌马：生肖卡，CSV `card_data_4.csv` 的「金乌马」一行。
+ * 金乌马：生肖卡。
  *
- * 形态：金乌马 → 太阳金乌马 → 日冕金乌马。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「不转」「一转」两条攻击力行分别对应不转与一转形态。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`decompose_*` 与 `get_*` 都非 0，
- * 说明这张卡既能分解也能在商店兑换。
- * `card_desc.xml` 里没有金乌马结晶，真爱结晶一栏不写。
- * 溅射与击杀灰烬记在 [traits]，子弹分配规则照抄进 [notes]。
+ * 形态：金乌马 → 太阳金乌马 → 日冕金乌马。星级曲线（0~16 星），「不转」「一转」
+ * 两条攻击力行分别对应不转与一转形态。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是
+ * 「生肖宝珠」；既能分解也能在商店兑换。没有金乌马结晶，真爱结晶一栏不写。溅射与击杀灰烬记在
+ * [traits]，子弹分配规则照抄进 [notes]。
  *
- * 售后服务：投掷物在 3 行范围内追踪老鼠（[AttackRoutes.TrackingThrow]）。
- * 「追踪」只是索敌方式，这张卡不属于追踪类，CSV 的拐卡名单只有「投手增幅卡」，
- * 所以吃的是投掷增幅而不是追踪增幅；投掷物不会被反弹，不挂反弹槽。
+ * 售后服务：投掷物在 3 行范围内追踪老鼠（[AttackRoutes.TrackingThrow]）。「追踪」只是索敌方式，
+ * 这张卡不属于追踪类，拐卡名单只有「投手增幅卡」，所以吃的是投掷增幅而不是追踪增幅；
+ * 投掷物不会被反弹，不挂反弹槽。
  */
 internal object GoldenCrowHorseCard : DefenseCard {
 

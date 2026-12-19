@@ -29,19 +29,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 炙烤灯笼鱼：普通卡（管线类/三线类），CSV `card_data_1.csv` 的「炙烤灯笼鱼」一行。
+ * 炙烤灯笼鱼：普通卡（管线类/三线类）。
  *
- * 形态：炙烤灯笼鱼 → 炙烤辣灯笼鱼 → 炙烤五香灯笼鱼。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），没有 `star_M` / `star_U`。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
- * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。
- * 子弹带穿透（`additional_info` 的「穿透」小节），但没有附加说明。
+ * 形态：炙烤灯笼鱼 → 炙烤辣灯笼鱼 → 炙烤五香灯笼鱼。星级曲线（0~16 星），没有 M / U。技能
+ * Lv0~Lv8 共 9 级。转职凭证按价格与解锁层数拆分。这张卡没有分解兑换数据。子弹带穿透（附加说明的
+ * 「穿透」小节），但没有附加说明。
  *
  * 售后服务：三行子弹都沿正前方直飞（[AttackRoutes.ThreeLane]），全部吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤。
  *
- * 相关卡片：二转形态炙烤五香灯笼鱼是金卡奥丁神使的合成材料之一（CSV 的 corresponding_golden_card_name）。
+ * 相关卡片：二转形态炙烤五香灯笼鱼是金卡奥丁神使的合成材料之一。
  */
 internal object GrilledLanternfishCard : DefenseCard {
 
@@ -144,8 +141,8 @@ internal object GrilledLanternfishCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「炙烤灯笼鱼结晶」（0x14900112）补，
-    // 「嵌入真爱谱中，可以加强炙烤灯笼鱼的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「炙烤灯笼鱼结晶」（0x14900112），「嵌入真爱谱中，可以加强炙烤灯笼鱼的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "炙烤灯笼鱼结晶",
         image = "x14900112",
@@ -155,8 +152,8 @@ internal object GrilledLanternfishCard : DefenseCard {
 
     override val notes: String = ""
 
-    // 相关卡片：本卡是合成金卡奥丁神使的材料之一（CSV 的 corresponding_golden_card_name）；
-    // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：本卡是合成金卡奥丁神使的材料之一；写成 getter，金卡与原材料互相引用，
+    // 初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedGoldenCard(OdinEnvoyCard)
 

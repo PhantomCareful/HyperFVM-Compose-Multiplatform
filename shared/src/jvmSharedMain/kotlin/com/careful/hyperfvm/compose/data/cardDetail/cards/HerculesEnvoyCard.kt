@@ -29,30 +29,26 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 赫丘利神使：金卡（专业防空/纯对空类），CSV `card_data_3.csv` 的「赫丘利神使」一行。
+ * 赫丘利神使：金卡（专业防空/纯对空类）。
  *
- * 形态：赫丘利神使 → 赫丘利圣神 → 大力神·赫丘利 → 至尊大力神。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星）与 `star_M` / `star_U`：
- * `star_detail` 只有「不转攻击力」「三转攻击力」两行，四转与终转的能力都是增加子弹数量，
+ * 形态：赫丘利神使 → 赫丘利圣神 → 大力神·赫丘利 → 至尊大力神。星级曲线（0~16 星 + M / U）：
+ * 星级表只有「不转攻击力」「三转攻击力」两行，四转与终转的能力都是增加子弹数量，
  * 单发攻击力沿用三转行；星级表再补一行「终转攻击力」（数值同三转），
- * 因为只有终转形态吃宴飨女神的追踪增幅，增幅攻击力要单独出终转一列。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「神谕之石」；物品名从 `card_desc.xml` 反查。
- * 食神谱「冰糖葫芦」同时增幅大力神与本卡的材料糖葫芦炮弹，攻击力 +15%；
- * 真爱结晶按 `card_desc.xml` 的「大力神结晶」补成攻击型（1.01~1.5 倍）。
+ * 因为只有终转形态吃宴飨女神的追踪增幅，增幅攻击力要单独出终转一列。技能 Lv0~Lv8 共 9 级。
+ * 凭证一栏留空。分解兑换的货币是「神谕之石」。食神谱「冰糖葫芦」
+ * 同时增幅大力神与本卡的材料糖葫芦炮弹，攻击力 +15%；真爱结晶「大力神结晶」（攻击型，1.01~1.5
+ * 倍）。
  *
  * 售后服务：子弹追踪空中鼠军，吃追踪增幅（[AttackRoutes.AntiAirTracking]）。
  * 这一路有一条双向形态限制：
- * - 塔利亚神使只有四转（宴飨女神·塔利亚）与终转（至尊宴飨女神）形态能增幅，
- *   由 [antiAirTrackingSlot] 的候选形态限定；
+ * - 塔利亚神使只有四转（宴飨女神·塔利亚）与终转（至尊宴飨女神）形态能增幅，由
+ *   [antiAirTrackingSlot] 的候选形态限定
  * - 赫丘利神使自己只有终转形态的子弹在名单里，不转 / 三转 / 四转都不吃增幅。
  * 所以三条攻击力行各配一路：不转与三转（四转沿用三转行，同样不吃增幅）走纯对空路线，
  * 不乘任何外部倍率；只有补出来的「终转攻击力」一行带追踪增幅，塔利亚的倍率只乘进
  * 这一行的增幅攻击力列。
  *
- * 相关卡片：CSV 的 `name_1_1` / `name_1_2` 锁的是两张材料卡的二转形态
- * （狂暴防空喵 / 七彩糖葫芦弹）。
+ * 相关卡片：合成材料是两张材料卡的二转形态（狂暴防空喵 / 七彩糖葫芦弹）。
  */
 internal object HerculesEnvoyCard : DefenseCard {
 
@@ -95,8 +91,8 @@ internal object HerculesEnvoyCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
-    // 「终转攻击力」是补出来的一行：CSV 没有单独的终转数值（单发与三转相同），
+    // 星级：0~16 星 + M / U。
+    // 「终转攻击力」是补出来的一行：没有单独的终转数值（单发与三转相同），
     // 但只有终转形态吃宴飨女神的追踪增幅，增幅攻击力需要单独出一列。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
@@ -136,7 +132,7 @@ internal object HerculesEnvoyCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -148,7 +144,7 @@ internal object HerculesEnvoyCard : DefenseCard {
         costImages = listOf("x12258110", "x12258120", "x12258130", "x12258140"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「神谕之石」。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,
@@ -176,7 +172,6 @@ internal object HerculesEnvoyCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "2/2/3/4"),
         CardTrait(title = "溅射伤害", content = "15%/30%/30%/30%"),
@@ -190,8 +185,8 @@ internal object HerculesEnvoyCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「大力神结晶」（0x14900070）补，
-    // 「嵌入真爱谱中，可以加强大力神赫丘利的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「大力神结晶」（0x14900070），「嵌入真爱谱中，可以加强大力神赫丘利的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "大力神结晶",
         image = "x14900070",
@@ -204,8 +199,8 @@ internal object HerculesEnvoyCard : DefenseCard {
         - 攻击前摇0.55秒，可用于双塔100卡爆击
     """.trimIndent()
 
-    // 相关卡片：CSV 的 corresponding_golden_card_name 指到这张金卡的两张原材料卡（二转形态）；
-    // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：两张原材料卡（二转形态）；写成 getter，金卡与原材料互相引用，初始化值会在
+    // object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedMaterials(AntiAirCatCard, TanghuluCannonCard)
 

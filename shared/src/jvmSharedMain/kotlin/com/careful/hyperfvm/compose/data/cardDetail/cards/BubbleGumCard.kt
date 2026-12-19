@@ -20,14 +20,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 泡泡糖：普通卡，强力辅助类/变道控制聚怪，CSV `card_data_1.csv` 的「泡泡糖」一行。
+ * 泡泡糖：普通卡，强力辅助类/变道控制聚怪。
  *
- * 形态：泡泡糖 → 大大泡泡糖（泡泡持续时间延长）→ 萄萄泡泡糖（泡泡消失产生爆炸）。
- * 星级表按 CSV 的 `star_detail` 拆两块：冷却时间与体力。
- * 技能是准备时间（15 秒 → 5 秒），技能书图取自 `skill_image_id_*`。
- * CSV 的 `transfer_certificate_info` 是「无」，没有转职凭证；也没有分解兑换数据。
- * `transfer_change` 的两条（作用时间、二转消失伤害）进人话解释；
- * `additional_info` 的「无法放在水盘上」进小贴士。
+ * 形态：泡泡糖 → 大大泡泡糖（泡泡持续时间延长）→ 萄萄泡泡糖（泡泡消失产生爆炸）。星级表拆两块：
+ * 冷却时间与体力。技能是准备时间（15 秒 → 5 秒）。没有转职凭证；也没有分解兑换数据。
+ * 人话解释有两条（作用时间、二转消失伤害）；附加说明的「无法放在水盘上」进小贴士。
  *
  * 二转「萄萄泡泡糖」是融合卡「葡萄味软糖」初级融合的材料（[relatedFusionCard]）。
  * 这张卡不发子弹、也不参与攻击力计算，拐槽留空。
@@ -59,7 +56,7 @@ internal object BubbleGumCard : DefenseCard {
         ),
     )
 
-    // 耗能取自 CSV 的 `price` 列（三个形态都写 155）。
+    // 耗能（三个形态都写 155）。
     override val profile: CardProfile = CardProfile(
         health = "可强化",
         cooldown = "可强化",
@@ -68,7 +65,7 @@ internal object BubbleGumCard : DefenseCard {
         subCard = "中卡😭",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16；star_M / star_U 都是 null。
+    // 星级：0~16 星；M / U 没有数据。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "冷却时间",
@@ -104,7 +101,7 @@ internal object BubbleGumCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "准备时间",
         detail = "准备时间",
@@ -116,13 +113,13 @@ internal object BubbleGumCard : DefenseCard {
         costImages = listOf("x12258310", "x12258320", "x12258330", "x12258340"),
     )
 
-    /** 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。 */
+    /** 这张卡没有分解兑换数据。 */
     override val decompose: CardDecompose? = null
 
-    /** CSV 的 `transfer_certificate_info` 是「无」，没有转职凭证。 */
+    /** 没有转职凭证。 */
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，两条按作用时间与二转消失伤害拆开。
+    // 人话解释：两条按作用时间与二转消失伤害拆开。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "作用时间", content = "15/25/**15**秒"),
         CardTrait(title = "二转", content = "泡泡消失造成900灰烬伤害"),

@@ -27,24 +27,17 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 厨师虎：生肖卡，CSV `card_data_4.csv` 的「厨师虎」一行。
+ * 厨师虎：生肖卡。
  *
- * 形态：厨师虎 → 银牌厨师虎 → 金牌厨师虎。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条攻击力曲线。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；CSV 没记技能书，
- * 技能书图取分解兑换表里的 `decompose_image_id_skill_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`get_*` 除本体外全是 0，
- * 说明这张卡目前不可兑换。
- * 没有食神谱，也没有图鉴。
- * 真爱结晶按 `card_desc.xml` 的「厨师虎结晶」补，「嵌入真爱谱中，可以加强厨师虎的攻击力」→
+ * 形态：厨师虎 → 银牌厨师虎 → 金牌厨师虎。星级曲线（0~16 星），只有一条攻击力曲线。技能 Lv0~Lv8
+ * 共 9 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」；除本体外兑换数量全是 0，目前不可兑换。
+ * 没有食神谱，也没有图鉴。真爱结晶：「厨师虎结晶」，「嵌入真爱谱中，可以加强厨师虎的攻击力」→
  * 攻击力 ×1.01~×1.5。
  *
  * 售后服务：三向扇形子弹（0°、±35.26°，[AttackRoutes.SeaStarFiveWay]），
- * 五个方向的判定口径与海星类一致，五向 / 全能一视同仁，所以不分方向。
- * CSV 的拐卡名单只写了「五向增幅卡」，但名单比 5 方向类窄——
- * 只有三转及以后的弗雷神使能增幅这张卡（[multiDirectionFiveWaySlot]），
- * 龙须面 / 五谷丰登 / 五行蛇都不列；全能增幅照常挂。
+ * 五个方向的判定口径与海星类一致，五向 / 全能一视同仁，所以不分方向。拐卡名单只写了
+ * 「五向增幅卡」，但名单比 5 方向类窄——只有三转及以后的弗雷神使能增幅这张卡
+ * （[multiDirectionFiveWaySlot]），龙须面 / 五谷丰登 / 五行蛇都不列；全能增幅照常挂。
  * 子弹不可反弹，不挂反弹槽。
  */
 internal object ChefTigerCard : DefenseCard {
@@ -82,7 +75,7 @@ internal object ChefTigerCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -103,7 +96,7 @@ internal object ChefTigerCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -115,7 +108,7 @@ internal object ChefTigerCard : DefenseCard {
         costImages = listOf("x12259610", "x12259620", "x12259630", "x12259640"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -137,7 +130,7 @@ internal object ChefTigerCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，子弹数量、方向与溅射各一条。
+    // 人话解释：子弹数量、方向与溅射各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量(单方向)", content = "1/2/3"),
         CardTrait(title = "子弹方向", content = "0°、±35.26°"),
@@ -148,8 +141,8 @@ internal object ChefTigerCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「厨师虎结晶」（0x14900081）补，
-    // 「嵌入真爱谱中，可以加强厨师虎的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「厨师虎结晶」（0x14900081），「嵌入真爱谱中，可以加强厨师虎的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "厨师虎结晶",
         image = "x14900081",

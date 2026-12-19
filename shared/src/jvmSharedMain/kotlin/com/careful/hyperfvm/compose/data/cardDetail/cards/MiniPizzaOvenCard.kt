@@ -28,22 +28,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 迷你披萨炉：普通卡（直线射击类/A型穿透类（不可过火，不可反弹）/C.固定轨迹类），
- * CSV `card_data_1.csv` 的「迷你披萨炉」一行。
+ * 迷你披萨炉：普通卡（直线射击类/A型穿透类（不可过火，不可反弹）/C.固定轨迹类）。
  *
- * 形态：迷你披萨炉 → 香脆披萨炉 → 拉丝披萨炉。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「不转」「一转」两条攻击力行分别对应不转与一转形态。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
- * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。
- * 食神谱「多元料理」记在 [cookeries]。
- * 真爱结晶按 `card_desc.xml` 的「迷你披萨炉结晶」（0x14900117）补，
- * 「嵌入真爱谱中，可以加强迷你披萨炉的攻击力」→ 攻击力 ×1.01~×1.5。
+ * 形态：迷你披萨炉 → 香脆披萨炉 → 拉丝披萨炉。星级曲线（0~16 星），「不转」「一转」
+ * 两条攻击力行分别对应不转与一转形态。技能 Lv0~Lv8 共 9 级。转职凭证按价格与解锁层数拆分。
+ * 这张卡没有分解兑换数据。食神谱「多元料理」记在 [cookeries]。真爱结晶：「迷你披萨炉结晶」
+ * （0x14900117），「嵌入真爱谱中，可以加强迷你披萨炉的攻击力」→ 攻击力 ×1.01~×1.5。
  *
- * 售后服务：迷你披萨沿固定轨迹飞行（[AttackRoutes.FixedPath]），
- * CSV 的拐卡名单是「固定轨迹增幅卡」，挂固定轨迹槽（[fixedPathSlot]，
- * 音盒马 / 浮生茶 / 阿斯特神使三张任选）与全能槽（战旗马）；
+ * 售后服务：迷你披萨沿固定轨迹飞行（[AttackRoutes.FixedPath]），拐卡名单是「固定轨迹增幅卡」，
+ * 挂固定轨迹槽（[fixedPathSlot]，音盒马 / 浮生茶 / 阿斯特神使三张任选）与全能槽（战旗马）；
  * 子弹不可过火、不可反弹，不挂反弹槽。
  */
 internal object MiniPizzaOvenCard : DefenseCard {
@@ -81,7 +74,7 @@ internal object MiniPizzaOvenCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -111,7 +104,7 @@ internal object MiniPizzaOvenCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -147,7 +140,7 @@ internal object MiniPizzaOvenCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change，子弹数量一条；穿透取自 additional_info 的穿透小节。
+    // 人话解释：子弹数量一条；穿透取自附加说明的穿透小节。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "1/1/2"),
         CardTrait(title = "穿透", content = "子弹附带穿透效果"),
@@ -159,8 +152,8 @@ internal object MiniPizzaOvenCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「迷你披萨炉结晶」（0x14900117）补，
-    // 「嵌入真爱谱中，可以加强迷你披萨炉的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「迷你披萨炉结晶」（0x14900117），「嵌入真爱谱中，可以加强迷你披萨炉的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "迷你披萨炉结晶",
         image = "x14900117",

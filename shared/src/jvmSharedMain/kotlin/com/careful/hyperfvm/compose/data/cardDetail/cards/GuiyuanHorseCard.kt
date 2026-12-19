@@ -25,18 +25,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 归元马：生肖卡（追踪类/特殊追踪），CSV `card_data_4.csv` 的「归元马」一行。
+ * 归元马：生肖卡（追踪类/特殊追踪）。
  *
  * 形态：归元马 → 时空归元马（对鼠军的初始还原能力加强）→ 幻境归元马（范围扩大，子弹数量 +1）；
- * 利用时空回溯之力，将范围内距离最近的老鼠送回起点并初始还原。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条「攻击力」曲线。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；
- * CSV 没有 `skill_image_id`，技能书图取 `decompose_image_id_skill_*`。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；这张表的数据全是 0。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏留空；没有食神谱、图鉴与真爱结晶。
+ * 利用时空回溯之力，将范围内距离最近的老鼠送回起点并初始还原。星级曲线（0~16 星），只有一条
+ * 「攻击力」曲线。技能 Lv0~Lv8 共 9 级。分解兑换的货币是「生肖宝珠」；数量全是 0。
+ * 凭证一栏留空；没有食神谱、图鉴与真爱结晶。
  *
- * 售后服务：子弹走特殊追踪路线（[AttackRoutes.SpecialTracking]），吃追踪增幅（名单类）——
- * CSV 的拐卡名单是「莓果点心 / 香料虎 / 塔利亚神使」，三张不限形态全部可挂
+ * 售后服务：子弹走特殊追踪路线（[AttackRoutes.SpecialTracking]），吃追踪增幅（名单类）
+ * ——拐卡名单是「莓果点心 / 香料虎 / 塔利亚神使」，三张不限形态全部可挂
  * （[specialTrackingSlot]），另挂全能槽。与霹雳马共用这一组拐卡槽位。
  */
 internal object GuiyuanHorseCard : DefenseCard {
@@ -74,7 +71,7 @@ internal object GuiyuanHorseCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，只有一条「攻击力」曲线。
+    // 星级：0~16 星，只有一条「攻击力」曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -94,8 +91,7 @@ internal object GuiyuanHorseCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // CSV 没有 skill_image_id，技能书图取 decompose_image_id_skill_*。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -107,7 +103,7 @@ internal object GuiyuanHorseCard : DefenseCard {
         costImages = listOf("x12284210", "x12284220", "x12284230", "x12284240"),
     )
 
-    // 分解兑换：CSV 的 decompose_* / get_* 全部为 0，仍按模板铺满 12 行。
+    // 分解兑换：数量全是 0，仍按模板铺满 12 行。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -129,7 +125,7 @@ internal object GuiyuanHorseCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change；第二条同时说明索敌方式，归进「索敌方式」。
+    // 人话解释：第二条同时说明索敌方式，归进「索敌方式」。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击范围", content = "3/3/5行"),
         CardTrait(title = "子弹数量", content = "1/1/2"),

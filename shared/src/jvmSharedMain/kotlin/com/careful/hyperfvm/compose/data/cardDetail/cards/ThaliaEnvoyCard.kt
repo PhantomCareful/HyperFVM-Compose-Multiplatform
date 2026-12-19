@@ -27,14 +27,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 塔利亚神使：金卡，CSV `card_data_3.csv` 的「塔利亚神使」一行。
+ * 塔利亚神使：金卡。
  *
- * 形态：塔利亚神使 → 塔利亚圣神 → 宴飨女神·塔利亚 → 至尊宴飨女神。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），`star_M` / `star_U` 没有数据的列在页面上自动隐藏。
- * 品阶数据只有融合卡的 `star_fusion` 才有，这张卡没有。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「神谕之石」；物品名从 `card_desc.xml` 反查。
+ * 形态：塔利亚神使 → 塔利亚圣神 → 宴飨女神·塔利亚 → 至尊宴飨女神。凭证一栏留空。星级曲线（0~16
+ * 星），M / U 没有数据，页面上自动隐藏。这张卡没有品阶数据。技能 Lv0~Lv8 共 9 级。
+ * 分解兑换的货币是「神谕之石」。
  */
 internal object ThaliaEnvoyCard : DefenseCard {
 
@@ -77,7 +74,7 @@ internal object ThaliaEnvoyCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "增幅倍率",
@@ -120,7 +117,7 @@ internal object ThaliaEnvoyCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "冷却时间",
         detail = "冷却时间",
@@ -132,7 +129,7 @@ internal object ThaliaEnvoyCard : DefenseCard {
         costImages = listOf("x12263810", "x12263820", "x12263830", "x12263840"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「神谕之石」。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,
@@ -264,8 +261,8 @@ internal object ThaliaEnvoyCard : DefenseCard {
         baseRow = "三转倍率",
     )
 
-    // 相关卡片：CSV 的 corresponding_golden_card_name 指到这张金卡的两张原材料卡（二转形态）；
-    // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：两张原材料卡（二转形态）；写成 getter，金卡与原材料互相引用，初始化值会在
+    // object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedMaterials(BerryDessertCard, SpiceTigerCard)
 

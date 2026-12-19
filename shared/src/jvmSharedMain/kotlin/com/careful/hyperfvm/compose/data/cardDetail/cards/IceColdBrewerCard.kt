@@ -27,17 +27,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 冰块冷萃机：普通卡（追踪类/散点追踪），CSV `card_data_1.csv` 的「冰块冷萃机」一行。
+ * 冰块冷萃机：普通卡（追踪类/散点追踪）。
  *
  * 形态：冰块冷萃机 → 低温冷萃机 → 迅捷冷萃机；不转全屏发射冰块攻击最多 4 只老鼠，
- * 一转攻击附加溅射、子弹 +1，二转子弹可集火、子弹 +1。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），`star_M` / `star_U` 没有数据。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 转职凭证的价格与解锁层数照 CSV 原文，凭证图 id 取自 `card_desc.xml` 的同名道具
- * （冰块冷萃机(一转凭证A/B)、冰块冷萃机(二转凭证A/B/C)）。
- * 这张卡只在 `card_data_1.csv` 里有数据，且该表没有分解兑换字段，[decompose] 留空。
- * 食神谱「星云奶茶」攻击力 +20%。
- * 真爱结晶按 `card_desc.xml` 的「冰块冷萃机结晶」补。
+ * 一转攻击附加溅射、子弹 +1，二转子弹可集火、子弹 +1。星级曲线（0~16 星），M / U 没有数据。技能
+ * Lv0~Lv8 共 9 级。转职凭证按价格与解锁层数拆分（冰块冷萃机(一转凭证A/B)、
+ * 冰块冷萃机(二转凭证A/B/C)）。这张卡没有分解兑换数据。食神谱「星云奶茶」攻击力 +20%。
+ * 真爱结晶：「冰块冷萃机结晶」。
  *
  * 售后服务：冰块全屏飞向单个目标（[AttackRoutes.ScatterTracking]）；拐卡名单是
  * 莓果点心 + 精灵龙加塔利亚神使的四转与终转（[berryDessertThaliaLateTrackingSlot]），
@@ -78,7 +74,7 @@ internal object IceColdBrewerCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，只有一条「攻击力」曲线。
+    // 星级：0~16 星，只有一条「攻击力」曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -98,7 +94,7 @@ internal object IceColdBrewerCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；技能书是 skill_image_id_1..4。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -110,10 +106,10 @@ internal object IceColdBrewerCard : DefenseCard {
         costImages = listOf("x12264610", "x12264620", "x12264630", "x12264640"),
     )
 
-    // 这张卡只在 card_data_1.csv 里出现，该表没有 decompose_* / get_* 字段，没有可展示的分解数据。
+    // 这张卡没有分解兑换数据。
     override val decompose: CardDecompose? = null
 
-    // 转职凭证：价格与解锁层数照 CSV 的 transfer_certificate_info，凭证图取自 card_desc.xml。
+    // 转职凭证按价格与解锁层数拆分。
     override val certificates: List<TransferCertificate> = listOf(
         TransferCertificate(
             title = "一转凭证",
@@ -136,7 +132,7 @@ internal object IceColdBrewerCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change；「索敌方式」是散点追踪类的共同补充说明。
+    // 人话解释：「索敌方式」是散点追踪类的共同补充说明。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击上限", content = "4/5/6"),
         CardTrait(title = "一转", content = "冰块附加3×3范围20%溅射伤害"),
@@ -150,7 +146,7 @@ internal object IceColdBrewerCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「冰块冷萃机结晶」（0x14900116）补。
+    // 真爱结晶：「冰块冷萃机结晶」（0x14900116）。
     override val crystal: CardCrystal = CardCrystal(
         name = "冰块冷萃机结晶",
         image = "x14900116",

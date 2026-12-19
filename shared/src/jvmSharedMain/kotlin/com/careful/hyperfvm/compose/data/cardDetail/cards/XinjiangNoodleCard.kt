@@ -23,19 +23,17 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 新疆拉面：普通卡（杂项类/近战类/A.拳击类），CSV `card_data_1.csv` 的「新疆拉面」一行。
+ * 新疆拉面：普通卡（杂项类/近战类/A.拳击类）。
  *
- * 形态：新疆拉面 → 刀削拉面（威力提高50%）→ 真刀削拉面（攻击范围3格）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星）：「不转」「一转」两条
- * 攻击力行分别对应不转与一转形态（一转威力提高 50%）；二转沿用一转的攻击力。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级，标题与副标题都写「攻击间隔」。
- * 转职凭证照 CSV 的「价格 / 解锁层数」拆成单张凭证，凭证图从 `card_desc.xml` 反查。
- * 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。
- * 人话解释取自 `transfer_change`（攻击格数）；附加说明照 CSV 的 🤔 小节保存进 [notes]。
- * 没有食神谱、图鉴与真爱结晶。
+ * 形态：新疆拉面 → 刀削拉面（威力提高50%）→ 真刀削拉面（攻击范围3格）。星级曲线（0~16 星）：
+ * 「不转」「一转」两条攻击力行分别对应不转与一转形态（一转威力提高 50%）；
+ * 二转沿用一转的攻击力。技能 Lv0~Lv8 共 9 级，标题与副标题都写「攻击间隔」。
+ * 转职凭证按价格与解锁层数拆分。这张卡没有分解兑换数据。人话解释：攻击格数；附加说明保存在
+ * [notes]。没有食神谱、图鉴与真爱结晶。
  *
- * 售后服务：近身猛击前方敌人，没有子弹飞行过程，CSV 拐卡名单是「无」，走近战路线
- * （[AttackRoutes.MeleeStrike]）：吃不到任何名单类 / 子弹类增幅，只挂全能槽（[universalSlot]）。
+ * 售后服务：近身猛击前方敌人，没有子弹飞行过程，拐卡名单是「无」，走近战路线
+ * （[AttackRoutes.MeleeStrike]）：吃不到任何名单类 / 子弹类增幅，只挂全能槽
+ * （[universalSlot]）。
  */
 internal object XinjiangNoodleCard : DefenseCard {
 
@@ -72,8 +70,8 @@ internal object XinjiangNoodleCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，大标题写「攻击力(不转、一转)」，
-    // 两条曲线分别写进行行小标题；二转沿用一转的数值。
+    // 星级：0~16 星，大标题写「攻击力(不转、一转)」，两条曲线分别写进行行小标题；
+    // 二转沿用一转的数值。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -103,7 +101,7 @@ internal object XinjiangNoodleCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -115,10 +113,10 @@ internal object XinjiangNoodleCard : DefenseCard {
         costImages = listOf("x12240910", "x12240920", "x12240930", "x12240940"),
     )
 
-    // 这张卡只在 card_data_1.csv 里出现，该表没有 decompose_* / get_* 字段，没有可展示的分解数据。
+    // 这张卡没有分解兑换数据。
     override val decompose: CardDecompose? = null
 
-    // 转职凭证：凭证图从 card_desc.xml 反查，层数照 CSV 的「解锁层数」。
+    // 转职凭证按解锁层数拆分。
     override val certificates: List<TransferCertificate> = listOf(
         TransferCertificate(
             title = "一转凭证",
@@ -141,7 +139,6 @@ internal object XinjiangNoodleCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击格数", content = "3/3/4（包含自身所在格）"),
     )

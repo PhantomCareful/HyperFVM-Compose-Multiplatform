@@ -24,21 +24,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 仙笛马：生肖卡（追踪类/专注追踪），CSV `card_data_4.csv` 的「仙笛马」一行。
+ * 仙笛马：生肖卡（追踪类/专注追踪）。
  *
- * 形态：仙笛马 → 悠扬仙笛马 → 天籁仙笛马；在格子上悬浮吹奏仙乐，
- * 引导小飞马攻击精英鼠军，一转痛击 BOSS，二转小飞马 +3。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条「攻击力」曲线。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；
- * CSV 没有 `skill_image_id`，技能书图取 `decompose_image_id_skill_*`。
- * 技能名按 CSV 的 `skill` / `skill_detail` 写「攻击间隔」：四本技能书的描述写的是
- * 「[准备时间]」（等级越高准备时间越短），与 CSV 冲突，按 CSV 展示。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；这张表的数据全是 0。
+ * 形态：仙笛马 → 悠扬仙笛马 → 天籁仙笛马；在格子上悬浮吹奏仙乐，引导小飞马攻击精英鼠军，
+ * 一转痛击 BOSS，二转小飞马 +3。星级曲线（0~16 星），只有一条「攻击力」曲线。技能 Lv0~Lv8 共 9
+ * 级。技能名按「攻击间隔」：四本技能书的描述写的是「[准备时间]」（等级越高准备时间越短），
+ * 与技能书描述冲突，按技能名展示。凭证一栏留空。分解兑换的货币是「生肖宝珠」；数量全是 0。
  * 食神谱、图鉴与真爱结晶都没有。
  *
- * 售后服务：CSV 的拐卡名单是「无」，没有专属拐卡；但战旗马的全能增幅仍然生效，
- * 所以只挂全能槽（[universalSlot]）。飞马仍走攻击路线（[AttackRoutes.FocusTracking]），
+ * 售后服务：拐卡名单是「无」，没有专属拐卡；但战旗马的全能增幅仍然生效，所以只挂全能槽
+ * （[universalSlot]）。飞马仍走攻击路线（[AttackRoutes.FocusTracking]），
  * 星级表的攻击力照常展示。
  */
 internal object FluteHorseCard : DefenseCard {
@@ -76,7 +71,7 @@ internal object FluteHorseCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，只有一条「攻击力」曲线。
+    // 星级：0~16 星，只有一条「攻击力」曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -97,8 +92,7 @@ internal object FluteHorseCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // CSV 没有 skill_image_id，技能书图取 decompose_image_id_skill_*。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -110,7 +104,7 @@ internal object FluteHorseCard : DefenseCard {
         costImages = listOf("x122a0310", "x122a0320", "x122a0330", "x122a0340"),
     )
 
-    // 分解兑换：CSV 的 decompose_* / get_* 全部为 0，仍按模板铺满 12 行。
+    // 分解兑换：数量全是 0，仍按模板铺满 12 行。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -132,7 +126,7 @@ internal object FluteHorseCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change；索敌优先级取自 additional_info 的 🤔 小节。
+    // 人话解释：索敌优先级取自附加说明的 🤔 小节。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "3/3/6"),
         CardTrait(title = "一转", content = "对BOSS造成2.1倍伤害"),

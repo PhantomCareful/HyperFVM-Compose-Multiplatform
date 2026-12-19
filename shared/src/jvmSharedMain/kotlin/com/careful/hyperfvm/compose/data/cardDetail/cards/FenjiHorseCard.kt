@@ -25,21 +25,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 焚寂马：生肖卡（直线射击类/特殊直线类），CSV `card_data_4.csv` 的「焚寂马」一行。
+ * 焚寂马：生肖卡（直线射击类/特殊直线类）。
  *
- * 形态：焚寂马 → 星火焚寂马 → 烈日焚寂马。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星）：
- * 「直线子弹」「不转冲击波」「一转冲击波」三条攻击力行分别对应直线子弹与两种冲击波。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是
- * `decompose_image_id_skill_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`get_*` 全是 0，
- * 说明这张卡目前不可兑换。食神谱、图鉴与真爱结晶都没有。
+ * 形态：焚寂马 → 星火焚寂马 → 烈日焚寂马。星级曲线（0~16 星）：「直线子弹」「不转冲击波」
+ * 「一转冲击波」三条攻击力行分别对应直线子弹与两种冲击波。技能 Lv0~Lv8 共 9 级。凭证一栏留空。
+ * 分解兑换的货币是「生肖宝珠」；目前不可兑换。食神谱、图鉴与真爱结晶都没有。
  *
- * 售后服务：三条攻击力行分行配路（[AttackRoutes.StraightShockwave]）——只有「直线子弹」行
- * 能过火（吃平射增幅）、可被反弹并吃反弹增伤；命中后分裂出的穿透冲击波不吃平射、
- * 不可反弹，两行冲击波只吃内部四段与全能增幅。
- * CSV 的拐卡名单是「平射增幅卡」，挂平射 / 全能 / 反弹三个槽位。
+ * 售后服务：三条攻击力行分行配路（[AttackRoutes.StraightShockwave]）——只有「直线子弹」行能过火
+ * （吃平射增幅）、可被反弹并吃反弹增伤；命中后分裂出的穿透冲击波不吃平射、不可反弹，
+ * 两行冲击波只吃内部四段与全能增幅。拐卡名单是「平射增幅卡」，挂平射 / 全能 / 反弹三个槽位。
  */
 internal object FenjiHorseCard : DefenseCard {
 
@@ -76,8 +70,8 @@ internal object FenjiHorseCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，大标题写
-    // 「攻击力(直线子弹、不转冲击波、一转冲击波)」，直线子弹与两种冲击波各占一条曲线。
+    // 星级：0~16 星，大标题写「攻击力(直线子弹、不转冲击波、一转冲击波)」，
+    // 直线子弹与两种冲击波各占一条曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(直线子弹、不转冲击波、一转冲击波)",
@@ -127,7 +121,7 @@ internal object FenjiHorseCard : DefenseCard {
         costImages = listOf("x12280210", "x12280220", "x12280230", "x12280240"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需（全是 0）。
+    // 分解兑换：货币是「生肖宝珠」（数量全是 0）。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -149,8 +143,8 @@ internal object FenjiHorseCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，子弹数量、冲击波数与方向、冲击波攻击力各一条；
-    // 仅直线子弹可被反弹、可以过火按附加说明补两条。
+    // 人话解释：子弹数量、冲击波数与方向、冲击波攻击力各一条；仅直线子弹可被反弹、
+    // 可以过火按附加说明补两条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "1"),
         CardTrait(title = "冲击波数", content = "3/3/5"),
@@ -164,7 +158,6 @@ internal object FenjiHorseCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 附加说明取自 CSV additional_info 的 🤔 小节。
     override val notes: String = """
         ## 附加说明
         - 仅直线子弹反弹&过火，命中后分裂成穿透冲击波(可穿岩浆)

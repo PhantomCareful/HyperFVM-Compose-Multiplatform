@@ -28,18 +28,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 火箭猪：普通卡（追踪类/群轰追踪），CSV `card_data_4.csv` 的「火箭猪」一行。
+ * 火箭猪：普通卡（追踪类/群轰追踪）。
  *
- * 形态：火箭猪 → 运载火箭猪 → 反重力火箭猪。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「不转攻击力」「一转攻击力」两条曲线分别对应不转与一转及后续形态；
- * `star_M` / `star_U` 没有数据。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `decompose_image_id_skill_*`。
- * CSV 没有转职凭证，价格与层数写进 [decompose] 的兑换列。
- * 没有食神谱；图鉴记在 [collections]。
- * 真爱结晶按 `card_desc.xml` 的「火箭猪结晶」补，「嵌入真爱谱中，可以加强火箭猪的攻击力」→
- * 攻击力 ×1.01~×1.5。
- * 定身记在人话解释的一转条目里；CSV 的 🤔 附加说明与 💡 讲故事小节记进 [notes]。
+ * 形态：火箭猪 → 运载火箭猪 → 反重力火箭猪。星级曲线（0~16 星），「不转攻击力」「一转攻击力」
+ * 两条曲线分别对应不转与一转及后续形态；M / U 没有数据。技能 Lv0~Lv8 共 9 级。没有转职凭证，
+ * 价格与层数写进 [decompose] 的兑换列。没有食神谱；图鉴记在 [collections]。真爱结晶：
+ * 「火箭猪结晶」，「嵌入真爱谱中，可以加强火箭猪的攻击力」→攻击力 ×1.01~×1.5。
+ * 定身记在人话解释的一转条目里；附加说明与 💡 讲故事小节记进 [notes]。
  *
  * 售后服务：全屏追踪导弹，索敌单个目标、3×3 群体伤害、可对空
  * （[AttackRoutes.GroupBombardTracking]）；拐卡名单是香料虎（不限形态）与塔利亚神使
@@ -80,7 +75,7 @@ internal object RocketPigCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     // 大标题只写「攻击力」，两条曲线分别写进行小标题。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
@@ -111,7 +106,7 @@ internal object RocketPigCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -123,7 +118,7 @@ internal object RocketPigCard : DefenseCard {
         costImages = listOf("x12244910", "x12244920", "x12244930", "x12244940"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -145,7 +140,7 @@ internal object RocketPigCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change；「索敌方式」是群轰追踪类的共同补充说明。
+    // 人话解释：「索敌方式」是群轰追踪类的共同补充说明。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "2/2/3"),
         CardTrait(title = "一转", content = "炮弹附带定身效果，定身2秒"),
@@ -158,8 +153,8 @@ internal object RocketPigCard : DefenseCard {
         "攻速提升5%，猪年生肖卡收集点≥48可激活",
     )
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「火箭猪结晶」（0x14900061）补，
-    // 「嵌入真爱谱中，可以加强火箭猪的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「火箭猪结晶」（0x14900061），「嵌入真爱谱中，可以加强火箭猪的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "火箭猪结晶",
         image = "x14900061",
@@ -175,8 +170,8 @@ internal object RocketPigCard : DefenseCard {
         - 早期火箭猪虽然文字描述的子弹数是1/1/2，但实际子弹是2/2/3，也就是说bug修复前的火箭猪并不是放置数量少的时候多一发子弹，而是放置数量多的时候少一发子弹
     """.trimIndent()
 
-    // 相关卡片：CSV 的 corresponding_golden_card_name 指向「盖亚神使」（x1112065a），
-    // 这张金卡还没迁移，暂时没有反向入口；迁移后在这里补 relatedGoldenCard。
+    // 相关卡片：指向「盖亚神使」（x1112065a），这张金卡还没迁移，暂时没有反向入口；
+    // 迁移后在这里补 relatedGoldenCard。
     override val relatedCards: List<RelatedCard> = emptyList()
 
     // 拐卡名单：香料虎不限形态，塔利亚神使任意形态；再挂全能槽。

@@ -25,21 +25,17 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 耗油双菇：普通卡（专业防空/陆空兼备类/B），CSV `card_data_1.csv` 的「耗油双菇」一行。
+ * 耗油双菇：普通卡（专业防空/陆空兼备类/B）。
  *
- * 形态：耗油双菇 → 伯爵耗油双菇 → 皇家耗油双菇。
- * 转职凭证的价格与解锁层数照 CSV 原文，凭证图从 `card_desc.xml` 反查
- * （一转 25/25 层对应 A/B 两件，二转 50/50/50 层对应 A/B/C 三件）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），两行攻击力
- * （对空 / 对地，对空在前）；`star_M` / `star_U` 没有数据。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；
- * 技能书沿用同一套「耗油双菇」技能书（x12260410..40，融合卡热狗耗油双菇也用它）。
- * 没有可展示的分解兑换数据；`card_desc.xml` 里没有「耗油双菇结晶」，不挂结晶。
- * 食神谱「奇境下午茶」攻击力 +15%。
- * CSV 的 `corresponding_fusion_card_name` 是融合卡「热狗耗油双菇」，二转形态皇家耗油双菇
- * 参与那张卡的初级融合，已通过「相关卡片」互跳（[HotdogMushroomCard]）；没有对应金卡。
+ * 形态：耗油双菇 → 伯爵耗油双菇 → 皇家耗油双菇。转职凭证按价格与解锁层数拆分（一转 25/25 层对应
+ * A/B 两件，二转 50/50/50 层对应 A/B/C 三件）。星级曲线（0~16 星），两行攻击力（对空 / 对地，
+ * 对空在前）；M / U 没有数据。技能 Lv0~Lv8 共 9 级；技能书沿用同一套「耗油双菇」技能书
+ * （x12260410..40，融合卡热狗耗油双菇也用它）。没有可展示的分解兑换数据；没有「耗油双菇结晶」，
+ * 不挂结晶。食神谱「奇境下午茶」攻击力 +15%。对应融合卡是「热狗耗油双菇」，
+ * 二转形态皇家耗油双菇参与那张卡的初级融合，已通过「相关卡片」互跳（[HotdogMushroomCard]）；
+ * 没有对应金卡。
  *
- * 售后服务：对空对地都是直线炮弹，空地同级、对地可过火，CSV 的拐卡名单是「平射增幅卡」，
+ * 售后服务：对空对地都是直线炮弹，空地同级、对地可过火，拐卡名单是「平射增幅卡」，
  * 两行子弹都吃平射增幅（[AttackRoutes.GroundAirStraight]），挂平射与全能两个槽位；
  * 陆空兼备类不支持反弹，不挂反弹槽。
  */
@@ -78,7 +74,7 @@ internal object OysterMushroomCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，两行攻击力（对空在前、对地在后）。
+    // 星级：0~16 星，两行攻击力（对空在前、对地在后）。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(对空、对地)",
@@ -106,7 +102,7 @@ internal object OysterMushroomCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -120,7 +116,6 @@ internal object OysterMushroomCard : DefenseCard {
 
     override val decompose: CardDecompose? = null
 
-    // 凭证：CSV 的 transfer_certificate_info；图 id 取自 card_desc.xml 的同名道具。
     override val certificates: List<TransferCertificate> = listOf(
         TransferCertificate(
             title = "一转凭证",
@@ -143,7 +138,6 @@ internal object OysterMushroomCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "2+2/3+2/3+3（对空+对地）"),
     )
@@ -154,7 +148,7 @@ internal object OysterMushroomCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 附加说明取自 CSV 的 🤔 / 💡 小节；食神谱已记在 [cookeries]。
+    // 食神谱已记在 [cookeries]。
     override val notes: String = """
         ## 附加说明
         - 可同时发射对空对地的子弹
@@ -163,8 +157,7 @@ internal object OysterMushroomCard : DefenseCard {
         - 午茶庭院(日)地图刚出时，论坛有人说耗油双菇可以抵挡花瓣的攻击，按照我的理解TA应该是看花瓣没有一次性打死耗油双菇才下的结论，但其实这是因为花瓣伤害为50，就是大部分普通卡的体力，而耗油双菇体力为90，所以可以抵挡下1次花瓣的攻击
     """.trimIndent()
 
-    // 相关卡片：二转形态皇家耗油双菇参与融合卡热狗耗油双菇的初级融合
-    // （CSV 的 corresponding_fusion_card_name）；没有对应金卡。
+    // 相关卡片：二转形态皇家耗油双菇参与融合卡热狗耗油双菇的初级融合；没有对应金卡。
     override val relatedCards: List<RelatedCard>
         get() = relatedFusionCard(HotdogMushroomCard, CardStage.FusionInitial)
 

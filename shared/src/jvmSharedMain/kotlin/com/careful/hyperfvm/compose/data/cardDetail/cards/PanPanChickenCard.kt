@@ -20,13 +20,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 盘盘鸡：生肖卡，承载类/木盘类，CSV `card_data_4.csv` 的「盘盘鸡」一行。
+ * 盘盘鸡：生肖卡，承载类/木盘类。
  *
  * 形态：盘盘鸡 → 王者盘盘鸡（不消耗能量）→ 超神盘盘鸡（消失时产生十字范围爆炸）。
- * 星级表只有一条体力曲线，与木盘子同档。
- * CSV 没有 `skill_image_id`，技能书图取 `decompose_image_id_skill_*`。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；`get_*` 全是 0，只记分解所得。
- * CSV 的 `additional_info` 是「无」，没有食神谱、图鉴与附加说明。
+ * 星级表只有一条体力曲线，与木盘子同档。分解兑换的货币是「生肖宝珠」；只记分解所得。
+ * 没有食神谱、图鉴与附加说明。
  *
  * 承载卡不发子弹、也不参与攻击力计算，拐槽留空。
  */
@@ -57,7 +55,7 @@ internal object PanPanChickenCard : DefenseCard {
         ),
     )
 
-    // 耗能取自 CSV 的 `price` 列：不转 25，一转后不耗能。
+    // 耗能：不转 25，一转后不耗能。
     override val profile: CardProfile = CardProfile(
         health = "可强化",
         cooldown = "技能可提升",
@@ -66,7 +64,7 @@ internal object PanPanChickenCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16；star_M / star_U 都是 null。
+    // 星级：0~16 星；M / U 没有数据。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "体力",
@@ -87,7 +85,7 @@ internal object PanPanChickenCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "冷却时间",
         detail = "冷却时间",
@@ -99,7 +97,7 @@ internal object PanPanChickenCard : DefenseCard {
         costImages = listOf("x12242c10", "x12242c20", "x12242c30", "x12242c40"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需（全是 0）。
+    // 分解兑换：货币是「生肖宝珠」（数量全是 0）。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -121,7 +119,6 @@ internal object PanPanChickenCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "二转", content = "死亡造成3×3灰烬爆炸，不可铲触"),
     )

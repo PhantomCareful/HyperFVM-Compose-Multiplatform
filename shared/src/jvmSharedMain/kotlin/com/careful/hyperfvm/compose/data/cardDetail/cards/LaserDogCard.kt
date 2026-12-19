@@ -27,26 +27,22 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 激光汪：生肖卡（直线射击类/特殊直线类），CSV `card_data_4.csv` 的「激光汪」一行。
+ * 激光汪：生肖卡（直线射击类/特殊直线类）。
  *
- * 形态：激光汪 → 高频激光汪 → 超频激光汪。
- * 游戏内一共有三个成长阶段（每 30 秒自动成长一次，共成长 2 次），三个阶段的攻击力
- * 各是一条曲线：星级表按 CSV 的 `star_detail` 分成「1阶段」「2阶段」「3阶段」三条行
- * （0~16 星）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级：CSV 的 `skill_detail`
- * 把 1 阶段与 2/3 阶段的攻击间隔分成两列排开，技能书是 `decompose_image_id_skill_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」，本体 / 技能书 / 凭证都有数值。
- * 食神谱没有；图鉴是「攻速提升5%」。
+ * 形态：激光汪 → 高频激光汪 → 超频激光汪。游戏内一共有三个成长阶段（每 30 秒自动成长一次，
+ * 共成长 2 次），三个阶段的攻击力各是一条曲线：星级表分成「1阶段」「2阶段」「3阶段」三条行
+ * （0~16 星）。技能 Lv0~Lv8 共 9 级：原表把 1 阶段与 2/3 阶段的攻击间隔分成两列排开。
+ * 凭证一栏留空。分解兑换的货币是「生肖宝珠」，本体 / 技能书 / 凭证都有数值。食神谱没有；图鉴是
+ * 「攻速提升5%」。
  *
- * 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「激光汪结晶」（0x14900052）补，
- * 「嵌入真爱谱中，可以加强激光汪的攻击力」→ 攻击力 ×1.01~×1.5。
+ * 真爱结晶：「激光汪结晶」（0x14900052），「嵌入真爱谱中，可以加强激光汪的攻击力」→
+ * 攻击力 ×1.01~×1.5。
  *
- * 售后服务：CSV 的拐卡名单是「无」：没有专属拐卡（名单类 / 子弹类增幅都吃不到），
- * 所有形态的子弹也不能被反弹，所以只挂全能槽（[universalSlot]）——战旗马的全能增幅
- * 仍然生效；三个阶段的攻击力行共用单向直线路线（[AttackRoutes.StraightLineNoAmplifier]，
- * 只吃全能增幅），「各种数据」里照常出三条增幅攻击力列。
- * 图鉴的「攻速提升5%」在技能表里按帧折算两列攻击间隔：省下的帧数向下取整，不足 1 帧不生效。
+ * 售后服务：拐卡名单是「无」：没有专属拐卡（名单类 / 子弹类增幅都吃不到），
+ * 所有形态的子弹也不能被反弹，所以只挂全能槽（[universalSlot]）——战旗马的全能增幅仍然生效；
+ * 三个阶段的攻击力行共用单向直线路线（[AttackRoutes.StraightLineNoAmplifier]，只吃全能增幅），
+ * 「各种数据」里照常出三条增幅攻击力列。图鉴的「攻速提升5%」在技能表里按帧折算两列攻击间隔：
+ * 省下的帧数向下取整，不足 1 帧不生效。
  */
 internal object LaserDogCard : DefenseCard {
 
@@ -83,8 +79,7 @@ internal object LaserDogCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，大标题写「攻击力(1阶段、2阶段、3阶段)」，
-    // 三个成长阶段各占一条曲线。
+    // 星级：0~16 星，大标题写「攻击力(1阶段、2阶段、3阶段)」，三个成长阶段各占一条曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(1阶段、2阶段、3阶段)",
@@ -123,8 +118,7 @@ internal object LaserDogCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill_detail 把「1阶段」「2/3阶段」分两行，技能表按两列排开，
-    // Lv0~Lv8 共 9 级；技能书图取 decompose_image_id_skill_1..4。
+    // 技能：把「1阶段」「2/3阶段」分两行，技能表按两列排开，Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔(1阶段、2/3阶段)",
         detail = "",
@@ -149,7 +143,7 @@ internal object LaserDogCard : DefenseCard {
         ),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -171,7 +165,7 @@ internal object LaserDogCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，中路与侧路子弹数量各一条。
+    // 人话解释：中路与侧路子弹数量各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "中路子弹数量", content = "1/2/2"),
         CardTrait(title = "侧路子弹数量", content = "1/2/3**（仅第3阶段存在侧路子弹）**"),
@@ -185,8 +179,8 @@ internal object LaserDogCard : DefenseCard {
         "攻速提升5%，狗年生肖卡收集点≥24可激活",
     )
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「激光汪结晶」（0x14900052）补，
-    // 「嵌入真爱谱中，可以加强激光汪的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「激光汪结晶」（0x14900052），「嵌入真爱谱中，可以加强激光汪的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "激光汪结晶",
         image = "x14900052",
@@ -194,7 +188,7 @@ internal object LaserDogCard : DefenseCard {
         values = CrystalValues.Attack,
     )
 
-    // 附加说明取自 CSV additional_info 里第一个 🤔 小节；图鉴加成不在这里。
+    // 图鉴加成不在这里。
     override val notes: String = """
         ## 附加说明
         - 每30秒成长一次

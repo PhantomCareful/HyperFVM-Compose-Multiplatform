@@ -30,14 +30,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 天秤座精灵：星座卡，CSV `card_data_4.csv` 的「天秤座精灵」一行。
+ * 天秤座精灵：星座卡。
  *
- * 形态：天秤座精灵 → 天秤座战将 → 天秤座星宿。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「星座碎片」；物品名从 `card_desc.xml` 反查。
- * 食神谱「川香冒菜」的攻击力加成参与攻击力公式；图鉴的「攻速提升5%」参与技能表的攻速计算。
+ * 形态：天秤座精灵 → 天秤座战将 → 天秤座星宿。星级曲线（0~16 星）。技能 Lv0~Lv8 共 9 级。
+ * 凭证一栏留空。分解兑换的货币是「星座碎片」。食神谱「川香冒菜」的攻击力加成参与攻击力公式；
+ * 图鉴的「攻速提升5%」参与技能表的攻速计算。
  *
  * 售后服务：子弹全部往前后两个方向直飞（[AttackRoutes.ForwardBack]），吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤。这张卡同时是「阿瑞斯神使」的原材料，相关卡片里能跳过去。
@@ -144,8 +141,8 @@ internal object LibraElfCard : DefenseCard {
         "攻速提升5%，星座卡收集点≥36可激活",
     )
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「天秤座结晶」（0x14900023）补，
-    // 「嵌入真爱谱中，可以加强天秤座的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「天秤座结晶」（0x14900023），「嵌入真爱谱中，可以加强天秤座的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "天秤座结晶",
         image = "x14900023",

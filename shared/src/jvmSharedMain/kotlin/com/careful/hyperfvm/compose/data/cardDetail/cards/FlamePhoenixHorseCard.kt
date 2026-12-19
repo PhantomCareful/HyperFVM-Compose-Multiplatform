@@ -26,22 +26,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 炎凰马：生肖卡（直线射击类/A型穿透类（不可过火，不可反弹）/C.固定轨迹类），
- * CSV `card_data_4.csv` 的「炎凰马」一行。
+ * 炎凰马：生肖卡（直线射击类/A型穿透类（不可过火，不可反弹）/C.固定轨迹类）。
  *
- * 形态：炎凰马 → 白炽炎凰马 → 焚天炎凰马。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「不转」「二转」两条攻击力行分别对应不转与二转形态（一转没有单独的曲线）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；CSV 没记技能书，
- * 技能书图取分解兑换表里的 `decompose_image_id_skill_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏留空。
- * 分解兑换取自 `decompose_*` / `get_*`：两组数量全是 0（游戏里还没上架），照录 12 行。
- * 食神谱「米其林雀烧」记在 [cookeries]。
- * `card_desc.xml` 里没有这张卡的结晶道具，真爱结晶留空。
+ * 形态：炎凰马 → 白炽炎凰马 → 焚天炎凰马。星级曲线（0~16 星），「不转」「二转」
+ * 两条攻击力行分别对应不转与二转形态（一转没有单独的曲线）。技能 Lv0~Lv8 共 9 级。
+ * 凭证一栏留空。分解兑换：两组数量全是 0（游戏里还没上架），照录 12 行。食神谱「米其林雀烧」
+ * 记在 [cookeries]。真爱结晶留空：没有这张卡的结晶道具。
  *
- * 售后服务：火凤凰沿固定轨迹飞行（[AttackRoutes.FixedPath]），
- * CSV 的拐卡名单是「固定轨迹增幅卡」，挂固定轨迹槽（[fixedPathSlot]，
- * 音盒马 / 浮生茶 / 阿斯特神使三张任选）与全能槽（战旗马）；
+ * 售后服务：火凤凰沿固定轨迹飞行（[AttackRoutes.FixedPath]），拐卡名单是「固定轨迹增幅卡」，
+ * 挂固定轨迹槽（[fixedPathSlot]，音盒马 / 浮生茶 / 阿斯特神使三张任选）与全能槽（战旗马）；
  * 子弹不可过火、不可反弹，不挂反弹槽。
  */
 internal object FlamePhoenixHorseCard : DefenseCard {
@@ -79,7 +72,7 @@ internal object FlamePhoenixHorseCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、二转)",
@@ -109,8 +102,7 @@ internal object FlamePhoenixHorseCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // 技能书图取分解兑换表里的 decompose_image_id_skill_1..4。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -122,7 +114,7 @@ internal object FlamePhoenixHorseCard : DefenseCard {
         costImages = listOf("x12291210", "x12291220", "x12291230", "x12291240"),
     )
 
-    // 分解兑换：CSV 的 decompose_* / get_* 两组数量全是 0，照录 12 行。
+    // 分解兑换：两组数量全是 0，照录 12 行。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -144,7 +136,7 @@ internal object FlamePhoenixHorseCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，子弹数量、一转竖向子弹与二转击杀灰烬各一条。
+    // 人话解释：子弹数量、一转竖向子弹与二转击杀灰烬各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量(单方向)", content = "1"),
         CardTrait(

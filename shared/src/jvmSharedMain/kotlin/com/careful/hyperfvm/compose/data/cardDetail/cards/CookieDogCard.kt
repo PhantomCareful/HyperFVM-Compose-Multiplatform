@@ -19,17 +19,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 饼干汪：生肖卡，竞技类，CSV `card_data_4.csv` 的「饼干汪」一行。
+ * 饼干汪：生肖卡，竞技类。
  *
- * 形态：饼干汪 → 冲锋饼干汪（耗能减少 35）→ 加农饼干汪（攻击前方第 9、10 两格区域）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_0..16`（0~16 星），只有一条攻击力曲线。
- * CSV 的 16 星一格是 10（比 15 星的 95 还低），明显是被截断的脏数据，
- * 这一格留空，等数据源修好再补。
- * CSV 的 `skill` 写的是「该防御卡不支持技能」，技能一栏不展示。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；技能书一格在数据包里只有占位图，
- * `get_*` 只有本体与一转 / 二转凭证有数。
- * 没有食神谱，也没有图鉴，也没有真爱结晶。
+ * 形态：饼干汪 → 冲锋饼干汪（耗能减少 35）→ 加农饼干汪（攻击前方第 9、10 两格区域）。星级曲线
+ * （0~16 星），只有一条攻击力曲线。16 星一格是 10（比 15 星的 95 还低），明显是被截断的脏数据，
+ * 这一格留空，等数据源修好再补。这张卡不支持技能。凭证一栏留空。分解兑换的货币是「生肖宝珠」；
+ * 技能书是占位图，只有本体与一转 / 二转凭证有数。没有食神谱、图鉴与真爱结晶。
  *
  * 售后服务：竞技类直接攻击对方区域（不可与烧鸡共用），自己不发子弹，
  * 既不挂拐卡槽位，也不做攻击力计算。
@@ -69,8 +64,8 @@ internal object CookieDogCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
-    // 16 星一格是 CSV 的脏数据（10），留空。
+    // 星级：0~16 星。
+    // 16 星一格是脏数据（10），留空。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -93,7 +88,7 @@ internal object CookieDogCard : DefenseCard {
 
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「生肖宝珠」。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

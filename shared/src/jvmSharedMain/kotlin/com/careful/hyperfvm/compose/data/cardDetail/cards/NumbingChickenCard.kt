@@ -22,18 +22,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 椒麻靓仔鸡：普通卡（追踪类/特殊追踪），CSV `card_data_1.csv` 的「椒麻靓仔鸡」一行。
+ * 椒麻靓仔鸡：普通卡（追踪类/特殊追踪）。
  *
- * 形态：椒麻靓仔鸡 → 酥麻靓仔鸡（攻击附加 3×3 溅射伤害）→ 变态辣仔鸡（麻辣电流 +1，攻击范围扩大）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），只有一条「攻击力」曲线。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * `card_data_1.csv` 没有分解字段、CSV 的 `transfer_certificate_info` 是「无」，
- * 分解与凭证两栏都留空（`card_desc.xml` 有一转 / 二转凭证道具图，但没有价格与解锁层数）；
- * 食神谱、图鉴与真爱结晶都没有。
- * 索敌细节（additional_info 第 3 条）提成「索敌方式」，附加说明只留前两条。
+ * 形态：椒麻靓仔鸡 → 酥麻靓仔鸡（攻击附加 3×3 溅射伤害）→ 变态辣仔鸡（麻辣电流 +1，
+ * 攻击范围扩大）。星级曲线（0~16 星），只有一条「攻击力」曲线。技能 Lv0~Lv8 共 9 级。
+ * 没有转职凭证，也没有分解兑换数据（有一转 / 二转凭证道具图，但没有价格与解锁层数）；食神谱、
+ * 图鉴与真爱结晶都没有。索敌细节（附加说明第 3 条）提成「索敌方式」，附加说明只留前两条。
  *
- * 售后服务：CSV 的拐卡名单是「无」，没有专属拐卡；但战旗马的全能增幅仍然生效，
- * 所以只挂全能槽（[universalSlot]）。麻辣电流走特殊追踪路线（[AttackRoutes.SpecialTracking]），
+ * 售后服务：拐卡名单是「无」，没有专属拐卡；但战旗马的全能增幅仍然生效，所以只挂全能槽
+ * （[universalSlot]）。麻辣电流走特殊追踪路线（[AttackRoutes.SpecialTracking]），
  * 星级表的攻击力照常展示。
  */
 internal object NumbingChickenCard : DefenseCard {
@@ -71,7 +68,7 @@ internal object NumbingChickenCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，只有一条「攻击力」曲线。
+    // 星级：0~16 星，只有一条「攻击力」曲线。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -91,7 +88,7 @@ internal object NumbingChickenCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；技能书是 skill_image_id_1..4。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -103,13 +100,13 @@ internal object NumbingChickenCard : DefenseCard {
         costImages = listOf("x122a0710", "x122a0720", "x122a0730", "x122a0740"),
     )
 
-    // 这张卡只在 card_data_1.csv 里出现，该表没有 decompose_* / get_* 字段，没有可展示的分解数据。
+    // 这张卡没有分解兑换数据。
     override val decompose: CardDecompose? = null
 
-    // CSV 的 transfer_certificate_info 是「无」：card_desc.xml 有一转 / 二转凭证道具图，但没有价格与解锁层数。
+    // 有一转 / 二转凭证道具图，但没有价格与解锁层数。
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change；索敌细节取自 additional_info 第 3 条。
+    // 人话解释：索敌细节取自附加说明第 3 条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击范围", content = "3×3/3×3/5×5"),
         CardTrait(title = "子弹数量", content = "1/1/2"),

@@ -28,7 +28,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 热狗耗油双菇：融合卡（专业防空/陆空兼备类/B），CSV `card_data_2.csv` 的「热狗耗油双菇」一行。
+ * 热狗耗油双菇：融合卡（专业防空/陆空兼备类/B）。
  *
  * 形态：热狗耗油双菇 → 喷壶耗油双菇 → 糖葫芦耗油双菇（初级 / 深度 / 灵魂融合）。
  * 合成材料：皇家耗油双菇（耗油双菇二转，见 [OysterMushroomCard]）+ 热狗榴弹炮
@@ -36,25 +36,21 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 见 [CoffeeKettleCard]）→ 喷壶耗油双菇；七彩糖葫芦弹（糖葫芦炮弹二转，见 [TanghuluCannonCard]）
  * → 糖葫芦耗油双菇。四张材料卡通过「相关卡片」互跳。
  *
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），两行攻击力
- * （对地 / 对空，对地在前）；`star_M` / `star_U` 没有数据。
- * 品阶数据取自 CSV 的 `star_fusion`：初级对地 / 初级对空 / 深度对地 / 灵魂对空四行，
- * 四行共用一张表——大标题「附加攻击力」，行标签按「形态·对地 / 对空」写
- * （「初级融合·对地」「初级融合·对空」「深度融合·对地」「灵魂融合·对空」）。
- * 四行按行附加攻击力参与「售后服务」里的计算（[FusionEffect.PrimaryGroundAttack] /
- * [FusionEffect.PrimaryAirAttack] / [FusionEffect.DeepGroundAttack] /
- * [FusionEffect.SoulAirAttack]），按品阶滑杆与三个开关分到对应行；CSV 的「对地 / 对空附加总和」
- * 是初级 + 深度 / 灵魂手动相加的结果，不迁移，界面按当前开关现算。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
- * 融合卡没有转职凭证；没有结晶。
- * 食神谱「奇境下午茶」攻击力 +15%。
- * 穿透记在人话解释的深度融合条目里；🤔 / 💡 小节记进 [notes]。
+ * 星级曲线（0~16 星），两行攻击力（对地 / 对空，对地在前）；M / U 没有数据。品阶数据：
+ * 初级对地 / 初级对空 / 深度对地 / 灵魂对空四行，四行共用一张表——大标题「附加攻击力」，行标签按
+ * 「形态·对地 / 对空」写（「初级融合·对地」「初级融合·对空」「深度融合·对地」
+ * 「灵魂融合·对空」）。四行按行附加攻击力参与「售后服务」里的计算
+ * （[FusionEffect.PrimaryGroundAttack] /[FusionEffect.PrimaryAirAttack] /
+ * [FusionEffect.DeepGroundAttack] /[FusionEffect.SoulAirAttack]），
+ * 按品阶滑杆与三个开关分到对应行；「对地 / 对空附加总和」是初级 + 深度 / 灵魂手动相加的结果，
+ * 不迁移，界面按当前开关现算。技能 Lv0~Lv8 共 9 级。融合卡没有转职凭证；没有结晶。食神谱
+ * 「奇境下午茶」攻击力 +15%。穿透记在人话解释的深度融合条目里；🤔 / 💡 小节记进 [notes]。
  *
- * 售后服务：对地子弹来自耗油双菇——直线飞行、能过火，吃平射增幅；对空子弹来自
- * 热狗大炮（CSV 拐卡名单是「无」），吃不到任何外部倍率，所以只有对地行吃平射增幅
+ * 售后服务：对地子弹来自耗油双菇——直线飞行、能过火，吃平射增幅；对空子弹来自热狗大炮
+ * （拐卡名单是「无」），吃不到任何外部倍率，所以只有对地行吃平射增幅
  * （[AttackRoutes.GroundStraightOnly]），对空行只吃内部四段与全能增幅。
- * 灵魂融合后对空子弹变成全屏追踪，同样不在平射增幅的名单里，口径不变。
- * 挂平射与全能两个槽位；陆空兼备类不支持反弹，不挂反弹槽。
+ * 灵魂融合后对空子弹变成全屏追踪，同样不在平射增幅的名单里，口径不变。挂平射与全能两个槽位；
+ * 陆空兼备类不支持反弹，不挂反弹槽。
  */
 internal object HotdogMushroomCard : DefenseCard {
 
@@ -91,7 +87,7 @@ internal object HotdogMushroomCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16，两行攻击力（对地在前、对空在后）。
+    // 星级：0~16 星，两行攻击力（对地在前、对空在后）。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -117,7 +113,6 @@ internal object HotdogMushroomCard : DefenseCard {
         ),
     )
 
-    // 品阶：CSV 的 star_fusion / star_fusion_detail / star_fusion_1..16。
     // 四行共用一张表：大标题统一「附加攻击力」，行标签写「形态·对地 / 对空」；
     // 「对地 / 对空附加总和」是手动相加的结果，不迁，界面按开关现算。
     override val fusion: CardFusion = CardFusion(
@@ -165,7 +160,7 @@ internal object HotdogMushroomCard : DefenseCard {
         ),
     )
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -181,7 +176,7 @@ internal object HotdogMushroomCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，按三种融合形态各一条。
+    // 人话解释：按三种融合形态各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "4+4（对空+对地）"),
         CardTrait(title = "深度融合", content = "对地子弹附带穿透效果"),

@@ -30,28 +30,24 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 仙人球海星刺身：融合卡（海星类），CSV `card_data_2.csv` 的「仙人球海星刺身」一行。
+ * 仙人球海星刺身：融合卡（海星类）。
  *
  * 形态：仙人球海星刺身 → 奶油海星刺身 → 王冠海星刺身（初级 / 深度 / 灵魂融合）。
  * 合成材料：芥末海星刺身（炭烧海星二转）+ 仙人掌花刺身（仙人掌刺身二转）→ 仙人球海星刺身；
  * 8周年红丝绒（8周年蛋糕二转）→ 奶油海星刺身；王冠蜜糖陷阱（蜜糖陷阱二转）→ 王冠海星刺身。
  * 四张材料卡的详情页都已重制，相关卡片一栏双向互相跳转（[relatedFusionMaterials]）。
  *
- * 融合卡没有转职凭证，凭证一栏不展示。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），一行攻击力；
- * `star_M` / `star_U` 没有数据。
- * 品阶数据取自 CSV 的 `star_fusion`：初级与灵魂两段附加攻击力都加在唯一一行「攻击力」上
- * （[FusionEffect.PrimarySingleAttack] / [FusionEffect.SoulSingleAttack]），按品阶滑杆与开关叠加；
- * 深度融合的溅射伤害（百分比）只展示。
- * CSV 的「两个附加总和」是初级 + 灵魂手动相加的结果，不迁移，界面按开关现算。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书沿用炭烧海星那一套。
- * 没有可展示的分解兑换数据，没有图鉴与真爱结晶；附加说明为空（[notes] 不写）。
- * 食神谱「海鲜大咖」攻击力提升 10%，记在 [cookeries]；
- * 人话解释里另有「无需气泡」「反弹」两条。
+ * 融合卡没有转职凭证，凭证一栏不展示。星级曲线（0~16 星），一行攻击力；M / U 没有数据。
+ * 品阶数据：初级与灵魂两段附加攻击力都加在唯一一行「攻击力」上
+ * （[FusionEffect.PrimarySingleAttack] / [FusionEffect.SoulSingleAttack]），
+ * 按品阶滑杆与开关叠加；深度融合的溅射伤害（百分比）只展示。「两个附加总和」是初级 +
+ * 灵魂手动相加的结果，不迁移，界面按开关现算。技能 Lv0~Lv8 共 9 级；技能书沿用炭烧海星那一套。
+ * 没有可展示的分解兑换数据，没有图鉴与真爱结晶；附加说明为空（[notes] 不写）。食神谱
+ * 「海鲜大咖」攻击力提升 10%，记在 [cookeries]；人话解释里另有「无需气泡」「反弹」两条。
  *
  * 售后服务：五向子弹（[AttackRoutes.SeaStarFiveWay]），五个方向对增幅卡一视同仁、不分方向；
- * CSV 的拐卡名单是「五向增幅卡」，与其它海星类卡一样挂五向 / 反弹 / 全能三个槽位。
- * 灵魂融合后 ±35.26° 方向的子弹触碰上下边框改为追踪子弹，只是弹道变化，仍走五向路线。
+ * 拐卡名单是「五向增幅卡」，与其它海星类卡一样挂五向 / 反弹 / 全能三个槽位。灵魂融合后 ±35.26°
+ * 方向的子弹触碰上下边框改为追踪子弹，只是弹道变化，仍走五向路线。
  */
 internal object CactusBallSeaStarSashimiCard : DefenseCard {
 
@@ -88,7 +84,7 @@ internal object CactusBallSeaStarSashimiCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -107,9 +103,8 @@ internal object CactusBallSeaStarSashimiCard : DefenseCard {
         ),
     )
 
-    // 品阶：CSV 的 star_fusion / star_fusion_detail / star_fusion_1..16。
     // 初级与灵魂两段附加攻击力共用一张表，加在唯一一行「攻击力」上；深度溅射伤害只展示。
-    // CSV 的「两个附加总和」是手动相加的结果，不迁移，界面按开关现算。
+    // 「两个附加总和」是手动相加的结果，不迁移，界面按开关现算。
     override val fusion: CardFusion = CardFusion(
         listOf(
             FusionSeries(
@@ -144,7 +139,7 @@ internal object CactusBallSeaStarSashimiCard : DefenseCard {
         ),
     )
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -160,7 +155,7 @@ internal object CactusBallSeaStarSashimiCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，子弹数量 / 方向与三种融合形态各一条。
+    // 人话解释：子弹数量 / 方向与三种融合形态各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量(单方向)", content = "2"),
         CardTrait(title = "子弹方向", content = "±35.26°，±90°，180°"),
@@ -182,8 +177,8 @@ internal object CactusBallSeaStarSashimiCard : DefenseCard {
 
     override val notes: String = ""
 
-    // 相关卡片：四张材料卡的详情页都已建好，按 CSV 的合成顺序列出它们参与的融合阶段；
-    // 写成 getter，融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：四张材料卡的详情页都已建好，按合成顺序列出它们参与的融合阶段；写成 getter，
+    // 融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedFusionMaterials(
             CharcoalGrilledSeaStarCard to CardStage.FusionInitial,

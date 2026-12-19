@@ -23,19 +23,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 元宝饺子鼎：普通卡，CSV `card_data_1.csv` 的「元宝饺子鼎」一行。
+ * 元宝饺子鼎：普通卡。
  *
- * 形态：元宝饺子鼎 → 四喜饺子鼎 → 八珍饺子鼎。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「不转攻击力」「一转攻击力」两条曲线分别对应不转与一转及后续形态。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 转职凭证的价格与解锁层数照 CSV 原文，凭证图 id 取自 `card_desc.xml` 的同名道具。
- * 没有可展示的分解兑换数据。
- * 没有食神谱，也没有真爱结晶。
+ * 形态：元宝饺子鼎 → 四喜饺子鼎 → 八珍饺子鼎。星级曲线（0~16 星），「不转攻击力」「一转攻击力」
+ * 两条曲线分别对应不转与一转及后续形态。技能 Lv0~Lv8 共 9 级。转职凭证按价格与解锁层数拆分。
+ * 没有可展示的分解兑换数据。没有食神谱，也没有真爱结晶。
  *
- * 售后服务：子弹沿螺旋固定轨迹飞行（[AttackRoutes.FixedPath]），
- * CSV 的拐卡名单是「固定轨迹增幅卡」，所以挂固定轨迹槽（[fixedPathSlot]，
- * 音盒马 / 浮生茶 / 阿斯特神使三张任选）；子弹不会被反弹，不挂反弹槽。
+ * 售后服务：子弹沿螺旋固定轨迹飞行（[AttackRoutes.FixedPath]），拐卡名单是「固定轨迹增幅卡」，
+ * 所以挂固定轨迹槽（[fixedPathSlot]，音盒马 / 浮生茶 / 阿斯特神使三张任选）；子弹不会被反弹，
+ * 不挂反弹槽。
  */
 internal object YuanbaoDumplingPotCard : DefenseCard {
 
@@ -72,7 +68,7 @@ internal object YuanbaoDumplingPotCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     // 大标题只写「攻击力」，两条曲线分别写进行小标题。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
@@ -103,7 +99,7 @@ internal object YuanbaoDumplingPotCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -139,7 +135,7 @@ internal object YuanbaoDumplingPotCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change，子弹数量一条。
+    // 人话解释：子弹数量一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "1/1/2"),
     )

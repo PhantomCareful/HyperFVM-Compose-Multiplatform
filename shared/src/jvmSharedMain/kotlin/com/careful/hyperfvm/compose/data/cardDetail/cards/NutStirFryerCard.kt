@@ -29,23 +29,17 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 坚果爆炒机：普通卡，CSV `card_data_1.csv` 的「坚果爆炒机」一行。
+ * 坚果爆炒机：普通卡。
  *
- * 形态：坚果爆炒机 → 橡子搅拌机 → 松塔爆破机。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「不转攻击力」「一转攻击力」两条曲线分别对应不转与一转及后续形态。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 转职凭证的价格与解锁层数照 CSV 原文，凭证图 id 取自 `card_desc.xml` 的同名道具。
- * 没有可展示的分解兑换数据。
- * 食神谱记在 [cookeries]。
- * 真爱结晶按 `card_desc.xml` 的「坚果爆炒机结晶」补，「嵌入真爱谱中，可以加强坚果爆炒机的攻击力」→
- * 攻击力 ×1.01~×1.5。
+ * 形态：坚果爆炒机 → 橡子搅拌机 → 松塔爆破机。星级曲线（0~16 星），「不转攻击力」「一转攻击力」
+ * 两条曲线分别对应不转与一转及后续形态。技能 Lv0~Lv8 共 9 级。转职凭证按价格与解锁层数拆分。
+ * 没有可展示的分解兑换数据。食神谱记在 [cookeries]。真爱结晶：「坚果爆炒机结晶」，
+ * 「嵌入真爱谱中，可以加强坚果爆炒机的攻击力」→攻击力 ×1.01~×1.5。
  *
  * 售后服务：五向子弹（[AttackRoutes.SeaStarFiveWay]），五个方向的子弹对增幅卡一视同仁：
- * 五向增幅、全能增幅对五个方向全部有效，所以不分方向。
- * CSV 的拐卡名单只有「五向增幅卡」，这是「所有五向增幅卡都能增幅」的 5 方向类卡片之一，
- * 四张五向增幅卡不限形态、全部可挂（[fiveWaySlot]）；子弹不会被反弹，不挂反弹槽。
- * 合成材料是里格神使的两张原材料卡之一。
+ * 五向增幅、全能增幅对五个方向全部有效，所以不分方向。拐卡名单只有「五向增幅卡」，这是
+ * 「所有五向增幅卡都能增幅」的 5 方向类卡片之一，四张五向增幅卡不限形态、全部可挂
+ * （[fiveWaySlot]）；子弹不会被反弹，不挂反弹槽。合成材料是里格神使的两张原材料卡之一。
  */
 internal object NutStirFryerCard : DefenseCard {
 
@@ -82,7 +76,7 @@ internal object NutStirFryerCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16。
+    // 星级：0~16 星。
     // 大标题只写「攻击力」，两条曲线分别写进行小标题。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
@@ -113,7 +107,7 @@ internal object NutStirFryerCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -149,7 +143,7 @@ internal object NutStirFryerCard : DefenseCard {
         ),
     )
 
-    // 人话解释：CSV 的 transfer_change，子弹数量、方向与冷却各一条。
+    // 人话解释：子弹数量、方向与冷却各一条。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量(单方向)", content = "1/1/2"),
         CardTrait(title = "子弹方向", content = "0°、±22.5°、±45°"),
@@ -161,8 +155,8 @@ internal object NutStirFryerCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「坚果爆炒机结晶」（0x14900114）补，
-    // 「嵌入真爱谱中，可以加强坚果爆炒机的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「坚果爆炒机结晶」（0x14900114），「嵌入真爱谱中，可以加强坚果爆炒机的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "坚果爆炒机结晶",
         image = "x14900114",

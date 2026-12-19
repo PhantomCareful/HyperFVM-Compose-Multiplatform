@@ -28,20 +28,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 霜霜蛇：生肖卡，CSV `card_data_4.csv` 的「霜霜蛇」一行。
+ * 霜霜蛇：生肖卡。
  *
- * 形态：霜霜蛇 → 雪花霜霜蛇 → 玄冰霜霜蛇。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），
- * 「不转」「一转」两条攻击力行分别对应不转与一转形态。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；这张卡的技能书与凭证都不能兑换，
- * 分解所得也全是 0，只能分解本体换宝珠。
- * 真爱结晶按 `card_desc.xml` 的「霜霜蛇结晶」补，「嵌入真爱谱中，可以加强霜霜蛇的攻击力」→
- * 攻击力 ×1.01~×1.5。
+ * 形态：霜霜蛇 → 雪花霜霜蛇 → 玄冰霜霜蛇。星级曲线（0~16 星），「不转」「一转」
+ * 两条攻击力行分别对应不转与一转形态。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是
+ * 「生肖宝珠」；这张卡的技能书与凭证都不能兑换，分解所得也全是 0，只能分解本体换宝珠。
+ * 真爱结晶：「霜霜蛇结晶」，「嵌入真爱谱中，可以加强霜霜蛇的攻击力」→攻击力 ×1.01~×1.5。
  *
- * 售后服务：冰弹是抛物线投掷物，吃投掷增幅而不是平射（[AttackRoutes.BurnThrow]）；
- * CSV 的拐卡名单是「投手增幅卡」，与其它投掷类卡一样挂投掷与全能两个槽位。
+ * 售后服务：冰弹是抛物线投掷物，吃投掷增幅而不是平射（[AttackRoutes.BurnThrow]）；拐卡名单是
+ * 「投手增幅卡」，与其它投掷类卡一样挂投掷与全能两个槽位。
  */
 internal object ShuangShuangSnakeCard : DefenseCard {
 
@@ -78,7 +73,7 @@ internal object ShuangShuangSnakeCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力(不转、一转)",
@@ -108,7 +103,7 @@ internal object ShuangShuangSnakeCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -120,7 +115,7 @@ internal object ShuangShuangSnakeCard : DefenseCard {
         costImages = listOf("x12267410", "x12267420", "x12267430", "x12267440"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需（全为 0）。
+    // 分解兑换：货币是「生肖宝珠」（数量全是 0）。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -142,7 +137,6 @@ internal object ShuangShuangSnakeCard : DefenseCard {
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "攻击距离", content = "整行距离最近的鼠军"),
         CardTrait(title = "子弹范围", content = "3×3"),
@@ -154,8 +148,7 @@ internal object ShuangShuangSnakeCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 card_desc.xml 的「霜霜蛇结晶」补，
-    // 「嵌入真爱谱中，可以加强霜霜蛇的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「霜霜蛇结晶」，「嵌入真爱谱中，可以加强霜霜蛇的攻击力」→ 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "霜霜蛇结晶",
         image = "x14900129",

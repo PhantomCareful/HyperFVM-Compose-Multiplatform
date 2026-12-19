@@ -30,13 +30,10 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 射手座精灵：星座卡（管线类/三线类），CSV `card_data_4.csv` 的「射手座精灵」一行。
+ * 射手座精灵：星座卡（管线类/三线类）。
  *
- * 形态：射手座精灵 → 射手座战将 → 射手座星宿。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「星座碎片」；物品名从 `card_desc.xml` 反查。
+ * 形态：射手座精灵 → 射手座战将 → 射手座星宿。星级曲线（0~16 星）。技能 Lv0~Lv8 共 9 级。
+ * 凭证一栏留空。分解兑换的货币是「星座碎片」。
  *
  * 攻速有两条来源：食神谱「钻石风味香槟」5%、图鉴 10%。顺序与攻击力一致——
  * 先把技能表里的攻击间隔按食神谱缩减一次、再按图鉴缩减一次，每一步的缩减量都向下取整
@@ -146,8 +143,8 @@ internal object SagittariusElfCard : DefenseCard {
         "攻速提升10%，星座卡收集点≥42可激活",
     )
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「射手座结晶」（0x14900021）补，
-    // 「嵌入真爱谱中，可以加强射手座的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「射手座结晶」（0x14900021），「嵌入真爱谱中，可以加强射手座的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "射手座结晶",
         image = "x14900021",

@@ -32,20 +32,16 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 狄安娜神使：金卡（追踪类/飞镖追踪），CSV `card_data_4.csv` 的「狄安娜神使」一行。
+ * 狄安娜神使：金卡（追踪类/飞镖追踪）。
  *
- * 形态：狄安娜神使 → 狄安娜圣神（三转）→ 月神·狄安娜（四转）→ 至尊月神（终转）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星 + M / U），只有一条攻击力曲线。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；CSV 没记技能书，
- * 技能书图取分解兑换表里的 `decompose_image_id_skill_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「神谕之石」；物品名由卡种模板按行补齐。
- * 食神谱记在 [cookeries]，图鉴只做「参与计算」里的开关项。
- * `support_1` / `support_2` 是金卡援护：横轴巨蟹座、纵轴章鱼烧的技能等级。
+ * 形态：狄安娜神使 → 狄安娜圣神（三转）→ 月神·狄安娜（四转）→ 至尊月神（终转）。星级曲线（0~16
+ * 星 + M / U），只有一条攻击力曲线。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是
+ * 「神谕之石」。食神谱记在 [cookeries]，图鉴只做「参与计算」里的开关项。金卡援护：横轴巨蟹座、
+ * 纵轴章鱼烧的技能等级。
  *
- * 售后服务：连续发射 6 发全屏追踪型子弹（[AttackRoutes.TrackingDart]），吃追踪增幅（名单类）——
- * CSV 的拐卡名单是「莓果点心 / 香料虎 / 塔利亚神使」，三张不限形态全部可挂
- * （[dartTrackingSlot]），另挂全能槽；子弹本体与溅射都不是反弹子弹，不挂反弹槽。
+ * 售后服务：连续发射 6 发全屏追踪型子弹（[AttackRoutes.TrackingDart]），吃追踪增幅（名单类）
+ * ——拐卡名单是「莓果点心 / 香料虎 / 塔利亚神使」，三张不限形态全部可挂（[dartTrackingSlot]），
+ * 另挂全能槽；子弹本体与溅射都不是反弹子弹，不挂反弹槽。
  *
  * 档位增幅：[crossRowBoost] 是这张卡自己的叠加机制（终转生效，场上 10 只终转月神
  * 叠满时攻击力 ×1.45，写法与里格神使一致）。星级表不加行，增幅攻击力里补一列
@@ -93,7 +89,7 @@ internal object DianaEnvoyCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     // 终转增幅前的攻击力与本行相同，不单列；叠满 10 只终转月神的 ×1.45 由叠加增幅开关
     // 叠在增幅攻击力的「终转」列上。
     override val blocks: List<StatBlock> = listOf(
@@ -116,8 +112,7 @@ internal object DianaEnvoyCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // CSV 没有 skill_image_id，技能书图取 decompose_image_id_skill_*。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -129,7 +124,7 @@ internal object DianaEnvoyCard : DefenseCard {
         costImages = listOf("x12242810", "x12242820", "x12242830", "x12242840"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「神谕之石」。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,
@@ -151,14 +146,13 @@ internal object DianaEnvoyCard : DefenseCard {
             DecomposeEntry(image = "x13651088", decompose = 28, exchange = 0),
             DecomposeEntry(image = "x13652088", decompose = 0, exchange = 100),
             DecomposeEntry(image = "x13653088", decompose = 0, exchange = 100),
-            // 进化凭证：`decompose_compose` / `get_compose`。
             DecomposeEntry(image = "x12100600", decompose = 10, exchange = 30),
         ),
     )
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change；「索敌方式」是追踪类的共同补充说明。
+    // 人话解释：「索敌方式」是追踪类的共同补充说明。
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "6/7/7/7"),
         CardTrait(title = "索敌方式", content = "全屏索敌单个目标，造成单体伤害，可对空，飞镖会被岩浆阻挡"),
@@ -173,8 +167,8 @@ internal object DianaEnvoyCard : DefenseCard {
         "攻击力提升10%，金卡收集点≥54可激活",
     )
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「月神结晶」（0x14900042）补，
-    // 「嵌入真爱谱中，可以加强月神的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「月神结晶」（0x14900042），「嵌入真爱谱中，可以加强月神的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "月神结晶",
         image = "x14900042",
@@ -182,7 +176,7 @@ internal object DianaEnvoyCard : DefenseCard {
         values = CrystalValues.Attack,
     )
 
-    // 附加说明取自 CSV 的 🤔 小节：终转叠加说明在前，其余两条在后。
+    // 终转叠加说明在前，其余两条在后。
     override val notes: String = """
         ## 终转叠加说明
         - 最终攻击力 = 基础攻击力 × (1 + 0.05 × (在场终转月神数量 - 1))
@@ -214,9 +208,8 @@ internal object DianaEnvoyCard : DefenseCard {
         """.trimIndent(),
     )
 
-    // 相关卡片：CSV 的 corresponding_golden_card_name 没有，但 base_info 的 name_1_1/name_1_2
-    // 指到这张金卡的两张原材料卡（二转形态）：章鱼烧与巨蟹座星宿；
-    // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：两张原材料卡（二转形态）：章鱼烧与巨蟹座星宿；写成 getter，
+    // 金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedMaterials(TakoyakiCard, CancerElfCard)
 

@@ -32,14 +32,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 丘比特神使：金卡（管线类/三线类），CSV `card_data_3.csv` 的「丘比特神使」一行。
+ * 丘比特神使：金卡（管线类/三线类）。
  *
- * 形态：丘比特神使 → 丘比特圣神（三转）→ 爱神·丘比特（四转）→ 至尊爱神（终转）。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星 + M / U）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「神谕之石」；物品名从 `card_desc.xml` 反查。
- * `support_1` / `support_2` 是金卡援护：横轴射手座、纵轴三线酒架的技能等级。
+ * 形态：丘比特神使 → 丘比特圣神（三转）→ 爱神·丘比特（四转）→ 至尊爱神（终转）。星级曲线（0~16
+ * 星 + M / U）。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是「神谕之石」。金卡援护：
+ * 横轴射手座、纵轴三线酒架的技能等级。
  *
  * 攻速有两条来源：食神谱「汉帝茅台」5%、图鉴 10%。顺序与攻击力一致——
  * 先把技能表里的攻击间隔按食神谱缩减一次、再按图鉴缩减一次，每一步的缩减量都向下取整
@@ -141,7 +138,6 @@ internal object CupidEnvoyCard : DefenseCard {
             DecomposeEntry(image = "x13651082", decompose = 28, exchange = 0),
             DecomposeEntry(image = "x13652082", decompose = 0, exchange = 100),
             DecomposeEntry(image = "x13653082", decompose = 0, exchange = 100),
-            // 进化凭证：`decompose_compose` / `get_compose`。
             DecomposeEntry(image = "x12100000", decompose = 10, exchange = 30),
         ),
     )
@@ -165,8 +161,8 @@ internal object CupidEnvoyCard : DefenseCard {
         "攻速提升10%，金卡收集点≥90可激活",
     )
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「爱神结晶」（0x14900039）补，
-    // 「嵌入真爱谱中，可以加强爱神的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「爱神结晶」（0x14900039），「嵌入真爱谱中，可以加强爱神的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "爱神结晶",
         image = "x14900039",
@@ -203,8 +199,8 @@ internal object CupidEnvoyCard : DefenseCard {
         """.trimIndent(),
     )
 
-    // 相关卡片：CSV 的 corresponding_golden_card_name 指到这张金卡的两张原材料卡（二转形态）；
-    // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：两张原材料卡（二转形态）；写成 getter，金卡与原材料互相引用，初始化值会在
+    // object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedMaterials(TripleLineRackCard, SagittariusElfCard)
 

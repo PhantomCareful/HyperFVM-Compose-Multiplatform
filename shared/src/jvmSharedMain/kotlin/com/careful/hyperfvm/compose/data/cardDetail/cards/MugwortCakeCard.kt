@@ -19,13 +19,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 艾草粑粑：普通卡，反弹类，CSV `card_data_1.csv` 的「艾草粑粑」一行。
+ * 艾草粑粑：普通卡，反弹类。
  *
- * CSV 的 base_info 里一转、二转都写着「暂未开放」，所以只有「艾草粑粑」一个形态。
- * 星级表只有一条附加伤害曲线（固定加值，落在攻击力公式外层的「反弹」一项）。
- * `transfer_certificate_info` 是「无」，没有转职凭证；也没有 `decompose_*` 列，分解兑换不展示。
- * 技能是冷却时间（16 秒 → 7 秒），技能书图 id 取自 `skill_image_id_*`。
- * 劝退提示单独放在基本资料顶部的警告卡，附加伤害公式留在小贴士。
+ * 一转、二转都写着「暂未开放」，所以只有「艾草粑粑」一个形态。星级表只有一条附加伤害曲线
+ * （固定加值，落在攻击力公式外层的「反弹」一项）。没有转职凭证；也没有分解兑换数据。
+ * 技能是冷却时间（16 秒 → 7 秒）。劝退提示单独放在基本资料顶部的警告卡，
+ * 附加伤害公式留在小贴士。
  */
 internal object MugwortCakeCard : DefenseCard {
 
@@ -44,14 +43,14 @@ internal object MugwortCakeCard : DefenseCard {
 
     override val profile: CardProfile = CardProfile(
         health = "50",
-        // CSV 原文「技能可提升」，冷却时间看技能表的 Lv0~Lv8。
+        // 冷却时间标「技能可提升」，看技能表的 Lv0~Lv8。
         cooldown = "技能可提升",
         category = "反弹类",
         energy = "95",
         subCard = "差卡😡",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16；star_M / star_U 都没有数据。
+    // 星级：0~16 星；M / U 没有数据。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "反弹增伤",
@@ -73,7 +72,7 @@ internal object MugwortCakeCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级。
+    // 技能：Lv0~Lv8 共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "冷却时间",
         detail = "冷却时间",
@@ -85,7 +84,7 @@ internal object MugwortCakeCard : DefenseCard {
         costImages = listOf("x12256410", "x12256420", "x12256430", "x12256440"),
     )
 
-    /** 第一张表没有 `decompose_*` / `get_*` 列，这张卡拿不到分解兑换数据。 */
+    /** 这张卡没有分解兑换数据。 */
     override val decompose: CardDecompose? = null
 
     override val certificates: List<TransferCertificate> = emptyList()
@@ -96,7 +95,7 @@ internal object MugwortCakeCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 劝退提示：CSV transfer_change 里的提醒，纯文本，进基本资料顶部警告卡的摘要。
+    // 劝退提示：提醒，纯文本，进基本资料顶部警告卡的摘要。
     override val warning: String = "艾草粑粑的增伤数值较为感人，并且冷却方面依赖技能，故不推荐使用"
 
     override val notes: String = """
@@ -107,7 +106,7 @@ internal object MugwortCakeCard : DefenseCard {
     /**
      * 这张卡自己能被哪些拐增幅。
      *
-     * CSV 里没有为反弹卡单独记白名单；等「各种数据」版块开始做反弹增伤计算时，
+     * 没有为反弹卡单独记白名单；等「各种数据」版块开始做反弹增伤计算时，
      * 再按目标卡的星表与附加说明反查哪些攻击卡的子弹能吃到它。
      */
     override val amplifierSlots: List<AmplifierSlot> = emptyList()

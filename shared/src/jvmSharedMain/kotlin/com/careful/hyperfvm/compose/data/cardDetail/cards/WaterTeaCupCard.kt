@@ -21,16 +21,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 水上茶杯：普通卡（管线类/传统直线类），CSV `card_data_1.csv` 的「水上茶杯」一行。
+ * 水上茶杯：普通卡（管线类/传统直线类）。
  *
- * CSV 只有一个形态：一转、二转都标着「暂未开放」，所以形态列表只有不转一张。
- * 星级表只有一条「攻击力」行；技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级。
- * 没有转职凭证、分解兑换与真爱结晶。CSV 的 `corresponding_auxiliary_card` 是「无」：
- * 没有专属拐卡（名单类 / 子弹类增幅都吃不到），但战旗马的全能增幅仍然生效（实机确认），
- * 所以只挂全能槽（[universalSlot]）；子弹仍走单向直线路线
- * （[AttackRoutes.StraightLineNoAmplifier]，只吃全能增幅），「各种数据」里照常出增幅攻击力列。
+ * 只有一个形态：一转、二转都标着「暂未开放」，所以形态列表只有不转一张。星级表只有一条
+ * 「攻击力」行；技能 Lv0~Lv8 共 9 级。没有转职凭证、分解兑换与真爱结晶。没有专属拐卡（名单类 /
+ * 子弹类增幅都吃不到），但战旗马的全能增幅仍然生效（实机确认），所以只挂全能槽
+ * （[universalSlot]）；子弹仍走单向直线路线（[AttackRoutes.StraightLineNoAmplifier]，
+ * 只吃全能增幅），「各种数据」里照常出增幅攻击力列。
  *
- * `sub_card` 的星级评价后面还跟着一行 HTML 图片彩蛋（`znbbcqj`），只取星级文字。
+ * 星级评价只取文字。
  */
 internal object WaterTeaCupCard : DefenseCard {
 

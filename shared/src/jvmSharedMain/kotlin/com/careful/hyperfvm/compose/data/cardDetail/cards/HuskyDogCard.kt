@@ -28,14 +28,10 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 二哈汪：生肖卡，CSV `card_data_4.csv` 的「二哈汪」一行。
+ * 二哈汪：生肖卡。
  *
- * 形态：二哈汪 → 秘银二哈汪 → 金刚二哈汪。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是 `skill_image_id_1..4`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏先留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「生肖宝珠」；物品名从 `card_desc.xml` 反查。
- * `additional_info` 只有图鉴，没有附加说明。
+ * 形态：二哈汪 → 秘银二哈汪 → 金刚二哈汪。星级曲线（0~16 星）。技能 Lv0~Lv8 共 9 级。
+ * 凭证一栏留空。分解兑换的货币是「生肖宝珠」。附加说明只有图鉴。
  *
  * 售后服务：子弹全部往前后两个方向直飞（[AttackRoutes.ForwardBack]），吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤。图鉴的「攻速提升5%」在技能表里按帧折算攻击间隔：
@@ -140,8 +136,8 @@ internal object HuskyDogCard : DefenseCard {
         "攻速提升5%，狗年生肖卡收集点≥40可激活",
     )
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「二哈汪结晶」（0x14900049）补，
-    // 「嵌入真爱谱中，可以加强二哈汪的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：「二哈汪结晶」（0x14900049），「嵌入真爱谱中，可以加强二哈汪的攻击力」→
+    // 攻击力 ×1.01~×1.5。
     override val crystal: CardCrystal = CardCrystal(
         name = "二哈汪结晶",
         image = "x14900049",

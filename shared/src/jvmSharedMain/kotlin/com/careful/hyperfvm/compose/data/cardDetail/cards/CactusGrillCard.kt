@@ -24,18 +24,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionMaterials
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 刺梨烧烤盘：融合卡，CSV `card_data_2.csv` 的「刺梨烧烤盘」一行。
+ * 刺梨烧烤盘：融合卡。
  *
- * 形态：刺梨烧烤盘 → 冰榴莲烤盘 → 缤纷杂果冰盘。
- * 合成材料：岩烧烤盘（火盆二转）+ 生腌酸刺梨（糖渍刺梨二转）→ 刺梨烧烤盘；
- * 深度融合与灵魂融合的材料卡还没迁移详情页，相关卡片先列已建好详情页的两张初级材料卡
- * （[relatedFusionMaterials]，双向互相跳转）。
- * 融合卡没有转职凭证，凭证一栏不展示。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星），`star_M` / `star_U` 没有数据的列在页面上自动隐藏。
- * 品阶数据取自 CSV 的 `star_fusion`：初级 / 灵魂附加倍率参与「售后服务」里的计算，
- * 深度寒气威力与间隔只展示；`star_fusion_M` / `star_fusion_U`（XVII / XVIII）没开放，不迁移。
- * CSV 的 `skill` 写的是「该防御卡不支持技能」，技能一栏不展示。
- * 没有可展示的分解兑换数据。
+ * 形态：刺梨烧烤盘 → 冰榴莲烤盘 → 缤纷杂果冰盘。合成材料：岩烧烤盘（火盆二转）+ 生腌酸刺梨
+ * （糖渍刺梨二转）→ 刺梨烧烤盘；深度融合与灵魂融合的材料卡还没迁移详情页，
+ * 相关卡片先列已建好详情页的两张初级材料卡（[relatedFusionMaterials]，双向互相跳转）。
+ * 融合卡没有转职凭证，凭证一栏不展示。星级曲线（0~16 星），M / U 没有数据，页面上自动隐藏。
+ * 品阶数据：初级 / 灵魂附加倍率参与「售后服务」里的计算，深度寒气威力与间隔只展示；XVII / XVIII
+ * 没开放，不迁移。这张卡不支持技能。没有可展示的分解兑换数据。
  */
 internal object CactusGrillCard : DefenseCard {
 
@@ -72,7 +68,7 @@ internal object CactusGrillCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U。
+    // 星级：0~16 星 + M / U。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "增幅倍率",
@@ -91,8 +87,7 @@ internal object CactusGrillCard : DefenseCard {
         ),
     )
 
-    // 品阶：CSV 的 star_fusion / star_fusion_detail / star_fusion_1..16。
-    // CSV 里的「附加倍率总和」是初级 + 灵魂手动相加的结果，不迁移，界面上按开关与滑杆现算。
+    // 「附加倍率总和」是初级 + 灵魂手动相加的结果，不迁移，界面上按开关与滑杆现算。
     override val fusion: CardFusion = CardFusion(
         listOf(
             FusionSeries(

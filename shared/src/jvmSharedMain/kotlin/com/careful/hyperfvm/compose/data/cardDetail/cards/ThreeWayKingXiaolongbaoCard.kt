@@ -25,12 +25,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 三向国王小笼包：普通卡（管线类/传统直线类），CSV `card_data_1.csv` 的「三向国王小笼包」一行。
+ * 三向国王小笼包：普通卡（管线类/传统直线类）。
  *
  * 形态：三向国王小笼包 → 红心三向国王小笼包 → 黑心三向国王小笼包，承载上限 2 / 3 / 5 张。
- * 承载的是三向小笼包，子弹方向跟随被承载的卡：一行 + 一列（[AttackRoutes.RowAndColumn]）。
- * 冷却 14 秒，技能「冷却时间」2.5~1.7 秒；转职凭证照 CSV 的价格与解锁层数拆开，
- * 凭证图从 `card_desc.xml` 反查。
+ * 承载的是三向小笼包，子弹方向跟随被承载的卡：一行 + 一列（[AttackRoutes.RowAndColumn]）。冷却
+ * 14 秒，技能「冷却时间」2.5~1.7 秒；转职凭证按价格与解锁层数拆分。
  *
  * 售后服务：水平一行吃平射增幅，垂直一列不吃；子弹被反弹时每一路都吃反弹卡的附伤。
  * 另有一节「承载」（[carry]）：选三向小笼包的星级与它自己的非拐卡增幅，
