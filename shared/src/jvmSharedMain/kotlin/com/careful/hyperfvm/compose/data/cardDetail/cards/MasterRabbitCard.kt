@@ -169,7 +169,10 @@ internal object MasterRabbitCard : DefenseCard {
         values = CrystalValues.Attack,
     )
 
-    override val notes: String = ""
+    override val notes: String = """
+        ## 附加说明
+        - 一转提升30%，二转提升300%，所以二转起用
+    """.trimIndent()
 
     // 拐卡名单是「五向增幅卡」：只认三转及以后的弗雷神使（多向类五向槽），
     // 不可过火、不可反弹、不挂反弹槽；另挂全能槽（战旗马）。

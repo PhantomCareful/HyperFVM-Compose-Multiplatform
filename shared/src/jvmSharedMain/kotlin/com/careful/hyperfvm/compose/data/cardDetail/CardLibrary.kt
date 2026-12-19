@@ -56,6 +56,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CrossbowCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CupidEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CurryLobsterCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CurseSnakeCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CuteMeowCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CuteSeahorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DangDangTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DevourDragonCard
@@ -122,6 +123,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCreamThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCrystalDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceEggBoilerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JellyCowCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.JetCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JingangHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JuicerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JumpingChickenCard
@@ -159,7 +161,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.NobleXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.NumbingChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.NutStirFryerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.OdenPotCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.OdinEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.OysterMushroomCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.PaiPaiChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PanFriedPotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PanPanChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PerchCard
@@ -167,6 +171,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.PhantomSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigBoosterCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigCookingMachineCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigHunterCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.PigPopcornMachineCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PiggyBankCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PirateRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PiscesElfCard
@@ -198,6 +203,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SpicyRiceCakeCrabCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpinningChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpoonRabbitCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SprayDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpringTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StarRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SteelFishboneCard
@@ -208,6 +214,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.StrongOxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SugarRoastedChestnutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TakoyakiCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TanghuluCannonCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.TarKettleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TaurusElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TechCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThaliaEnvoyCard
@@ -315,6 +322,21 @@ internal object CardLibrary {
      * 食神谱：迷你披萨炉吃多元料理、鲁班神使与赖皮蛇吃印度飞饼、神农氏神使与炎凰马吃米其林雀烧；
      * 米其林雀烧对神农氏神使的 CSV 原文「攻速降低0.6秒」（卡面说明「攻速提升0.6秒」同义）
      * 统一改写为「攻击间隔减少0.6秒」录入，按星级表攻击间隔行减秒计算。
+     * 「直线射击类/B型穿透类（可过火，可反弹）/A.直射类」的 4 张卡（金卡奥丁神使 + 3 张生肖卡
+     * 派派鸡 / 小猪米花机 / 卖萌喵）：子弹沿正前方直飞并附带穿透，能过火（吃平射增幅）、
+     * 可被反弹吃反弹增伤，走平射 + 反弹路线（[AttackRoutes.StraightPiercingFire]），
+     * CSV 的拐卡名单都是「平射增幅卡」（图标 x11190154 金牛座精灵），挂平射 / 全能 / 反弹槽；
+     * 小猪米花机需以玉蜀黍为底座、一转后子弹才附带穿透（穿透不改变路线类别，也不拆行）。
+     * 同分组「直线射击类/B型穿透类（可过火，不可反弹）/A.直射类」的 2 张卡（普通卡焦油喷壶
+     * + 生肖卡喷壶汪）：同样能过火吃平射增幅、拐卡名单也是「平射增幅卡」，但不可反弹，
+     * 不挂反弹槽，走关闭 rebound 的路线（[AttackRoutes.StraightPiercingFireNoRebound]）。
+     * 生肖卡喷气牛不转时不可过火、一转后才能过火（平射增幅只跟能过火的形态算）：星级表把
+     * CSV 的单行「攻击力」拆成同值的「不转攻击力」「一转攻击力」两行（二转沿用一转行），
+     * 两行分行配路（[AttackRoutes.StraightPiercingFireAfterFirst]），平射增幅只乘进一转行（含二转）；
+     * 子弹可被反弹，挂平射 / 全能 / 反弹槽。
+     * 奥丁神使的合成材料是卖萌喵与炙烤灯笼鱼（两卡的二转形态），三张通过「相关卡片」互跳；
+     * 食神谱：奥丁神使与卖萌喵吃普罗旺斯鱼汤；真爱结晶：奥丁神使「主神结晶」，
+     * 派派鸡 / 小猪米花机 / 卖萌喵 / 喷气牛各有自己的结晶，焦油喷壶与喷壶汪没有。
      * 「投掷类/多线投手」的 6 张卡（三线投手：金卡尤弥尔神使 + 生肖卡勺勺兔 / 窃蛋龙；
      * 追踪投手：普通卡全能糖球投手 + 生肖卡幻影蛇 / 金乌马）：投掷物都是抛物线，
      * 吃投掷增幅而不是平射，「追踪」只是索敌方式；投掷物不会被反弹，都不挂反弹槽。
@@ -625,6 +647,18 @@ internal object CardLibrary {
         ShennongEnvoyCard, // 神农氏神使
         LaiPiSnakeCard, // 赖皮蛇
         FlamePhoenixHorseCard, // 炎凰马
+        // 直线射击类/B型穿透类（可过火）/A.直射类：子弹直飞并附带穿透，能过火吃平射增幅；
+        // 可反弹的 5 张（奥丁神使 / 派派鸡 / 小猪米花机 / 卖萌喵 / 喷气牛）走平射 + 反弹路线、
+        // 挂平射 / 全能 / 反弹槽；小猪米花机需玉蜀黍底座、一转后才穿透（不拆行）；
+        // 焦油喷壶与喷壶汪不可反弹，不挂反弹槽、走关闭 rebound 的路线；
+        // 喷气牛不转不可过火，星级表拆两行同值、平射增幅只乘一转行（含二转，见上方注释）。
+        TarKettleCard, // 焦油喷壶
+        OdinEnvoyCard, // 奥丁神使
+        PaiPaiChickenCard, // 派派鸡
+        SprayDogCard, // 喷壶汪
+        PigPopcornMachineCard, // 小猪米花机
+        CuteMeowCatCard, // 卖萌喵
+        JetCowCard, // 喷气牛
         // 投掷类/多线投手：三线投手与追踪投手的投掷物都是抛物线，吃投掷增幅而不是平射；
         // 「追踪」只是索敌方式，不吃追踪增幅；投掷物不会被反弹，不挂反弹槽。
         YmirEnvoyCard, // 尤弥尔神使

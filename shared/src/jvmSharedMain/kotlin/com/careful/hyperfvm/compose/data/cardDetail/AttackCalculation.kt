@@ -211,6 +211,57 @@ internal object AttackRoutes {
     )
 
     /**
+     * B 型穿透类·直射类，可过火、可反弹（直线射击类/B型穿透类（可过火，可反弹）/A.直射类）：
+     * 奥丁神使 / 派派鸡 / 小猪米花机 / 卖萌喵共用这一路。
+     *
+     * 子弹沿正前方直飞并附带穿透，能过火——也就是吃平射增幅（[AmplifierCategory.Straight]），
+     * 也能被反弹吃反弹增伤（[AttackRoute.rebound] 默认开启）；四张卡的 CSV 拐卡名单都是
+     * 「平射增幅卡」，另挂全能槽（战旗马）。小猪米花机一转后子弹才附带穿透（见 [CardTrait]），
+     * 穿透只是命中沿途多只老鼠，不改变路线类别，也不拆行。同小类不可反弹的
+     * 焦油喷壶 / 喷壶汪用 [StraightPiercingFireNoRebound]，喷气牛一转后才可过火用
+     * [StraightPiercingFireAfterFirst]。
+     */
+    val StraightPiercingFire: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = setOf(AmplifierCategory.Straight)),
+    )
+
+    /**
+     * B 型穿透类·直射类，可过火、不可反弹（直线射击类/B型穿透类（可过火，不可反弹）/A.直射类）：
+     * 焦油喷壶 / 喷壶汪共用这一路。
+     *
+     * 子弹沿正前方直飞并附带穿透，能过火吃平射增幅（[AmplifierCategory.Straight]）；
+     * 两张卡的 CSV 拐卡名单都是「平射增幅卡」，但属于不可反弹的 B 型穿透类，
+     * 子弹不能被反弹——[AttackRoute.rebound] 关闭，卡数据里不挂反弹槽；
+     * 另挂全能槽（战旗马）。两张卡的星级表都不拆行，整卡共用这一路。
+     */
+    val StraightPiercingFireNoRebound: List<AttackRoute> = listOf(
+        AttackRoute(
+            label = "",
+            categories = setOf(AmplifierCategory.Straight),
+            rebound = false,
+        ),
+    )
+
+    /**
+     * B 型穿透类·直射类，一转后才可过火（喷气牛）：两条攻击力行各配一路。
+     *
+     * 喷气牛（直线射击类/B型穿透类（可过火，可反弹）/A.直射类）的 CSV 星级表只有一行
+     * 「攻击力」（不转与一转数值相同），但附加说明写明不转时不可过火、一转后才能过火，
+     * 所以星级表把这一行拆成同值的「不转攻击力」「一转攻击力」两行（二转沿用一转行）：
+     * 不转行的 categories 为空——吃不到平射增幅，只能吃内部四段、全能增幅（战旗马）与反弹增伤；
+     * 一转行的 categories 带上平射，平射增幅的倍率只乘进这一行（及沿用该行的二转）。
+     * 子弹可以被反弹，两路 [AttackRoute.rebound] 都保持默认开启。
+     */
+    val StraightPiercingFireAfterFirst: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = emptySet(), rows = setOf("不转攻击力")),
+        AttackRoute(
+            label = "",
+            categories = setOf(AmplifierCategory.Straight),
+            rows = setOf("一转攻击力"),
+        ),
+    )
+
+    /**
      * 枪塔（管线类/枪塔类）：前方三行各一发、正后方一发，四发子弹都沿水平线直飞。
      *
      * 正后方那发只是方向相反，仍落在水平线上，与前后直飞的水管同一口径，

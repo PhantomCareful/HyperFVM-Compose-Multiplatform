@@ -15,12 +15,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
 import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
 import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
 import com.careful.hyperfvm.compose.data.cardDetail.reboundSlot
+import com.careful.hyperfvm.compose.data.cardDetail.relatedGoldenCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
@@ -37,7 +39,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 子弹带穿透（`additional_info` 的「穿透」小节），但没有附加说明。
  *
  * 售后服务：三行子弹都沿正前方直飞（[AttackRoutes.ThreeLane]），全部吃平射增幅；
- * 子弹被反弹时吃反弹卡的附伤。CSV 里对应的金卡是「奥丁神使」，详情页建完再接。
+ * 子弹被反弹时吃反弹卡的附伤。
+ *
+ * 相关卡片：二转形态炙烤五香灯笼鱼是金卡奥丁神使的合成材料之一（CSV 的 corresponding_golden_card_name）。
  */
 internal object GrilledLanternfishCard : DefenseCard {
 
@@ -150,6 +154,11 @@ internal object GrilledLanternfishCard : DefenseCard {
     )
 
     override val notes: String = ""
+
+    // 相关卡片：本卡是合成金卡奥丁神使的材料之一（CSV 的 corresponding_golden_card_name）；
+    // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedGoldenCard(OdinEnvoyCard)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(straightSlot(), universalSlot(), reboundSlot())
 
