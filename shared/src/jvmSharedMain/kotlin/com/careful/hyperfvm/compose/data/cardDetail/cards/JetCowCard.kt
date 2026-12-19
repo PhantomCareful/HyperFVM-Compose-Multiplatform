@@ -32,9 +32,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * CSV `card_data_4.csv` 的「喷气牛」一行。
  *
  * 形态：喷气牛 → 恒温喷气牛 → 无限喷气牛。
- * CSV 的星级表只有一行「攻击力」（不转与一转数值相同），但附加说明写明不转时不可过火、
- * 一转后才能过火，而平射增幅只跟能过火的形态算，所以星级表把这一行拆成同值的
- * 「不转攻击力」「一转攻击力」两行（二转沿用一转行，CSV 没有单独的二转数值）。
+ * CSV 的星级表只有一行「攻击力」（不转与一转数值相同），附加说明写明不转时不可过火、
+ * 一转后才能过火，而平射增幅只跟能过火的形态算，所以星级表照 CSV 保留原样的「攻击力」一行，
+ * 增幅攻击力按形态分成「不转」「一转」两列（二转沿用一转列，CSV 没有单独的二转数值）。
  * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；技能书是
  * `decompose_image_id_skill_1..4`。
  * 这张表里没有凭证的价格与解锁层数，凭证一栏留空。
@@ -46,9 +46,10 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 「嵌入真爱谱中，可以加强喷气牛的攻击力」→ 攻击力 ×1.01~×1.5。
  *
  * 售后服务：蒸汽子弹沿正前方直飞并附带穿透，不转时不可过火、一转后才能过火——
- * 星级表两行分行配路（[AttackRoutes.StraightPiercingFireAfterFirst]）：
- * 不转行吃不到平射增幅，只吃内部四段、全能增幅（战旗马）与反弹增伤；
- * 一转行（含沿用该行的二转）才吃平射增幅的倍率。子弹可被反弹吃反弹增伤，
+ * 星级表保留单行「攻击力」，增幅攻击力分「不转」「一转」两列
+ * （[AttackRoutes.StraightPiercingFireAfterFirst]）：
+ * 不转列吃不到平射增幅，只吃内部四段、全能增幅（战旗马）与反弹增伤；
+ * 一转列（含沿用该列的二转）才吃平射增幅的倍率。子弹可被反弹吃反弹增伤，
  * CSV 的拐卡名单是「平射增幅卡」（图标 x11190154 金牛座精灵），挂平射 / 全能 / 反弹三个槽位。
  */
 internal object JetCowCard : DefenseCard {
@@ -86,24 +87,15 @@ internal object JetCowCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 只有一行「攻击力」；
-    // 因平射增幅只和一转后能过火的形态计算，拆成同值的「不转攻击力」「一转攻击力」两行。
+    // 星级：CSV 的 star / star_detail / star_0..16 只有一行「攻击力」，照原样保留；
+    // 因平射增幅只和一转后能过火的形态计算，增幅攻击力在路线里分「不转」「一转」两列。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
-            title = "攻击力(不转、一转)",
+            title = "攻击力",
             kind = StatKind.Attack,
             rows = listOf(
                 StatRow(
-                    label = "不转攻击力",
-                    kind = StatKind.Attack,
-                    values = stars(
-                        35.0, 40.0, 45.0, 50.0, 55.0, 60.0, 70.0, 80.0,
-                        100.0, 120.0, 170.0, 220.0, 270.0, 320.0, 370.0, 420.0,
-                        470.0,
-                    ),
-                ),
-                StatRow(
-                    label = "一转攻击力",
+                    label = "攻击力",
                     kind = StatKind.Attack,
                     values = stars(
                         35.0, 40.0, 45.0, 50.0, 55.0, 60.0, 70.0, 80.0,

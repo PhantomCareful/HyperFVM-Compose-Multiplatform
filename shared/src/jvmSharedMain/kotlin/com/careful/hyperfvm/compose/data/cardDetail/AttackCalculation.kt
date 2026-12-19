@@ -243,21 +243,21 @@ internal object AttackRoutes {
     )
 
     /**
-     * B 型穿透类·直射类，一转后才可过火（喷气牛）：两条攻击力行各配一路。
+     * B 型穿透类·直射类，一转后才可过火（喷气牛）：单行「攻击力」配两路增幅列。
      *
      * 喷气牛（直线射击类/B型穿透类（可过火，可反弹）/A.直射类）的 CSV 星级表只有一行
      * 「攻击力」（不转与一转数值相同），但附加说明写明不转时不可过火、一转后才能过火，
-     * 所以星级表把这一行拆成同值的「不转攻击力」「一转攻击力」两行（二转沿用一转行）：
-     * 不转行的 categories 为空——吃不到平射增幅，只能吃内部四段、全能增幅（战旗马）与反弹增伤；
-     * 一转行的 categories 带上平射，平射增幅的倍率只乘进这一行（及沿用该行的二转）。
+     * 而平射增幅只跟能过火的形态算：星级表照 CSV 保留原样的「攻击力」一行，增幅攻击力
+     * 用 [AttackRoute.label] 拆成「不转」「一转」两列（两路都不限 rows，作用于这唯一一行）：
+     * 不转列 categories 为空——吃不到平射增幅，只能吃内部四段、全能增幅（战旗马）与反弹增伤；
+     * 一转列（含二转）categories 带上平射，平射增幅的倍率只乘进这一列。
      * 子弹可以被反弹，两路 [AttackRoute.rebound] 都保持默认开启。
      */
     val StraightPiercingFireAfterFirst: List<AttackRoute> = listOf(
-        AttackRoute(label = "", categories = emptySet(), rows = setOf("不转攻击力")),
+        AttackRoute(label = "不转", categories = emptySet()),
         AttackRoute(
-            label = "",
+            label = "一转",
             categories = setOf(AmplifierCategory.Straight),
-            rows = setOf("一转攻击力"),
         ),
     )
 
