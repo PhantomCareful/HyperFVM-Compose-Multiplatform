@@ -30,31 +30,24 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 后羿神使：金卡（直线射击类/B型穿透类（可过火，可反弹）/
- * 穿透整行类（子弹均从场地最左侧射出）），CSV `card_data_3.csv` 的「后羿神使」一行。
+ * 后羿神使：金卡（直线射击类/B型穿透类（可过火，可反弹）/穿透整行类）。
  *
  * 形态：后羿神使 → 后羿圣神（三转）→ 宗布神·后羿（四转）→ 至尊宗布神（终转）。
  * 三转提升灼烧效果并让中路子弹 +1，四转侧路两行子弹各 +1、子弹击杀灰烬，
- * 终转每行子弹再 +1、三味真火叠加次数提高；攻击力只有一条曲线，
- * 星级表照 CSV 保留单行「攻击力」。
- * 星级曲线取自 CSV 的 `star` / `star_detail` / `star_N`（0~16 星 + `star_M` / `star_U`，共 19 格）。
- * 技能数据取自 `skill_N` 与 `skill_count_N`，Lv0~Lv8 共 9 级；
- * CSV 没有 `skill_image_id`，技能书图取 `decompose_image_id_skill_*`。
- * 这张表里没有凭证的价格与解锁层数，凭证一栏留空。
- * 分解兑换取自 `decompose_*` / `get_*`，货币是「神谕之石」；
- * 进化凭证是「宗布神后羿进化凭证」（x12101800），分解 / 兑换数量都是 0。
- * 食神谱「烈焰熔岩蛋糕」攻击力提升40%；穿透取自 additional_info 的 🪡穿透小节；
- * 灼烧取自 transfer_change 的灼烧范围 / 四转与 additional_info 的 🤔灼烧说明小节，
- * 说明记进 [notes]；图鉴没有。
- * 真爱结晶按 `card_desc.xml` 的「宗布神结晶」（0x14900118）补，
- * 「嵌入真爱谱中，可以加强宗布神后羿的攻击力」→ 攻击力 ×1.01~×1.5。
+ * 终转每行子弹再 +1、三味真火叠加次数提高；星级表只有单行「攻击力」
+ * （0~16 星 + M / U，共 19 格），技能「攻击间隔」Lv0~Lv8 共 9 级。
+ * 分解兑换的货币是「神谕之石」，进化凭证「宗布神后羿进化凭证」（x12101800）
+ * 的分解 / 兑换数量都是 0；凭证一栏留空，图鉴没有；食神谱「烈焰熔岩蛋糕」攻击力提升40%。
+ * 真爱结晶「宗布神结晶」：嵌入真爱谱中，可以加强宗布神后羿的攻击力 → 攻击力 ×1.01~×1.5。
+ * 人话解释：单行子弹数量、攻击范围、三味真火、四转与穿透；
+ * 附加说明记录「子弹均从场地最左侧射出」。
  *
  * 售后服务：穿透箭矢均从场地最左侧射出，沿整行固定轨迹直飞并附带穿透，能过火（吃平射增幅）、
- * 可被反弹吃反弹增伤（[AttackRoutes.StraightPiercingWholeRow]）；CSV 的拐卡名单是
+ * 可被反弹吃反弹增伤（[AttackRoutes.StraightPiercingWholeRow]）；拐卡名单是
  * 「平射增幅卡」（图标 x1119015a 洛基神使），挂平射 / 全能 / 反弹三个槽位。
  *
- * 相关卡片：CSV 的 `name_1_1` / `name_1_2` 锁的是两张材料卡的二转形态
- * （奥术法师蛇 / BBQ烤肉大师），两张都已构建，通过「相关卡片」双向互跳。
+ * 相关卡片：合成材料是两张材料卡的二转形态（奥术法师蛇 / BBQ烤肉大师），
+ * 两张都已构建，通过「相关卡片」双向互跳。
  */
 internal object HouYiEnvoyCard : DefenseCard {
 
@@ -92,12 +85,12 @@ internal object HouYiEnvoyCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "7",
-        category = "直线射击类/B型穿透类（可过火，可反弹）/穿透整行类（子弹均从场地最左侧射出）",
+        category = "直线射击类/B型穿透类（可过火，可反弹）/穿透整行类",
         energy = "385",
         subCard = "好卡😀",
     )
 
-    // 星级：CSV 的 star / star_detail / star_0..16 / star_M / star_U，只有一行「攻击力」。
+    // 星级：只有单行「攻击力」（0~16 星 + M / U，共 19 格）。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",
@@ -118,8 +111,7 @@ internal object HouYiEnvoyCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：CSV 的 skill / skill_N / skill_count_N，Lv0~Lv8 共 9 级；
-    // CSV 没有 skill_image_id，技能书图取 decompose_image_id_skill_*。
+    // 技能：攻击间隔 Lv0~Lv8，共 9 级。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",
@@ -131,7 +123,7 @@ internal object HouYiEnvoyCard : DefenseCard {
         costImages = listOf("x12266710", "x12266720", "x12266730", "x12266740"),
     )
 
-    // 分解兑换：CSV 的 decompose_* 是分解所得，get_* 是兑换所需。
+    // 分解兑换：货币是「神谕之石」。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,
@@ -153,20 +145,19 @@ internal object HouYiEnvoyCard : DefenseCard {
             DecomposeEntry(image = "x13631263", decompose = 0, exchange = 0),
             DecomposeEntry(image = "x13632263", decompose = 0, exchange = 119),
             DecomposeEntry(image = "x13633263", decompose = 0, exchange = 119),
-            // 进化凭证：`decompose_compose` / `get_compose`；图是「宗布神后羿进化凭证」x12101800。
+            // 进化凭证：「宗布神后羿进化凭证」x12101800。
             DecomposeEntry(image = "x12101800", decompose = 0, exchange = 0),
         ),
     )
 
     override val certificates: List<TransferCertificate> = emptyList()
 
-    // 人话解释：CSV 的 transfer_change，单行子弹数量 / 攻击范围 / 四转 / 灼烧范围各一条；
-    // 穿透取自 additional_info 的 🪡穿透小节。
+    // 人话解释：单行子弹数量、攻击范围、三味真火、四转与穿透。
     override val traits: List<CardTrait> = listOf(
-        CardTrait(title = "子弹数量(单行)", content = "3/3/4/5(仅三转中路多1)"),
+        CardTrait(title = "子弹数量(单行)", content = "3/3/4/5（三转仅中路多1发子弹）"),
         CardTrait(title = "攻击范围", content = "3行"),
-        CardTrait(title = "四转", content = "子弹击杀灰烬"),
-        CardTrait(title = "灼烧范围", content = "场地最右方3/5/5/5格，可叠加8/10/10/12层"),
+        CardTrait(title = "三味真火", content = "第3n（n∈N+）发子弹产生灼烧，灼烧范围场地最右方3/5/5/5格，每秒对全部老鼠造成120伤害，共5次，可叠加8/10/10/12层，**三转击杀灰烬（灼烧产生在子弹所在行）**"),
+        CardTrait(title = "四转", content = "**子弹**击杀灰烬"),
         CardTrait(title = "穿透", content = "子弹附带穿透效果"),
     )
 
@@ -176,8 +167,7 @@ internal object HouYiEnvoyCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 真爱结晶：CSV 不记这一项，按 `card_desc.xml` 的「宗布神结晶」（0x14900118）补，
-    // 「嵌入真爱谱中，可以加强宗布神后羿的攻击力」→ 攻击力 ×1.01~×1.5。
+    // 真爱结晶：嵌入真爱谱中，可以加强宗布神后羿的攻击力（攻击力 ×1.01~×1.5）。
     override val crystal: CardCrystal = CardCrystal(
         name = "宗布神结晶",
         image = "x14900118",
@@ -185,15 +175,12 @@ internal object HouYiEnvoyCard : DefenseCard {
         values = CrystalValues.Attack,
     )
 
-    // 附加说明取自 CSV additional_info 的 🤔灼烧说明小节。
     override val notes: String = """
-        ## 灼烧说明
-        - 第3n发子弹产生灼烧
-        - 灼烧范围场地最右方3/5/5/5格
-        - 每秒对全部老鼠造成120伤害，共5次，可叠加8/10/10/12层
+        ## 附加说明
+        - 子弹均从场地最左侧射出
     """.trimIndent()
 
-    // 相关卡片：CSV 的 name_1_1 / name_1_2 是两张材料卡的二转形态（奥术法师蛇 / BBQ烤肉大师）；
+    // 相关卡片：二转形态奥术法师蛇 / BBQ烤肉大师是合成本卡的材料；
     // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedMaterials(MageSnakeCard, StreetBbqMasterCard)
