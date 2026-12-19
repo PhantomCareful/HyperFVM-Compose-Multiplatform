@@ -147,7 +147,7 @@ internal object ChocolateCannonCard : DefenseCard {
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "1/1/2"),
         CardTrait(title = "攻击范围", content = "3×3"),
-        CardTrait(title = "攻击力", content = "恒定900(结晶无效)"),
+        CardTrait(title = "攻击力", content = "**恒定900灰烬爆炸（结晶无效）**"),
         CardTrait(title = "二转", content = "攻击间隔缩短"),
         CardTrait(title = "需要底座", content = "以巧克力投手、8周年蛋糕为底座"),
     )
@@ -176,10 +176,10 @@ internal object ChocolateCannonCard : DefenseCard {
 
     override val notes: String = """
         ## 附加说明
-        - 定频率固定攻击卡片所在行左数第八格，子弹爆炸范围3×3
+        - 无目标也会攻击，子弹落在所在行第8列
         - 目前游戏内没有与其相同类型的卡片
         - 没有高星带谱二转不推荐使用
-        - 新手活动和VIP7各会送一个，一个用于使用/收藏，另一个用于合成“巧克力雪球”
+        - 新手活动和VIP7各会送一个，一个用于使用/收藏，另一个用于合成**巧克力雪球**
     """.trimIndent()
 
     // 相关卡片：这张卡是「盖亚神使」的原材料之一（默认二转形态展示），反向入口用金卡的不转形态；

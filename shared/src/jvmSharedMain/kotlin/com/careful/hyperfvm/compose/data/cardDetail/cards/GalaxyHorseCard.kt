@@ -138,9 +138,9 @@ internal object GalaxyHorseCard : DefenseCard {
 
     override val traits: List<CardTrait> = listOf(
         CardTrait(title = "子弹数量", content = "1/1/3"),
-        CardTrait(title = "溅射范围", content = "3×3/3×3/3×5"),
+        CardTrait(title = "溅射伤害", content = "3×3/3×3/3×5范围50%"),
         CardTrait(title = "索敌范围", content = "3/3/5行"),
-        CardTrait(title = "一转", content = "眩晕2秒"),
+        CardTrait(title = "一转", content = "陨石附带眩晕效果，眩晕2秒"),
     )
 
     override val cookeries: List<CardCookery> = emptyList()
@@ -150,9 +150,9 @@ internal object GalaxyHorseCard : DefenseCard {
     override val notes: String = """
         ## 附加说明
         - 有目标才会攻击
-        - 子弹仅落在本行
-        - 仅对本行索敌目标造成 **[攻击力]** 伤害，其余造成50%溅射，均击杀灰烬
+        - 子弹仅落在本行，仅对本行索敌目标造成 [攻击力] 伤害，其余造成50%溅射，均击杀灰烬
         - 无法攻击非主流&幽灵鼠
+        - 可被精灵龙、宴飨女神增幅
     """.trimIndent()
 
     override val relatedCards: List<RelatedCard> = emptyList()

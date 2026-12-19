@@ -367,13 +367,13 @@ internal object AttackRoutes {
     )
 
     /**
-     * 轰炸型·投掷 / 追踪互斥增幅（炸弹I类/轰炸型，盖亚神使 / 导弹蛇）：固定位置轰炸，
+     * 轰炸型·投掷 / 追踪增幅（炸弹I类/轰炸型，盖亚神使 / 导弹蛇）：固定位置轰炸，
      * 可被投掷增幅卡与追踪增幅卡（香料虎 / 塔利亚神使 / 精灵龙）增幅。
      *
-     * 两张卡在游戏里同时出现多个增幅卡时只取倍率最高的那一张，所以两个槽位标同一互斥组
-     * （[ThrowTrackingExclusiveGroup]），界面合并成一节、选一个禁另一个，计算时
-     * [DefenseCard.amplifierValues] 也只取最大值；这一路同时声明投掷增幅（子弹类）与追踪增幅
-     * （名单类），无论胜出的是哪一类都能乘进公式。
+     * 两张卡的拐卡槽位把投掷与追踪候选并进同一排 chip 单选（[throwTrackingSlot]，
+     * 小标题「投掷增幅&追踪增幅」）：游戏里同时出现多个增幅卡时只取倍率最高的一张，
+     * 选了哪一枚就按那一枚的类别落进公式——投掷增幅（子弹类）或追踪增幅（名单类），
+     * 所以这一路同时声明两类，无论挂的是哪一类都能乘进公式。
      * 炮弹 / 导弹落下即炸，不能被反弹（[AttackRoute.rebound] 关闭）。不分形态行与方向，
      * [AttackRoute.rows] 留空作用于全部攻击力行。
      */
@@ -972,6 +972,25 @@ internal fun DefenseCard.attackSeries(inputs: AttackInputs): List<AttackSeries> 
             }
         }
     }
+}
+
+/**
+ * 固定形态攻击力的增幅结果（目前只有导弹蛇）：按 [DefenseCard.fixedAttack] 的形态顺序，
+ * 用这张卡第一条攻击路线按 [inputs] 逐形态算一遍 [attackFinal]（与 [attackSeries]
+ * 同一套公式与同一份输入）。
+ *
+ * 固定形态攻击力的卡星级表不列攻击力行，[attackSeries] 不出增幅列；这份结果只给
+ * 详情页与导出图人话解释里的「攻击力」条目用（见 traitDisplayContent），
+ * 没有开任何增益时与基础值一致。
+ * 没有 [DefenseCard.fixedAttack] 或没有攻击路线时返回 null。
+ */
+internal fun DefenseCard.amplifiedFixedAttack(inputs: AttackInputs): List<Int>? {
+    val bases = fixedAttack ?: return null
+    val route = attackRoutes.firstOrNull() ?: return null
+    val outer = inputs.amplifiers.outerFactors(route)
+    // 与 attackSeries 同一口径：不吃食神谱的路线跳过食神谱那一段。
+    val cookery = if (route.noCookery) 1.0 else inputs.bonus.cookeryAttack
+    return bases.map { base -> attackFinal(base, inputs, outer, cookery, inputs.tierBonus) }
 }
 
 /** 这一行在第 [index] 星的原始攻击力；缺格返回 null。 */

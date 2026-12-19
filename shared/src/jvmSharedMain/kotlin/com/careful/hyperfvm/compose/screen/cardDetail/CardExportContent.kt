@@ -146,6 +146,7 @@ internal fun CardExportContent(
                     card = card,
                     bonus = bonus,
                     productionInputs = productionInputs,
+                    attackInputs = inputs,
                 )
             }
             Spacer(modifier = Modifier.width(ExportColumnGap))
@@ -244,6 +245,7 @@ private fun ExportBaseInfoSection(
     card: DefenseCard,
     bonus: CalculationBonus,
     productionInputs: ProductionInputs,
+    attackInputs: AttackInputs,
 ) {
     val hasSecondColumn = card.hasExportBaseSecondColumn()
     val explanationEntries = card.traits
@@ -271,8 +273,9 @@ private fun ExportBaseInfoSection(
                     explanationEntries.forEach { trait ->
                         TraitCard(
                             trait = trait,
+                            card = card,
                             productionInputs = productionInputs,
-                            productionSingle = card.productionSingle,
+                            attackInputs = attackInputs,
                         )
                     }
                 }

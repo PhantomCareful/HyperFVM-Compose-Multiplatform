@@ -78,16 +78,21 @@ internal class AmplifierRef(
  *
  * 行数就是这张卡能吃几种拐。原表里「莓果点心 / 香料虎 / 塔利亚神使」这种多行值
  * 是同一类别的备选，折成一行三个候选；「平射增幅卡 + 五向增幅卡」才是两行。
+ *
+ * 一个槽位默认只放同一类别的候选；盖亚神使、导弹蛇同时吃投掷增幅与追踪增幅，
+ * 游戏里多个增幅卡同时在场只取倍率最高的一张，所以把两类的候选并进同一个槽位
+ * （同一排 chip 单选），用 [title] 改小标题。候选自己的 [AmplifierRef.category]
+ * 决定它落在公式的哪一路；[category] 只作这个槽位的选择键与排序口径。
  */
 internal class AmplifierSlot(
     val category: AmplifierCategory,
     val candidates: List<AmplifierRef>,
-    /**
-     * 互斥组。盖亚神使、导弹蛇能被两种拐增幅，但游戏里同时出现只取倍率大的那张，
-     * 所以这两个槽位标同一个组名，界面上选了一个另一个就禁用。
-     */
-    val exclusiveGroup: String? = null,
-)
+    /** 小节标题覆盖（如「投掷增幅&追踪增幅」）；null 时用 [category].label。 */
+    val title: String? = null,
+) {
+    /** 售后服务里这个槽位的小标题：自定义标题优先，否则用类别名。 */
+    val sectionTitle: String get() = title ?: category.label
+}
 
 /**
  * 一张转职凭证：图片 id 与它解锁的层数。
@@ -551,6 +556,17 @@ internal interface DefenseCard {
      * （[amplifiedSingleValue]）。null 表示这张卡没有固定单朵值。
      */
     val productionSingle: Double? get() = null
+
+    /**
+     * 固定形态攻击力（不随星级成长的卡专属，目前只有导弹蛇）：按形态顺序（不转 / 一转 / 二转）
+     * 列出各形态的基础攻击力，如 900 / 1200 / 1200，每个星级都一样。
+     *
+     * 这类卡的星级表只放攻击间隔、不列攻击力行（[attackSeries] 因此不出增幅攻击力列）；
+     * 人话解释里的「攻击力」条目靠它参与攻击力计算：详情页与导出图按当前售后服务
+     * （[AttackInputs]）逐形态算增幅攻击力（[amplifiedFixedAttack]）替换原文。
+     * null 表示这张卡没有固定形态攻击力。
+     */
+    val fixedAttack: List<Double>? get() = null
 
     /** 可用增幅来源，一行 = 一个互斥类别。 */
     val amplifierSlots: List<AmplifierSlot>

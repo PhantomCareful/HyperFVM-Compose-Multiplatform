@@ -83,15 +83,17 @@ import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.affectsAttackCalculation
 import com.careful.hyperfvm.compose.data.cardDetail.affectsAttackSpeedCalculation
 import com.careful.hyperfvm.compose.data.cardDetail.affectsProductionCalculation
-import com.careful.hyperfvm.compose.data.cardDetail.applyCooldownReduction
-import com.careful.hyperfvm.compose.data.cardDetail.applyHealthScale
+import com.careful.hyperfvm.compose.data.cardDetail.amplifiedFixedAttack
 import com.careful.hyperfvm.compose.data.cardDetail.amplifiedSingleValue
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierBonus
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierValue
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierValues
+import com.careful.hyperfvm.compose.data.cardDetail.applyCooldownReduction
+import com.careful.hyperfvm.compose.data.cardDetail.applyHealthScale
 import com.careful.hyperfvm.compose.data.cardDetail.calculationBonus
 import com.careful.hyperfvm.compose.data.cardDetail.calculationSources
 import com.careful.hyperfvm.compose.data.cardDetail.carriedAttack
+import com.careful.hyperfvm.compose.data.cardDetail.formatStatNumber
 import com.careful.hyperfvm.compose.data.cardDetail.grainHarvestStackSlot
 import com.careful.hyperfvm.compose.data.cardDetail.hasCalculationItems
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialCooldown
@@ -520,6 +522,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                     bonus = bonus,
                     // 人话解释里的「单朵XX」按产火公式换成增幅后的单值（储能卡专属）。
                     productionInputs = productionInputs,
+                    // 人话解释里的「攻击力」按攻击力公式换成各形态的增幅攻击力（固定形态攻击力卡专属）。
+                    attackInputs = attackInputs,
                 )
                 CardDetailTab.Stats -> CardStatsTab(
                     card = card,
@@ -856,7 +860,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
  * 淡粉底 + 亮红字比小贴士里的正文显眼，用户一进页面就能看到。
  *
  * 人话解释里的「单朵35」这类固定产火数字由 [productionInputs] 换成增幅后的单值
- * （储能产火卡专属，结晶 / 食神谱 / 炎焱兔都参与）。
+ * （储能产火卡专属，结晶 / 食神谱 / 炎焱兔都参与）；「攻击力」条目由 [attackInputs]
+ * 按攻击力公式换成各形态的增幅攻击力（固定形态攻击力卡专属，拐卡与全能增幅都参与）。
  *
  * 食神谱的开关项已搬到「售后服务」弹层（与图鉴、品阶放在一起按来源分组），
  * 这里不再铺食神谱卡；图鉴加成也不在这里，留给「各种数据」版块。
@@ -872,6 +877,7 @@ private fun CardBaseInfoTab(
     padding: PaddingValues,
     bonus: CalculationBonus,
     productionInputs: ProductionInputs,
+    attackInputs: AttackInputs,
 ) {
     val explanationEntries = remember(card) { card.traits }
     val noteSections = remember(card) { card.notes.toNoteSections() }
@@ -912,8 +918,9 @@ private fun CardBaseInfoTab(
             ) { _, trait ->
                 TraitCard(
                     trait = trait,
+                    card = card,
                     productionInputs = productionInputs,
-                    productionSingle = card.productionSingle,
+                    attackInputs = attackInputs,
                 )
             }
         }
@@ -1462,23 +1469,22 @@ private val TraitSingleValuePattern = Regex("""单朵\d+(?:\.\d+)?""")
  * 文案里的 `[寒气间隔]` 与 `**重点**` 是强调标记，
  * 由 [emphasizedText] 去掉标记、换成强调色。
  *
- * [productionSingle] 非空时（储能产火卡），正文里的「单朵XX」按产火公式
- * （[amplifiedSingleValue]）换成增幅后的单值；结晶 / 食神谱 / 炎焱兔都参与，
- * 没开任何加成时与原值相同。常规产火卡没有这个字段，正文原样展示。
+ * 有固定值的人话解释按当前售后服务算增幅，没开任何增益时与原值相同（见 [traitDisplayContent]）：
+ * - [DefenseCard.productionSingle] 非空时（储能产火卡），正文里的「单朵XX」按产火公式
+ *   （[amplifiedSingleValue]）换成增幅后的单值，结晶 / 食神谱 / 炎焱兔都参与；
+ * - [DefenseCard.fixedAttack] 非空时（导弹蛇），正文里按形态拼出的基础攻击力
+ *   （「900/1200/1200」）按攻击力公式（[amplifiedFixedAttack]）换成各形态的增幅攻击力，
+ *   拐卡与全能增幅都参与；吃到增益、数值有变化时包上 `**` 强调标记，
+ *   由 [emphasizedText] 染成强调色（与星级表的增幅攻击力列同一套规则）。
  */
 @Composable
 internal fun TraitCard(
     trait: CardTrait,
+    card: DefenseCard,
     productionInputs: ProductionInputs,
-    productionSingle: Double?,
+    attackInputs: AttackInputs,
 ) {
-    val content = if (productionSingle != null) {
-        trait.content.replace(TraitSingleValuePattern) {
-            "单朵" + amplifiedSingleValue(productionSingle, productionInputs)
-        }
-    } else {
-        trait.content
-    }
+    val content = traitDisplayContent(trait, card, productionInputs, attackInputs)
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -1516,6 +1522,38 @@ internal fun TraitCard(
             }
         }
     }
+}
+
+/**
+ * 人话解释的展示正文：带固定值的卡按当前售后服务替换成增幅后的数值，其余原样返回。
+ *
+ * - 储能产火卡（[DefenseCard.productionSingle]）：正文里的「单朵XX」换成按产火公式算的增幅单值；
+ * - 固定形态攻击力卡（[DefenseCard.fixedAttack]）：正文里按形态拼出的基础攻击力串换成按攻击力公式
+ *   算的各形态增幅攻击力；没开任何增益时与原文一致，数值有变化时包上 `**` 强调标记
+ *   （[emphasizedText] 去掉标记并染成强调色）。
+ */
+private fun traitDisplayContent(
+    trait: CardTrait,
+    card: DefenseCard,
+    productionInputs: ProductionInputs,
+    attackInputs: AttackInputs,
+): String {
+    val single = card.productionSingle
+    val base = if (single != null) {
+        trait.content.replace(TraitSingleValuePattern) {
+            "单朵" + amplifiedSingleValue(single, productionInputs)
+        }
+    } else {
+        trait.content
+    }
+    val fixedAttack = card.fixedAttack
+    val amplifiedAttack = card.amplifiedFixedAttack(attackInputs)
+    if (fixedAttack == null || amplifiedAttack == null) return base
+    val baseText = fixedAttack.joinToString("/") { formatStatNumber(it) }
+    val amplifiedText = amplifiedAttack.joinToString("/") { it.toString() }
+    // 没开增益（或数值没变）时原样返回，只有真的增幅了才换强调色。
+    if (amplifiedText == baseText) return base
+    return base.replace(baseText, "**$amplifiedText**")
 }
 
 /**

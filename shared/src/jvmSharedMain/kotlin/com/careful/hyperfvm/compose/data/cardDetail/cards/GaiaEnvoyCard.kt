@@ -17,14 +17,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
-import com.careful.hyperfvm.compose.data.cardDetail.ThrowTrackingExclusiveGroup
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.goldenDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.relatedMaterials
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.spiceTigerThaliaTrackingSlot
 import com.careful.hyperfvm.compose.data.cardDetail.stars
-import com.careful.hyperfvm.compose.data.cardDetail.throwSlot
+import com.careful.hyperfvm.compose.data.cardDetail.throwTrackingSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
@@ -39,9 +38,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 附加说明记进 [notes]，眩晕记在人话解释的三转条目里。
  *
  * 售后服务：巨石对本行老鼠进行海陆空全方位轰炸（[AttackRoutes.BombardThrowTracking]）；
- * 拐卡名单是投掷增幅卡、香料虎、塔利亚神使（香料虎与塔利亚神使共用追踪槽），
- * 游戏内多个增幅卡同时在场时只取倍率最高的一张，因此投掷槽与追踪槽标同一互斥组
- * （[ThrowTrackingExclusiveGroup]，小标题「投掷增幅&追踪增幅」），另挂全能槽。
+ * 拐卡名单是投掷增幅卡、香料虎、塔利亚神使，游戏内多个增幅卡同时在场时只取倍率最高的一张，
+ * 因此把投掷增幅卡与香料虎 / 塔利亚神使并进同一排 chip 单选（[throwTrackingSlot]，
+ * 小标题「投掷增幅&追踪增幅」），另挂全能槽。
  * 巨石落下即炸，不会被反弹，不挂反弹槽。
  *
  * 相关卡片：两张原材料（默认二转形态）——反重力火箭猪与死神大炮。
@@ -177,7 +176,8 @@ internal object GaiaEnvoyCard : DefenseCard {
         CardTrait(title = "子弹数量", content = "2/2/3/3"),
         CardTrait(title = "攻击范围", content = "3×3/3×3/3×3/5×5"),
         CardTrait(title = "判定行数", content = "3/3/3/5"),
-        CardTrait(title = "三转", content = "攻击力提高30%，眩晕2秒"),
+        CardTrait(title = "三转", content = "初始瞬发；巨石附带眩晕效果，眩晕2秒"),
+        CardTrait(title = "终转", content = "子弹落地时间大幅缩短"),
     )
 
     override val cookeries: List<CardCookery> = listOf(
@@ -192,12 +192,10 @@ internal object GaiaEnvoyCard : DefenseCard {
 
     override val notes: String = """
         ## 附加说明
-        - 子弹单行追踪
-        - 有老鼠才会发动攻击
-        - 终转子弹落地时间大幅缩短
-        - 无法攻击非主流&幽灵鼠；鼹鼠可被攻击但不被索敌
-        - 可被投掷增幅&香料虎&宴飨女神加成，取最大值
-        - 单独放置投掷增幅或双增幅叠加时，第3发子弹加成概率丢失
+        - 有目标才会攻击
+        - 子弹仅落在本行，对 [范围] 造成 [攻击力] 灰烬爆炸
+        - 无法攻击非主流鼠、幽灵鼠；**鼹鼠可被攻击但不被索敌**
+        - 可被投掷增幅卡、香料虎、宴飨女神加成（取最大）
     """.trimIndent()
 
     // 相关卡片：两张原材料卡（二转形态）：反重力火箭猪与死神大炮；写成 getter，
@@ -205,12 +203,10 @@ internal object GaiaEnvoyCard : DefenseCard {
     override val relatedCards: List<RelatedCard>
         get() = relatedMaterials(RocketPigCard, ChocolateCannonCard)
 
-    // 拐卡名单：投掷增幅卡、香料虎、塔利亚神使；投掷槽与追踪槽标同一互斥组
-    // （ThrowTrackingExclusiveGroup），游戏内多个增幅卡同时在场时只取倍率最高的一张；
-    // 再挂全能槽。
+    // 拐卡名单：投掷增幅卡、香料虎、塔利亚神使；两类候选并进同一个槽位（同一排 chip 单选，
+    // 小标题「投掷增幅&追踪增幅」），游戏内多个增幅卡同时在场时只取倍率最高的一张；再挂全能槽。
     override val amplifierSlots: List<AmplifierSlot> = listOf(
-        throwSlot(ThrowTrackingExclusiveGroup),
-        spiceTigerThaliaTrackingSlot(ThrowTrackingExclusiveGroup),
+        throwTrackingSlot(spiceTigerThaliaTrackingSlot()),
         universalSlot(),
     )
 
