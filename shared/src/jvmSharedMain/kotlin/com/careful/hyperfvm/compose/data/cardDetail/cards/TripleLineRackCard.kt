@@ -39,7 +39,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 只缩减 0.6 帧，向下取整后为 0，对攻击间隔没有实际效果，这里按实测的 3% 记。
  *
  * 售后服务：三行子弹都沿正前方直飞（[AttackRoutes.ThreeLane]），全部吃平射增幅；
- * 子弹被反弹时吃反弹卡的附伤。这张卡是「丘比特神使」的原材料，相关卡片里能跳过去。
+ * 子弹被反弹时吃反弹卡的附伤。这张卡是「丘比特神使」的原材料，二转「终结者酒架」也是
+ * 融合卡「子母三线酒架」初级融合的材料，相关卡片里都能跳过去。
  */
 internal object TripleLineRackCard : DefenseCard {
 
@@ -155,11 +156,13 @@ internal object TripleLineRackCard : DefenseCard {
 
     override val notes: String = ""
 
-    // 相关卡片：这张卡既是「丘比特神使」的原材料，也是雪芭煮蛋器灵魂融合的材料；
-    // 写成 getter，金卡、融合卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：这张卡既是「丘比特神使」的原材料，也是雪芭煮蛋器灵魂融合的材料，
+    // 二转「终结者酒架」还参与子母三线酒架的初级融合；写成 getter，金卡、融合卡与原材料
+    // 互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedGoldenCard(CupidEnvoyCard) +
-            relatedFusionCard(SorbetEggBoilerCard, CardStage.FusionSoul)
+            relatedFusionCard(SorbetEggBoilerCard, CardStage.FusionSoul) +
+            relatedFusionCard(SubmachineThreeLineRackCard, CardStage.FusionInitial)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(straightSlot(), universalSlot(), reboundSlot())
 

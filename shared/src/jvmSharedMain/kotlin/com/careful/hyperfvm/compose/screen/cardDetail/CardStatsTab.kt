@@ -276,6 +276,8 @@ private fun StarSection(
             // 面包家族（雷电长棍面包）的「攻击间隔减少1.5秒」与米其林雀烧对神农氏神使的
             // 「攻击间隔减少0.6秒」都直接减在攻击间隔行上。
             attackIntervalReduction = inputs.bonus.attackIntervalReduction,
+            // 酒瓶炸弹「酒蒸鸡」与开水壶炸弹「茶叶蛋」的「冷却时间减少1秒」直接减在冷却时间行上。
+            cooldownReduction = inputs.bonus.cooldownReduction,
             // 品阶选中的附加体力：只有标了 fusionHealth 的体力块会用到。
             fusionHealthBonus = { kind -> fusion?.healthAt(fusionSelection, kind) ?: 0.0 },
         ) +
@@ -610,7 +612,8 @@ internal class StatColumn(
  * 滑杆选出来的系数整块乘在攻击力行上。
  *
  * 产火间隔减免（[fireRateReduction]）只作用在产火间隔行，攻击间隔减免
- * （[attackIntervalReduction]）只作用在攻击间隔行，都是按秒直接减。
+ * （[attackIntervalReduction]）只作用在攻击间隔行，冷却时间减免（[cooldownReduction]）
+ * 只作用在冷却时间行，都是按秒直接减。
  *
  * [fusionHealthBonus] 按路取产品阶选中的体力附加：[StatRow.fusionHealth] 非空的体力行
  * 把它加在每一格上（先加附加、再乘食神谱的体力倍率）；标了 [StatRow.healthDrainPerSecond]
@@ -624,6 +627,7 @@ internal fun buildColumns(
     attackScale: Double = 1.0,
     fireRateReduction: Double = 0.0,
     attackIntervalReduction: Double = 0.0,
+    cooldownReduction: Double = 0.0,
     fusionHealthBonus: (FusionHealthKind) -> Double = { 0.0 },
 ): List<StatColumn> = run {
     // 承受时长由棉花体力折算：先找同一张卡里标了棉花的那一行当底稿。
@@ -635,10 +639,12 @@ internal fun buildColumns(
         val bonus = if (block.kind == StatKind.Amplify) amplifyBonus else 0.0
         val scale = if (block.kind == StatKind.Health) healthScale else 1.0
         // 太阳饼的「生产时间减少N秒」只作用在产火间隔行上，面包家族与米其林雀烧的
-        // 「攻击间隔减少X秒」只作用在攻击间隔行上，两者都与冷却时间的直接减秒分开。
+        // 「攻击间隔减少X秒」只作用在攻击间隔行上，酒瓶炸弹 / 开水壶炸弹的
+        // 「冷却时间减少1秒」只作用在冷却时间行上，三类各管各的。
         val reduction = when (block.kind) {
             StatKind.FireRate -> fireRateReduction
             StatKind.AttackInterval -> attackIntervalReduction
+            StatKind.Cooldown -> cooldownReduction
             else -> 0.0
         }
         block.rows.map { row ->

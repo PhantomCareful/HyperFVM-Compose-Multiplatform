@@ -285,6 +285,21 @@ internal class CardAmplifyToggle(
 )
 
 /**
+ * 图鉴加成的开关样式（目前只有水瓶座精灵用），参考 [CardCrystal] 的不可用样式。
+ *
+ * [enabled] 为 false 表示这项图鉴没有必要参与计算：售后服务里的开关固定禁用，
+ * 标题与摘要换成 [switchTitle] / [switchSummary]，且不参与任何计算。
+ */
+internal class CardCollectionSwitch(
+    /** 这张卡的图鉴加成是否参与计算；false 时开关固定禁用，不参与任何计算。 */
+    val enabled: Boolean = true,
+    /** 售后服务里开关的标题；默认「启用图鉴加成」。 */
+    val switchTitle: String = "启用图鉴加成",
+    /** 售后服务里开关的摘要；默认「将自动计算出启用后的数据」。 */
+    val switchSummary: String = "将自动计算出启用后的数据",
+)
+
+/**
  * 售后服务里的「叠加增幅」滑杆小节（目前只有元气牛用）。
  *
  * 叠加说明是「最终攻击力=基础攻击力×[1+……]，在场 N 只后到达上限」。
@@ -469,6 +484,14 @@ internal interface DefenseCard {
      * 详情页不铺开，只作为「参与计算」弹层里的开关项。
      */
     val collections: List<String>
+
+    /**
+     * 图鉴加成的开关样式（目前只有水瓶座精灵用）；null 表示用默认样式。
+     *
+     * [CardCollectionSwitch.enabled] 为 false 时，售后服务里的图鉴开关固定禁用，
+     * 标题与摘要换成数据里写的不可用文案，也不参与任何计算。
+     */
+    val collectionSwitch: CardCollectionSwitch? get() = null
 
     /**
      * 真爱结晶（只有部分增幅卡有）；null 表示这张卡没有结晶。

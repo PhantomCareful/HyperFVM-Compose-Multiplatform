@@ -34,8 +34,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 形态：仙人掌刺身 → 仙人球刺身 → 仙人掌花刺身。星级曲线（0~16 星），没有 M / U。技能 Lv0~Lv8
  * 共 9 级。转职凭证按价格与解锁层数拆分。这张卡没有分解兑换数据。食神谱「沙坑羊排」记在
  * [cookeries]；附加说明只有一条，照抄进 [notes]。相关卡片：二转「仙人掌花刺身」是融合卡
- * 「仙人球海星刺身」初级融合的材料（[relatedFusionCard]）；融合卡「仙人掌花酒架」还没有详情页，
- * 另外的结果先留空。
+ * 「仙人球海星刺身」初级融合的材料，也是「子母三线酒架」深度融合（仙人掌花酒架）的材料
+ * （[relatedFusionCard]）。
  *
  * 售后服务：前方三行、正后方各一发共四发子弹，全部沿水平线直飞（[AttackRoutes.GunTower]），
  * 吃平射增幅；子弹被反弹时吃反弹卡的附伤。
@@ -154,10 +154,11 @@ internal object CactusSashimiCard : DefenseCard {
         - 此类卡在使用后的下一局中，与其同星级的卡的星级图标会出现大小异常的bug😡
     """.trimIndent()
 
-    // 相关卡片：二转「仙人掌花刺身」参与融合卡仙人球海星刺身的初级融合；
-    // 写成 getter，融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：二转「仙人掌花刺身」参与融合卡仙人球海星刺身的初级融合，也参与子母三线酒架的
+    // 深度融合；写成 getter，融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
-        get() = relatedFusionCard(CactusBallSeaStarSashimiCard, CardStage.FusionInitial)
+        get() = relatedFusionCard(CactusBallSeaStarSashimiCard, CardStage.FusionInitial) +
+            relatedFusionCard(SubmachineThreeLineRackCard, CardStage.FusionDeep)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(straightSlot(), universalSlot(), reboundSlot())
 

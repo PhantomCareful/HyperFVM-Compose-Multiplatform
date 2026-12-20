@@ -15,7 +15,8 @@ package com.careful.hyperfvm.compose.data.cardDetail
  * 其中带 [FusionEffect] 的几行参与「售后服务」里的计算：初级 / 灵魂附加倍率按开关与滑杆
  * 选出这一档后相加，加在星级数据的增幅倍率表上；灵魂融合的附加攻击力进攻击力公式的
  * 「品阶附加攻击力」；初级 / 深度 / 灵魂三段按行附加攻击力（热狗耗油双菇对地 / 对空、
- * 机枪咖啡杯与仙人球海星刺身只有一行攻击力）加在对应行的基础攻击力上；深度融合 / 灵魂融合的附加体力
+ * 机枪咖啡杯与仙人球海星刺身只有一行攻击力、子母三线酒架只有深度融合一段）加在对应行的
+ * 基础攻击力上；深度融合 / 灵魂融合的附加体力
  * 按 [FusionHealthKind] 加在星级表的体力列上；
  * 其余行（深度寒气、定身、毒气伤害、泡泡时间、溅射伤害）只展示，不参与任何运算。
  */
@@ -125,11 +126,19 @@ internal class CardFusion(
      * 不出现在结果里。附加量加在对应行的基础攻击力上，与灵魂附加攻击力同一套口径——
      * 同样在食神谱 / 结晶 / 图鉴的乘法之前生效（[AttackInputs.tierBonusRows]）。
      *
-     * 机枪咖啡杯与仙人球海星刺身只有一行攻击力，各段不分行：统一挂在「攻击力」行上，
+     * 机枪咖啡杯、仙人球海星刺身与子母三线酒架只有一行攻击力，各段不分行：统一挂在「攻击力」行上，
      * 相加就是「三个附加总和 / 两个附加总和」（界面不再单列那几栏）。
+     *
+     * 有三段或初级段的卡由初级开关当闸门（深度、灵魂开关都建立在初级之上）；
+     * 只有深度融合附加攻击力的卡（子母三线酒架）没有初级开关，直接由深度开关当闸门。
      */
     fun primaryAttackAt(selection: FusionSelection): Map<String, Double> {
-        if (!selection.primaryEnabled) return emptyMap()
+        val gateOpen = if (primaryGroundAttack != null || primaryAirAttack != null || primarySingleAttack != null) {
+            selection.primaryEnabled
+        } else {
+            selection.deepEnabled
+        }
+        if (!gateOpen) return emptyMap()
         val index = (selection.level - 1).coerceIn(0, maxLevel - 1)
         return buildMap {
             if (primaryGroundAttack != null || deepGroundAttack != null) {
@@ -242,7 +251,7 @@ internal enum class FusionEffect {
      */
     PrimarySingleAttack,
 
-    /** 深度融合附加攻击力（不分行）：与初级那一段相加成「两个附加总和」（机枪咖啡杯）。 */
+    /** 深度融合附加攻击力（不分行）：与初级那一段相加成「两个附加总和」（机枪咖啡杯）；子母三线酒架只有这一段。 */
     DeepSingleAttack,
 
     /** 灵魂融合附加攻击力（不分行）：机枪咖啡杯三段相加成「三个附加总和」，仙人球海星刺身与初级两段相加成「两个附加总和」。 */
@@ -297,14 +306,15 @@ private const val SingleAttackRowLabel = "攻击力"
  *
  * 默认三个开关全关；按融合阶段逐级解锁：初级 → 深度（只有带深度攻击力行的卡才有）→
  * 灵魂。后一级开关只在前一级打开后才出现，关掉前一级会把它后面的开关一起复位。
- * 滑杆默认停在 I 级；没有初级段的卡（雪芭煮蛋器）由灵魂开关直接当闸门。
+ * 滑杆默认停在 I 级；没有初级段的卡（雪芭煮蛋器）由灵魂开关直接当闸门，
+ * 子母三线酒架没有初级段，由深度开关直接当闸门。
  * 葡萄味软糖的第一段是深度融合（只给体力附加），与刺梨烧烤盘的初级融合同构。
  * 关掉闸门时整段收起并回到默认值，再次打开仍从 I 级开始。
  */
 internal data class FusionSelection(
     /** 第一段（初级融合附加倍率 / 初级融合附加攻击力 / 深度融合附加体力）是否启用。 */
     val primaryEnabled: Boolean = false,
-    /** 深度融合段的按行附加攻击力是否启用（目前只有热狗耗油双菇与机枪咖啡杯有）。 */
+    /** 深度融合段的按行附加攻击力是否启用（热狗耗油双菇、机枪咖啡杯与子母三线酒架有）。 */
     val deepEnabled: Boolean = false,
     val soulEnabled: Boolean = false,
     /** 滑杆位置：1 对应品阶 I，16 对应品阶 XVI。 */

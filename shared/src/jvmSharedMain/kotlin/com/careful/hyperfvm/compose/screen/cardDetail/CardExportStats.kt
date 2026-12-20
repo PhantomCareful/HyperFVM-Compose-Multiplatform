@@ -118,6 +118,7 @@ private fun ExportStarSection(
         attackScale = inputs.stackScale,
         fireRateReduction = inputs.bonus.fireRateReduction,
         attackIntervalReduction = inputs.bonus.attackIntervalReduction,
+        cooldownReduction = inputs.bonus.cooldownReduction,
         fusionHealthBonus = { kind -> fusion?.healthAt(fusionSelection, kind) ?: 0.0 },
     ) + attacks.map { series ->
         StatColumn(

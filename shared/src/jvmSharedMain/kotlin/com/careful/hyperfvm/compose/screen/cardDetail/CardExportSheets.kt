@@ -237,10 +237,11 @@ private fun ExportCalculationGroup(
                     },
                 )
                 SwitchPreference(
-                    title = "启用图鉴加成",
-                    summary = "将自动计算出启用后的数据",
-                    checked = source.id in enabled,
+                    title = source.switchTitle ?: "启用图鉴加成",
+                    summary = source.switchSummary ?: "将自动计算出启用后的数据",
+                    checked = source.switchEnabled && source.id in enabled,
                     onCheckedChange = {},
+                    enabled = source.switchEnabled,
                 )
             }
         }
@@ -300,7 +301,7 @@ private fun ExportFusionCard(fusion: CardFusion, selection: FusionSelection) {
             onValueChange = {},
             title = levelText,
             // 没开任何一段时滑杆禁用：档位只在启用某段附加后才有意义。
-            enabled = selection.primaryEnabled || selection.soulEnabled,
+            enabled = selection.primaryEnabled || selection.deepEnabled || selection.soulEnabled,
             valueRange = 1f..fusion.maxLevel.toFloat(),
             // 1~16 共 16 档：两端之外再插 14 个离散档位。
             steps = (fusion.maxLevel - 2).coerceAtLeast(0),

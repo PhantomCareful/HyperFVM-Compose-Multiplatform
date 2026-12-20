@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.component.card.strongAccentCardColors
+import com.careful.hyperfvm.compose.component.dialog.openUrl
 import com.careful.hyperfvm.compose.component.image.AnimatedCardImage
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerActionsSheet
@@ -109,6 +110,7 @@ import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.navigation.rememberNavExpansionTarget
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
+import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.platform.rememberComposableImageRenderer
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppBottomBar
@@ -179,6 +181,9 @@ private const val ProfileTitleAlpha = 0.7f
 
 /** 售后服务选择的落盘防抖：滑杆拖动会连着触发，等手停一小会儿再写。 */
 private const val ServiceConfigWriteDelayMillis = 250L
+
+/** 小贴士里的 B 站视频链接：命中时 Android 端走应用内播放，其余走浏览器。 */
+private val BilibiliVideoUrlPattern = Regex("""https?://(?:www\.)?bilibili\.com/video/(BV[0-9A-Za-z]+)""")
 
 /** 详情页的两个版块。 */
 private enum class CardDetailTab(val label: String) {
@@ -875,6 +880,18 @@ private fun CardBaseInfoTab(
     val noteSections = remember(card) { card.notes.toNoteSections() }
     val settings = LocalAppSettings.current
     val formImageMode = settings.cardFormImageMode
+    val env = LocalAppEnv.current
+    val toaster = LocalToaster.current
+    val navigator = LocalNavigator.current
+    // 小贴士里的链接：B 站视频在 Android 端复用应用内播放页，桌面端与其它外链交给浏览器。
+    val onNoteLinkClick: (String) -> Unit = { url ->
+        val bvid = BilibiliVideoUrlPattern.find(url)?.groupValues?.get(1)
+        if (bvid != null && !isDesktopPlatform) {
+            navigator.push(Route.BilibiliVideo(bvid = bvid, title = "视频"))
+        } else {
+            openUrl(env, toaster, url)
+        }
+    }
     LazyColumn(
         // 铺满内容区：内容不满一屏时空白处的手势也能进列表，顶栏折叠与回弹才会响应。
         modifier = Modifier.fillMaxSize(),
@@ -927,7 +944,7 @@ private fun CardBaseInfoTab(
             item(key = "notesTitle") { SmallTitle("小贴士") }
             // 每个 `## ` 小节单独一张卡，不把多段说明挤进同一张卡。
             itemsIndexed(noteSections, key = { index, _ -> "note-$index" }) { _, section ->
-                NoteSectionCard(section)
+                NoteSectionCard(section, onLinkClick = onNoteLinkClick)
             }
         }
     }
@@ -1552,10 +1569,14 @@ private fun traitDisplayContent(
  * 小贴士：每个 `## ` 小节单独一张卡，标题行与列表结构原样交给 [MarkdownText] 排版。
  *
  * 导出图片复用同一张卡，页面与长图的视觉保持一致；卡片本身没有跳转目标，
- * 空 onClick 只为拿 Sink 按压与触摸反馈。
+ * 空 onClick 只为拿 Sink 按压与触摸反馈。[onLinkClick] 处理正文里的 `[文字](url)` 链接，
+ * 导出图不传时链接只展示样式、不可点。
  */
 @Composable
-internal fun NoteSectionCard(section: String) {
+internal fun NoteSectionCard(
+    section: String,
+    onLinkClick: ((String) -> Unit)? = null,
+) {
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -1570,6 +1591,7 @@ internal fun NoteSectionCard(section: String) {
     ) {
         MarkdownText(
             markdown = section,
+            onLinkClick = onLinkClick,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),

@@ -22,6 +22,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
 import com.careful.hyperfvm.compose.data.cardDetail.reboundSlot
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.relatedGoldenCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
@@ -38,7 +39,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 售后服务：三行子弹都沿正前方直飞（[AttackRoutes.ThreeLane]），全部吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤。
  *
- * 相关卡片：二转形态炙烤五香灯笼鱼是金卡奥丁神使的合成材料之一。
+ * 相关卡片：二转形态炙烤五香灯笼鱼是金卡奥丁神使的合成材料之一，也是融合卡子母三线酒架
+ * 灵魂融合的材料。
  */
 internal object GrilledLanternfishCard : DefenseCard {
 
@@ -152,10 +154,11 @@ internal object GrilledLanternfishCard : DefenseCard {
 
     override val notes: String = ""
 
-    // 相关卡片：本卡是合成金卡奥丁神使的材料之一；写成 getter，金卡与原材料互相引用，
-    // 初始化值会在 object 初始化时互相触发。
+    // 相关卡片：本卡是合成金卡奥丁神使的材料之一，二转还参与子母三线酒架的灵魂融合；
+    // 写成 getter，金卡、融合卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
-        get() = relatedGoldenCard(OdinEnvoyCard)
+        get() = relatedGoldenCard(OdinEnvoyCard) +
+            relatedFusionCard(SubmachineThreeLineRackCard, CardStage.FusionSoul)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(straightSlot(), universalSlot(), reboundSlot())
 

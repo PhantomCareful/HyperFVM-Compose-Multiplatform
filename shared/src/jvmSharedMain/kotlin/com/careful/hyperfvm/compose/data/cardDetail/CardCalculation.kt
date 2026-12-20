@@ -21,6 +21,12 @@ internal class CalculationSource(
     val summary: String,
     /** 行尾缩略图的图片 id：食神谱带自己的卡图；图鉴没有图，为空串。 */
     val image: String = "",
+    /** 开关是否可用；false 时界面固定禁用，也不参与任何计算（图鉴加成没有必要参与计算）。 */
+    val switchEnabled: Boolean = true,
+    /** 开关标题；null 用分组默认文案（图鉴「启用图鉴加成」）。 */
+    val switchTitle: String? = null,
+    /** 开关摘要；null 用默认文案「将自动计算出启用后的数据」。 */
+    val switchSummary: String? = null,
 )
 
 /** 分组名：食神谱先列，品阶小节插在它后面，图鉴加成在最后。 */
@@ -96,6 +102,7 @@ internal fun DefenseCard.calculationSources(): List<CalculationSource> = buildLi
             ),
         )
     }
+    val collectionStyle = collectionSwitch
     collections.forEachIndexed { index, line ->
         val separator = line.indexOf(CollectionSeparator)
         add(
@@ -105,6 +112,9 @@ internal fun DefenseCard.calculationSources(): List<CalculationSource> = buildLi
                 // 原文没有逗号时整句都当加成、条件留空，总比丢掉这句强。
                 title = if (separator > 0) line.substring(0, separator) else line,
                 summary = if (separator > 0) line.substring(separator + 1) else "",
+                switchEnabled = collectionStyle?.enabled ?: true,
+                switchTitle = collectionStyle?.switchTitle,
+                switchSummary = collectionStyle?.switchSummary,
             ),
         )
     }
@@ -128,7 +138,7 @@ internal fun DefenseCard.hasCalculationItems(sources: List<CalculationSource>): 
  * 「参与计算」里勾选出来的加成。
  *
  * 能落到界面上的有九类：体力倍率（基础资料的属性卡与星级表的体力行）、冷却时间减免
- * （基础资料的属性卡与技能表）、攻击间隔减免（直接减星级表的攻击间隔行）、增幅倍率加值
+ * （基础资料的属性卡、星级表的冷却时间行与技能表）、攻击间隔减免（直接减星级表的攻击间隔行）、增幅倍率加值
  * （「各种数据」的倍率表）、两段攻击力倍率（食神谱一段、图鉴一段，乘在「各种数据」里
  * 新加的攻击力计算表上）、攻速加成（「各种数据」技能表里的攻击间隔列，按帧折算）、
  * 以及两段产火加成（火苗产量倍率乘在产火单值上、生产时间减免直接减星级表的产火间隔行）。
@@ -245,10 +255,16 @@ internal val CalculationSource.affectsAttack: Boolean
  *
  * 加成可能落在标题或摘要里（食神谱的效果在摘要，图鉴的加成在标题），两段都扫一遍；
  * 解析不出这几类效果的条目由 [CalculationBonus.plus] 直接跳过。
+ * 开关已禁用（[CalculationSource.switchEnabled] 为 false）的条目不参与计算，
+ * 即便旧存档里还留着勾选状态。
  */
 internal fun List<CalculationSource>.calculationBonus(enabled: Set<String>): CalculationBonus =
     fold(CalculationBonus()) { bonus, source ->
-        if (source.id in enabled) bonus.plus(source.title, source.group).plus(source.summary, source.group) else bonus
+        if (source.switchEnabled && source.id in enabled) {
+            bonus.plus(source.title, source.group).plus(source.summary, source.group)
+        } else {
+            bonus
+        }
     }
 
 /** 体力是「50/250/250」这种逐形态的写法：数字段逐个乘，非数字段原样保留。 */

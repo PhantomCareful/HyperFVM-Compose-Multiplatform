@@ -19,10 +19,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -33,11 +37,16 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 附加说明的极简 Markdown 渲染。
  *
  * 只覆盖 CSV `additional_info` 里实际用到的语法：`## ` 标题、`- ` 列表、
- * `**强调**`、普通段落与 `|` 表格（表头 + `:---:` 对齐行 + 数据行）；
- * 空行仅用于断段。图片、链接等后续卡用到再补，目前遇到会按普通段落原样显示。
+ * `**强调**`、`[文字](url)` 链接、普通段落与 `|` 表格（表头 + `:---:` 对齐行 + 数据行）；
+ * 空行仅用于断段。链接点击交给 [onLinkClick] 处理：不传时（如导出图等静态场景）
+ * 链接仍按强调色下划线展示，只是点不动；图片等后续卡用到再补，目前遇到会按普通段落原样显示。
  */
 @Composable
-fun MarkdownText(markdown: String, modifier: Modifier = Modifier) {
+fun MarkdownText(
+    markdown: String,
+    modifier: Modifier = Modifier,
+    onLinkClick: ((String) -> Unit)? = null,
+) {
     val blocks = remember(markdown) { parseMarkdown(markdown) }
     // 强调色：正文里的 `**XXXX**` 与 `[XXXX]` 都换成这个颜色。
     val accent = MiuixTheme.colorScheme.primary
@@ -45,7 +54,7 @@ fun MarkdownText(markdown: String, modifier: Modifier = Modifier) {
         blocks.forEachIndexed { index, block ->
             when (block) {
                 is MarkdownBlock.Heading -> Text(
-                    text = inlineMarkdown(block.text, accent),
+                    text = inlineMarkdown(block.text, accent, onLinkClick),
                     // 首块的标题顶上不再额外留白，卡片上下边距才对称。
                     modifier = Modifier.padding(
                         top = when {
@@ -71,18 +80,18 @@ fun MarkdownText(markdown: String, modifier: Modifier = Modifier) {
                         color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     )
                     Text(
-                        text = inlineMarkdown(block.text, accent),
+                        text = inlineMarkdown(block.text, accent, onLinkClick),
                         modifier = Modifier.weight(1f),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     )
                 }
                 is MarkdownBlock.Paragraph -> Text(
-                    text = inlineMarkdown(block.text, accent),
+                    text = inlineMarkdown(block.text, accent, onLinkClick),
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 )
-                is MarkdownBlock.Table -> MarkdownTable(block, accent)
+                is MarkdownBlock.Table -> MarkdownTable(block, accent, onLinkClick)
             }
         }
     }
@@ -184,7 +193,11 @@ private fun tableCells(line: String): List<String> =
 
 /** 把一张表格画成圆角边框网格：表头加粗，行间横线、列间竖线各一道。 */
 @Composable
-private fun MarkdownTable(table: MarkdownBlock.Table, accent: Color) {
+private fun MarkdownTable(
+    table: MarkdownBlock.Table,
+    accent: Color,
+    onLinkClick: ((String) -> Unit)?,
+) {
     val shape = RoundedCornerShape(10.dp)
     val lineColor = MiuixTheme.colorScheme.onSurfaceContainerVariant.copy(alpha = 0.2f)
     Column(
@@ -199,6 +212,7 @@ private fun MarkdownTable(table: MarkdownBlock.Table, accent: Color) {
             accent = accent,
             header = true,
             lineColor = lineColor,
+            onLinkClick = onLinkClick,
         )
         table.rows.forEach { row ->
             HorizontalDivider(modifier = Modifier.fillMaxWidth(), color = lineColor)
@@ -208,6 +222,7 @@ private fun MarkdownTable(table: MarkdownBlock.Table, accent: Color) {
                 accent = accent,
                 header = false,
                 lineColor = lineColor,
+                onLinkClick = onLinkClick,
             )
         }
     }
@@ -221,6 +236,7 @@ private fun MarkdownTableRow(
     accent: Color,
     header: Boolean,
     lineColor: Color,
+    onLinkClick: ((String) -> Unit)?,
 ) {
     Row(
         modifier = Modifier
@@ -237,7 +253,7 @@ private fun MarkdownTableRow(
                 )
             }
             Text(
-                text = inlineMarkdown(cell, accent),
+                text = inlineMarkdown(cell, accent, onLinkClick),
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -285,6 +301,46 @@ private fun AnnotatedString.Builder.appendEmphasized(text: String, accent: Color
     if (cursor < text.length) append(text, cursor, text.length)
 }
 
-/** 行内 Markdown：`**强调**` 与人话解释的 `[XXXX]` 统一换成强调色。 */
-private fun inlineMarkdown(text: String, accent: Color): AnnotatedString =
-    buildAnnotatedString { appendEmphasized(text, accent) }
+/** 链接标记：`[文字](url)`，优先于「人话解释」里同形的 `[强调]` 处理。 */
+private val LinkPattern = Regex("""\[([^\[\]]+)]\(([^)]+)\)""")
+
+/**
+ * 行内 Markdown：`**强调**` 与人话解释的 `[XXXX]` 换成强调色，`[文字](url)` 画成可点链接。
+ *
+ * 链接文字仍可套 `**强调**` 之类的行内标记；[onLinkClick] 为空时只画样式、不响应点击。
+ */
+private fun inlineMarkdown(
+    text: String,
+    accent: Color,
+    onLinkClick: ((String) -> Unit)?,
+): AnnotatedString = buildAnnotatedString {
+    var cursor = 0
+    LinkPattern.findAll(text).forEach { match ->
+        if (match.range.first > cursor) appendEmphasized(text.substring(cursor, match.range.first), accent)
+        appendLink(
+            label = match.groupValues[1],
+            url = match.groupValues[2],
+            accent = accent,
+            onLinkClick = onLinkClick,
+        )
+        cursor = match.range.last + 1
+    }
+    if (cursor < text.length) appendEmphasized(text.substring(cursor), accent)
+}
+
+/** 把 `[文字](url)` 画成强调色带下划线的链接，点击时把 url 交给 [onLinkClick]。 */
+private fun AnnotatedString.Builder.appendLink(
+    label: String,
+    url: String,
+    accent: Color,
+    onLinkClick: ((String) -> Unit)?,
+) {
+    val link = LinkAnnotation.Clickable(
+        tag = url,
+        styles = TextLinkStyles(
+            style = SpanStyle(color = accent, textDecoration = TextDecoration.Underline),
+        ),
+        linkInteractionListener = { onLinkClick?.invoke(url) },
+    )
+    withLink(link) { appendEmphasized(label, accent) }
+}

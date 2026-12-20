@@ -623,10 +623,11 @@ private fun LazyListScope.calculationGroup(
                     },
                 )
                 SwitchPreference(
-                    title = "启用图鉴加成",
-                    summary = "将自动计算出启用后的数据",
-                    checked = source.id in enabled,
+                    title = source.switchTitle ?: "启用图鉴加成",
+                    summary = source.switchSummary ?: "将自动计算出启用后的数据",
+                    checked = source.switchEnabled && source.id in enabled,
                     onCheckedChange = { checked -> onToggle(source.id, checked) },
+                    enabled = source.switchEnabled,
                 )
             }
         }
@@ -641,6 +642,7 @@ private fun LazyListScope.calculationGroup(
  * 热狗耗油双菇与机枪咖啡杯有初级 / 深度 / 灵魂三段按行附加攻击力：逐级解锁——先开初级，
  * 深度融合开关才出现；再开深度融合，灵魂开关才出现。
  * 仙人球海星刺身是初级 / 灵魂两段附加攻击力、深度融合只有展示行：先开初级，灵魂开关才出现。
+ * 子母三线酒架只有深度融合附加攻击力：没有第一段开关，深度融合开关直接当闸门，打开后才出滑杆。
  * 葡萄味软糖有两段体力附加（深度融合 / 灵魂融合），第一段是深度融合。
  * 初始全部关、滑杆停在 I 级；关掉闸门时滑杆一起收起，选择回到默认值。
  * 状态行只写这次真的开了的几段（「总附加倍率：X」「附加攻击力：Y」「木盘体力附加：Z」）。
@@ -672,10 +674,11 @@ private fun FusionCard(
                 },
             )
         }
-        // 深度融合段的按行附加攻击力（热狗耗油双菇 / 机枪咖啡杯）：初级开启后才出现；
+        // 深度融合段的按行附加攻击力（热狗耗油双菇 / 机枪咖啡杯 / 子母三线酒架）：
+        // 有第一段的卡先开初级才出现；没有第一段的卡（子母三线酒架）直接出现。
         // 关掉它时把灵魂段一起复位（灵魂融合建立在深度融合之上）。
         if (fusion.hasDeepAttack) {
-            AnimatedVisibility(visible = selection.primaryEnabled) {
+            AnimatedVisibility(visible = !hasFirstStage || selection.primaryEnabled) {
                 SwitchPreference(
                     title = "启用深度融合附加攻击力",
                     summary = "将自动计算出启用后的数据",
@@ -708,7 +711,9 @@ private fun FusionCard(
                 )
             }
         }
-        AnimatedVisibility(visible = selection.primaryEnabled || selection.soulEnabled) {
+        AnimatedVisibility(
+            visible = selection.primaryEnabled || selection.deepEnabled || selection.soulEnabled,
+        ) {
             SliderPreference(
                 value = selection.level.toFloat(),
                 onValueChange = { value -> onSelectionChange(selection.copy(level = value.roundToInt())) },
@@ -731,7 +736,7 @@ private fun FusionCard(
  * 第一段是初级融合附加倍率 / 初级融合附加攻击力 / 深度融合附加体力，
  * 第二段是灵魂融合的附加倍率 / 附加攻击力（按行与不分行都算）/ 附加体力；
  * 一张卡同时有好几项时用「与」拼起来（「启用灵魂融合附加倍率与附加体力」）。
- * 深度融合段的按行附加攻击力（热狗耗油双菇 / 机枪咖啡杯）有单独的开关，不走这里。
+ * 深度融合段的按行附加攻击力（热狗耗油双菇 / 机枪咖啡杯 / 子母三线酒架）有单独的开关，不走这里。
  */
 internal fun fusionStageTitle(fusion: CardFusion, firstStage: Boolean): String = "启用" + buildList {
     if (firstStage) {
@@ -751,8 +756,10 @@ internal fun fusionStageTitle(fusion: CardFusion, firstStage: Boolean): String =
 internal fun fusionActiveText(fusion: CardFusion, selection: FusionSelection): String = buildList {
     if (fusion.hasPrimaryAmplify) add("总附加倍率：${formatStatNumber(fusion.amplifyAt(selection))}")
     // 分行附加攻击力按行逐条列：热狗耗油双菇是「对地附加攻击力：X，对空附加攻击力：Y」；
-    // 机枪咖啡杯与仙人球海星刺身只有一行，各段按开关相加后写成「附加攻击力：X」。
-    if (fusion.hasPrimaryAttack && selection.primaryEnabled) {
+    // 机枪咖啡杯、仙人球海星刺身与子母三线酒架只有一行，各段按开关相加后写成「附加攻击力：X」。
+    if ((fusion.hasPrimaryAttack && selection.primaryEnabled) ||
+        (fusion.hasDeepAttack && selection.deepEnabled)
+    ) {
         fusion.primaryAttackAt(selection).forEach { (row, value) ->
             add("${row.removeSuffix("攻击力")}附加攻击力：${formatStatNumber(value)}")
         }
