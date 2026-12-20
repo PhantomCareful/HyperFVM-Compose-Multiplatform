@@ -169,7 +169,9 @@ internal val HandbookBadgeHeight = 55.dp
  * 版块顺序与攻击力公式一致：品阶 → 档位增幅（叠加/跨行）→ 食神谱 → 真爱结晶 →
  * 图鉴加成 → 金卡援护 → 承载 → 增幅类别 → 其他独立开关。品阶选出来的附加倍率与食神谱项
  * 一样会叠到星级倍率表上，灵魂融合的附加攻击力则进攻击力公式的「品阶附加攻击力」
- * （[fusion] 为 null 时整段不出现）；档位增幅乘在基础攻击力上，所以排在食神谱之前；
+ * （[fusion] 为 null 时整段不出现）；品阶小节在品阶卡下方挂一张可选的提示卡
+ * （[CardFusion.tips]，目前只有脆心死神大炮：附加攻击力是额外的物理伤害、击杀灰烬）；
+ * 档位增幅乘在基础攻击力上，所以排在食神谱之前；
  * 有真爱结晶的卡在食神谱之后单列一节（同样叠到倍率表上）；游戏内实测不生效的结晶
  * （巧克力大炮）开关固定禁用、标题与摘要换成不可用提示，也不参与计算；
  * 有独立规则开关的卡（阿斯特神使的「四转攻击力提升」）排在最后。
@@ -394,6 +396,18 @@ internal fun CardCalculationSheet(
                         selection = fusionSelection,
                         onSelectionChange = onFusionSelectionChange,
                     )
+                }
+                fusion.tips?.let { tips ->
+                    item(key = "tierTips") {
+                        TipsCard(
+                            tips = tips,
+                            outerPadding = PaddingValues(
+                                start = SheetContentInset,
+                                end = SheetContentInset,
+                                bottom = SheetCardBottomPadding,
+                            ),
+                        )
+                    }
                 }
             }
             if (crossRowBoost != null) {

@@ -19,6 +19,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.relatedGoldenCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
@@ -36,10 +37,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * 也不参与任何计算。
  *
  * 售后服务：固定位置轰炸（所在行左数第八格），对普通鼠军是恒定 900 灰烬爆炸
- * （对精英鼠军另加融合附加攻击力；融合卡脆心死神大炮暂不迁移），没有攻击力星级表，
+ * （对精英鼠军另加品阶附加攻击力，见融合卡 [CrispyHeartDeathCannonCard]），没有攻击力星级表，
  * 不吃任何增幅、不参与攻击力计算，不挂拐卡槽位。
  *
- * 相关卡片：二转（死神大炮）是金卡盖亚神使的合成材料之一。
+ * 相关卡片：二转（死神大炮）是金卡盖亚神使的合成材料之一，同时也是融合卡「脆心死神大炮」
+ * 初级融合的材料，两边都通过「相关卡片」互跳（[relatedFusionCard] / [relatedGoldenCard]）。
  */
 internal object ChocolateCannonCard : DefenseCard {
 
@@ -182,10 +184,12 @@ internal object ChocolateCannonCard : DefenseCard {
         - 新手活动和VIP7各会送一个，一个用于使用/收藏，另一个用于合成**巧克力雪球**
     """.trimIndent()
 
-    // 相关卡片：这张卡是「盖亚神使」的原材料之一（默认二转形态展示），反向入口用金卡的不转形态；
-    // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：二转死神大炮既是金卡「盖亚神使」的原材料之一，也是融合卡「脆心死神大炮」
+    // 初级融合的材料；写成 getter，金卡、融合卡与原材料互相引用，初始化值会在 object
+    // 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
-        get() = relatedGoldenCard(GaiaEnvoyCard)
+        get() = relatedGoldenCard(GaiaEnvoyCard) +
+            relatedFusionCard(CrispyHeartDeathCannonCard, CardStage.FusionInitial)
 
     // 伤害是固定 900 灰烬爆炸、没有攻击力星级表：不挂拐卡槽位，也不做攻击力计算。
     override val amplifierSlots: List<AmplifierSlot> = emptyList()

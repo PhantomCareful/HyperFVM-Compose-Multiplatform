@@ -18,6 +18,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.throwSlot
@@ -30,6 +31,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 行标签照录。技能 Lv0~Lv8 共 9 级。没有转职凭证。没有可展示的分解兑换数据。真爱结晶一栏留空：
  * 没有这张卡的结晶道具。售后服务：投掷物是抛物线，吃投掷增幅而不是平射
  * （[AttackRoutes.SingleLineThrow]）；投掷物不会被反弹，不挂反弹槽。
+ *
+ * 相关卡片：二转（脆心巧克力投手）是融合卡「脆心死神大炮」初级融合的材料，与融合卡通过
+ * 「相关卡片」互跳（[relatedFusionCard]）。
  */
 internal object ChocolateThrowerCard : DefenseCard {
 
@@ -117,7 +121,10 @@ internal object ChocolateThrowerCard : DefenseCard {
 
     override val notes: String = ""
 
-    override val relatedCards: List<RelatedCard> = emptyList()
+    // 相关卡片：二转（脆心巧克力投手）是融合卡脆心死神大炮初级融合的材料；写成 getter，
+    // 融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedFusionCard(CrispyHeartDeathCannonCard, CardStage.FusionInitial)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(throwSlot(), universalSlot())
 

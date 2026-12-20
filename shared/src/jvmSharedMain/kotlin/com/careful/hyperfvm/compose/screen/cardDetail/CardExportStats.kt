@@ -35,6 +35,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.ProductionInputs
 import com.careful.hyperfvm.compose.data.cardDetail.StarLevel
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.attackSeries
+import com.careful.hyperfvm.compose.data.cardDetail.fusionAttackFinal
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -120,6 +121,11 @@ private fun ExportStarSection(
         attackIntervalReduction = inputs.bonus.attackIntervalReduction,
         cooldownReduction = inputs.bonus.cooldownReduction,
         fusionHealthBonus = { kind -> fusion?.healthAt(fusionSelection, kind) ?: 0.0 },
+        // 品阶选中的不分行附加攻击力：只有标了 fusionAttack 的攻击力行会用到（脆心死神大炮），
+        // 按攻击力公式吃真爱结晶与战旗马的全能增幅（[fusionAttackFinal]）。
+        fusionAttackBonus = {
+            fusionAttackFinal(fusion?.singleAttackAt(fusionSelection) ?: 0.0, inputs)
+        },
     ) + attacks.map { series ->
         StatColumn(
             title = series.title,

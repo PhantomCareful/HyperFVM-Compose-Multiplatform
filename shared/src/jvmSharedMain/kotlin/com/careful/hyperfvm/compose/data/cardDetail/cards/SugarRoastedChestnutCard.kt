@@ -20,6 +20,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.throwSlot
@@ -33,8 +34,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 没有可展示的分解兑换数据，也没有食神谱与图鉴。真爱结晶：「糖炒栗子结晶」，「嵌入真爱谱中，
  * 可以加强糖炒栗子的攻击力」→攻击力 ×1.01~×1.5。
  *
- * 相关卡片：对应融合卡「酱香锅烤栗子」，融合卡的详情页还没重制
- * （融合卡按先材料后融合的顺序迁移），相关卡片一栏先留空。
+ * 相关卡片：二转（焦香烤栗子）是融合卡「酱香锅烤栗子」初级融合的材料，与融合卡通过
+ * 「相关卡片」互跳（[relatedFusionCard]）。
  *
  * 售后服务：灼烧物是抛物线投掷物，吃投掷增幅而不是平射（[AttackRoutes.BurnThrow]）；拐卡名单是
  * 「投手增幅卡」，与其它投掷类卡一样挂投掷与全能两个槽位。
@@ -56,7 +57,7 @@ internal object SugarRoastedChestnutCard : DefenseCard {
             name = "开口笑栗子",
             image = "x1112228e",
             stage = CardStage.First,
-            ability = "灼烧范围扩大到3*3",
+            ability = "灼烧范围扩大到3×3",
         ),
         CardForm(
             name = "焦香烤栗子",
@@ -145,7 +146,10 @@ internal object SugarRoastedChestnutCard : DefenseCard {
         - 每轮攻击造成10次伤害，间隔0.2秒
     """.trimIndent()
 
-    override val relatedCards: List<RelatedCard> = emptyList()
+    // 相关卡片：二转（焦香烤栗子）是融合卡酱香锅烤栗子初级融合的材料；写成 getter，
+    // 融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedFusionCard(SaucePotRoastedChestnutCard, CardStage.FusionInitial)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(throwSlot(), universalSlot())
 

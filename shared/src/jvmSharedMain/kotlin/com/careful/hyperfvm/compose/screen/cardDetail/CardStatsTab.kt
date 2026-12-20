@@ -58,6 +58,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.amplifiedProductionAt
 import com.careful.hyperfvm.compose.data.cardDetail.attackInterval
 import com.careful.hyperfvm.compose.data.cardDetail.attackSeries
 import com.careful.hyperfvm.compose.data.cardDetail.formatStatNumber
+import com.careful.hyperfvm.compose.data.cardDetail.fusionAttackFinal
 import com.careful.hyperfvm.compose.data.cardDetail.tierNumeral
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.desktopHorizontalScroll
@@ -240,7 +241,9 @@ internal fun StatSectionTitle(text: String) {
  * 其余方向保持常规色。
  *
  * 融合卡的品阶体力附加也在这里叠：葡萄味软糖的两列体力各自按 [fusionSelection]
- * 选中的深度 / 灵魂档位加上附加体力，没开开关时与普通曲线一样。
+ * 选中的深度 / 灵魂档位加上附加体力，没开开关时与普通曲线一样；
+ * 标了 [StatRow.fusionAttack] 的攻击力行（脆心死神大炮的「物理伤害」行）同理叠上
+ * 品阶不分行附加攻击力，并按攻击力公式吃真爱结晶与战旗马全能增幅（[fusionAttackFinal]）。
  * 叠加增幅滑杆（元气牛，场上同类卡只数）乘在攻击力行上；
  * 自身叠加走开关的卡（里格神使 / 赫斯提亚神使 / 雪球兔）星级表不乘，只体现在增幅攻击力补出的那一列上。
  *
@@ -280,6 +283,11 @@ private fun StarSection(
             cooldownReduction = inputs.bonus.cooldownReduction,
             // 品阶选中的附加体力：只有标了 fusionHealth 的体力块会用到。
             fusionHealthBonus = { kind -> fusion?.healthAt(fusionSelection, kind) ?: 0.0 },
+            // 品阶选中的不分行附加攻击力：只有标了 fusionAttack 的攻击力行会用到（脆心死神大炮），
+            // 按攻击力公式吃真爱结晶与战旗马的全能增幅（[fusionAttackFinal]）。
+            fusionAttackBonus = {
+                fusionAttackFinal(fusion?.singleAttackAt(fusionSelection) ?: 0.0, inputs)
+            },
         ) +
             attacks.map { series ->
                 StatColumn(
@@ -618,6 +626,11 @@ internal class StatColumn(
  * [fusionHealthBonus] 按路取产品阶选中的体力附加：[StatRow.fusionHealth] 非空的体力行
  * 把它加在每一格上（先加附加、再乘食神谱的体力倍率）；标了 [StatRow.healthDrainPerSecond]
  * 的承受时长行再按棉花体力折算（体力 ÷ 每秒伤害，上限 [CottonLifetimeMinutes] 分钟）。
+ *
+ * [fusionAttackBonus] 取标了 [StatRow.fusionAttack] 的攻击力行（脆心死神大炮的「物理伤害」行）
+ * 按攻击力公式算好的最终攻击力：品阶选中的不分行附加攻击力先经食神谱 / 真爱结晶 / 图鉴、
+ * 金卡援护与战旗马这类全能增幅处理（[fusionAttackFinal]），再直接加在每一格上，
+ * 不等同于攻击路线补出的「增幅攻击力」列。
  */
 internal fun buildColumns(
     blocks: List<StatBlock>,
@@ -629,6 +642,7 @@ internal fun buildColumns(
     attackIntervalReduction: Double = 0.0,
     cooldownReduction: Double = 0.0,
     fusionHealthBonus: (FusionHealthKind) -> Double = { 0.0 },
+    fusionAttackBonus: (StatRow) -> Double = { 0.0 },
 ): List<StatColumn> = run {
     // 承受时长由棉花体力折算：先找同一张卡里标了棉花的那一行当底稿。
     val cottonRow = blocks.firstNotNullOfOrNull { block ->
@@ -657,6 +671,9 @@ internal fun buildColumns(
             val (title, detail) = columnHeader(block, row)
             // 只有产品阶体力附加的行才加这一项：同一块表里的盘子 / 棉花行各算各的。
             val healthBonus = row.fusionHealth?.let(fusionHealthBonus) ?: 0.0
+            // 只有标了 fusionAttack 的攻击力行才加品阶不分行附加：脆心死神大炮的三段合计
+            // 已由调用方按攻击力公式算好（含真爱结晶与战旗马全能增幅）。
+            val attackBonus = if (row.fusionAttack) fusionAttackBonus(row) else 0.0
             val drain = row.healthDrainPerSecond
             StatColumn(
                 title = title,
@@ -679,6 +696,7 @@ internal fun buildColumns(
                             healthScale = scale,
                             healthBonus = healthBonus,
                             attackScale = attackFactor,
+                            attackBonus = attackBonus,
                         )
                     }
                 },
@@ -687,7 +705,7 @@ internal fun buildColumns(
                     cottonBonus != 0.0 || healthScale != 1.0
                 } else {
                     bonus != 0.0 || scale != 1.0 || reduction > 0.0 || healthBonus != 0.0 ||
-                        attackFactor != 1.0
+                        attackFactor != 1.0 || attackBonus != 0.0
                 },
                 detail = detail,
                 unit = block.unit,
@@ -1350,6 +1368,8 @@ private fun StatRow.hasValueAt(index: Int): Boolean {
  * 先加上它、再乘体力倍率——附加的那部分体力同样吃食神谱的加成；
  * [attackScale] 是叠加增幅滑杆的攻击力系数（元气牛 1.0~2.0）；
  * 自身叠加走开关的卡（雪球兔）的倍率不进星级表，补在增幅攻击力列上（见 [attackSeries]）。
+ * [attackBonus] 是标了 fusionAttack 的攻击力行（脆心死神大炮的「物理伤害」行）
+ * 按攻击力公式算好的最终值，直接加在格子末尾。
  */
 private fun statText(
     value: StatValue,
@@ -1359,9 +1379,11 @@ private fun statText(
     healthScale: Double = 1.0,
     healthBonus: Double = 0.0,
     attackScale: Double = 1.0,
+    attackBonus: Double = 0.0,
 ): String = when (value) {
     is StatValue.Num -> formatStatNumber(
-        (amplified(value.value, amplifyBonus * copies, cap) + healthBonus) * healthScale * attackScale,
+        (amplified(value.value, amplifyBonus * copies, cap) + healthBonus) * healthScale * attackScale +
+            attackBonus,
     )
     is StatValue.Text -> value.text
     StatValue.Missing -> "—"

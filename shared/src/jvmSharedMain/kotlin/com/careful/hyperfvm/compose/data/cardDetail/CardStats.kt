@@ -116,6 +116,15 @@ internal class StatRow(
      * [values] 里保留原值当底稿。
      */
     val healthDrainPerSecond: Double? = null,
+    /**
+     * 这一行攻击力直接吃品阶的不分行附加攻击力（目前只有脆心死神大炮的「物理伤害」行）。
+     *
+     * 脆心死神大炮没有攻击路线、不出「增幅攻击力」列，品阶三段的附加攻击力由
+     * [CardFusion.singleAttackAt] 按开关与档位现算，再按攻击力公式吃真爱结晶与战旗马
+     * 全能增幅（[fusionAttackFinal]），最终值加在星级表这一行的每一格上
+     * （buildColumns 的 fusionAttackBonus）。
+     */
+    val fusionAttack: Boolean = false,
 ) {
     init {
         require(values.isNotEmpty()) { "「$label」至少要有 1 格数据" }

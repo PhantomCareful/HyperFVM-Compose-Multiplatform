@@ -15,11 +15,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
 import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
 import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.spraySlot
 import com.careful.hyperfvm.compose.data.cardDetail.stars
@@ -32,8 +34,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 两件，二转 80/90/100 层对应 A/B/C 三件）。星级曲线（0~16 星），两行攻击力（不转 / 一转）；M /
  * U 没有数据。技能 Lv0~Lv8 共 9 级。没有可展示的分解兑换数据。食神谱「老北京涮锅」攻击力 +10%。
  * 真爱结晶：「麻辣香锅结晶」（0x14900018），「嵌入真爱谱中，可以加强麻辣香锅的攻击力」→
- * 攻击力 ×1.01~×1.5。对应融合卡是「酱香锅烤栗子」（x11700040），这张融合卡还没迁，迁完再补
- * 「相关卡片」。
+ * 攻击力 ×1.01~×1.5。相关卡片：二转（酱香鱿鱼锅）是融合卡「酱香锅烤栗子」（x11700040）
+ * 初级融合的材料，与融合卡通过「相关卡片」互跳（[relatedFusionCard]）。
  *
  * 售后服务：蓄力后向前方区域喷出火焰墙，吃喷壶增幅（[AttackRoutes.SprayLine]）。拐卡名单是
  * 「喷壶增幅卡」：魔杖蛇与塔拉萨神使都只增幅「本行」的咖啡喷壶类（塔拉萨终转放 4
@@ -163,6 +165,11 @@ internal object SpicyHotpotCard : DefenseCard {
         ## 附加说明
         - 火焰伤害次数不稳定，一般情况下为5次
     """.trimIndent()
+
+    // 相关卡片：二转（酱香鱿鱼锅）是融合卡酱香锅烤栗子初级融合的材料；写成 getter，
+    // 融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedFusionCard(SaucePotRoastedChestnutCard, CardStage.FusionInitial)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(spraySlot(), universalSlot())
 

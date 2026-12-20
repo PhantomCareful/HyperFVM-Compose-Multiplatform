@@ -17,6 +17,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
@@ -37,8 +38,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * [AttackRoutes.PersistentTimeline]），没有子弹飞行过程；拐卡名单是「无」，
  * 只挂全能槽（战旗马）。范围伤害不会被反弹，不挂反弹槽。
  *
- * 相关卡片：没有对应金卡；对应的融合卡「脆心死神大炮」（融合形态「霸王死神大炮」）
- * 还没迁移详情页，先不列。
+ * 相关卡片：没有对应金卡；二转（霸王美味电鳗）是融合卡「脆心死神大炮」（融合形态
+ * 「霸王死神大炮」）深度融合的材料，与融合卡通过「相关卡片」互跳（[relatedFusionCard]）。
  */
 internal object DeliciousEelCard : DefenseCard {
 
@@ -168,8 +169,10 @@ internal object DeliciousEelCard : DefenseCard {
         |深渊骷髅|🚧|
     """.trimIndent()
 
-    // 没有对应金卡；对应的融合卡「脆心死神大炮」还没迁移详情页，先不列。
-    override val relatedCards: List<RelatedCard> = emptyList()
+    // 没有对应金卡；二转（霸王美味电鳗）是融合卡脆心死神大炮深度融合的材料；写成 getter，
+    // 融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedFusionCard(CrispyHeartDeathCannonCard, CardStage.FusionDeep)
 
     // 拐卡名单是「无」：没有专属拐卡，只挂全能槽（战旗马）。
     override val amplifierSlots: List<AmplifierSlot> = listOf(universalSlot())

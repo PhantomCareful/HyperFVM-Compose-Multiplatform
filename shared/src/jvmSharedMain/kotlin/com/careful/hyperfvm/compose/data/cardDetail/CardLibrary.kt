@@ -55,6 +55,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.ChiefDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CloudHorseCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CoconutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeeCupCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeeKettleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ColaBombCard
@@ -63,6 +64,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CookieDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoreChestnutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CornCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CottonCandyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CrispyHeartDeathCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CroissantCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CrossbowCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CupidEnvoyCard
@@ -110,6 +112,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameOxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlamePhoenixHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FloatingTeaCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.FlourBagCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FluteHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlyingFishCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FoodFireworksDeluxeCard
@@ -126,6 +129,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.GoldenCrowHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrainHarvestCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrapeGummyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GreedyFrogCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.GreenPersimmonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrilledLanternfishCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrilledLizardThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GuguChickenCard
@@ -228,6 +232,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.RocketPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RotatingCoffeeKettleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SagittariusElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SaladThrowerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SaucePotRoastedChestnutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SausageCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ScorpioElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShennongEnvoyCard
@@ -251,6 +256,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SprayDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpringTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StarRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SteelFishboneCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SteelWoolCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StinkySquidCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StinkyTofuThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StoneMillSoyMilkCard
@@ -477,7 +483,7 @@ internal object CardLibrary {
      * 肥牛火锅与烈焰龙的二转（海鲜肥牛锅 / 岩浆烈焰龙）是赫斯提亚神使的原材料，已互跳；
      * 赫斯提亚神使另有终转叠加：场上任意形态圣火女神凑满 8 只时攻击力 ×1.5——
      * 终转增幅前与三转相同，增幅攻击力里补一列「终转」常驻，开关只乘这一列；
-     * 麻辣香锅的融合卡酱香锅烤栗子还没迁。
+     * 麻辣香锅的二转（酱香鱿鱼锅）是融合卡酱香锅烤栗子初级融合的材料，已与融合卡互跳。
      * 「喷壶类/旋转喷壶类」的 7 张卡（普通卡旋转咖啡喷壶 + 星座卡狮子座精灵
      * + 金卡波塞冬神使 + 4 张生肖卡转转鸡 / 可乐汪 / 元气牛 / 巫蛊蛇）：
      * 向周边旋转喷出攻击气体 / 蛊毒，不是子弹，同样走喷壶路线（[AttackRoutes.SprayLine]），
@@ -551,13 +557,20 @@ internal object CardLibrary {
      * 椒麻靓仔鸡没有转职凭证，凭证一栏留空；
      * 四张生肖卡的分解兑换用生肖宝珠（归元马全 0），凭证一栏留空。
      * 鼠鼠蛋糕空投器的二转暂未开放，只记不转与一转两个形态。
-     * 「炸弹I类/轰炸型」的 5 张卡里已迁移 4 张（普通卡巧克力大炮 + 金卡盖亚神使 + 生肖卡导弹蛇 / 银河马），
-     * 融合卡脆心死神大炮暂不迁移。四张都是固定位置轰炸，炮弹 / 导弹 / 陨石落下即炸、不能被反弹，
+     * 「炸弹I类/轰炸型」的 5 张卡全部构建（普通卡巧克力大炮 + 融合卡脆心死神大炮 + 金卡盖亚神使
+     * + 生肖卡导弹蛇 / 银河马）。五张都是固定位置轰炸，炮弹 / 导弹 / 陨石落下即炸、不能被反弹，
      * 都不挂反弹槽。巧克力大炮固定轰炸所在行左数第八格，对普通鼠军是恒定 900 灰烬爆炸，
      * 星级表只有「不转 / 二转」两条攻击间隔曲线、没有攻击力表，不参与攻击力计算、不挂拐槽；
      * 食神谱「巧克力雪球」攻击间隔减少 1 秒、冷却时间减少 2 秒照常参与计算；真爱结晶
      * 「巧克力大炮结晶」游戏内实测不生效，开关固定禁用（enabled = false），标题与摘要换成
-     * 不可用提示，也不参与计算；二转（死神大炮）是金卡盖亚神使的合成材料之一。
+     * 不可用提示，也不参与计算；二转（死神大炮）既是金卡盖亚神使的合成材料之一，
+     * 也是融合卡脆心死神大炮初级融合的材料，两边都与材料卡通过「相关卡片」互跳。
+     * 脆心死神大炮紧跟材料卡巧克力大炮，另三张材料脆心巧克力投手 / 霸王美味电鳗 / 乾坤分身袋
+     * 散在别的分组、同样双向互跳；固定 900 灰烬爆炸不变，星级表在「攻击间隔」之外多一行
+     * 「物理伤害」（初始全 0），品阶初 / 深 / 魂三段附加攻击力都是额外的物理伤害、按攻击力
+     * 公式（含真爱结晶与战旗马全能增幅）算在这一行上；没有攻击路线、不出「增幅攻击力」列，
+     * 真爱结晶「巧克力大炮结晶」在这张卡上有效、正常参与计算，另挂全能槽（战旗马），
+     * 品阶小节下方挂一张提示卡；食神谱同为「巧克力雪球」，技能沿用冷却时间。
      * 盖亚神使的拐卡名单是投掷增幅卡、香料虎、塔利亚神使，游戏内多个增幅卡在场时只取倍率
      * 最高的一张，把投掷增幅卡与追踪增幅卡并进同一个槽位（同一排 chip 单选，小标题
      * 「投掷增幅&追踪增幅」，throwTrackingSlot），另挂全能槽，走 BombardThrowTracking；
@@ -581,8 +594,8 @@ internal object CardLibrary {
      * 融合卡刺梨烧烤盘深度融合的材料（对应冰榴莲烤盘），与两边都通过「相关卡片」互跳；
      * 没有分解兑换数据，分解一栏留空。
      * 美味电鳗每次攻击定身 2 秒，星级表是「不转 / 一转」两条攻击力行（4 星 70/87 原表
-     * 数据如此，照录）；没有金卡，对应融合卡脆心死神大炮还没迁移详情页；
-     * 没有分解兑换数据，分解一栏留空。
+     * 数据如此，照录）；没有金卡，二转（霸王美味电鳗）是融合卡脆心死神大炮深度融合的材料，
+     * 已与融合卡通过「相关卡片」互跳；没有分解兑换数据，分解一栏留空。
      * 镭射喵一转 15% 定身 3 秒（卡面能力写「眩晕」，转职说明与附加说明都写定身），
      * 二转电音镭射喵是黑暗神使的材料；分解兑换用生肖宝珠，凭证一栏留空。
      * 黑暗神使的食神谱「杏仁芝麻茶」攻击力提升 65%、冷却时间减少 30 秒按卡片数据原文照录
@@ -634,8 +647,8 @@ internal object CardLibrary {
      * （https://www.bilibili.com/video/BV1jDvQeWECG）。
      * 糖果罐子的附加说明把各种糖果效果说明拆成不转 / 一转两张 Markdown 概率表
      * （爆炸类型 / 爆炸效果 / 概率）；美食烟花华丽版的「冷却慢得离谱🤯」放进劝退提示。
-     * 可乐炸弹对应融合卡可乐香烤栗子（还没迁移）；酒瓶炸弹等四张材料卡已就位，
-     * 子母三线酒架已一并迁移到融合卡分组。
+     * 可乐炸弹的二转（燃烧可乐弹）是融合卡酱香锅烤栗子深度融合的材料，已与融合卡互跳；
+     * 酒瓶炸弹等四张材料卡已就位，子母三线酒架已一并迁移到融合卡分组。
      * 「炸弹II类/瞬爆型/B.生产型（火苗数量=炸死的鼠军数，某些鼹鼠不算作击杀目标）」的 2 张卡
      * （普通卡 10周年烟花 + 生肖卡芥末牛）：都没有攻击力星级表，不做攻击力计算、不挂拐卡槽位；
      * 10周年烟花星级表是冷却时间，不支持技能、没有分解兑换数据；芥末牛星级表是火苗单值
@@ -734,12 +747,13 @@ internal object CardLibrary {
      * 体力以万为单位、迁移时换成实际数值，星级表另有「承受时长」块（单位为分钟）。
      * 承载卡不发子弹、不参与攻击力计算，都不挂拐卡槽位。
      *
-     * 八张融合卡散在各分组里：刺梨烧烤盘归在增幅类，雪芭煮蛋器（投掷类/中型投手）
+     * 十张融合卡散在各分组里：刺梨烧烤盘归在增幅类，雪芭煮蛋器（投掷类/中型投手）
      * 紧跟煮蛋器投手，热狗耗油双菇（陆空兼备类/B）跟在耗油双菇之后，
      * 机枪咖啡杯（传统直线类）紧跟机枪小笼包，火影怪味鱿鱼（类海星类）紧跟材料卡怪味鱿鱼，
      * 葡萄味软糖（承载类）紧跟它的第四张材料卡泡泡糖（强力辅助类），
-     * 仙人球海星刺身（海星类）紧跟材料卡炭烧海星，子母三线酒架（管线类/三线类）
-     * 排在列表最后（四张材料卡散在别的分组）。
+     * 仙人球海星刺身（海星类）紧跟材料卡炭烧海星，酱香锅烤栗子（投掷类/灼烧投手）紧跟
+     * 材料卡糖炒栗子，脆心死神大炮（炸弹I类/轰炸型）紧跟材料卡巧克力大炮，子母三线酒架
+     * （管线类/三线类）排在列表最后（四张材料卡散在别的分组）。
      * 材料卡都在上面的分组里，两边通过「相关卡片」互跳：
      * 雪芭煮蛋器的四张材料卡（强袭煮蛋器 / 水果雪芭投手 / 铁板臭豆腐投手 / 终结者酒架），
      * 热狗耗油双菇的四张材料卡（皇家耗油双菇 / 热狗榴弹炮 / 红温咖啡喷壶 / 七彩糖葫芦弹），
@@ -753,6 +767,13 @@ internal object CardLibrary {
      * 融合阶段分别是初级融合（前两张）/ 深度融合 / 灵魂融合，四张都参与互跳。
      * 刺梨烧烤盘的四张材料卡（初级融合：火盆 / 糖渍刺梨；深度融合：榴莲；灵魂融合：
      * 冰桶炸弹）已双向互跳。
+     * 酱香锅烤栗子的四张材料卡（初级融合：糖炒栗子 / 麻辣香锅；深度融合：可乐炸弹；灵魂融合：
+     * 青涩柿柿）与脆心死神大炮的四张材料卡（初级融合：巧克力大炮 / 巧克力投手；深度融合：
+     * 美味电鳗；灵魂融合：面粉袋）也已双向互跳；两张融合卡星级表都只做攻击力计算相关的部分：
+     * 酱香锅烤栗子只保留二转攻击力单行「攻击力」直接吃品阶两段附加（投掷与全能槽），
+     * 品阶的爆炸伤害 / 爆炸周期只展示；脆心死神大炮的「物理伤害」行吃品阶三段附加、
+     * 按攻击力公式算（含有效的巧克力大炮结晶与战旗马全能增幅），无增幅攻击力列、
+     * 只挂全能槽，品阶小节下方带一张说明额外物理伤害的提示卡。
      */
     val cards: List<DefenseCard> = listOf(
         // 管线类/水管类：子弹都是「前后直飞」或「四方向 / 五向」，全部可吃反弹增伤。
@@ -882,6 +903,10 @@ internal object CardLibrary {
         // 拐卡名单是精灵龙与塔利亚神使，吃追踪增幅（名单类）而不是投掷增幅。
         PanFriedPotCard, // 生煎锅
         SugarRoastedChestnutCard, // 糖炒栗子
+        // 融合卡：酱香锅烤栗子（投掷类/灼烧投手），紧跟在材料卡糖炒栗子之后；另三张材料
+        // 麻辣香锅 / 可乐炸弹 / 青涩柿柿在别的分组。只保留二转攻击力单行「攻击力」，品阶两段
+        // 附加攻击力直接加在这一行上；爆炸伤害 / 爆炸周期只展示；走灼烧投掷路线、挂投掷与全能槽。
+        SaucePotRoastedChestnutCard, // 酱香锅烤栗子
         MacaronOvenCard, // 马卡龙烤箱
         ZhurongEnvoyCard, // 祝融神使
         DangDangTigerCard, // 铛铛虎
@@ -1015,19 +1040,23 @@ internal object CardLibrary {
         ElectricTigerCard, // 电流虎
         ThunderboltHorseCard, // 霹雳马
         GuiyuanHorseCard, // 归元马
-        // 炸弹I类/轰炸型：固定位置轰炸，不吃反弹、不挂反弹槽；脆心死神大炮（巧克力大炮融合卡）
-        // 暂不迁移。巧克力大炮恒定 900 灰烬爆炸、不做攻击力计算；导弹蛇的星级表只有攻击间隔，
-        // 900/1200/1200 按固定形态攻击力在人话解释里算增幅；盖亚神使与导弹蛇把投掷增幅卡与
-        // 追踪增幅卡并进同一个槽位（同一排 chip 单选，小标题「投掷增幅&追踪增幅」）；
-        // 银河马吃追踪增幅（精灵龙 / 塔利亚神使）。
+        // 炸弹I类/轰炸型：固定位置轰炸，不吃反弹、不挂反弹槽；巧克力大炮恒定 900 灰烬爆炸、
+        // 不做攻击力计算；导弹蛇的星级表只有攻击间隔，900/1200/1200 按固定形态攻击力在人话解释里
+        // 算增幅；盖亚神使与导弹蛇把投掷增幅卡与追踪增幅卡并进同一个槽位（同一排 chip 单选，
+        // 小标题「投掷增幅&追踪增幅」）；银河马吃追踪增幅（精灵龙 / 塔利亚神使）。
         ChocolateCannonCard, // 巧克力大炮
+        // 融合卡：脆心死神大炮（炸弹I类/轰炸型），紧跟在材料卡巧克力大炮之后；另三张材料
+        // 脆心巧克力投手 / 霸王美味电鳗 / 乾坤分身袋在别的分组。没有攻击路线、不出增幅攻击力列，
+        // 真爱结晶「巧克力大炮结晶」有效并参与计算，只挂全能槽（战旗马）；「物理伤害」行
+        // 按攻击力公式吃品阶三段附加攻击力（品阶小节下方带提示卡）。
+        CrispyHeartDeathCannonCard, // 脆心死神大炮
         GaiaEnvoyCard, // 盖亚神使
         MissileSnakeCard, // 导弹蛇
         GalaxyHorseCard, // 银河马
         // 炸弹I类/持续型/A.攻击跟随时间轴：范围内按固定间隔持续造成伤害（时效型攻击），
         // 没有子弹、不会被反弹，拐卡名单全是「无」、只挂全能槽（战旗马）；四张附加说明都带
         // 「攻击目标」两张 Markdown 表格。榴莲二转同时是黑暗神使与刺梨烧烤盘（深度融合）的材料；
-        // 美味电鳗对应融合卡脆心死神大炮暂未迁移。
+        // 美味电鳗的二转（霸王美味电鳗）是脆心死神大炮深度融合的材料，已与融合卡互跳。
         DurianCard, // 榴莲
         DeliciousEelCard, // 美味电鳗
         LaserCatCard, // 镭射喵
@@ -1090,6 +1119,14 @@ internal object CardLibrary {
         ChiefDogCard, // 酋长汪
         CatTeaserCard, // 逗猫棒
         GluttonousRabbitCard, // 贪吃兔
+        // 炸弹II类/触发型/A.碾压型：共 4 张卡（面粉袋 / 椰子果 / 青涩柿柿 / 钢丝球）；
+        // 都没有攻击力星级表、不做攻击力计算、不挂拐槽；面粉袋有食神谱「劲爆鸡米花」
+        // （冷却时间减少 1 秒）、二转是脆心死神大炮灵魂融合材料，青涩柿柿二转是酱香锅烤栗子
+        // 灵魂融合材料，两张都与融合卡互跳；钢丝球一转 / 二转暂未开放，只记不转形态。
+        FlourBagCard, // 面粉袋
+        CoconutCard, // 椰子果
+        GreenPersimmonCard, // 青涩柿柿
+        SteelWoolCard, // 钢丝球
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包

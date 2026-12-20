@@ -15,6 +15,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
@@ -25,7 +26,10 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * 没有转职凭证与分解兑换数据，没有食神谱、图鉴与真爱结晶。附加说明保存在 [notes]。
  *
  * 售后服务：固定 900 灰烬爆炸、没有攻击力星级表，不挂拐槽、不做攻击力计算；二转的小范围
- * 灼烧记在 [traits] 里。对应融合卡「可乐香烤栗子」暂未迁移。
+ * 灼烧记在 [traits] 里。
+ *
+ * 相关卡片：二转（燃烧可乐弹）是融合卡「酱香锅烤栗子」深度融合的材料，与融合卡通过
+ * 「相关卡片」互跳（[relatedFusionCard]）。
  */
 internal object ColaBombCard : DefenseCard {
 
@@ -103,7 +107,10 @@ internal object ColaBombCard : DefenseCard {
 
     override val notes: String = ""
 
-    override val relatedCards: List<RelatedCard> = emptyList()
+    // 相关卡片：二转（燃烧可乐弹）是融合卡酱香锅烤栗子深度融合的材料；写成 getter，
+    // 融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedFusionCard(SaucePotRoastedChestnutCard, CardStage.FusionDeep)
 
     // 伤害是固定 900 灰烬爆炸、没有攻击力星级表：不挂拐卡槽位，也不做攻击力计算。
     override val amplifierSlots: List<AmplifierSlot> = emptyList()

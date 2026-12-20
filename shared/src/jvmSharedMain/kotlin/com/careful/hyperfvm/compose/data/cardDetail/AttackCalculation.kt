@@ -1077,6 +1077,29 @@ private fun attackFinal(
     ),
 ).final + inputs.carry
 
+/**
+ * 融合卡标了 [StatRow.fusionAttack] 的攻击力行（脆心死神大炮的「物理伤害」行）的最终攻击力。
+ *
+ * 这一行没有攻击路线，不吃名单类 / 子弹类 / 反弹，但品阶选中的不分行附加攻击力照样按完整
+ * 攻击力公式算一遍：附加攻击力先进总攻击力（基础攻击力为 0），再乘食神谱 / 真爱结晶 /
+ * 图鉴、加金卡援护，最后叠上战旗马这类全能增幅（落在 [inputs] 里）。
+ * 附加攻击力为 0 时直接返回 0，只开结晶或战旗马不会凭空算出数值。
+ */
+internal fun fusionAttackFinal(bonus: Double, inputs: AttackInputs): Double {
+    if (bonus == 0.0) return 0.0
+    // 没有攻击路线：名单类 / 子弹类 / 反弹全不生效，外层只留全能增幅（战旗马）。
+    val outer = inputs.amplifiers.outerFactors(
+        AttackRoute(label = "", categories = emptySet(), rebound = false),
+    )
+    return attackFinal(
+        base = 0.0,
+        inputs = inputs,
+        outer = outer,
+        cookery = inputs.bonus.cookeryAttack,
+        tierBonus = bonus,
+    ).toDouble()
+}
+
 /** 一条路线的外层倍率。 */
 private class OuterFactors(
     val listAmplifier: Double,

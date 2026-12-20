@@ -110,6 +110,9 @@ internal fun ExportServiceSection(
     card.fusion?.let { fusion ->
         SmallTitle("品阶")
         ExportFusionCard(fusion, fusionSelection)
+        // 品阶小节下方的提示文案（脆心死神大炮：附加攻击力是额外的物理伤害、击杀灰烬）；
+        // 导出图与页面同样挂在品阶卡下面，默认外边距与 ContentSidePadding 对齐。
+        fusion.tips?.let { tips -> TipsCard(tips = tips) }
     }
     crossRowBoost?.let { boost ->
         SmallTitle(boost.section)
