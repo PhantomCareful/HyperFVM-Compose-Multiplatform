@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -48,6 +49,9 @@ import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_SYSTEM
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_SYSTEM
 import com.careful.hyperfvm.compose.ui.theme.KeyColorNames
 import com.careful.hyperfvm.compose.ui.theme.isInDarkTheme
+import com.careful.hyperfvm.compose.ui.theme.keyColorFor
+import com.careful.hyperfvm.compose.ui.theme.themeColorSpecFor
+import com.careful.hyperfvm.compose.ui.theme.themePaletteStyleFor
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -56,8 +60,11 @@ import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
+import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 
 private val PaletteStyleOptions = ThemePaletteStyle.entries.map { it.name }
@@ -155,6 +162,10 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
                     // 所以开关打开后选中框不会消失，只是跟着系统走。
                     selectedLight = !dark,
                     selectedDark = dark,
+                    monet = monet,
+                    keyColorIndex = settings.keyColorIndex,
+                    colorSpec = settings.colorSpec,
+                    paletteStyle = settings.paletteStyle,
                     onSelect = { wantDark ->
                         // 点预览图视为手动指定明暗：跟随系统自动让位。
                         update { it.copy(colorMode = colorModeOf(followSystem = false, dark = wantDark, monet = monet)) }
@@ -284,23 +295,43 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
     }
 }
 
-/** 预览卡里的壁纸渐变：两张卡共用同一屏底色，浅深只差蒙版黑白。 */
+/** 关闭 Monet 时的预览壁纸渐变：两张卡共用同一屏底色，浅深只差蒙版黑白。 */
 private val PreviewWallpaper = listOf(Color(0xFF406EFF), Color(0xFF55B9FA))
+
+/** 预览插图在 680 逻辑见方里的排版常量，与 miuix demo 保持一致。 */
+private val PreviewRowTops = floatArrayOf(148f, 356f)
+private val PreviewLineOffsets = floatArrayOf(52f, 100f)
+private val PreviewLineWidths = floatArrayOf(460f, 312f)
 
 /**
  * 浅色 / 深色两张预览卡并排，各自是一张迷你主题快照。
  *
- * 画法与 miuix demo 对齐：蓝紫渐变壁纸上压两块半透明面板，浅色卡用白蒙版、
- * 深色卡用黑蒙版，面板里的两根文字条随之反色。图是手画的示意，不跟着当前主题翻色 ——
- * 两张卡要同屏对照，跟着翻色就失去参照意义了。
+ * 画法与 miuix demo 对齐：关闭 Monet 时在蓝紫渐变壁纸上压两块半透明面板（浅色卡用白蒙版、
+ * 深色卡用黑蒙版、文字条随之反色）；开启 Monet 时改用当前种子色 / 调色板风格 / 色彩规范
+ * 生成的真实 Monet 配色，两张卡分别按 MonetLight / MonetDark 取色，与当前实际明暗无关，
+ * 保持同屏对照。
  */
 @Composable
 private fun ThemePreviewPair(
     selectedLight: Boolean,
     selectedDark: Boolean,
+    monet: Boolean,
+    keyColorIndex: Int,
+    colorSpec: Int,
+    paletteStyle: Int,
     onSelect: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val lightMonetColors = if (monet) {
+        rememberMonetPreviewColors(keyColorIndex, colorSpec, paletteStyle, dark = false)
+    } else {
+        null
+    }
+    val darkMonetColors = if (monet) {
+        rememberMonetPreviewColors(keyColorIndex, colorSpec, paletteStyle, dark = true)
+    } else {
+        null
+    }
     // 宽屏页宽是手机的好几倍，两张卡继续按权重铺满会把插图撑到整屏高：
     // 可用宽度超过阈值后切成宽幅矩形，总宽再收到 [PreviewPairMaxWidth] 居中。
     BoxWithConstraints(
@@ -316,6 +347,7 @@ private fun ThemePreviewPair(
             ThemePreviewCard(
                 dark = false,
                 wide = wide,
+                monetColors = lightMonetColors,
                 isSelected = selectedLight,
                 onClick = { onSelect(false) },
                 modifier = Modifier.weight(1f),
@@ -323,6 +355,7 @@ private fun ThemePreviewPair(
             ThemePreviewCard(
                 dark = true,
                 wide = wide,
+                monetColors = darkMonetColors,
                 isSelected = selectedDark,
                 onClick = { onSelect(true) },
                 modifier = Modifier.weight(1f),
@@ -342,6 +375,7 @@ private fun ThemePreviewPair(
 private fun ThemePreviewCard(
     dark: Boolean,
     wide: Boolean,
+    monetColors: Colors?,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -367,7 +401,7 @@ private fun ThemePreviewCard(
                 )
                 .padding(6.dp),
         ) {
-            ThemePreviewIllustration(dark = dark, wide = wide)
+            ThemePreviewIllustration(dark = dark, wide = wide, monetColors = monetColors)
         }
         Text(
             text = if (dark) "深色模式" else "浅色模式",
@@ -381,36 +415,83 @@ private fun ThemePreviewCard(
 }
 
 /**
- * 卡片里的迷你画面：渐变壁纸上两块半透明面板，各两根左对齐文字条。
+ * 卡片里的迷你画面：背景（关闭 Monet 时壁纸渐变，开启时 Monet 背景色）上两块面板，
+ * 各两根左对齐文字条。
  *
  * 画法照抄 miuix demo 的 Canvas：整张图按 680 见方的逻辑坐标系定位，
- * 换设备或列表宽度变化时观感不走样；宽屏下换成宽幅矩形，面板随之横向拉伸。
+ * 换设备或列表宽度变化时观感不走样；宽屏下换成宽幅矩形，插图按 70% 宽居中，
+ * 面板不再横向拉伸。
  */
 @Composable
-private fun ThemePreviewIllustration(dark: Boolean, wide: Boolean, modifier: Modifier = Modifier) {
-    val panelColor = if (dark) Color.Black.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.2f)
-    val lineColor = if (dark) Color.White.copy(alpha = 0.35f) else Color(0xFF285ABC).copy(alpha = 0.6f)
+private fun ThemePreviewIllustration(
+    dark: Boolean,
+    wide: Boolean,
+    monetColors: Colors?,
+    modifier: Modifier = Modifier,
+) {
+    val bgBrush = if (monetColors == null) Brush.verticalGradient(PreviewWallpaper) else null
+    val bgColor = monetColors?.background ?: Color.Unspecified
+    val defaultPanelColor = if (dark) Color.Black.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.2f)
+    val defaultLineColor = if (dark) Color.White.copy(alpha = 0.35f) else Color(0xFF285ABC).copy(alpha = 0.6f)
+    // Monet 下第一行用强调容器色系，其余行用中立面容容器色系；关闭时两行都用默认蒙版配色。
+    val accentPanelColor = monetColors?.secondaryContainerVariant ?: defaultPanelColor
+    val accentLineColor = monetColors?.onSecondaryContainerVariant ?: defaultLineColor
+    val panelColor = monetColors?.surfaceContainer ?: defaultPanelColor
+    val lineColor = monetColors?.onSurfaceContainer ?: defaultLineColor
     val aspect = if (wide) PreviewWideAspect else 1f
     Canvas(modifier = modifier.fillMaxWidth().aspectRatio(aspect).squircleClip(20.dp)) {
-        drawRect(brush = Brush.verticalGradient(PreviewWallpaper))
-        val unitX = size.width / 680f
+        if (bgBrush != null) drawRect(brush = bgBrush) else drawRect(color = bgColor)
+        val illustrationWidth = size.width * if (wide) 0.7f else 1f
+        val start = (size.width - illustrationWidth) / 2f
+        val unitX = illustrationWidth / 680f
         val unitY = size.height / 680f
         val cornerUnit = minOf(unitX, unitY)
-        for (top in listOf(148f, 356f)) {
+        val panelSize = Size(584f * unitX, 176f * unitY)
+        val panelCorner = CornerRadius(44f * cornerUnit)
+        val lineCorner = CornerRadius(12f * cornerUnit)
+        val lineX = start + 112f * unitX
+        val lineHeight = 24f * unitY
+        for ((rowIndex, top) in PreviewRowTops.withIndex()) {
             drawRoundRect(
-                color = panelColor,
-                topLeft = Offset(48f * unitX, top * unitY),
-                size = Size(584f * unitX, 176f * unitY),
-                cornerRadius = CornerRadius(44f * cornerUnit),
+                color = if (rowIndex == 0) accentPanelColor else panelColor,
+                topLeft = Offset(start + 48f * unitX, top * unitY),
+                size = panelSize,
+                cornerRadius = panelCorner,
             )
-            for ((offset, width) in listOf(52f to 460f, 100f to 312f)) {
+            val rowLineColor = if (rowIndex == 0) accentLineColor else lineColor
+            for (j in PreviewLineOffsets.indices) {
                 drawRoundRect(
-                    color = lineColor,
-                    topLeft = Offset(112f * unitX, (top + offset) * unitY),
-                    size = Size(width * unitX, 24f * unitY),
-                    cornerRadius = CornerRadius(12f * cornerUnit),
+                    color = rowLineColor,
+                    topLeft = Offset(lineX, (top + PreviewLineOffsets[j]) * unitY),
+                    size = Size(PreviewLineWidths[j] * unitX, lineHeight),
+                    cornerRadius = lineCorner,
                 )
             }
         }
     }
+}
+
+/**
+ * Monet 开启时预览图用的配色：与 `HyperFVMTheme` 走同一套 [ThemeController] 解析路径，
+ * 浅色卡按 MonetLight、深色卡按 MonetDark 取色，随种子色 / 调色板风格 / 色彩规范变化实时刷新。
+ */
+@Composable
+private fun rememberMonetPreviewColors(
+    keyColorIndex: Int,
+    colorSpec: Int,
+    paletteStyle: Int,
+    dark: Boolean,
+): Colors {
+    val keyColor = keyColorFor(keyColorIndex)
+    val spec = themeColorSpecFor(colorSpec)
+    val style = themePaletteStyleFor(paletteStyle)
+    val controller = remember(keyColor, spec, style, dark) {
+        ThemeController(
+            colorSchemeMode = if (dark) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight,
+            keyColor = keyColor,
+            colorSpec = spec,
+            paletteStyle = style,
+        )
+    }
+    return controller.currentColors()
 }

@@ -38,6 +38,14 @@ val KeyColorNames: List<String> = listOf("默认") + KeyColors.map { it.first }
 
 fun keyColorFor(index: Int): Color? = if (index <= 0) null else KeyColors.getOrNull(index - 1)?.second
 
+/** [colorSpec] 下拉下标解析：越界时回落到 Spec2021，与主题控制器默认一致。 */
+internal fun themeColorSpecFor(index: Int): ThemeColorSpec =
+    ThemeColorSpec.entries.getOrNull(index) ?: ThemeColorSpec.Spec2021
+
+/** [paletteStyle] 下拉下标解析：越界时回落到 Content，与主题控制器默认一致。 */
+internal fun themePaletteStyleFor(index: Int): ThemePaletteStyle =
+    ThemePaletteStyle.entries.getOrNull(index) ?: ThemePaletteStyle.Content
+
 /**
  * HyperFVM 主题。
  *
@@ -52,8 +60,8 @@ fun HyperFVMTheme(
     colorSpec: Int = 0,
     content: @Composable () -> Unit,
 ) {
-    val spec = ThemeColorSpec.entries.getOrNull(colorSpec) ?: ThemeColorSpec.Spec2021
-    val style = ThemePaletteStyle.entries.getOrNull(paletteStyle) ?: ThemePaletteStyle.Content
+    val spec = themeColorSpecFor(colorSpec)
+    val style = themePaletteStyleFor(paletteStyle)
     val controller = remember(colorMode, keyColor, spec, style) {
         when (colorMode) {
             COLOR_MODE_LIGHT -> ThemeController(ColorSchemeMode.Light)
