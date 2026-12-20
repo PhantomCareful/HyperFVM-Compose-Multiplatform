@@ -1,5 +1,6 @@
 package com.careful.hyperfvm.compose.data.cardDetail
 
+import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary10FireworksCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary11BoxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary15MonkeyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary7CandleCard
@@ -182,6 +183,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MissileSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MouseCakeAirdropperCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MugwortCakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MusicBoxHorseCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MustardCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.NinjaChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.NobleXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.NumbingChickenCard
@@ -622,6 +624,12 @@ internal object CardLibrary {
      * （爆炸类型 / 爆炸效果 / 概率）；美食烟花华丽版的「冷却慢得离谱🤯」放进劝退提示。
      * 可乐炸弹对应融合卡可乐香烤栗子（还没迁移）；酒瓶炸弹等四张材料卡已就位，
      * 子母三线酒架已一并迁移到融合卡分组。
+     * 「炸弹II类/瞬爆型/B.生产型（火苗数量=炸死的鼠军数，某些鼹鼠不算作击杀目标）」的 2 张卡
+     * （普通卡 10周年烟花 + 生肖卡芥末牛）：都没有攻击力星级表，不做攻击力计算、不挂拐卡槽位；
+     * 10周年烟花星级表是冷却时间，不支持技能、没有分解兑换数据；芥末牛星级表是火苗单值
+     * （[StatKind.FireValue]），技能「冷却时间」，分解兑换用生肖宝珠（兑换列照录）。
+     * 转职变化都拆进人话解释，10周年烟花附加说明的「范围5×5」也并入人话解释；
+     * 芥末牛的吐槽放进劝退提示，其中「10周年烟花」加粗（`**10周年烟花**`）。
      * 「杂项类/吞噬类」的 5 张卡（普通卡汉堡包 / 贪食蛙 / 香辣年糕蟹 + 生肖卡吞噬龙 + 金卡混沌神使）：
      * 星级数据都是「消化时间」，靠消化时间工作，吞噬类没有拐卡数据，不挂拐卡槽位、不做攻击力计算。
      * 香辣年糕蟹与吞噬龙的二转形态是金卡混沌神使的合成材料，三张通过「相关卡片」互跳
@@ -1021,6 +1029,10 @@ internal object CardLibrary {
         ThunderPigCard, // 雷暴猪
         ZhuyinDragonCard, // 烛阴龙
         BurstSnakeCard, // 爆裂蛇
+        // 炸弹II类/瞬爆型/B.生产型（火苗数量=炸死的鼠军数，某些鼹鼠不算作击杀目标）：2 张卡，
+        // 没有攻击力星级表、不做攻击力计算、不挂拐槽；芥末牛的吐槽放进劝退提示。
+        Anniversary10FireworksCard, // 10周年烟花
+        MustardCowCard, // 芥末牛
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包

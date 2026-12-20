@@ -4,11 +4,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.ui.AppCard
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentColors
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -59,9 +64,9 @@ fun WarningCard(
 /**
  * 警告卡的标题 + 摘要版本：标题用 headline1 Medium、摘要用 body2，两行都染警告红。
  *
- * 详情页「基本资料」顶部的劝退提示用它：「劝退提示」固定作标题，CSV 里的提醒原文作摘要，
- * 不按 Markdown 渲染；版心交给 [BasicComponent]（四边 16dp），与页面里其它卡片对齐。
- * 卡片没有跳转目标，只保留按压反馈。
+ * 详情页「基本资料」顶部的劝退提示用它：「劝退提示」固定作标题，CSV 里的提醒原文作摘要；
+ * 摘要只识别 `**重点**` 行内粗体，不按完整 Markdown 排版；版心交给 [BasicComponent]
+ * （四边 16dp），与页面里其它卡片对齐。卡片没有跳转目标，只保留按压反馈。
  */
 @Composable
 fun WarningCard(
@@ -71,8 +76,7 @@ fun WarningCard(
     outerPadding: PaddingValues = WarningCardOuterPadding,
 ) {
     val colors = warningCardColors()
-    // 标题与摘要都跟随警告色；禁用态用同一色（这张卡不会被禁用）。
-    val contentColors = BasicComponentColors(colors.contentColor, colors.contentColor)
+    val annotatedSummary = remember(summary) { warningSummary(summary) }
     AppCard(
         modifier = modifier
             .fillMaxWidth()
@@ -85,11 +89,34 @@ fun WarningCard(
         colors = colors,
     ) {
         // 不传 onClick：点击域与按压反馈留在整卡上，BasicComponent 只负责版心与排版。
-        BasicComponent(
-            title = title,
-            titleColor = contentColors,
-            summary = summary,
-            summaryColor = contentColors,
-        )
+        // 排版与 BasicComponent 的 title / summary 一致（headline1 Medium + body2），
+        // 摘要改用 AnnotatedString 渲染 `**重点**` 行内粗体；两行都跟随警告色。
+        BasicComponent {
+            Text(
+                text = title,
+                fontSize = MiuixTheme.textStyles.headline1.fontSize,
+                fontWeight = FontWeight.Medium,
+                color = colors.contentColor,
+            )
+            Text(
+                text = annotatedSummary,
+                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                color = colors.contentColor,
+            )
+        }
     }
+}
+
+/** 劝退提示摘要里的行内粗体标记：`**重点**`。 */
+private val WarningBoldPattern = Regex("""\*\*(.+?)\*\*""")
+
+/** 把摘要里的 `**重点**` 去掉标记并改成粗体，其余内容原样保留。 */
+private fun warningSummary(text: String): AnnotatedString = buildAnnotatedString {
+    var cursor = 0
+    WarningBoldPattern.findAll(text).forEach { match ->
+        append(text, cursor, match.range.first)
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(match.groupValues[1]) }
+        cursor = match.range.last + 1
+    }
+    if (cursor < text.length) append(text, cursor, text.length)
 }
