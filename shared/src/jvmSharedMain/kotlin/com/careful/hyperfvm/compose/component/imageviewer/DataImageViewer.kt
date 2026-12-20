@@ -1,12 +1,14 @@
 package com.careful.hyperfvm.compose.component.imageviewer
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.SnapSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +23,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -32,6 +33,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,16 +58,20 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
@@ -73,10 +80,14 @@ import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.SaveResult
 import com.careful.hyperfvm.compose.platform.ViewerBackHandler
 import com.careful.hyperfvm.compose.platform.ViewerSystemBarsEffect
+import com.careful.hyperfvm.compose.platform.rememberStatusBarHeightPx
 import com.careful.hyperfvm.compose.data.image.DataImageThumbnails
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.saket.telephoto.zoomable.ZoomSpec
@@ -95,8 +106,10 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
+import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** 查看器里可浏览的一张图：本地文件 + 标题（图片的无障碍描述）+ 文件名（查宽高比用）。 */
 data class DataImageViewerItem(val file: File, val title: String, val name: String)
@@ -127,6 +140,47 @@ class DataImageViewerState(
     val fullPreview: ImageBitmap? = null,
 )
 
+/**
+ * 拖动退出的全部状态。
+ *
+ * 页号/位移/冻结是 Compose 状态，只被 graphicsLayer 与 draw 闭包读取——每帧更新
+ * 位移只重绘画层，不触发重组。其余是普通变量：环境由组合期刷新，只在手势与动画
+ * 回调里读。
+ */
+private class ViewerDragState {
+    /** 正在被拖动的页；-1 表示没有拖动。 */
+    var page by mutableIntStateOf(-1)
+
+    /** 手指在当前页上拖出的位移（像素）。 */
+    var offsetX by mutableFloatStateOf(0f)
+    var offsetY by mutableFloatStateOf(0f)
+
+    /** 拖到一半触发了关闭（共享元素或甩出收尾）：位移冻住，交给关闭转场接手。 */
+    var frozen by mutableStateOf(false)
+
+    /** 松手时起手方向与当前方向一致才放行。 */
+    var dirConfirmed = false
+    /** 起手方向：4 = 向下（dy > 0），8 = 向上（dy <= 0）。 */
+    var startDir = 0
+    /** 正在执行的 settle 动画（回弹或甩出），被下一根手指按下打断。 */
+    var settleJob: Job? = null
+
+    /** 容器尺寸（像素）：写成状态，尺寸变化时驱动 graphicsLayer 重绘。 */
+    var containerSize by mutableStateOf(Size.Zero)
+    /** 现在是否允许开始拖动：开场转场结束、没在关闭、操作面板没开着。 */
+    var active = false
+    var currentPage = 0
+    /** 当前页有没有卡片落点：决定超过阈值后是飞回卡片还是甩出屏幕。 */
+    var hasCardTarget = false
+    var pageStates: Map<Int, ZoomableState> = emptyMap()
+    var minFlingVelocity = 0f
+    var maxFlingVelocity = Float.MAX_VALUE
+    var touchSlop = 0f
+    var scope: CoroutineScope? = null
+    var onSharedElementDismiss: () -> Unit = {}
+    var onFlyOutDismiss: () -> Unit = {}
+}
+
 /** 打开与关闭转场的时长，两边对称，关闭时「飞回卡片」的感觉才连贯。 */
 private const val ViewerTransitionMillis = 300
 
@@ -143,6 +197,21 @@ private const val ViewerMaxZoomFactor = 1.5f
  * 这个值时已完全透明（见 HorizontalPager 的 graphicsLayer）。
  */
 private const val ViewerPagerFadeEnd = 0.6f
+
+/** 拖动退出的距离阈值：拖过容器高度的这个比例松手就退出，不到则回弹原位。 */
+private const val ViewerDragDismissFraction = 0.15f
+
+/**
+ * 甩出终点比屏幕多走 10px：先让缩放归零、画面完全淡尽再卸载，不会在屏幕边缘
+ * 突然消失。
+ */
+private const val ViewerDragFlyOutOvershoot = 10f
+
+/** 回弹与甩出的缓动：五次方缓出 `1 - (1 - t)^5`。 */
+private val ViewerSettleEasing = Easing { t ->
+    val inverse = 1f - t
+    1f - inverse * inverse * inverse * inverse * inverse
+}
 
 /**
  * 全屏图片查看器：由页面叠上来的覆盖层，数据图合集与更新公告共用。
@@ -195,6 +264,17 @@ private const val ViewerPagerFadeEnd = 0.6f
  * 3. 页面边缘同步做 DstIn 羽化，淡出期间也不留矩形硬边（没预热到高清图时
  *    只剩这一层，垫层是低清的，不淡出——换过去只会更差）。
  *
+ * 拖动退出：
+ * - 竖向拖过 touch slop 且纵向位移占多时接管（横向留给 Pager），缩放态只在图片
+ *   纵向到达边缘时接管，否则让 Telephoto 平移；
+ * - 松手时位移超过容器高度的 15% 且方向没变就退出：有卡片落点先走关闭转场飞回
+ *   卡片（共享元素），没有则甩出屏幕（终点 ±(高度 + 10)）后直接卸载；
+ * - 拖动中图片绕容器中心缩到 1 - |dy| / 高度，黑底按同一进度淡出；
+ * - 回弹/甩出的时长按正弦弧长 ÷ 速度 × 4 算，上限 600ms；无速度时按
+ *   (|d| / range + 1) × 256，缓动是五次方缓出 1 - (1 - t)^5；
+ * - 手势在 Initial 阶段消费，Pager 与 zoomable 读到已消费事件自动取消；
+ * - 拖到一半触发关闭时把位移冻在原地，关闭转场从拖开的这张图起飞。
+ *
  * 面板开着时的返回先关面板；面板的返回处理挂在 miuix 的 Compose 层，而这里注册
  * 的 [BackHandler] 更晚、优先级更高，所以裁决点只有一处，不会再互相抢。
  */
@@ -205,6 +285,8 @@ internal fun DataImageViewer(
 ) {
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
+    val viewConfiguration = LocalViewConfiguration.current
+    val dragState = remember { ViewerDragState() }
     val items = state.items
     val pagerState = rememberPagerState(initialPage = state.startIndex) { items.size }
 
@@ -306,6 +388,15 @@ internal fun DataImageViewer(
 
     fun dismissViewer() {
         if (closing) return
+        // 拖动中（或回弹中）被触发关闭：把当前位移冻在原处，关闭转场从拖开的
+        // 那张图起飞（fromRect 会带上它），而不是先弹回去再重新飞向卡片。
+        if (!dragState.frozen && dragState.page == pagerState.currentPage &&
+            (dragState.offsetX != 0f || dragState.offsetY != 0f)
+        ) {
+            dragState.settleJob?.cancel()
+            dragState.settleJob = null
+            dragState.frozen = true
+        }
         closing = true
         // 放大态退出：记下当前页的缩放落位，转场从这块局部起飞。没放大过（或页面
         // 状态还没就绪）时为 null，转场仍从 fit 矩形起飞，与以往完全一致。
@@ -350,12 +441,31 @@ internal fun DataImageViewer(
         }
     }
 
+    // 拖动退出的两条收尾路径，每次重组刷新为最新闭包：
+    // - 共享元素：等同于点了一下图片，走关闭转场飞回卡片；
+    // - 甩出：整张图已滑出屏幕，直接卸载（不播关闭转场）。
+    dragState.scope = scope
+    dragState.onSharedElementDismiss = { dismissViewer() }
+    dragState.onFlyOutDismiss = {
+        if (!closing) {
+            closing = true
+            onDismiss()
+        }
+    }
+
     ViewerBackHandler {
         if (showActions) showActions = false else dismissViewer()
     }
 
-    // 查看器是黑底，状态栏图标要切到浅色；退出时恢复。桌面端没有状态栏，由平台层空实现。
-    ViewerSystemBarsEffect()
+    // 查看器内隐藏状态栏内容，占位高度不变（窗口层把 statusBars insets 固定为真实高度，
+    // 页面布局不跟着收缩）；开始关闭转场时恢复状态栏显示。图标切浅色适配黑底，退出
+    // 卸载时恢复进入前的明暗。桌面端没有系统栏，由平台层空实现。
+    ViewerSystemBarsEffect(hideStatusBarContent = !closing)
+
+    // 状态栏占位高度：页码按真实状态栏高度往下让，不压在状态栏图标与文字可能出现的区域上。
+    val density = LocalDensity.current
+    val statusBarHeight = rememberStatusBarHeightPx()
+    val statusBarHeightDp = with(density) { statusBarHeight.toDp() }
 
     // 操作面板要用柔光玻璃：查看器铺在根层，LocalBlurBackdrop 到这里是 null，
     // 面板会退化成不透明实色。这里给它垫一层专用取样层，录「黑底 + 图片 + 页码」，
@@ -370,16 +480,32 @@ internal fun DataImageViewer(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (viewerBackdrop != null) Modifier.layerBackdrop(viewerBackdrop) else Modifier),
+                .then(if (viewerBackdrop != null) Modifier.layerBackdrop(viewerBackdrop) else Modifier)
+                // 拖动退出手势挂在最外层：Initial 阶段先于子孙（Pager、zoomable）看到
+                // 事件，接管后消费位移即可让它们自动取消本轮手势。
+                .pointerInput(Unit) { detectViewerDragBack(dragState) },
         ) {
             // 背景不参与缩放：只有图片「从卡片里长出来」，遮罩是淡入的。
+            // 拖动退出时黑底随拖动进度淡出（alpha = progress × (1 - |dy| / 高度)），
+            // 把拖开的图和身后的页面露出来。
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer { alpha = progress.value }
+                    .graphicsLayer {
+                        val drag = dragState
+                        val dragProgress = if (drag.page >= 0 && drag.page == pagerState.currentPage) {
+                            dragProgressOf(drag, drag.containerSize.height)
+                        } else {
+                            0f
+                        }
+                        alpha = progress.value * (1f - dragProgress)
+                    }
                     .background(Color.Black),
             )
 
+            // 图片铺满整屏、一直画到状态栏区域：状态栏内容在查看器内隐藏，那片区域是图片
+            // 画布的一部分。转场几何以覆盖层的本地坐标为基准，overlayOrigin
+            // 会把卡片的窗口矩形换算进来。
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val containerSize = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
                 val currentPage = pagerState.currentPage
@@ -396,10 +522,29 @@ internal fun DataImageViewer(
                     }
                 }
 
+                // 把这一帧的环境刷给拖动状态（普通字段，只在手势回调里读）。
+                dragState.containerSize = containerSize
+                dragState.active = contentActive && !closing && !showActions
+                dragState.currentPage = currentPage
+                dragState.hasCardTarget = pageBounds != null && pageRatio != null
+                dragState.pageStates = pageStates
+                dragState.minFlingVelocity = viewConfiguration.minimumFlingVelocity
+                dragState.maxFlingVelocity = viewConfiguration.maximumFlingVelocity
+                dragState.touchSlop = viewConfiguration.touchSlop
+                dragState.scope = scope
+
                 // 放大态退出时图片实际占据的矩形：转场从整张图的当前位置起飞
                 // （见 closingZoom）。在绘制阶段读它，关闭后的第一帧就能生效，
                 // 不会先按 fit 裁一帧。
-                fun fromRect(): Rect = closingZoom ?: fit
+                // 拖动退出已冻结（共享元素返回）时再叠上拖动层的位移与缩放，关闭转场
+                // 就从手指留下的那张图起飞，与画面严丝合缝。
+                fun fromRect(): Rect {
+                    val base = closingZoom ?: fit
+                    val drag = dragState
+                    if (!drag.frozen || drag.page != pagerState.currentPage) return base
+                    val scale = 1f - dragProgressOf(drag, containerSize.height)
+                    return dragTransformedRect(base, drag.offsetX, drag.offsetY, scale, containerSize)
+                }
 
                 // 当前进度下的转场几何；当前页没有卡片矩形（翻到快照外的图）时为
                 // null，图片层退化成淡入淡出。
@@ -490,6 +635,20 @@ internal fun DataImageViewer(
                                 )
                             }
                             drawContent()
+                        }
+                        // 拖动层：图片（连同页内占位层）绕容器中心缩到 1 - |dy| / 高度，
+                        // 再平移手指拖出的位移。
+                        // 放在垫层之后、指针处理之前：垫层用 fromRect 自己算了位移，
+                        // 不能再被这层乘一遍；整个 Pager 与占位层一起走同一套变换。
+                        .graphicsLayer {
+                            val drag = dragState
+                            if (drag.page >= 0 && drag.page == pagerState.currentPage) {
+                                val dragProgress = dragProgressOf(drag, containerSize.height)
+                                translationX = drag.offsetX
+                                translationY = drag.offsetY
+                                scaleX = 1f - dragProgress
+                                scaleY = 1f - dragProgress
+                            }
                         }
                         .pointerInput(Unit) {
                             // 兜底消费拖动位移，必须放在 Main 阶段：PointerEventPass 的
@@ -638,7 +797,6 @@ internal fun DataImageViewer(
                     if (showPlaceholder && currentItem != null && pageBounds != null &&
                         pageRatio != null && fit.width > 0f
                     ) {
-                        val density = LocalDensity.current
                         val placeholderAlpha by animateFloatAsState(
                             // 放大过就永久让位：占位层没有缩放变换，放大后它只会
                             // 静止在原地露出下面的画面。Telephoto 的整图预览
@@ -716,11 +874,12 @@ internal fun DataImageViewer(
 
             // 页码：单独一层，不跟着图片缩放。黑底白字是查看器的通用约定，
             // 这里不用主题色（页面主题是浅色/深色界面色，在黑底上都看不清）。
+            // 顶部按状态栏真实高度往下让，不压在状态栏区域内。
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer { alpha = progress.value }
-                    .statusBarsPadding()
+                    .padding(top = statusBarHeightDp)
                     .padding(top = 8.dp),
                 contentAlignment = Alignment.TopCenter,
             ) {
@@ -905,6 +1064,284 @@ private fun fitRect(container: Size, ratio: Float): Rect {
     val left = (container.width - width) / 2f
     val top = (container.height - height) / 2f
     return Rect(left, top, left + width, top + height)
+}
+
+/**
+ * 拖动退出主循环。
+ *
+ * 挂在覆盖层最外层：Initial 阶段先于子孙（Pager、Telephoto）看到事件，判定为竖向
+ * 拖动后消费位移，子孙读到 isConsumed 会自动取消本轮手势。横向为主的滑动不消费，
+ * 让给 Pager 翻页；多指按下让给缩放。
+ */
+private suspend fun PointerInputScope.detectViewerDragBack(drag: ViewerDragState) {
+    awaitEachGesture {
+        val velocityTracker = VelocityTracker()
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        // settle 途中被下一根手指按下：先停住动画，从当前位移接着来；点击抬手时再弹回。
+        if (drag.page >= 0 && drag.page != drag.currentPage && !drag.frozen) {
+            drag.settleJob?.cancel()
+            drag.settleJob = null
+            finishViewerDrag(drag)
+        }
+        val wasSettling = drag.settleJob?.isActive == true
+        drag.settleJob?.cancel()
+        drag.settleJob = null
+        val offsetAtDownX = drag.offsetX
+        val offsetAtDownY = drag.offsetY
+        velocityTracker.addPosition(down.uptimeMillis, down.position)
+
+        var dragging = false
+        var referenceX = 0f
+        var referenceY = 0f
+        var referenceOffsetX = 0f
+        var referenceOffsetY = 0f
+
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            if (!dragging) {
+                if (!change.pressed) {
+                    velocityTracker.addPosition(change.uptimeMillis, change.position)
+                    break
+                }
+                // 多指让给缩放。
+                if (event.changes.count { it.pressed } > 1) break
+                if (!change.positionChanged()) continue
+                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                val total = change.position - down.position
+                if (abs(total.x) <= drag.touchSlop && abs(total.y) <= drag.touchSlop) continue
+                // 横向位移占多不接管，留给 Pager 翻页；相等时允许。
+                if (abs(total.x) > abs(total.y)) break
+                if (drag.frozen || !drag.active) break
+                // 放大态只在图片纵向到达边缘时接管，否则让 Telephoto 平移。
+                if (isViewerZoomed(drag) && !isAtVerticalEdgeWhileZoomed(drag, total.y)) continue
+                dragging = true
+                drag.page = drag.currentPage
+                drag.startDir = if (total.y > 0f) 4 else 8
+                drag.dirConfirmed = true
+                referenceX = change.position.x
+                referenceY = change.position.y
+                referenceOffsetX = offsetAtDownX
+                referenceOffsetY = offsetAtDownY
+                drag.offsetX = referenceOffsetX
+                drag.offsetY = referenceOffsetY
+                change.consume()
+            } else {
+                if (drag.frozen) break
+                if (change.positionChanged()) {
+                    drag.offsetX = referenceOffsetX + (change.position.x - referenceX)
+                    drag.offsetY = referenceOffsetY + (change.position.y - referenceY)
+                    velocityTracker.addPosition(change.uptimeMillis, change.position)
+                    change.consume()
+                }
+                if (!change.pressed) {
+                    if (!change.positionChanged()) {
+                        velocityTracker.addPosition(change.uptimeMillis, change.position)
+                    }
+                    break
+                }
+            }
+        }
+
+        if (dragging) {
+            if (!drag.frozen) releaseViewerDrag(drag, velocityTracker.calculateVelocity())
+        } else if (wasSettling && drag.settleJob == null && !drag.frozen &&
+            drag.page == drag.currentPage
+        ) {
+            // 回弹途中被打断（点击、横向擦过等）：没进入拖动就把残留位移弹回去。
+            if (drag.offsetX != 0f || drag.offsetY != 0f) {
+                settleViewerDrag(drag, 0f, 0f, Velocity.Zero) { finishViewerDrag(drag) }
+            } else {
+                finishViewerDrag(drag)
+            }
+        }
+    }
+}
+
+/** 松手：阈值 15%、方向校验、共享元素优先，否则甩出。 */
+private fun releaseViewerDrag(drag: ViewerDragState, velocity: Velocity) {
+    val dirConfirmed = drag.dirConfirmed
+    val startDir = drag.startDir
+    drag.dirConfirmed = false
+    val height = drag.containerSize.height.coerceAtLeast(1f)
+    val threshold = (height * ViewerDragDismissFraction).toInt().toFloat()
+    val reachedThreshold = abs(drag.offsetX) >= threshold || abs(drag.offsetY) >= threshold
+    val currentDir = if (drag.offsetY > 0f) 4 else 8
+    val sameDirection = !dirConfirmed || startDir == currentDir
+    if (!reachedThreshold || !sameDirection) {
+        settleViewerDrag(drag, 0f, 0f, velocity) { finishViewerDrag(drag) }
+        return
+    }
+    // 共享元素先行：有卡片落点就跑关闭转场飞回卡片，位移冻结原地。
+    if (drag.hasCardTarget) {
+        drag.frozen = true
+        drag.onSharedElementDismiss()
+        return
+    }
+    if (drag.offsetY == 0f) {
+        settleViewerDrag(drag, 0f, 0f, velocity) { finishViewerDrag(drag) }
+        return
+    }
+    // 没有卡片落点：甩出屏幕，终点越过屏幕 10px 保证缩放与黑底完全归零。
+    val targetY = if (drag.offsetY > 0f) {
+        height + ViewerDragFlyOutOvershoot
+    } else {
+        -(height + ViewerDragFlyOutOvershoot)
+    }
+    settleViewerDrag(drag, 0f, targetY, velocity) {
+        drag.frozen = true
+        drag.onFlyOutDismiss()
+    }
+}
+
+/** 把位移动画到 [targetX] / [targetY]，时长是速度加权的两轴时长，缓动是 1 - (1 - t)^5。 */
+private fun settleViewerDrag(
+    drag: ViewerDragState,
+    targetX: Float,
+    targetY: Float,
+    velocity: Velocity,
+    onFinished: (() -> Unit)? = null,
+) {
+    drag.settleJob?.cancel()
+    drag.settleJob = null
+    val startX = drag.offsetX
+    val startY = drag.offsetY
+    val dx = targetX - startX
+    val dy = targetY - startY
+    if (dx == 0f && dy == 0f) {
+        onFinished?.invoke()
+        return
+    }
+    val vx = clampFlingVelocity(velocity.x, drag.minFlingVelocity, drag.maxFlingVelocity)
+    val vy = clampFlingVelocity(velocity.y, drag.minFlingVelocity, drag.maxFlingVelocity)
+    val totalVelocity = abs(vx) + abs(vy)
+    val totalDistance = abs(dx) + abs(dy)
+    val weightX = if (vx != 0f) {
+        abs(vx) / totalVelocity
+    } else if (totalDistance > 0f) {
+        abs(dx) / totalDistance
+    } else {
+        0f
+    }
+    val weightY = if (vy != 0f) {
+        abs(vy) / totalVelocity
+    } else if (totalDistance > 0f) {
+        abs(dy) / totalDistance
+    } else {
+        0f
+    }
+    val width = drag.containerSize.width.coerceAtLeast(1f)
+    val height = drag.containerSize.height.coerceAtLeast(1f)
+    val durationX = viewerSettleDurationMs(dx, vx, width, width)
+    val durationY = viewerSettleDurationMs(dy, vy, height, width)
+    val durationMs = (durationX * weightX + durationY * weightY).toInt().coerceAtLeast(1)
+    val scope = drag.scope
+    if (scope == null) {
+        drag.offsetX = targetX
+        drag.offsetY = targetY
+        onFinished?.invoke()
+        return
+    }
+    drag.settleJob = scope.launch {
+        val progress = Animatable(0f)
+        progress.animateTo(1f, tween(durationMs, easing = ViewerSettleEasing)) {
+            drag.offsetX = lerp(startX, targetX, value)
+            drag.offsetY = lerp(startY, targetY, value)
+        }
+        drag.offsetX = targetX
+        drag.offsetY = targetY
+        drag.settleJob = null
+        onFinished?.invoke()
+    }
+}
+
+/** 结束一次拖动（回弹到位或被打断）：清掉页号与位移，回到可再次拖动的空闲态。 */
+private fun finishViewerDrag(drag: ViewerDragState) {
+    drag.frozen = false
+    drag.dirConfirmed = false
+    drag.page = -1
+    drag.offsetX = 0f
+    drag.offsetY = 0f
+}
+
+/** 速度低于最小触发速度归零，高于上限按上限截断。 */
+private fun clampFlingVelocity(velocity: Float, minimum: Float, maximum: Float): Float {
+    val magnitude = abs(velocity)
+    if (magnitude < minimum) return 0f
+    if (magnitude > maximum) return if (velocity > 0f) maximum else -maximum
+    return velocity
+}
+
+/**
+ * 计算一次位移动画的时长：
+ * - 有速度：4 × round(1000 × 正弦弧长 / 速度)；
+ * - 无速度：(|d| / range + 1) × 256；
+ * - 上限 600ms。
+ * 弧长按容器宽度（[layoutWidth]）算，竖轴也一样。
+ */
+private fun viewerSettleDurationMs(
+    d: Float,
+    velocity: Float,
+    range: Float,
+    layoutWidth: Float,
+): Int {
+    if (d == 0f) return 0
+    val width = layoutWidth.coerceAtLeast(1f)
+    val halfWidth = width / 2f
+    val distanceRatio = min(1f, abs(d) / width)
+    val distance = sin((distanceRatio - 0.5f) * 0.471239f) * halfWidth + halfWidth
+    val safeRange = range.coerceAtLeast(1f)
+    val duration = if (abs(velocity) > 0f) {
+        abs(distance / abs(velocity) * 1000f).roundToInt() * 4
+    } else {
+        ((abs(d) / safeRange + 1f) * 256f).toInt()
+    }
+    return min(600, duration)
+}
+
+/**
+ * 把 [rect] 按容器中心缩放 [scale] 再平移（[offsetX], [offsetY]）。
+ * graphicsLayer 的变换顺序是「绕中心缩放再平移」，用同一套公式把矩形换到最终落位，
+ * 关闭转场的起点（fromRect）才能与画面严丝合缝。
+ */
+private fun dragTransformedRect(
+    rect: Rect,
+    offsetX: Float,
+    offsetY: Float,
+    scale: Float,
+    container: Size,
+): Rect {
+    val centerX = container.width / 2f
+    val centerY = container.height / 2f
+    return Rect(
+        left = centerX + (rect.left - centerX) * scale + offsetX,
+        top = centerY + (rect.top - centerY) * scale + offsetY,
+        right = centerX + (rect.right - centerX) * scale + offsetX,
+        bottom = centerY + (rect.bottom - centerY) * scale + offsetY,
+    )
+}
+
+/** 拖动进度：按下移距离占容器高度的比例算（0..1），缩放与黑底都以它为准。 */
+private fun dragProgressOf(drag: ViewerDragState, containerHeight: Float): Float =
+    (abs(drag.offsetY) / containerHeight.coerceAtLeast(1f)).coerceIn(0f, 1f)
+
+/** 当前页是否处于放大态（与 dismissViewer 里判断 closingZoom 的口径一致）。 */
+private fun isViewerZoomed(drag: ViewerDragState): Boolean {
+    val transformation = drag.pageStates[drag.currentPage]?.contentTransformation ?: return false
+    if (!transformation.isSpecified) return false
+    return transformation.scaleMetadata.userZoom > 1.001f
+}
+
+/** 放大态下图片纵向是否已到拖向的边缘：到边才接管，否则让 Telephoto 平移。 */
+private fun isAtVerticalEdgeWhileZoomed(drag: ViewerDragState, dragDy: Float): Boolean {
+    val transformation = drag.pageStates[drag.currentPage]?.contentTransformation ?: return true
+    if (!transformation.isSpecified) return true
+    @Suppress("DEPRECATION")
+    val contentHeight = transformation.contentSize.height * transformation.scale.scaleY
+    val viewportHeight = drag.containerSize.height
+    if (contentHeight <= viewportHeight + 0.5f) return true
+    val top = transformation.offset.y
+    return if (dragDy > 0f) top >= -1f else top <= viewportHeight - contentHeight + 1f
 }
 
 /**

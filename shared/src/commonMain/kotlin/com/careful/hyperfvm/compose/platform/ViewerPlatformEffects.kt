@@ -12,10 +12,12 @@ import androidx.compose.runtime.Composable
 expect fun ViewerBackHandler(enabled: Boolean = true, onBack: () -> Unit)
 
 /**
- * 查看器打开期间的系统栏配色。
+ * 查看器打开期间的系统栏配置。
  *
- * 查看器是黑底，状态栏图标平时按 App 主题取色（浅色界面用深色图标），
- * 不切到浅色就在黑条上看不清；退出时恢复原值。桌面端没有状态栏，actual 是空实现。
+ * [hideStatusBarContent] 为 true 时隐藏状态栏内容，为 false（开始关闭转场）时恢复显示。
+ * 状态栏的 insets 占位由 Android 窗口层固定成真实高度（忽略可见性），所以内容隐藏
+ * 期间页面布局不会跟着收缩、上移；查看器是黑底，系统栏图标切成浅色，退出卸载时
+ * 恢复进入前的明暗配置。桌面端没有系统栏，actual 是空实现。
  */
 @Composable
-expect fun ViewerSystemBarsEffect()
+expect fun ViewerSystemBarsEffect(hideStatusBarContent: Boolean)

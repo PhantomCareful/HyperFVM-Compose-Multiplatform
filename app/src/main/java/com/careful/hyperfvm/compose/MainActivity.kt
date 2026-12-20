@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -12,6 +13,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.careful.hyperfvm.compose.data.cardanim.CardAnimGenerateController
 import com.careful.hyperfvm.compose.data.cardanim.ServiceCardAnimGenerateRunner
 import com.careful.hyperfvm.compose.data.fraud.FraudAuthKey
@@ -76,12 +79,15 @@ class MainActivity : ComponentActivity() {
                 else -> isSystemInDarkTheme()
             }
 
+            @Suppress("DEPRECATION") // Android 15 起标记废弃，低版本仍需要它关掉小米等机型的对比度遮罩。
             DisposableEffect(darkMode) {
                 enableEdgeToEdge(
                     statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkMode },
                     navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkMode },
                 )
-                // 小米设备会强制给导航栏加对比度遮罩，导致透明导航栏发灰。
+                // 透明系统栏关闭对比度遮罩：小米等设备会强制给状态栏/导航栏加半透明
+                // 遮罩，叠在查看器黑底/图片上会发灰。
+                window.isStatusBarContrastEnforced = false
                 window.isNavigationBarContrastEnforced = false
                 onDispose {}
             }
@@ -102,6 +108,30 @@ class MainActivity : ComponentActivity() {
 
             HyperFVMApp(env = env, store = store, pendingRoute = pendingRoute)
         }
+
+        installStableSystemBarInsets()
+    }
+
+    /**
+     * 把窗口分发给 Compose 的 statusBars insets 固定为「忽略可见性」时的真实占位。
+     *
+     * 图片查看器打开时会隐藏状态栏内容，系统随之把 statusBars 的 insets 报成 0，
+     * 所有按 insets 留白的页面都会跟着收缩、上移。这里在内容视图上把 statusBars
+     * 替换成它忽略可见性时的真实高度，并保持可见标记：状态栏内容可以消失，
+     * 但占位不变，查看器内外布局都不收缩。systemBars 由各系统栏 insets 取最大值
+     * 合成，固定 statusBars 后它也会一起保持稳定。
+     */
+    private fun installStableSystemBarInsets() {
+        val content = findViewById<View>(android.R.id.content) ?: return
+        ViewCompat.setOnApplyWindowInsetsListener(content) { _, insets ->
+            val statusBars =
+                insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())
+            WindowInsetsCompat.Builder(insets)
+                .setInsets(WindowInsetsCompat.Type.statusBars(), statusBars)
+                .setVisible(WindowInsetsCompat.Type.statusBars(), true)
+                .build()
+        }
+        ViewCompat.requestApplyInsets(content)
     }
 
     /**
