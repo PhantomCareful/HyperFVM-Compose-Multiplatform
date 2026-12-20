@@ -39,6 +39,7 @@ import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImageEntryC
 import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImageEntryDialogs
 import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.rememberDataImageEntryState
 import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import kotlinx.coroutines.launch
@@ -51,10 +52,6 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Blocklist
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.glass.Blocklist as GlassBlocklist
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -311,8 +308,8 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
                 modifier = Modifier.navExpansionSource(Route.FraudList, cornerRadius = 22.dp),
             ) {
                 AppTopBarIcon(
-                    base = MiuixIcons.Blocklist,
-                    glass = MiuixIcons.Glass.GlassBlocklist,
+                    base = AppIcons.Blocklist,
+                    glass = AppIcons.GlassBlocklist,
                     contentDescription = "查黑系统",
                 )
             }
@@ -475,7 +472,7 @@ private fun RefreshAction(refreshing: Boolean, onClick: () -> Unit) {
             InfiniteProgressIndicator(color = MiuixTheme.colorScheme.onBackgroundVariant)
         } else {
             Icon(
-                imageVector = MiuixIcons.Refresh,
+                imageVector = AppIcons.Refresh,
                 contentDescription = "刷新",
                 tint = MiuixTheme.colorScheme.onBackgroundVariant,
             )

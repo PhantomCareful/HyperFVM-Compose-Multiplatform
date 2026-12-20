@@ -47,6 +47,7 @@ import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.screen.about.AboutContentCard
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.rememberLazyListStates
 import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
@@ -66,11 +67,6 @@ import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.glass.GlassTabRow
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Link
-import top.yukonga.miuix.kmp.icon.extended.ListView
-import top.yukonga.miuix.kmp.icon.glass.Link as GlassLink
-import top.yukonga.miuix.kmp.icon.glass.ListView as GlassListView
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
@@ -191,8 +187,8 @@ fun OddsDisclosureIndexScreen(onBack: () -> Unit) {
             // 官方公示来源对两页都适用，放在最前面；目录菜单紧随其后，留在最右。
             AppTopBarIconButton(onClick = { showSources = true }) {
                 AppTopBarIcon(
-                    base = MiuixIcons.Link,
-                    glass = MiuixIcons.Glass.GlassLink,
+                    base = AppIcons.Link,
+                    glass = AppIcons.GlassLink,
                     contentDescription = "官方公示合集",
                 )
             }
@@ -201,8 +197,8 @@ fun OddsDisclosureIndexScreen(onBack: () -> Unit) {
                 // 目录按钮：菜单以按钮为锚点从右上角弹出。
                 AppIconDropdownMenu(entries = indexMenu) {
                     AppTopBarIcon(
-                        base = MiuixIcons.ListView,
-                        glass = MiuixIcons.Glass.GlassListView,
+                        base = AppIcons.ListView,
+                        glass = AppIcons.GlassListView,
                         contentDescription = "目录",
                     )
                 }

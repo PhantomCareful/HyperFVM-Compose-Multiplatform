@@ -114,6 +114,7 @@ import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppBottomBar
 import com.careful.hyperfvm.compose.ui.AppBottomBarItem
 import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
@@ -131,15 +132,6 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Album
-import top.yukonga.miuix.kmp.icon.extended.Image
-import top.yukonga.miuix.kmp.icon.extended.Notes
-import top.yukonga.miuix.kmp.icon.extended.Tune
-import top.yukonga.miuix.kmp.icon.glass.Album as GlassAlbum
-import top.yukonga.miuix.kmp.icon.glass.ImageOutline as GlassImageOutline
-import top.yukonga.miuix.kmp.icon.glass.NotesOutline as GlassNotesOutline
-import top.yukonga.miuix.kmp.icon.glass.Tune as GlassTune
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
@@ -199,8 +191,8 @@ private enum class CardDetailTab(val label: String) {
  * 图标与主界面同一套（基础 24dp + 玻璃 28dp），换主题时底栏样式完全一致。
  */
 private val CardDetailBottomBarItems: List<AppBottomBarItem> = listOf(
-    AppBottomBarItem(CardDetailTab.Base.label, MiuixIcons.Album, MiuixIcons.Glass.GlassAlbum),
-    AppBottomBarItem(CardDetailTab.Stats.label, MiuixIcons.Notes, MiuixIcons.Glass.GlassNotesOutline),
+    AppBottomBarItem(CardDetailTab.Base.label, AppIcons.Album, AppIcons.GlassAlbum),
+    AppBottomBarItem(CardDetailTab.Stats.label, AppIcons.Notes, AppIcons.GlassNotes),
 )
 
 /**
@@ -405,8 +397,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             if (hasCalculationItems) {
                 AppTopBarIconButton(onClick = { showCalculation = true }) {
                     AppTopBarIcon(
-                        base = MiuixIcons.Tune,
-                        glass = MiuixIcons.Glass.GlassTune,
+                        base = AppIcons.Tune,
+                        glass = AppIcons.GlassTune,
                         contentDescription = "参与计算",
                     )
                 }
@@ -466,8 +458,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                         InfiniteProgressIndicator(color = LocalContentColor.current)
                     } else {
                         AppTopBarIcon(
-                            base = MiuixIcons.Image,
-                            glass = MiuixIcons.Glass.GlassImageOutline,
+                            base = AppIcons.Image,
+                            glass = AppIcons.GlassImage,
                             contentDescription = "导出为图片",
                         )
                     }

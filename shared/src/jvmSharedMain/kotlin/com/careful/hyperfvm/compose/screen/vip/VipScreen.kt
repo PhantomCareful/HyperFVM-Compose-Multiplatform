@@ -42,6 +42,7 @@ import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.holidayDeals.RechargeFailedState
 import com.careful.hyperfvm.compose.screen.newYear.NewYearLoadingState
 import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.AppScrollableTabRow
 import com.careful.hyperfvm.compose.ui.AppScrollableTabRowDefaults
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
@@ -54,9 +55,6 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Timer
-import top.yukonga.miuix.kmp.icon.glass.Timer as GlassTimer
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
@@ -171,8 +169,8 @@ fun VipScreen(onBack: () -> Unit) {
             if (levels.isNotEmpty()) {
                 AppTopBarIconButton(onClick = { showGrowthSheet = true }) {
                     AppTopBarIcon(
-                        base = MiuixIcons.Timer,
-                        glass = MiuixIcons.Glass.GlassTimer,
+                        base = AppIcons.Timer,
+                        glass = AppIcons.GlassTimer,
                         contentDescription = "VIP成长值计算",
                     )
                 }

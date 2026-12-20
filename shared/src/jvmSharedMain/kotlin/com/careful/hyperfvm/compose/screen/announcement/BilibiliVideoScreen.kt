@@ -57,6 +57,7 @@ import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.desktopHorizontalScroll
 import com.careful.hyperfvm.compose.ui.isTabletLandscape
 import kotlinx.coroutines.CancellationException
@@ -67,9 +68,6 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ContactsCircle
-import top.yukonga.miuix.kmp.icon.extended.Link
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -194,7 +192,7 @@ fun BilibiliVideoScreen(
                 modifier = Modifier.navExpansionSource(Route.BiliLogin, cornerRadius = 18.dp),
             ) {
                 Icon(
-                    imageVector = MiuixIcons.ContactsCircle,
+                    imageVector = AppIcons.ContactsCircle,
                     contentDescription = if (BiliAccount.isLoggedIn) {
                         "已登录哔哩哔哩账号"
                     } else {
@@ -204,7 +202,7 @@ fun BilibiliVideoScreen(
             }
             IconButton(onClick = { openUrl(env, toaster, videoPageUrl) }) {
                 Icon(
-                    imageVector = MiuixIcons.Link,
+                    imageVector = AppIcons.Link,
                     contentDescription = "在浏览器中打开",
                 )
             }

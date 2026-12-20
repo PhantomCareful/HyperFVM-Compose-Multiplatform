@@ -1,6 +1,6 @@
-// android.newDsl=false（见 gradle.properties）：miuix 0.9.5 需要 Kotlin 2.4，而 AGP 内置 Kotlin 仍为 2.2.10，
+// android.newDsl=false（见 gradle.properties）：miuix 0.9.5 需要 Kotlin 2.5，而 AGP 内置 Kotlin 仍为 2.2.10，
 // 外部 KGP 只能搭配旧 DSL，所以 android { } 的 BaseAppModuleExtension 入口被标记为 deprecated。
-// 这是有意的临时停用，等 AGP 内置 Kotlin >= 2.4 迁移到新 DSL 后连同本行一起删除。
+// 这是有意的临时停用，等 AGP 内置 Kotlin >= 2.5 迁移到新 DSL 后连同本行一起删除。
 @file:Suppress("DEPRECATION")
 
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -211,14 +211,13 @@ dependencies {
 
     // miuix (Compose Multiplatform UI library)
     implementation(libs.miuix.ui)
-    implementation(libs.miuix.icons)
+    implementation(libs.miuix.icons.symbol)
     implementation(libs.miuix.preference)
     implementation(libs.miuix.blur)
     implementation(libs.miuix.squircle)
     implementation(libs.miuix.nav)
-    // 玻璃组件：0.9.5-rc01 已含关闭回弹修复（上游 03d1578），直接用 Maven 依赖。
+    // 玻璃组件：0.9.5-rc06 直接用 Maven 依赖。
     implementation(libs.miuix.glass)
-    implementation(libs.miuix.glass.icons)
     implementation(libs.miuix.material)
 
     // Compose 原生大图查看：区域解码 + 手势缩放，数据图查看器直接使用。

@@ -51,6 +51,7 @@ import com.careful.hyperfvm.compose.data.honorHall.serverRangeLabel
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import com.careful.hyperfvm.compose.ui.FilterCrossfade
@@ -59,9 +60,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Filter
-import top.yukonga.miuix.kmp.icon.glass.Filter as GlassFilter
 
 /** 每次最多展示的条数；滑到接近底部再追加一页。 */
 private const val PageSize = 100
@@ -276,8 +274,8 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
         actions = {
             AppTopBarIconButton(onClick = { showFilter = true }) {
                 AppTopBarIcon(
-                    base = MiuixIcons.Filter,
-                    glass = MiuixIcons.Glass.GlassFilter,
+                    base = AppIcons.Filter,
+                    glass = AppIcons.GlassFilter,
                     // 图鉴榜只能筛平台，文案跟着区分。
                     contentDescription = if (kind.isGlobal) "筛选平台" else "筛选平台区服",
                 )

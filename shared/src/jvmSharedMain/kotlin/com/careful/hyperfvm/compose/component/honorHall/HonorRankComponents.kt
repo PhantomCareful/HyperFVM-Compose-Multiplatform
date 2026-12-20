@@ -55,6 +55,7 @@ import com.careful.hyperfvm.compose.data.honorHall.serverLabel
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppCardSummaryAlpha
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.AppSearchCancelAction
 import com.careful.hyperfvm.compose.ui.sheetCardColor
 import top.yukonga.miuix.kmp.anim.folmeSpring
@@ -68,8 +69,6 @@ import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Check
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -474,7 +473,7 @@ private fun HonorChoiceCard(
             if (selected) {
                 Spacer(modifier = Modifier.width(12.dp))
                 Icon(
-                    imageVector = MiuixIcons.Basic.Check,
+                    imageVector = AppIcons.Check,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = colors.contentColor,

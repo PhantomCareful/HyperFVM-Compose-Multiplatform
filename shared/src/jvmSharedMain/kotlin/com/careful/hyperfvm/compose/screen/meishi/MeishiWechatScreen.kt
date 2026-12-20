@@ -45,6 +45,7 @@ import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.platform.rememberBiometricGate
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.shared.*
+import com.careful.hyperfvm.compose.ui.AppIcons
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -59,10 +60,6 @@ import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.SnackbarResult
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.glass.Add as GlassAdd
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -190,8 +187,8 @@ fun MeishiWechatScreen(onBack: () -> Unit) {
         actions = {
             AppTopBarIconButton(onClick = { showAddSheet = true }) {
                 AppTopBarIcon(
-                    base = MiuixIcons.Add,
-                    glass = MiuixIcons.Glass.GlassAdd,
+                    base = AppIcons.Add,
+                    glass = AppIcons.GlassAdd,
                     contentDescription = "添加链接",
                 )
             }
@@ -319,7 +316,7 @@ private fun LinksPermissionCard(onClick: () -> Unit) {
             }
             Spacer(modifier = Modifier.width(16.dp))
             Icon(
-                imageVector = MiuixIcons.Basic.ArrowRight,
+                imageVector = AppIcons.ArrowRight,
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
             )

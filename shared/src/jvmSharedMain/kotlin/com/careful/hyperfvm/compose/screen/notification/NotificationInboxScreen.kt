@@ -52,6 +52,7 @@ import com.careful.hyperfvm.compose.data.notification.StoredNotification
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.screen.PlaceholderContent
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
+import com.careful.hyperfvm.compose.ui.AppIcons
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import com.careful.hyperfvm.compose.ui.AppCard
@@ -67,17 +68,6 @@ import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.SnackbarResult
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Email
-import top.yukonga.miuix.kmp.icon.extended.Show
-import top.yukonga.miuix.kmp.icon.extended.Sort
-import top.yukonga.miuix.kmp.icon.glass.Close as GlassClose
-import top.yukonga.miuix.kmp.icon.glass.Delete as GlassDelete
-import top.yukonga.miuix.kmp.icon.glass.Show as GlassShow
-import top.yukonga.miuix.kmp.icon.glass.Sort as GlassSort
 import com.careful.hyperfvm.compose.ui.AppDialog
 import com.careful.hyperfvm.compose.ui.AppDialogButton
 import com.careful.hyperfvm.compose.ui.AppDialogButtonRole
@@ -190,8 +180,8 @@ fun NotificationInboxScreen(onBack: () -> Unit) {
         {
             AppTopBarIconButton(onClick = exitSelection) {
                 AppTopBarIcon(
-                    base = MiuixIcons.Close,
-                    glass = MiuixIcons.Glass.GlassClose,
+                    base = AppIcons.Close,
+                    glass = AppIcons.GlassClose,
                     contentDescription = "退出选择",
                 )
             }
@@ -337,16 +327,16 @@ fun NotificationInboxScreen(onBack: () -> Unit) {
                     enabled = selected.isNotEmpty(),
                 ) {
                     AppTopBarIcon(
-                        base = MiuixIcons.Delete,
-                        glass = MiuixIcons.Glass.GlassDelete,
+                        base = AppIcons.Delete,
+                        glass = AppIcons.GlassDelete,
                         contentDescription = "删除选中",
                     )
                 }
             } else {
                 AppIconDropdownMenu(entries = orderMenu) {
                     AppTopBarIcon(
-                        base = MiuixIcons.Sort,
-                        glass = MiuixIcons.Glass.GlassSort,
+                        base = AppIcons.Sort,
+                        glass = AppIcons.GlassSort,
                         contentDescription = "排序",
                     )
                 }
@@ -355,8 +345,8 @@ fun NotificationInboxScreen(onBack: () -> Unit) {
                     enabled = NotificationRepository.hasUnread,
                 ) {
                     AppTopBarIcon(
-                        base = MiuixIcons.Show,
-                        glass = MiuixIcons.Glass.GlassShow,
+                        base = AppIcons.Show,
+                        glass = AppIcons.GlassShow,
                         contentDescription = "一键已读",
                     )
                 }
@@ -407,7 +397,7 @@ fun NotificationInboxScreen(onBack: () -> Unit) {
             ) {
                 PlaceholderContent(
                     padding = padding,
-                    icon = MiuixIcons.Email,
+                    icon = AppIcons.Email,
                     title = "收件箱是空的",
                     description = "云端有新通知时会自动出现在这里。",
                 )
@@ -521,7 +511,7 @@ private fun NotificationCard(
             Spacer(Modifier.width(8.dp))
             Image(
                 modifier = Modifier.size(width = 10.dp, height = 16.dp),
-                imageVector = MiuixIcons.Basic.ArrowRight,
+                imageVector = AppIcons.ArrowRight,
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onSurfaceVariantActions),
             )

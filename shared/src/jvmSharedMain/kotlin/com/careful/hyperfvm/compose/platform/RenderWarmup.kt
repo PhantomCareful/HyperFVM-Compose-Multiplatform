@@ -48,6 +48,7 @@ import com.careful.hyperfvm.compose.screen.tools.CardOddsCalculatorScreen
 import com.careful.hyperfvm.compose.screen.tools.ResourceCalculatorScreen
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppDropdownPreference
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import com.careful.hyperfvm.compose.ui.GlassMenuHost
@@ -69,9 +70,6 @@ import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.glass.Refresh as GlassRefresh
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
@@ -406,7 +404,7 @@ private class WarmupKeyValueStore(initial: Map<String, Int>) : KeyValueStore {
 
 @Composable
 private fun ShaderWarmup(settings: AppSettings) {
-    val backdrop = rememberLayerBackdrop { drawRect(Color(0xFF808080)); drawContent() }
+    val backdrop = rememberLayerBackdrop(backgroundColor = Color(0xFF808080))
     val cardBlend = remember {
         listOf(
             BlendColorEntry(Color(0x340034F9), BlurBlendMode.Overlay),
@@ -616,8 +614,8 @@ private fun ShaderWarmup(settings: AppSettings) {
                     actions = {
                         AppTopBarIconButton(onClick = {}) {
                             AppTopBarIcon(
-                                base = MiuixIcons.Refresh,
-                                glass = MiuixIcons.Glass.GlassRefresh,
+                                base = AppIcons.Refresh,
+                                glass = AppIcons.GlassRefresh,
                                 contentDescription = "warm",
                             )
                         }

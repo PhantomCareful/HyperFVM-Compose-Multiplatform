@@ -49,10 +49,7 @@ fun rememberAppBlurBackdrop(): LayerBackdrop? {
     val settings = LocalAppSettings.current
     if (!settings.enableBlur || !isRuntimeShaderSupported()) return null
     val surfaceColor = MiuixTheme.colorScheme.surface
-    return rememberLayerBackdrop {
-        drawRect(surfaceColor)
-        drawContent()
-    }
+    return rememberLayerBackdrop(backgroundColor = surfaceColor)
 }
 
 /**
@@ -68,10 +65,7 @@ fun rememberAppBlurBackdrop(): LayerBackdrop? {
 fun rememberViewerBackdrop(): LayerBackdrop? {
     val settings = LocalAppSettings.current
     if (!settings.enableBlur || !isRuntimeShaderSupported()) return null
-    return rememberLayerBackdrop {
-        drawRect(Color.Black)
-        drawContent()
-    }
+    return rememberLayerBackdrop(backgroundColor = Color.Black)
 }
 
 /**
@@ -88,13 +82,15 @@ fun rememberWindowBackdrop(): LayerBackdrop? {
     val settings = LocalAppSettings.current
     if (!settings.enableBlur || !isRuntimeShaderSupported()) return null
     val surface = MiuixTheme.colorScheme.surface
-    return rememberLayerBackdrop {
-        drawRect(
-            brush = Brush.verticalGradient(
-                0f to Color.Transparent,
-                1f to surface.copy(alpha = 0.12f),
-            ),
-        )
-        drawContent()
-    }
+    // 渐变不是纯色，backgroundColor 只能用 Color；改用只供取样、不上屏的 onDrawUnderlay。
+    return rememberLayerBackdrop(
+        onDrawUnderlay = {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    1f to surface.copy(alpha = 0.12f),
+                ),
+            )
+        },
+    )
 }

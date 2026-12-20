@@ -17,8 +17,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Close
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -51,8 +49,8 @@ fun AppTopBarIconButton(
  * 玻璃顶栏的按钮是 44dp 圆钮、按 28dp 画布设计，塞 24dp 图标会显小；
  * 原生 [IconButton] 反倒吃不下 28dp 的尺寸。
  *
- * @param base 轻透磨砂用的基础图标（[MiuixIcons] 根下或 extended 包）。
- * @param glass 柔光玻璃用的 Glass 图标（[MiuixIcons.Glass] 根下，同名时用 `as` 别名导入）。
+ * @param base 轻透磨砂用的基础 24dp 图标（见 [AppIcons]）。
+ * @param glass 柔光玻璃用的 28dp 图标（见 [AppIcons] 的 Glass 前缀项）。
  */
 @Composable
 fun AppTopBarIcon(
@@ -108,7 +106,7 @@ fun AppSearchCancelAction(
                 .background(MiuixTheme.colorScheme.surfaceContainerHigh, CircleShape),
         ) {
             Icon(
-                imageVector = MiuixIcons.Basic.Close,
+                imageVector = AppIcons.Close,
                 contentDescription = "取消",
                 modifier = Modifier.size(24.dp),
                 tint = MiuixTheme.colorScheme.onSurface,

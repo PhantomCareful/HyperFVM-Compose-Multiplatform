@@ -79,6 +79,7 @@ import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.platform.rememberAppResumeTick
 import com.careful.hyperfvm.compose.platform.rememberBiometricGate
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.lotteryCategories
+import com.careful.hyperfvm.compose.ui.AppIcons
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -104,11 +105,6 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.RichTooltipBox
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.rememberTooltipState
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Email
-import top.yukonga.miuix.kmp.icon.extended.Tune
-import top.yukonga.miuix.kmp.icon.glass.Email as GlassEmail
-import top.yukonga.miuix.kmp.icon.glass.Tune as GlassTune
 import org.jetbrains.compose.resources.painterResource
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -412,8 +408,8 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                     modifier = Modifier.navExpansionSource(Route.NotificationInbox, cornerRadius = 22.dp),
                 ) {
                     AppTopBarIcon(
-                        base = MiuixIcons.Email,
-                        glass = MiuixIcons.Glass.GlassEmail,
+                        base = AppIcons.Email,
+                        glass = AppIcons.GlassEmail,
                         contentDescription = "收件箱",
                     )
                 }
@@ -451,8 +447,8 @@ fun DashboardScreen(outerPadding: PaddingValues) {
             }
             AppTopBarIconButton(onClick = { showCardSheet = true }) {
                 AppTopBarIcon(
-                    base = MiuixIcons.Tune,
-                    glass = MiuixIcons.Glass.GlassTune,
+                    base = AppIcons.Tune,
+                    glass = AppIcons.GlassTune,
                     contentDescription = "卡片管理",
                 )
             }

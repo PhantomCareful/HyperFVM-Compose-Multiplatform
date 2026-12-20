@@ -36,13 +36,11 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.rememberDialogState
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.theme.HyperFVMTheme
 import top.yukonga.miuix.kmp.basic.ListPopupDefaults
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Home
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.awt.Component
 import java.awt.GraphicsEnvironment
@@ -275,7 +273,7 @@ internal fun TrayMenuWindow(
                     Column {
                         MenuRow(
                             text = "显示主界面",
-                            icon = MiuixIcons.Home,
+                            icon = AppIcons.Home,
                             paddingTop = MenuVerticalPadding,
                             onClick = {
                                 host.dismiss()
@@ -284,7 +282,7 @@ internal fun TrayMenuWindow(
                         )
                         MenuRow(
                             text = "退出",
-                            icon = MiuixIcons.Close,
+                            icon = AppIcons.Close,
                             paddingBottom = MenuVerticalPadding,
                             onClick = {
                                 host.dismiss()

@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.careful.hyperfvm.compose.ui.AppIcons
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -48,9 +49,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Notes
-import top.yukonga.miuix.kmp.icon.extended.Update
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.SinkFeedback
@@ -396,7 +394,7 @@ internal fun DashboardGiftCard(
 /**
  * 道具查询卡：点一下在仪表盘里弹道具查询弹层。
  *
- * 图标与更新公告、内容直达同款（[MiuixIcons.Notes]）且同样是右下角水印：三张白底卡共用一套
+ * 图标与更新公告、内容直达同款（[AppIcons.Notes]）且同样是右下角水印：三张白底卡共用一套
  * 视觉，只有标题与摘要不同。
  */
 @Composable
@@ -408,7 +406,7 @@ internal fun DashboardItemQueryCard(
         title = ItemQueryTitle,
         summary = ItemQuerySummary,
         onClick = onClick,
-        icon = MiuixIcons.Notes,
+        icon = AppIcons.Notes,
         modifier = modifier,
     )
 }
@@ -424,7 +422,7 @@ internal fun DashboardNoticeCard(
         title = DashboardCardId.UpdateNotice.title,
         summary = status,
         onClick = onClick,
-        icon = MiuixIcons.Notes,
+        icon = AppIcons.Notes,
         modifier = modifier,
     )
 }
@@ -432,7 +430,7 @@ internal fun DashboardNoticeCard(
 /**
  * 内容直达卡：点一下进假期特惠 / 荣誉殿堂 / 游戏小百科的目录页。
  *
- * 图标与更新公告卡同款（[MiuixIcons.Notes]）且同样是右下角的水印：两张卡都是「去看一样
+ * 图标与更新公告卡同款（[AppIcons.Notes]）且同样是右下角的水印：两张卡都是「去看一样
  * 东西」的入口，认出其中一张就知道另一张怎么点。
  */
 @Composable
@@ -444,7 +442,7 @@ internal fun DashboardContentDirectCard(
         title = ContentDirectTitle,
         summary = ContentDirectSummary,
         onClick = onClick,
-        icon = MiuixIcons.Notes,
+        icon = AppIcons.Notes,
         modifier = modifier,
     )
 }
@@ -638,7 +636,7 @@ private fun DashboardUpdateCard(
             }
             Spacer(modifier = Modifier.width(TitleStatusGap))
             Icon(
-                imageVector = MiuixIcons.Update,
+                imageVector = AppIcons.Update,
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
                 tint = statusCardAccentColor(),

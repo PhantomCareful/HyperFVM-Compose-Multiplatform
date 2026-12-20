@@ -19,7 +19,8 @@ import top.yukonga.miuix.kmp.basic.ScrollBehavior
  * 按钮浮起的重叠阈值：首项滚出这么多像素就认为内容压住了顶栏。
  *
  * 0.9.5-beta03 起模糊带不再按距离渐入：可折叠顶栏跟 `collapsedFraction`，固定小标题
- * 走 100ms 的 mask 过渡，`ProgressiveBlurRampDistance` 在顶栏里也未被使用。
+ * 走 100ms 的 `GlassMotion.headerBandFade()` 过渡（旧的 `ProgressiveBlurRampDistance`
+ * 已在 0.9.5-rc05 删除，顶栏里也从未使用）。
  * 这里只保留按钮浮起所需的那点提前量，对齐 demo 用 `canScrollBackward` 的判定时机。
  */
 private val GlassRampDistance = 48.dp

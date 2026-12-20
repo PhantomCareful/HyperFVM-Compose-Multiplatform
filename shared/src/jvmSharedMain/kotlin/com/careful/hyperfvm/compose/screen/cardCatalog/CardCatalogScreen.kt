@@ -55,6 +55,7 @@ import com.careful.hyperfvm.compose.navigation.rememberNavExpansionTarget
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.AppSearchCancelAction
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.FilterCrossfade
@@ -69,9 +70,6 @@ import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Filter
-import top.yukonga.miuix.kmp.icon.glass.Filter as GlassFilter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 搜索框上下留白；与 InputField 最小高度一起构成顶栏 bottomContent 的高度。 */
@@ -259,8 +257,8 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
                 collapseOnSelection = false,
             ) {
                 AppTopBarIcon(
-                    base = MiuixIcons.Filter,
-                    glass = MiuixIcons.Glass.GlassFilter,
+                    base = AppIcons.Filter,
+                    glass = AppIcons.GlassFilter,
                     contentDescription = "筛选卡片类型",
                 )
             }

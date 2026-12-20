@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.platform.isDesktopPlatform
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import com.careful.hyperfvm.compose.ui.GlassMenuHost
@@ -61,11 +62,6 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.glass.ChevronBackward as GlassChevronBackward
-import top.yukonga.miuix.kmp.icon.glass.Refresh as GlassRefresh
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -120,7 +116,7 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
  * [bottomContent] 挂在顶栏标题下方、属于顶栏的一部分：它会跟着大标题一起折叠，
  * 并且同样落在顶栏的模糊层里（搜索框这类需要悬浮感又不失去模糊的控件放这里）。
  * 顶栏高度（含 bottomContent）会算进内容区的 top padding。柔光玻璃下
- * [GlassTopAppBar] 的渐变模糊带按 demo 的默认外延越过 bottomContent 底边再收尾。
+ * [GlassTopAppBar] 的渐变模糊带按库默认的 bandOverhang 越过 bottomContent 底边再收尾。
  *
  * [bottomBar] 是贴屏幕底部的常驻栏（如详情页的版块切换）：由 Scaffold 摆放，
  * 属于内容区的相反一端，栏高会算进内容区的 bottom padding。存在 bottomBar 时
@@ -333,14 +329,14 @@ private fun BlurredTopAppBar(
                     Icon(
                         // 玻璃路线与 demo 一致，用只有折角的 ChevronBackward；带柄的左箭头是
                         // 轻透磨砂那一档的写法，圆钮里会显柄太长。
-                        imageVector = MiuixIcons.Glass.GlassChevronBackward,
+                        imageVector = AppIcons.GlassChevronBackward,
                         contentDescription = "返回",
                     )
                 }
             } else {
                 IconButton(onClick = onBack) {
                     Icon(
-                        imageVector = MiuixIcons.Back,
+                        imageVector = AppIcons.Back,
                         contentDescription = "返回",
                     )
                 }
@@ -365,8 +361,8 @@ private fun BlurredTopAppBar(
                     InfiniteProgressIndicator(color = LocalContentColor.current)
                 } else {
                     AppTopBarIcon(
-                        base = MiuixIcons.Refresh,
-                        glass = MiuixIcons.Glass.GlassRefresh,
+                        base = AppIcons.Refresh,
+                        glass = AppIcons.GlassRefresh,
                         contentDescription = "刷新",
                     )
                 }
@@ -434,8 +430,9 @@ private fun BlurredTopAppBar(
                 titleAlpha = LocalRailTitleAlpha.current,
                 navigationIcon = navigationIcon,
                 actions = spacedActions,
-                // 带子高度在库内是「覆盖高度 + bandOverhang」，不传就取 demo 的默认值（32dp），
-                // 模糊带越过 bottomContent 底边再渐隐，高度与 demo 一致。
+                // 带子高度在库内是「覆盖高度 + bandOverhang」，不传就取库默认的
+                // GlassTopAppBarDefaults.BandOverhang（0.9.5-rc02 起为 10dp，此前 32dp），
+                // 模糊带越过 bottomContent 底边再渐隐。
                 bottomContent = bottomContent ?: {},
             )
         } else {

@@ -63,6 +63,7 @@ import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppCardSummaryAlpha
 import com.careful.hyperfvm.compose.ui.AppDropdownPreference
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import com.careful.hyperfvm.compose.ui.isTabletLandscape
@@ -74,10 +75,6 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Check
-import top.yukonga.miuix.kmp.icon.extended.ListView
-import top.yukonga.miuix.kmp.icon.glass.ListView as GlassListView
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import java.math.BigDecimal
@@ -286,8 +283,8 @@ fun CardOddsCalculatorScreen(onBack: () -> Unit) {
         actions = {
             AppTopBarIconButton(onClick = { showPresets = true }) {
                 AppTopBarIcon(
-                    base = MiuixIcons.ListView,
-                    glass = MiuixIcons.Glass.GlassListView,
+                    base = AppIcons.ListView,
+                    glass = AppIcons.GlassListView,
                     contentDescription = "预设组合",
                 )
             }
@@ -912,7 +909,7 @@ private fun SelectorRow(
             }
             if (selected) {
                 Icon(
-                    imageVector = MiuixIcons.Basic.Check,
+                    imageVector = AppIcons.Check,
                     contentDescription = null,
                     modifier = Modifier
                         // 与 miuix 下拉菜单同规格：与文字相隔 12dp，图标 20dp

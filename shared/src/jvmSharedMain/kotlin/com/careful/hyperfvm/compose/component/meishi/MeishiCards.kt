@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.data.meishi.MeishiAccount
 import com.careful.hyperfvm.compose.component.image.RemoteItemImage
+import com.careful.hyperfvm.compose.ui.AppIcons
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.sheetCardColor
@@ -23,8 +24,6 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Copy
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -122,7 +121,7 @@ internal fun MeishiTextCard(
                     modifier = Modifier.padding(start = 8.dp),
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Copy,
+                        imageVector = AppIcons.Copy,
                         contentDescription = "复制链接",
                         tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                     )

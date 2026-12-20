@@ -48,6 +48,7 @@ import com.careful.hyperfvm.compose.screen.about.AboutContentCard
 import com.careful.hyperfvm.compose.ui.AppDialog
 import com.careful.hyperfvm.compose.ui.AppDialogButton
 import com.careful.hyperfvm.compose.ui.AppDialogButtonRole
+import com.careful.hyperfvm.compose.ui.AppIcons
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -60,10 +61,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Download
-import top.yukonga.miuix.kmp.icon.extended.Refresh
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -411,7 +408,7 @@ fun DataImageEntryCard(
                     enabled = !active,
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Delete,
+                        imageVector = AppIcons.Delete,
                         contentDescription = "删除所有图片",
                         tint = MiuixTheme.colorScheme.onBackgroundVariant,
                     )
@@ -493,11 +490,11 @@ private val DataImageEntryStatus.actionIcon: ImageVector
         is DataImageEntryStatus.Update,
         is DataImageEntryStatus.Missing,
         is DataImageEntryStatus.Paused,
-        -> MiuixIcons.Download
+        -> AppIcons.Download
 
-        is DataImageEntryStatus.Finished -> if (failed > 0) MiuixIcons.Download else MiuixIcons.Refresh
+        is DataImageEntryStatus.Finished -> if (failed > 0) AppIcons.Download else AppIcons.Refresh
 
-        else -> MiuixIcons.Refresh
+        else -> AppIcons.Refresh
     }
 
 private val DataImageEntryStatus.actionDescription: String

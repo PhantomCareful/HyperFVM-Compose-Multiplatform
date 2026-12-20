@@ -1,127 +1,90 @@
-# Miuix Skill
+# Miuix Skills
 
-Miuix Compose UI 组件库的开发参考与工作指南。
+辅助 AI Agent 开发 **Android 平台 Miuix Compose** 界面的两个 Skill：
 
-Miuix 是一个独立的 Compose UI 组件库，可用于实现具有小米设计风格的界面，但不等同于小米官方 HyperOS UI 组件库。本 Skill 整理了 Miuix 的组件、页面结构、主题、状态、弹窗、导航和源码核验之间的关系，为界面设计和代码实现提供统一参考。
+| Skill | 帮你解决什么问题 | 入口 |
+|---|---|---|
+| **miuix-components**（组件路书） | 选组件、查真实 API、配模块依赖、修编译报错，以及处理相关问题 | [miuix-components/SKILL.md](./miuix-components/SKILL.md) |
+| **miuix-guidelines**（页面规范） | 规划页面布局、多页导航、滚动联动、使用习惯规范与界面检查 | [miuix-guidelines/SKILL.md](./miuix-guidelines/SKILL.md) |
 
-## 使用场景
+> 当前仅深度覆盖 **Android**（含平板/折叠屏宽屏适配），面向 Miuix **`0.9.5-rc06`**（tag `v0.9.5-rc06` / commit `5c732e1181e5d7d1d19b36fcd1c93fdc6cc5014e`）；Desktop（`miuix-window`）/ iOS / JS / Wasm 不在本 Skill 覆盖范围。`miuix-components` 是**组件路书**（指路到上游 demo/example/源码 + 防坑）；`miuix-guidelines` 是本 Skill 的**设计规范**（规则大头源于上游 `example`/`docs`，其余为贴近小米原生观感做的 Skill 选择）。旧项目升级对照 [RC06 迁移指南](./miuix-components/references/rc06-migration.md)。
 
-- 新建设置页、搜索页、表单页或多页面应用，但尚未确定页面结构。
-- 优化现有 Compose 页面，使其更符合 Miuix 的层级、间距和交互规范。
-- 判断 `OverlayDialog` 与 `WindowDialog` 的适用场景，或组合 Preference、菜单和导航组件。
-- 核对组件的实际参数、默认行为、主题依赖或版本变化。
-- 参考 Miuix Example 的完整页面，将其整理为适合目标项目的实现方式。
+## 写在前面
 
-## 使用方式
+- [Miuix](https://github.com/compose-miuix-ui/miuix) 是社区开源的 Compose Multiplatform 组件库，提供 **Xiaomi HyperOS 设计风格** 与原生样式体验，**并不是小米官方开源的组件库**。
+- `miuix-guidelines` 是尽可能还原小米系统应用风格的设计指导，不是 Miuix 组件库规定的写法。如果和你的习惯或要求冲突，直接让 AI 按你的想法修改，不用被它框死。
 
-无需预先记忆组件名称或参数，直接描述目标界面即可：
+## 安装与更新
 
-```text
-我想做一个带底部导航、设置页和确认弹窗的 Miuix 风格页面，应该如何组织？
-```
-
-也可以从更具体的问题开始：
+安装后，AI 工具的 Skill 目录中应直接平铺 `miuix-components/` 和 `miuix-guidelines/`（不要多套一层父目录）：
 
 ```text
-用 Miuix 创建一个包含开关和下拉选择的设置页。
+<skill-root>/
+├── miuix-components/SKILL.md
+└── miuix-guidelines/SKILL.md
 ```
 
-```text
-OverlayDialog 和 WindowDialog 有什么区别？请给出使用建议。
-```
-
-```text
-把这个 Compose 页面改成 Miuix 风格，并核对实际 API。
-```
-
-## 输出内容
-
-根据任务范围，输出内容可以是：
-
-- 一个带状态和回调的最小组件调用，明确它需要什么祖先组件。
-- 一个可以接入现有项目的完整页面，包含状态归属、主题和导航假设。
-- 一个独立运行的 `App` 示例，包含依赖、主题和宿主结构。
-- 一份现有 UI 的改进方案，说明层级、间距、状态、Insets、自适应和无障碍问题。
-- 一组经过文档、Demo、Example 和源码核对的 API 结论，以及清楚区分的编译和视觉验证结果。
-
-## 内容从哪里来
-
-遇到具体组件时，可以从文档了解用途，从 Demo 看到最小调用，从 Example 看到完整组合，再回到对应版本的源码确认参数和行为。这样既能保持 Miuix 的设计语言，也不会把 Example 中的应用代码误当成公共 API。
-
-当前目录中的 Reference 不需要从头读完；它们按主题组织，方便在需要时展开，也方便维护者定位证据：
-
-`SKILL.md` 是 Agent 的机器路由与交付规则；本 README 是面向维护者和读者的项目说明。两者出现重复链接时，以 `SKILL.md` 的路由规则为准。
-
-### 页面与工作流
-
-- [`ui-review-workflow.md`](./references/ui-review-workflow.md)：已有页面的诊断、改进和结果报告。
-- [`usage-patterns.md`](./references/usage-patterns.md)：从 Example 提炼的页面、设置、导航、弹窗和状态模式。
-
-### 设计与组件
-
-- [`design-language.md`](./references/design-language.md)：颜色、文字、层级、间距、Defaults 和错误/加载状态。
-- [`color-lookup.md`](./references/color-lookup.md)：把“蓝色主按钮”“红色/黄色警告”“灰色摘要文字”等视觉描述映射到已验证的 Miuix 颜色 Token，并覆盖常见组件的状态化 Defaults。
-- [`component-selection.md`](./references/component-selection.md)：场景地图和基础组件目录。
-- [`overlays-and-windows.md`](./references/overlays-and-windows.md)：Overlay、Window、弹窗和返回行为。
-- [`preferences-and-menus.md`](./references/preferences-and-menus.md)：Preference、Dropdown 和菜单组件。
-- [`styling-icons-and-effects.md`](./references/styling-icons-and-effects.md)：图标、模糊、Squircle 和视觉效果。
-
-### 配置与版本证据
-
-- [`setup-and-theme.md`](./references/setup-and-theme.md)：依赖、`ThemeController`、`MiuixTheme`、Preview 和根宿主。
-- [`source-verification.md`](./references/source-verification.md)：文档、Demo、Example 和源码路径。
-- [`miuix-nav.md`](./references/miuix-nav.md)：当前 `miuix-nav` 路由、返回栈、转场、手势和 v1 边界。
-- [`release-v0.9.4.md`](./references/release-v0.9.4.md)：从 `v0.9.3` 迁移到稳定版 `v0.9.4` 的新增、删除、行为变化和迁移清单。
-
-## 安装
-
-### Codex
-
-全局安装：
+### Codex 插件安装（推荐）
 
 ```bash
-git clone https://github.com/limczhh/miuix-skill.git ~/.codex/skills/miuix
+codex plugin marketplace add limczhh/miuix-skill
+codex plugin add miuix-skills@miuix-skill
 ```
 
-项目内安装：
+更新插件：
 
 ```bash
-git clone https://github.com/limczhh/miuix-skill.git .codex/skills/miuix
+codex plugin marketplace upgrade miuix-skill
 ```
 
-### Claude Code
+### 手动复制安装
 
-全局安装：
+不支持插件命令时，将仓库中的 `miuix-components/` 和 `miuix-guidelines/` 复制到全局目录（`~/.codex/skills/`、`~/.claude/skills/` 等）或项目目录（`<project>/.codex/skills/`、`<project>/.claude/skills/`）。
+
+<details>
+<summary>Windows (PowerShell) 与 macOS / Linux 复制命令</summary>
+
+**PowerShell：**
+
+```powershell
+$sourceRoot = "$env:USERPROFILE\.codex\skill-sources"
+$repoRoot = "$sourceRoot\miuix-skill"
+$skillRoot = "$env:USERPROFILE\.codex\skills"
+
+New-Item -ItemType Directory -Force -Path $sourceRoot | Out-Null
+git clone https://github.com/limczhh/miuix-skill.git $repoRoot
+New-Item -ItemType Directory -Force -Path "$skillRoot\miuix-components", "$skillRoot\miuix-guidelines" | Out-Null
+Copy-Item -Path "$repoRoot\miuix-components\*" -Destination "$skillRoot\miuix-components" -Recurse -Force
+Copy-Item -Path "$repoRoot\miuix-guidelines\*" -Destination "$skillRoot\miuix-guidelines" -Recurse -Force
+```
+
+**macOS / Linux：**
 
 ```bash
-git clone https://github.com/limczhh/miuix-skill.git ~/.claude/skills/miuix
+mkdir -p ~/.codex/skill-sources ~/.codex/skills
+git clone https://github.com/limczhh/miuix-skill.git ~/.codex/skill-sources/miuix-skill
+cp -R ~/.codex/skill-sources/miuix-skill/miuix-components ~/.codex/skill-sources/miuix-skill/miuix-guidelines ~/.codex/skills/
 ```
 
-项目内安装：
+更新时在源码目录执行 `git pull --ff-only` 后重新复制两个子目录即可。
 
-```bash
-git clone https://github.com/limczhh/miuix-skill.git .claude/skills/miuix
-```
+</details>
 
-其他工具请将仓库放入对应的 Skill 目录，并确保 `SKILL.md` 位于目录根部。
+## 怎么让 AI 帮你干活
 
-如果已经通过 Git 克隆安装，进入对应的 Skill 目录后执行 `git pull --ff-only` 即可更新；本仓库不要求使用者另行下载 Miuix 源码。
+不用自己记组件名，也不用手动指定看哪个文档。直接描述你想做的界面、平台或遇到的问题，AI 会自己挑选对应的 Skill 去查资料和源码：
 
-## 范围与版本
+- **设计或整理页面**：
+  > 我想做一个 Miuix 设置页面，顶部大标题随滚动收起，下面分卡片放开关和选项，帮我搭好骨架。
+  >
+  > 主页有 3 个 Tab，我想加底部悬浮导航栏，并让列表内容延伸到底栏和状态栏下面。
+- **查用法或修报错**：
+  > 我想在顶部栏右上角加一个排序下拉菜单，帮我把图标和依赖一起配好。
+  >
+  > 帮我检查这个页面接入 Glass 效果后为什么不模糊，怎么保证不支持的设备上正常降级。
+- **迁移老版本代码**：
+  > 这个项目之前用的是旧版 Miuix，帮我升级到 `0.9.5-rc06` 并替换掉过时的图标和弹层用法。
 
-这是一套专注于 Miuix Compose UI 的开发参考。它可以帮助你构建、完善、审查和重构 Miuix 界面；当 Miuix 没有对应组件时，会优先考虑 Compose 基础能力，并明确说明自定义行为，不会为了套用 Miuix 而强行替换项目中已有的其他 UI 体系。
+---
 
-当前 Skill 只指导稳定版 `v0.9.4` 的使用。版本迁移不属于日常 API 指南；如果项目从 `v0.9.3` 升级，才阅读唯一的迁移 reference [`release-v0.9.4.md`](./references/release-v0.9.4.md)。当前 API 证据固定在上游提交 `39c40f99844227b853f0049a0933b1f3ae6c00ba` / tag `v0.9.4`。
-
-使用 Skill 时，Agent 按 [Source Verification](references/source-verification.md) 读取固定提交的上游网页源码；本地 `miuix-main` 不是终端用户的运行时依赖，只用于本项目维护和核对证据。
-
-具体的视觉效果和设备行为，仍取决于目标项目、平台以及可用的编译、预览或设备环境。
-
-当前证据入口：
-
-- [Miuix GitHub](https://github.com/compose-miuix-ui/miuix)
-- [Miuix v0.9.4 稳定版文档源文件](https://github.com/compose-miuix-ui/miuix/tree/39c40f99844227b853f0049a0933b1f3ae6c00ba/docs)
-
-## 贡献
-
-欢迎补充组件用法、修正文档和完善 API 参考。涉及具体 API 时，请附上对应的文档、Demo、Example 或源码路径，并说明验证所依据的 Miuix 版本。
+上游组件库：[compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix)（[当前文档基线](https://github.com/compose-miuix-ui/miuix/tree/5c732e1181e5d7d1d19b36fcd1c93fdc6cc5014e/docs)）

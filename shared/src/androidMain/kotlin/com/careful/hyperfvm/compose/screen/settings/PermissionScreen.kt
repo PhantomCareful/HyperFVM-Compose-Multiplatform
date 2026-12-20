@@ -30,12 +30,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
+import com.careful.hyperfvm.compose.ui.AppIcons
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import com.careful.hyperfvm.compose.ui.AppCard
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.pressable
 import androidx.core.net.toUri
@@ -212,14 +210,14 @@ private fun PermissionCard(
                 val tint = MiuixTheme.colorScheme.onSurfaceVariantActions
                 if (granted == true) {
                     Icon(
-                        imageVector = MiuixIcons.Demibold.Ok,
+                        imageVector = AppIcons.OkDemibold,
                         contentDescription = "已授予",
                         modifier = Modifier.size(20.dp),
                         tint = tint,
                     )
                 } else {
                     Icon(
-                        imageVector = MiuixIcons.Basic.ArrowRight,
+                        imageVector = AppIcons.ArrowRight,
                         contentDescription = if (granted == false) "未授予" else null,
                         tint = tint,
                     )

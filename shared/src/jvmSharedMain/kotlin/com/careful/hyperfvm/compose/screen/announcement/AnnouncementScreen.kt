@@ -64,6 +64,7 @@ import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
+import com.careful.hyperfvm.compose.ui.AppIcons
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -80,12 +81,6 @@ import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Image as ImageIcon
-import top.yukonga.miuix.kmp.icon.extended.ContactsCircle
-import top.yukonga.miuix.kmp.icon.extended.Link
-import top.yukonga.miuix.kmp.icon.glass.ContactsCircle as GlassContactsCircle
-import top.yukonga.miuix.kmp.icon.glass.Link as GlassLink
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
@@ -245,8 +240,8 @@ fun AnnouncementScreen(
                     modifier = Modifier.navExpansionSource(Route.BiliLogin, cornerRadius = 22.dp),
                 ) {
                     AppTopBarIcon(
-                        base = MiuixIcons.ContactsCircle,
-                        glass = MiuixIcons.Glass.GlassContactsCircle,
+                        base = AppIcons.ContactsCircle,
+                        glass = AppIcons.GlassContactsCircle,
                         contentDescription = if (BiliAccount.isLoggedIn) "已登录哔哩哔哩账号" else "登录哔哩哔哩账号",
                     )
                 }
@@ -255,8 +250,8 @@ fun AnnouncementScreen(
                     enabled = announcement != null,
                 ) {
                     AppTopBarIcon(
-                        base = MiuixIcons.Link,
-                        glass = MiuixIcons.Glass.GlassLink,
+                        base = AppIcons.Link,
+                        glass = AppIcons.GlassLink,
                         contentDescription = "在浏览器中打开",
                     )
                 }
@@ -659,7 +654,7 @@ private fun AnnouncementImageBlock(
                     }
                 } else {
                     Icon(
-                        imageVector = MiuixIcons.ImageIcon,
+                        imageVector = AppIcons.Image,
                         contentDescription = null,
                         modifier = Modifier.size(28.dp),
                         tint = MiuixTheme.colorScheme.onBackgroundVariant,

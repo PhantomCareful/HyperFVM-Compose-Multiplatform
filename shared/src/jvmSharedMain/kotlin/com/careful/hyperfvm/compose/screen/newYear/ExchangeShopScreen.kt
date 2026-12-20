@@ -62,6 +62,7 @@ import com.careful.hyperfvm.compose.screen.holidayDeals.RechargeFailedState
 import com.careful.hyperfvm.compose.screen.holidayDeals.itemDisplayName
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.AppSearchCancelAction
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
@@ -77,10 +78,6 @@ import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.ListView
-import top.yukonga.miuix.kmp.icon.glass.ListView as GlassListView
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -314,8 +311,8 @@ fun ExchangeShopScreen(onBack: () -> Unit) {
                     ),
                 ) {
                     AppTopBarIcon(
-                        base = MiuixIcons.ListView,
-                        glass = MiuixIcons.Glass.GlassListView,
+                        base = AppIcons.ListView,
+                        glass = AppIcons.GlassListView,
                         contentDescription = "分节目录",
                     )
                 }
@@ -760,7 +757,7 @@ private fun ShopJumpEffect(
 @Composable
 private fun BackToTopIcon() {
     Icon(
-        imageVector = MiuixIcons.Back,
+        imageVector = AppIcons.Back,
         contentDescription = "回到顶部",
         modifier = Modifier.rotate(90f),
         tint = Color.White,

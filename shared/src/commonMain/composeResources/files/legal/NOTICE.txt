@@ -22,7 +22,7 @@ Copyright 2026 Phantom Careful
 
 2. Miuix 技能文档
 
-   skill/miuix-skill/ 与 .qoder/skills/miuix/ 来自 Miuix Skill 项目（MIT 许可）：
+   skill/miuix-skill/ 与 .qoder/skills/miuix-components/、.qoder/skills/miuix-guidelines/ 来自 Miuix Skill 项目（MIT 许可）：
    https://github.com/limczhh/miuix-skill
    其内容整理自 Miuix 项目及其示例；Miuix 项目本身以 Apache-2.0 许可授权。
 

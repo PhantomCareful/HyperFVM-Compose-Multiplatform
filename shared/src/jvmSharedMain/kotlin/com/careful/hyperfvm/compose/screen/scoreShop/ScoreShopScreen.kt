@@ -53,6 +53,7 @@ import com.careful.hyperfvm.compose.screen.newYear.NewYearLoadingState
 import com.careful.hyperfvm.compose.screen.newYear.NewYearTabRow
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.TagLabel
 import com.careful.hyperfvm.compose.ui.rememberLazyGridStates
@@ -60,9 +61,6 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Weeks
-import top.yukonga.miuix.kmp.icon.glass.Weeks as GlassWeeks
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -204,8 +202,8 @@ fun ScoreShopScreen(onBack: () -> Unit) {
                     ),
                 ) {
                     AppTopBarIcon(
-                        base = MiuixIcons.Weeks,
-                        glass = MiuixIcons.Glass.GlassWeeks,
+                        base = AppIcons.Weeks,
+                        glass = AppIcons.GlassWeeks,
                         contentDescription = "选择周次",
                     )
                 }

@@ -34,10 +34,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.careful.hyperfvm.compose.data.bilibili.GeetestChallenge
 import com.careful.hyperfvm.compose.data.bilibili.GeetestProof
+import com.careful.hyperfvm.compose.ui.AppIcons
 import org.json.JSONObject
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Close
 
 /** 极验页面按手机形态投放：用移动版 Chrome UA，桌面 UA 会拿到不适配的验证形态。 */
 private const val MobileUserAgent =
@@ -162,7 +161,7 @@ actual fun GeetestDialog(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = MiuixIcons.Basic.Close,
+                    imageVector = AppIcons.Close,
                     contentDescription = "关闭安全验证",
                     modifier = Modifier.size(20.dp),
                     tint = Color.White,

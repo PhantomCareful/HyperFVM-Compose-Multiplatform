@@ -18,11 +18,10 @@ import com.careful.hyperfvm.compose.data.catalog.CatalogImages
 import com.careful.hyperfvm.compose.data.catalog.CatalogRepository
 import com.careful.hyperfvm.compose.platform.AppEnv
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
+import com.careful.hyperfvm.compose.ui.AppIcons
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Image
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -100,7 +99,7 @@ fun RemoteItemImage(
 private fun RemoteItemPlaceholder(modifier: Modifier = Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
         Icon(
-            imageVector = MiuixIcons.Image,
+            imageVector = AppIcons.Image,
             contentDescription = null,
             modifier = Modifier.fillMaxSize(0.5f),
             tint = MiuixTheme.colorScheme.onBackgroundVariant,

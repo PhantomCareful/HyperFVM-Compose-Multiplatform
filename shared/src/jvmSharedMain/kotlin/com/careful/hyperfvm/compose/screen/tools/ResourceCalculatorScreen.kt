@@ -45,6 +45,7 @@ import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.isTabletLayout
 import com.careful.hyperfvm.compose.ui.rememberLazyListStates
@@ -55,8 +56,6 @@ import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.glass.GlassTabRow
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Image
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
@@ -282,7 +281,7 @@ private fun ReserveFieldIcon(id: String?) {
     } else {
         Box(modifier = Modifier.size(60.dp), contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = MiuixIcons.Image,
+                imageVector = AppIcons.Image,
                 contentDescription = null,
                 modifier = Modifier.size(28.dp),
                 tint = MiuixTheme.colorScheme.onBackgroundVariant,

@@ -40,6 +40,7 @@ import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.Toaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.isTabletLayout
 import kotlinx.coroutines.CancellationException
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -52,9 +53,6 @@ import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.glass.Copy as GlassCopy
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -131,8 +129,8 @@ fun IcuFraudScreen(qq: String, onBack: () -> Unit) {
             if (ready != null) {
                 AppTopBarIconButton(onClick = { copyFraudInfo(env, toaster, ready.account) }) {
                     AppTopBarIcon(
-                        base = MiuixIcons.Copy,
-                        glass = MiuixIcons.Glass.GlassCopy,
+                        base = AppIcons.Copy,
+                        glass = AppIcons.GlassCopy,
                         contentDescription = "复制骗子信息",
                     )
                 }

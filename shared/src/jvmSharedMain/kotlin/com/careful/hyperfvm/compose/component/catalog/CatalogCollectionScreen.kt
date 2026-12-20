@@ -65,6 +65,7 @@ import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.isWideGridLayout
 import com.careful.hyperfvm.compose.ui.naturalGridLayout
@@ -92,10 +93,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.rememberTooltipState
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Filter
-import top.yukonga.miuix.kmp.icon.glass.Filter as GlassFilter
 import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -278,8 +275,8 @@ fun CatalogCollectionScreen(
             if (kind.splitsBySex && loadState is CatalogLoadState.Ready) {
                 AppIconDropdownMenu(entries = filterMenu) {
                     AppTopBarIcon(
-                        base = MiuixIcons.Filter,
-                        glass = MiuixIcons.Glass.GlassFilter,
+                        base = AppIcons.Filter,
+                        glass = AppIcons.GlassFilter,
                         contentDescription = "筛选性别",
                     )
                 }
@@ -660,7 +657,7 @@ private fun CatalogSearchBar(
 @Composable
 private fun BackToTopIcon() {
     Icon(
-        imageVector = MiuixIcons.Back,
+        imageVector = AppIcons.Back,
         contentDescription = "回到顶部",
         modifier = Modifier.rotate(90f),
         tint = Color.White,

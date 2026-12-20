@@ -89,6 +89,7 @@ import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppDialog
 import com.careful.hyperfvm.compose.ui.AppDialogButton
 import com.careful.hyperfvm.compose.ui.AppDialogButtonRole
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.sheetTextFieldColors
 import kotlinx.coroutines.CancellationException
@@ -104,10 +105,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.glass.GlassTabRow
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.basic.Close
-import top.yukonga.miuix.kmp.icon.extended.ContactsCircle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -734,7 +731,7 @@ private fun SmsSection(
                         fontSize = MiuixTheme.textStyles.body1.fontSize,
                     )
                     Icon(
-                        imageVector = MiuixIcons.Basic.ArrowRight,
+                        imageVector = AppIcons.ArrowRight,
                         contentDescription = "选择国际冠码",
                         modifier = Modifier
                             .padding(start = 2.dp)
@@ -748,7 +745,7 @@ private fun SmsSection(
                 // 有内容时才显示清空按钮，避免空输入框右侧挂一个没用的叉。
                 if (phoneState.text.isNotEmpty()) {
                     Icon(
-                        imageVector = MiuixIcons.Basic.Close,
+                        imageVector = AppIcons.Close,
                         contentDescription = "清空手机号",
                         modifier = Modifier
                             .padding(end = 12.dp)
@@ -1019,7 +1016,7 @@ private fun AccountCard(
             } else {
                 // 头像没拿到（旧版本登录 / 下载失败）时回退到默认联系人图标。
                 Icon(
-                    imageVector = MiuixIcons.ContactsCircle,
+                    imageVector = AppIcons.ContactsCircle,
                     contentDescription = null,
                     modifier = Modifier
                         .size(50.dp)

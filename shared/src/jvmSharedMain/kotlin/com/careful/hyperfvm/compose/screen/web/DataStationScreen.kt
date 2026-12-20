@@ -37,14 +37,12 @@ import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppDialog
 import com.careful.hyperfvm.compose.ui.AppDialogButton
 import com.careful.hyperfvm.compose.ui.AppDialogButtonRole
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.theme.isInDarkTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Link
-import top.yukonga.miuix.kmp.icon.extended.Refresh
 
 /** 顶栏下细进度条的隐现节奏：与浏览器一致，出现要快，收尾稍慢。 */
 private const val WebProgressRevealMillis = 120
@@ -111,13 +109,13 @@ fun DataStationScreen(onBack: () -> Unit) {
         actions = {
             IconButton(onClick = { reloadToken += 1 }) {
                 Icon(
-                    imageVector = MiuixIcons.Refresh,
+                    imageVector = AppIcons.Refresh,
                     contentDescription = "刷新",
                 )
             }
             IconButton(onClick = { openUrl(env, toaster, currentUrl) }) {
                 Icon(
-                    imageVector = MiuixIcons.Link,
+                    imageVector = AppIcons.Link,
                     contentDescription = "用浏览器打开",
                 )
             }

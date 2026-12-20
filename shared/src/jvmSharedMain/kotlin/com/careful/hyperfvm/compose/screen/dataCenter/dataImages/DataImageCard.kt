@@ -34,13 +34,12 @@ import androidx.compose.ui.unit.toSize
 import com.careful.hyperfvm.compose.data.image.DataImageEntry
 import com.careful.hyperfvm.compose.data.image.DataImageThumbnails
 import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.AppIcons
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Image
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 
@@ -236,7 +235,7 @@ private fun DataImagePreview(
 private fun DecodingPlaceholder() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Icon(
-            imageVector = MiuixIcons.Image,
+            imageVector = AppIcons.Image,
             contentDescription = null,
             modifier = Modifier.size(28.dp),
             tint = MiuixTheme.colorScheme.onBackgroundVariant,
@@ -254,7 +253,7 @@ private fun DataImageMissingPreview(height: Dp) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
-                imageVector = MiuixIcons.Image,
+                imageVector = AppIcons.Image,
                 contentDescription = null,
                 modifier = Modifier.size(30.dp),
                 tint = MiuixTheme.colorScheme.onBackgroundVariant,

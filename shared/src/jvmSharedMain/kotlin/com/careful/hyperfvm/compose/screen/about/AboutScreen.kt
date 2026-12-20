@@ -38,6 +38,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import com.careful.hyperfvm.compose.ui.AppIcons
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -73,9 +74,6 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.glass.ChevronBackward as GlassChevronBackward
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -246,7 +244,7 @@ private fun AboutTopBar(
                 GlassIconButton(onClick = onBack) {
                     Icon(
                         // 与 ScreenScaffold 的玻璃返回键一致：demo 只用尖角，不画扭。
-                        imageVector = MiuixIcons.Glass.GlassChevronBackward,
+                        imageVector = AppIcons.GlassChevronBackward,
                         contentDescription = "返回",
                     )
                 }
@@ -281,7 +279,7 @@ private fun AboutTopBar(
             navigationIcon = {
                 IconButton(onClick = onBack) {
                     Icon(
-                        imageVector = MiuixIcons.Back,
+                        imageVector = AppIcons.Back,
                         contentDescription = "返回",
                     )
                 }

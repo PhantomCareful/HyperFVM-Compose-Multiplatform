@@ -49,6 +49,7 @@ import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.AppTooltipBox
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.isWideGridLayout
@@ -63,9 +64,6 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.rememberTooltipState
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ListView
-import top.yukonga.miuix.kmp.icon.glass.ListView as GlassListView
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -182,8 +180,8 @@ fun LuckyEggRewardListScreen(onBack: () -> Unit) {
         actions = {
             AppIconDropdownMenu(entries = indexMenu, enabled = sections.isNotEmpty()) {
                 AppTopBarIcon(
-                    base = MiuixIcons.ListView,
-                    glass = MiuixIcons.Glass.GlassListView,
+                    base = AppIcons.ListView,
+                    glass = AppIcons.GlassListView,
                     contentDescription = "目录",
                 )
             }

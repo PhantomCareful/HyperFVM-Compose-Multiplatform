@@ -67,14 +67,13 @@ kotlin {
             implementation(compose.components.resources)
 
             implementation(libs.miuix.ui)
-            implementation(libs.miuix.icons)
+            implementation(libs.miuix.icons.symbol)
             implementation(libs.miuix.preference)
             implementation(libs.miuix.blur)
             implementation(libs.miuix.squircle)
             implementation(libs.miuix.nav)
-            // 玻璃组件：0.9.5-rc01 已含关闭回弹修复（上游 03d1578），直接用 Maven 依赖。
+            // 玻璃组件：0.9.5-rc06 直接用 Maven 依赖。
             implementation(libs.miuix.glass)
-            implementation(libs.miuix.glass.icons)
             implementation(libs.miuix.material)
 
             implementation(libs.telephoto.subsampling)

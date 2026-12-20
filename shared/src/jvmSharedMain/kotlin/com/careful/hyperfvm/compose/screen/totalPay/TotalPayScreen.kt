@@ -65,6 +65,7 @@ import com.careful.hyperfvm.compose.screen.holidayDeals.itemDisplayName
 import com.careful.hyperfvm.compose.shared.*
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.desktopHorizontalScroll
 import com.careful.hyperfvm.compose.ui.isWideGridLayout
@@ -83,8 +84,6 @@ import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -606,7 +605,7 @@ private fun TotalPayLoadingState(padding: PaddingValues) {
 @Composable
 private fun BackToTopIcon() {
     Icon(
-        imageVector = MiuixIcons.Back,
+        imageVector = AppIcons.Back,
         contentDescription = "回到顶部",
         modifier = Modifier.rotate(90f),
         tint = Color.White,

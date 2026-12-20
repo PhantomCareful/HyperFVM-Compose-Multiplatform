@@ -86,6 +86,7 @@ import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppIconDropdownMenu
+import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.AppPullToRefresh
 import com.careful.hyperfvm.compose.ui.AppSearchCancelAction
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
@@ -112,12 +113,6 @@ import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.glass.GlassTabRow
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ContactsCircle
-import top.yukonga.miuix.kmp.icon.extended.Sort
-import top.yukonga.miuix.kmp.icon.extended.Image as ImageIcon
-import top.yukonga.miuix.kmp.icon.glass.ContactsCircle as GlassContactsCircle
-import top.yukonga.miuix.kmp.icon.glass.Sort as GlassSort
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
@@ -534,8 +529,8 @@ fun OfficialSpaceScreen(onBack: () -> Unit) {
                 modifier = Modifier.navExpansionSource(Route.BiliLogin, cornerRadius = 22.dp),
             ) {
                 AppTopBarIcon(
-                    base = MiuixIcons.ContactsCircle,
-                    glass = MiuixIcons.Glass.GlassContactsCircle,
+                    base = AppIcons.ContactsCircle,
+                    glass = AppIcons.GlassContactsCircle,
                     contentDescription = if (BiliAccount.isLoggedIn) "已登录哔哩哔哩账号" else "登录哔哩哔哩账号",
                 )
             }
@@ -546,8 +541,8 @@ fun OfficialSpaceScreen(onBack: () -> Unit) {
                     collapseOnSelection = true,
                 ) {
                     AppTopBarIcon(
-                        base = MiuixIcons.Sort,
-                        glass = MiuixIcons.Glass.GlassSort,
+                        base = AppIcons.Sort,
+                        glass = AppIcons.GlassSort,
                         contentDescription = "投稿视频排序",
                     )
                 }
@@ -1236,7 +1231,7 @@ private fun OfficialCover(
             )
         } else {
             Icon(
-                imageVector = MiuixIcons.ImageIcon,
+                imageVector = AppIcons.Image,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = MiuixTheme.colorScheme.onBackgroundVariant,
