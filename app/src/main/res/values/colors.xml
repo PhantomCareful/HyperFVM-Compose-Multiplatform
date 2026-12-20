@@ -3,4 +3,9 @@
     <!-- 启动图标底色：直接用框架的 Monet 调色板（墙纸取色），tone 50 保证与白色前景对比度约 4.5:1。
          系统开启主题图标时改用 monochrome 层，该底色不再生效。 -->
     <color name="ic_launcher_background">#FF3482FF</color>
+
+    <!-- 系统启动画面（Android 12+）：颜色对齐 miuix 默认浅色色板的 background / onBackground，
+         深色放在 values-night；系统画面退出后由共享层的 Compose splash 无缝接续。 -->
+    <color name="splash_background">#FFFFFFFF</color>
+    <color name="splash_icon">#FF000000</color>
 </resources>

@@ -60,7 +60,7 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|density|uiMode"
             android:exported="true"
             android:launchMode="singleTop"
-            android:theme="@style/Theme.HyperFVMCompose"
+            android:theme="@style/Theme.HyperFVMCompose.Main"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

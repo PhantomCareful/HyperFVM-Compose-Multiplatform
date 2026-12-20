@@ -41,7 +41,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
 import com.careful.hyperfvm.compose.data.cardDetail.hasCalculationItems
 import com.careful.hyperfvm.compose.data.cardDetail.toNoteSections
 import com.careful.hyperfvm.compose.shared.Res
-import com.careful.hyperfvm.compose.shared.app_icon
+import com.careful.hyperfvm.compose.shared.ic_rodent
 import com.careful.hyperfvm.compose.ui.AppCard
 import org.jetbrains.compose.resources.painterResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -207,7 +207,7 @@ private fun ExportBrandBar() {
         ) {
             Image(
                 modifier = Modifier.size(ExportWatermarkGlyphSize),
-                painter = painterResource(Res.drawable.app_icon),
+                painter = painterResource(Res.drawable.ic_rodent),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(Color.White),
             )

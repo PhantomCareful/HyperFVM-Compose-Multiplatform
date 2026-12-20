@@ -55,6 +55,10 @@ class MainActivity : ComponentActivity() {
 
         super.onCreate(savedInstanceState)
 
+        // 系统启动画面默认带淡出退场动画，会和下方同形的 Compose splash 叠出一次淡入淡出式的闪烁。
+        // 这里接管退出：等应用首帧（SplashCover）画好时直接移除系统视图，无缝交接给 Compose。
+        splashScreen.setOnExitAnimationListener { it.remove() }
+
         // 查黑接口的 KEY 由 BuildConfig 注入，共享层通过 FraudAuthKey 读取。
         FraudAuthKey.value = BuildConfig.FRAUD_AUTH_KEY
         // 下载通知要跳回当前 Activity：共享层拿不到这个类，启动时注入一次。

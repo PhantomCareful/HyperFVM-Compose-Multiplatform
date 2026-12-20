@@ -3,6 +3,7 @@ package com.careful.hyperfvm.compose
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -12,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +54,7 @@ import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -144,7 +147,8 @@ import com.careful.hyperfvm.compose.screen.scoreShop.ScoreShopScreen
 import com.careful.hyperfvm.compose.screen.totalPay.TotalPayScreen
 import com.careful.hyperfvm.compose.screen.vip.VipScreen
 import com.careful.hyperfvm.compose.shared.Res
-import com.careful.hyperfvm.compose.shared.app_icon
+import com.careful.hyperfvm.compose.shared.ic_rodent
+import com.careful.hyperfvm.compose.shared.ic_splash_branding
 import com.careful.hyperfvm.compose.ui.AppBottomBar
 import com.careful.hyperfvm.compose.ui.AppBottomBarItem
 import com.careful.hyperfvm.compose.ui.LocalBackStackDepth
@@ -301,12 +305,14 @@ fun HyperFVMApp(
 /**
  * 启动遮挡与启动完成转场。
  *
- * 预热期间用不透明的启动页盖住正在预热的主界面；预热完成后借设置里的全局转场
- * （miuix 滑动 / 跨活动两档；「一镜到底」在门禁里没有导航锚点，同样退回 miuix 滑动）
- * 把目标层压上来，手感与数据包引导页进入主界面一致。
+ * 首帧先单独画启动层：运行预热（Windows OpenGL + 高级材质）时是带进度条的 [StartupCover]，
+ * 其余情况（Android、关闭高级材质的桌面端）是精简的 [SplashCover]（miuix 背景色 + 图标）。
+ * 启动层完成使命后借设置里的全局转场（miuix 滑动 / 跨活动两档；「一镜到底」在门禁里
+ * 没有导航锚点，同样退回 miuix 滑动）把目标层压上来，手感与数据包引导页进入主界面一致。
  * 缺包且运行预热时（[setupOnStartup]）目标层直接是数据包引导页，不经过主界面：
  * 启动页一步滑到引导页，用户点「开启新世界」后引导页再右滑退出，露出垫在下面的主界面。
- * 不运行预热（非 Windows OpenGL 或关闭高级材质）时直接显示主界面，不播转场。
+ * 纯 splash 路径（非预热）在挂上主界面后等它画出首帧、并至少展示一段时间，然后启动页淡出、
+ * 露出垫在下面的主界面（对齐系统启动画面原本的淡出退场手感）。
  */
 @Composable
 private fun StartupGate(
@@ -323,35 +329,37 @@ private fun StartupGate(
     val settings = LocalAppSettings.current
     val env = LocalAppEnv.current
     val warmupActive = remember { isRenderWarmupActive(settings) }
-    var warmupDone by remember { mutableStateOf(!warmupActive) }
+    // 启动层是否完成使命：预热路径等 RenderWarmup 跑完；纯 splash 路径等主界面首帧落稳并补足最短展示时长。
+    var coverDone by remember { mutableStateOf(false) }
     // 转场结束后启动层彻底撤出组合，动态背景与玻璃节点不再后台运行。
-    var coverGone by remember { mutableStateOf(!warmupActive) }
-    // 首帧只画启动页：预热与主界面分帧挂载，窗口和「正在启动」不用等两棵重树一起组合完
-    // 才出现。非预热路径照旧直接挂主界面。
+    var coverGone by remember { mutableStateOf(false) }
+    // 首帧只画启动层：预热 / 主界面分帧挂载，窗口和启动画面不用等两棵重树一起组合完才出现。
     var warmupMounted by remember { mutableStateOf(false) }
-    var mainMounted by remember { mutableStateOf(!warmupActive) }
+    var mainMounted by remember { mutableStateOf(false) }
     // 缺包且运行预热时，引导页作为启动转场的进入层：预热完成后才挂载，先等两帧完成组合
     // 与布局再开始转场。落定后主界面切到「被引导页覆盖」的静止姿态垫在下面，用户点
     // 「开启新世界」时引导页右滑退出，主界面直接复位成栈顶。
     var setupMounted by remember { mutableStateOf(false) }
     var setupSettled by remember { mutableStateOf(false) }
     LaunchedEffect(warmupActive) {
-        if (!warmupActive) return@LaunchedEffect
-        // 等启动页先落一帧，再把预热和主界面依次挂到它下面。
+        // 等启动层先落一帧，再把预热 / 主界面挂到它下面。
         // withFrameNanos 只表示这一帧开始，写入后还要等 Recomposer 下一帧才生效，
-        // 所以挂预热前多等一帧，确保启动页单独成帧。
+        // 所以挂预热前多等一帧，确保启动层单独成帧。
+        val firstFrameNanos = withFrameNanos { it }
         withFrameNanos { }
-        withFrameNanos { }
-        warmupMounted = true
-        withFrameNanos { }
+        if (warmupActive) {
+            warmupMounted = true
+            withFrameNanos { }
+            mainMounted = true
+            return@LaunchedEffect
+        }
+        // 纯 splash 路径（Android / 关闭高级材质的桌面端）：启动层已成形，把主界面挂到它下面
+        // 组合、布局；等主界面画出首帧后，再补足最短展示时长，随后启动页淡出露出主界面。
         mainMounted = true
-    }
-    // 不运行预热时没有启动遮挡：主界面自己落稳一帧后同样报一次启动完成。
-    LaunchedEffect(Unit) {
-        if (warmupActive) return@LaunchedEffect
         withFrameNanos { }
         withFrameNanos { }
-        onBootComplete()
+        while (withFrameNanos { it } - firstFrameNanos < SplashMinShowNanos) { }
+        coverDone = true
     }
     // 预热进度只被启动遮挡层的进度条读取，写入不会让主界面整棵树重组。
     val warmupProgress = remember { mutableFloatStateOf(0f) }
@@ -370,8 +378,8 @@ private fun StartupGate(
     val top = remember { Animatable(0f) }
     // 引导页叠在主界面上方时的栈顶深度：1 = 引导页在栈顶，0 = 主界面复位。
     val setupTop = remember { Animatable(1f) }
-    LaunchedEffect(warmupDone) {
-        if (!warmupDone || !warmupActive) return@LaunchedEffect
+    LaunchedEffect(coverDone) {
+        if (!coverDone) return@LaunchedEffect
         val showSetup = setupOnStartup && !DataPackRepository.isInstalled(env)
         if (showSetup) {
             setupTop.snapTo(1f)
@@ -381,7 +389,9 @@ private fun StartupGate(
             withFrameNanos { }
             withFrameNanos { }
         }
-        top.animateTo(1f, motion)
+        // 预热路径沿用全局转场的推入 motion；纯 splash 路径系统启动画面已直接移交给 Compose，
+        // 这里用一段淡出补上退场，避免启动页到主界面瞬间硬切。
+        top.animateTo(1f, if (warmupActive) motion else SplashFadeMotion)
         coverGone = true
         // 引导页已经完全不透明地盖住主界面，此时把主界面切成「被覆盖」姿态（看不见，
         // 不会有跳变）；点「开启新世界」后它从这里复位到栈顶。
@@ -439,10 +449,10 @@ private fun StartupGate(
 
     Box(modifier = modifier.background(MiuixTheme.colorScheme.surface)) {
         // 预热在启动页下方进行，完成后立刻撤下，转场期间不再占用渲染。
-        if (warmupMounted && !warmupDone) {
+        if (warmupMounted && !coverDone) {
             RenderWarmup(
                 onProgress = { warmupProgress.floatValue = it },
-                onDone = { warmupDone = true },
+                onDone = { coverDone = true },
             )
         }
         if (mainMounted) {
@@ -455,7 +465,13 @@ private fun StartupGate(
             }
             // 预热期间启动页压在最上层遮住主界面；预热完成后的推入转场里主界面是进入层，
             // 必须画在启动页（被覆盖层）之上，进入页才会从右侧滑上来盖住启动页。
-            Box(modifier = mainModifier.zIndex(if (warmupDone) 2f else 0f)) {
+            // 纯 splash 路径则始终垫在启动页下面，等启动页淡出后自然露出来。
+            val mainZIndex = when {
+                !warmupActive -> 0f
+                coverDone -> 2f
+                else -> 0f
+            }
+            Box(modifier = mainModifier.zIndex(mainZIndex)) {
                 MainFrame(pendingRoute)
             }
             // Snackbar 宿主放在导航宿主之上：二级页面与图查看器展开时提示依旧可见。
@@ -466,7 +482,7 @@ private fun StartupGate(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .padding(bottom = if (env.capabilities.snackbarHints) 92.dp else 0.dp)
-                    .zIndex(if (warmupDone) 4f else 1f),
+                    .zIndex(if (coverDone) 4f else 1f),
             )
         }
         // 数据包引导页作为启动转场的进入层：压在启动页与主界面之上、Snackbar 之下。
@@ -486,12 +502,31 @@ private fun StartupGate(
             }
         }
         if (!coverGone) {
-            Box(
-                modifier = with(navTransition) {
+            // 预热路径：启动页作为被覆盖层跟着全局转场 motion 退场。
+            // 纯 splash 路径：启动页保持最上层，按 alpha 淡出（在绘制阶段读取动画值，不触发重组）；
+            // 淡出结束后 coverGone 才把它撤出组合。
+            val coverModifier = if (warmupActive) {
+                with(navTransition) {
                     Modifier.fillMaxSize().transformEntry(coverScope)
-                }.zIndex(if (warmupDone) 1f else 3f),
+                }
+            } else {
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = 1f - top.value }
+            }
+            val coverZIndex = when {
+                !warmupActive -> 3f
+                coverDone -> 1f
+                else -> 3f
+            }
+            Box(
+                modifier = coverModifier.zIndex(coverZIndex),
             ) {
-                StartupCover(progress = startupProgress)
+                if (warmupActive) {
+                    StartupCover(progress = startupProgress)
+                } else {
+                    SplashCover()
+                }
             }
         }
     }
@@ -597,10 +632,69 @@ private fun StartupCover(progress: () -> Float) {
     }
 }
 
+/** splash 图标边长：对齐 Android 系统启动画面（288dp 画布按 7.5 倍缩放）的可见字形大小。 */
+private val SplashIconSize = 180.dp
+
+/** splash 底部品牌字标的布局区：对齐系统启动画面 branding image（200×80dp，水平居中距底 60dp）。 */
+private val SplashBrandingWidth = 200.dp
+private val SplashBrandingHeight = 80.dp
+private val SplashBrandingBottom = 60.dp
+
+/** 品牌字标显示所需的最小高度：对齐系统隐藏逻辑（图标 288dp 居中后底部余量不足 80dp 时隐藏）。 */
+private val SplashBrandingMinHeight = 448.dp
+
+/** splash 最短展示时长（纳秒）：系统启动画面已无缝交接给 Compose splash，这里保证启动页至少停留片刻，不会一闪而过。 */
+private const val SplashMinShowNanos = 300_000_000L
+
+/** splash 退场淡出时长（毫秒）：对齐系统启动画面原本的淡出手感，主界面在下方自然浮现。 */
+private const val SplashFadeMillis = 320
+
+/** splash 退场淡出的动画规格，只在纯 splash 路径使用。 */
+private val SplashFadeMotion: AnimationSpec<Float> = tween(
+    durationMillis = SplashFadeMillis,
+    easing = FastOutSlowInEasing,
+)
+
+/**
+ * 精简启动页：miuix 背景色铺满整屏，中央是 onBackground 着色的应用图标，
+ * 底部是同一配色的品牌字标（布局对齐系统启动画面的 branding image）。
+ * 用在 Android 与未开启渲染预热的桌面端；开启预热的 Windows 由 [StartupCover] 承担启动遮挡。
+ */
+@Composable
+private fun SplashCover() {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MiuixTheme.colorScheme.background),
+    ) {
+        val tint = ColorFilter.tint(MiuixTheme.colorScheme.onBackground)
+        Image(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .size(SplashIconSize),
+            painter = painterResource(Res.drawable.ic_rodent),
+            contentDescription = null,
+            colorFilter = tint,
+        )
+        // 窗口太矮时品牌字标会与图标重叠，系统此时会隐藏 branding image，这里保持一致。
+        if (maxHeight >= SplashBrandingMinHeight) {
+            Image(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = SplashBrandingBottom)
+                    .size(SplashBrandingWidth, SplashBrandingHeight),
+                painter = painterResource(Res.drawable.ic_splash_branding),
+                contentDescription = null,
+                colorFilter = tint,
+            )
+        }
+    }
+}
+
 /** 启动页图标：有取样层时与标题同一套前景模糊玻璃质感，否则退回主题色纯色图标。 */
 @Composable
 private fun StartupIcon(backdrop: LayerBackdrop?, colors: BlurColors) {
-    val painter = painterResource(Res.drawable.app_icon)
+    val painter = painterResource(Res.drawable.ic_rodent)
     val tint = ColorFilter.tint(MiuixTheme.colorScheme.primary)
     if (backdrop != null) {
         Image(

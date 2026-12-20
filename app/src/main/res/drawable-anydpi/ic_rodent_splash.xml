@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 系统启动画面图标（Android 12+）：288dp 画布，内容须落在直径 192dp 的圆形安全区内，
+     圆外会被系统遮罩裁掉。与 24dp 视口的 ic_rodent 同形，放大 7.5 倍后可见字形约
+     150×135dp，最远点距中心约 94.5dp < 96dp；颜色跟随 values / values-night 的 splash_icon。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <group
+        android:scaleX="7.5"
+        android:scaleY="7.5"
+        android:translateX="53.99"
+        android:translateY="54">
+        <path
+            android:fillColor="@color/splash_icon"
+            android:pathData="M21.33,17.39C22.73,18.66 21.8,21 19.92,21H11.06C8.25,21 6,18.75 6,15.94V15.89C3.7,15.42 2,13.41 2,11C2,8.25 4.22,6 7,6H9.5C9.8,6 10,5.77 10,5.5S9.8,5 9.5,5H7V3H9.5C10.88,3 12,4.13 12,5.5C12,6.89 10.88,8 9.5,8H7C5.34,8 4,9.33 4,11C4,12.37 4.92,13.5 6.14,13.87C6.7,11.67 8.67,10 11.06,10C11.86,10 12.66,10.22 13.36,10.55C11.95,11.34 11,12.8 11,14.5C11,15.75 11.5,16.87 12.33,17.67L13.03,16.97C12.38,16.36 12,15.47 12,14.5C12,11.91 14.34,11 15.5,11C17.58,11 19.45,12.89 18.94,15.23L21.33,17.39M18,19C18.56,19 19,18.56 19,18S18.56,17 18,17 17,17.44 17,18 17.44,19 18,19Z" />
+    </group>
+</vector>

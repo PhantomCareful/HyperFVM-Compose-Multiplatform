@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 系统启动画面（Android 12+）：对齐 miuix 默认深色色板的 background / onBackground。 -->
+    <color name="splash_background">#FF242424</color>
+    <color name="splash_icon">#E6FFFFFF</color>
+</resources>

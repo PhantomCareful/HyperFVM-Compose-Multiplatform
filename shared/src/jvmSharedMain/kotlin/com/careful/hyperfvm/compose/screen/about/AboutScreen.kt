@@ -593,7 +593,7 @@ private fun AboutLogo(
                         colors = BlurDefaults.blurColors(blendColors = logoBlend),
                         contentBlendMode = ComposeBlendMode.DstIn,
                     ),
-                painter = painterResource(Res.drawable.app_icon),
+                painter = painterResource(Res.drawable.ic_rodent),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.primary),
             )
@@ -609,7 +609,7 @@ private fun AboutLogo(
             ) {
                 Image(
                     modifier = Modifier.size(LogoSize / 2),
-                    painter = painterResource(Res.drawable.app_icon),
+                    painter = painterResource(Res.drawable.ic_rodent),
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.primary),
                 )

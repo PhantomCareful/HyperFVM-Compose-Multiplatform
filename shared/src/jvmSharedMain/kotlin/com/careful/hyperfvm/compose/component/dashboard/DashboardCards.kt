@@ -77,6 +77,9 @@ private val EntryIconSize = 90.dp
 private val EntryIconOffsetX = 20.dp
 private val EntryIconOffsetY = 23.dp
 
+/** 白底卡右下角 Notes 水印在通用位置基础上再向右微调：升级 miuix 后符号版字形比旧版略小，视觉上偏左。 */
+private val NotesWatermarkOffsetX = 4.dp
+
 /** 入口卡的文字内边距：左右 14dp，标题上 14dp、摘要下 10dp。 */
 private val EntryCardHorizontalPadding = 14.dp
 private val EntryCardTitleVerticalPadding = 14.dp
@@ -473,7 +476,7 @@ private fun DashboardPlainEntryCard(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = iconModifier,
+                modifier = iconModifier.offset(x = NotesWatermarkOffsetX),
                 tint = MiuixTheme.colorScheme.onBackgroundVariant.copy(alpha = WatermarkIconAlpha),
             )
         },
