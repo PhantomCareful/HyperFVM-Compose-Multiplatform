@@ -401,6 +401,20 @@ internal object AttackRoutes {
     )
 
     /**
+     * 控制型爆炸（炸弹II类/瞬爆型/C.控制型，石榴爆爆冰）：爆炸与石榴籽碾压都是范围伤害，
+     * 没有子弹飞行过程。
+     *
+     * 石榴爆爆冰的 拐卡名单是「无」，吃不到任何名单类 / 子弹类增幅，[AttackRoute.categories]
+     * 为空；食神谱、图鉴、结晶这些落在内部四段的加成照常生效，另挂全能槽（战旗马）。
+     * 范围伤害不会被反弹，[AttackRoute.rebound] 关闭，卡数据里不挂反弹槽。
+     * 同组另外三张卡（冰桶炸弹 / 冰兔菓子 / 冰弹喵）没有攻击力星级表，不做攻击力计算、不挂拐槽。
+     * 不分形态行与方向，[AttackRoute.rows] 留空作用于全部攻击力行。
+     */
+    val ControlBurst: List<AttackRoute> = listOf(
+        AttackRoute(label = "", categories = emptySet(), rebound = false),
+    )
+
+    /**
      * 持续型 A 小类·攻击跟随时间轴（炸弹I类/持续型/A.攻击跟随时间轴）：榴莲 / 美味电鳗 /
      * 镭射喵 / 金卡黑暗神使共用这一路。
      *

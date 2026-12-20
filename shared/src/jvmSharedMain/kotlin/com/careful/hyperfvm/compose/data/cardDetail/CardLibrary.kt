@@ -139,10 +139,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.HotdogMushroomCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HouYiEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HuntingDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HuskyDogCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.IceBombCatCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.IceBucketBombCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceColdBrewerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCreamThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCrystalDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceEggBoilerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.IceRabbitCandyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JadeRabbitLanternCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JellyCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JetCowCard
@@ -205,6 +208,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.PigPopcornMachineCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PiggyBankCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PirateRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PiscesElfCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.PomegranateIceBombCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PooDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PoseidonEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PuddingDogCard
@@ -630,6 +634,18 @@ internal object CardLibrary {
      * （[StatKind.FireValue]），技能「冷却时间」，分解兑换用生肖宝珠（兑换列照录）。
      * 转职变化都拆进人话解释，10周年烟花附加说明的「范围5×5」也并入人话解释；
      * 芥末牛的吐槽放进劝退提示，其中「10周年烟花」加粗（`**10周年烟花**`）。
+     * 「炸弹II类/瞬爆型/C.控制型」的 4 张卡（普通卡冰桶炸弹 / 冰兔菓子 / 石榴爆爆冰 + 生肖卡冰弹喵）：
+     * 只有石榴爆爆冰有攻击力星级表，其余 3 张不做攻击力计算、不挂拐槽；冰桶炸弹带转职凭证
+     * 与食神谱「冷烤火鸡」（冷却时间减少 1 秒，基础资料的冷却写「可强化」不变，勾选后直接减在
+     * 星级表冷却时间行上），二转杂果冰桶炸弹是融合卡刺梨烧烤盘灵魂融合的材料，与刺梨烧烤盘
+     * 通过「相关卡片」互跳；冰桶炸弹的星级评价只取文字；冰兔菓子与石榴爆爆冰的凭证一栏按
+     * 卡片数据留空；三张普通卡都没有分解兑换数据，冰弹喵的分解兑换用生肖宝珠（本体与凭证
+     * 有分解数、技能书与兑换列为 0，照录）。
+     * 石榴爆爆冰的 拐卡名单是「无」，只挂全能槽（战旗马），走控制型爆炸路线
+     * （[AttackRoutes.ControlBurst]）：爆炸与石榴籽碾压都是范围伤害，吃不到任何名单类 /
+     * 子弹类增幅，不会被反弹、不挂反弹槽。
+     * 四张卡的转职变化与附加说明的「冰冻减速」（冰桶炸弹另有「体力」小节）都拆进人话解释，
+     * 冰兔菓子的「附加说明」小节保存在附加说明；没有图鉴与真爱结晶。
      * 「杂项类/吞噬类」的 5 张卡（普通卡汉堡包 / 贪食蛙 / 香辣年糕蟹 + 生肖卡吞噬龙 + 金卡混沌神使）：
      * 星级数据都是「消化时间」，靠消化时间工作，吞噬类没有拐卡数据，不挂拐卡槽位、不做攻击力计算。
      * 香辣年糕蟹与吞噬龙的二转形态是金卡混沌神使的合成材料，三张通过「相关卡片」互跳
@@ -712,8 +728,8 @@ internal object CardLibrary {
      * 仙人球海星刺身的四张材料卡（炭烧海星 / 仙人掌刺身 / 8周年蛋糕 / 蜜糖陷阱）同理，
      * 子母三线酒架的四张材料卡（三线酒架 / 酒瓶炸弹 / 仙人掌刺身 / 炙烤灯笼鱼）按参与的
      * 融合阶段分别是初级融合（前两张）/ 深度融合 / 灵魂融合，四张都参与互跳。
-     * 刺梨烧烤盘的三张材料卡（初级融合：火盆 / 糖渍刺梨；深度融合：榴莲）已双向互跳，
-     * 灵魂融合的材料卡杂果冰桶炸弹还没迁移详情页。
+     * 刺梨烧烤盘的四张材料卡（初级融合：火盆 / 糖渍刺梨；深度融合：榴莲；灵魂融合：
+     * 冰桶炸弹）已双向互跳。
      */
     val cards: List<DefenseCard> = listOf(
         // 管线类/水管类：子弹都是「前后直飞」或「四方向 / 五向」，全部可吃反弹增伤。
@@ -1033,6 +1049,13 @@ internal object CardLibrary {
         // 没有攻击力星级表、不做攻击力计算、不挂拐槽；芥末牛的吐槽放进劝退提示。
         Anniversary10FireworksCard, // 10周年烟花
         MustardCowCard, // 芥末牛
+        // 炸弹II类/瞬爆型/C.控制型：共 4 张卡（3 张普通卡 + 生肖卡冰弹喵）；只有石榴爆爆冰有
+        // 攻击力星级表（只挂全能槽，走控制型爆炸路线），其余不做攻击力计算、不挂拐槽；
+        // 冰桶炸弹带凭证与食神谱、二转是刺梨烧烤盘灵魂融合材料；冰弹喵分解用生肖宝珠。
+        IceBucketBombCard, // 冰桶炸弹
+        IceRabbitCandyCard, // 冰兔菓子
+        PomegranateIceBombCard, // 石榴爆爆冰
+        IceBombCatCard, // 冰弹喵
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包
