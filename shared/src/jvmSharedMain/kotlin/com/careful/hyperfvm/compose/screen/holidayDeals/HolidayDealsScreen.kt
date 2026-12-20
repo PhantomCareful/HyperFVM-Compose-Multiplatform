@@ -72,10 +72,10 @@ private const val CardNewYear = "newYear"
 private val DefaultCardOrder =
     listOf(CardDataImages, CardDeals, CardHonor, CardNewYear, CardEncyclopedia, CardTotalPay)
 
-/** 大卡里的一个入口气泡。 */
+/** 大卡里的一个入口气泡：点击后进入 [route] 对应的二级页。 */
 private data class BubbleEntry(
     val title: String,
-    val onClick: () -> Unit,
+    val route: Route,
 )
 
 /** 存过的顺序在前、代码里新增的 id 接末尾，已删掉的 id 过滤掉。 */
@@ -129,8 +129,8 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  * 配置包并让各功能重新解析，本页与三级页只读内存里的那份数据，不再各自探测服务器。
  * 本页因此没有「更新于 …」摘要，也不因核对锁住气泡。
  *
- * 内容直达目录里的所有子页（三个充值页、积分商城、六个榜单、八个合集、年活动的四个页面）
- * 都不挂「一镜到底」的源：它们会继承设置里的「转场样式」。
+ * 内容直达目录里的所有子页都从入口本身出发（顶栏查黑按钮、各大气泡各自挂着「一镜到底」
+ * 的源）：设置里选「一镜到底」时从被点气泡的轮廓展开，其余两档源静默跳过、继承全局转场。
  *
  * 查黑系统入口从数据中心的「特色功能」搬到本页顶栏右侧：数据中心整页改成内嵌网页后，
  * 这扇本地页面只在本页留一个入口。
@@ -193,94 +193,51 @@ fun HolidayDealsScreen(onBack: () -> Unit) {
     val preferences = remember(env) { HolidayDealsPreferences(env) }
     var cardOrder by remember { mutableStateOf(mergeOrder(preferences.readCardOrder(), DefaultCardOrder)) }
 
-    // 每组气泡的条目与点击行为；数据换新交给主界面，气泡随点随进。
+    // 每组气泡的条目与目标页面；数据换新交给主界面，气泡随点随进。
     val rechargeBubbles = listOf(
-        BubbleEntry(title = "周氪") {
-            navigator.push(Route.WeeklyRecharge)
-        },
-        BubbleEntry(title = "单笔特惠") {
-            navigator.push(Route.SingleRecharge)
-        },
-        BubbleEntry(title = "兑换清单") {
-            navigator.push(Route.ExchangeList)
-        },
+        BubbleEntry(title = "周氪", route = Route.WeeklyRecharge),
+        BubbleEntry(title = "单笔特惠", route = Route.SingleRecharge),
+        BubbleEntry(title = "兑换清单", route = Route.ExchangeList),
     )
     val honorBubbles = HonorRankKind.entries.map { kind ->
-        BubbleEntry(title = kind.title) {
-            navigator.push(Route.HonorRank(kind.id))
-        }
+        BubbleEntry(title = kind.title, route = Route.HonorRank(kind.id))
     }
     val encyclopediaBubbles = listOf(
-        BubbleEntry(title = "VIP") {
-            navigator.push(Route.Vip)
-        },
-        BubbleEntry(title = "食神谱") {
-            navigator.push(Route.CookeryIndex)
-        },
-        BubbleEntry(title = "套装") {
-            navigator.push(Route.ClothingCollection)
-        },
-        BubbleEntry(title = "翅膀") {
-            navigator.push(Route.WingCollection)
-        },
-        BubbleEntry(title = "成就徽章") {
-            navigator.push(Route.BadgeCollection)
-        },
-        BubbleEntry(title = "项链和戒指") {
-            navigator.push(Route.NecklaceRingCollection)
-        },
-        BubbleEntry(title = "婚礼") {
-            navigator.push(Route.Wedding)
-        },
-        BubbleEntry(title = "概率公示") {
-            navigator.push(Route.OddsDisclosure)
-        },
+        BubbleEntry(title = "VIP", route = Route.Vip),
+        BubbleEntry(title = "食神谱", route = Route.CookeryIndex),
+        BubbleEntry(title = "套装", route = Route.ClothingCollection),
+        BubbleEntry(title = "翅膀", route = Route.WingCollection),
+        BubbleEntry(title = "成就徽章", route = Route.BadgeCollection),
+        BubbleEntry(title = "项链和戒指", route = Route.NecklaceRingCollection),
+        BubbleEntry(title = "婚礼", route = Route.Wedding),
+        BubbleEntry(title = "概率公示", route = Route.OddsDisclosure),
     )
     // 数据图合集：入口按分类拆开（米鼠的图再分氪金活动类 / 游戏资料类），
     // 下载与删除都留在大卡上，气泡只负责进各自的浏览页。
     val dataImageBubbles = DataImageCollections.map { collection ->
-        BubbleEntry(title = collection.title) {
-            navigator.push(Route.DataImageCategory(collection.category.id, collection.group))
-        }
+        BubbleEntry(
+            title = collection.title,
+            route = Route.DataImageCategory(collection.category.id, collection.group),
+        )
     }
     // 累计充值：欢乐扭蛋的奖励清单 / 累计好礼读配置包里的 active_egg.xml；
     // 日氪读同一份 rechargeActivity.xml 的 daily_pay，商城抢购读 limit_shop.xml
     // （只展示当前日期段），积分商城读 scoreshop.xml，都只做导航入口。
     val totalPayBubbles = listOf(
-        BubbleEntry(title = "累计充值") {
-            navigator.push(Route.TotalPay)
-        },
-        BubbleEntry(title = "日氪") {
-            navigator.push(Route.DailyRecharge)
-        },
-        BubbleEntry(title = "商城抢购") {
-            navigator.push(Route.LimitShop)
-        },
-        BubbleEntry(title = "积分商城") {
-            navigator.push(Route.ScoreShop)
-        },
-        BubbleEntry(title = "欢乐扭蛋·奖励清单") {
-            navigator.push(Route.LuckyEggRewards)
-        },
-        BubbleEntry(title = "欢乐扭蛋·累计好礼") {
-            navigator.push(Route.LuckyEggAwards)
-        },
+        BubbleEntry(title = "累计充值", route = Route.TotalPay),
+        BubbleEntry(title = "日氪", route = Route.DailyRecharge),
+        BubbleEntry(title = "商城抢购", route = Route.LimitShop),
+        BubbleEntry(title = "积分商城", route = Route.ScoreShop),
+        BubbleEntry(title = "欢乐扭蛋·奖励清单", route = Route.LuckyEggRewards),
+        BubbleEntry(title = "欢乐扭蛋·累计好礼", route = Route.LuckyEggAwards),
     )
     // 年活动：声望 / 百万消费 / 兑换商店读同一份配置包（new_year.xml / animals_card.xml），
     // 幸运转转读明文 dog_card.xml。
     val newYearBubbles = listOf(
-        BubbleEntry(title = "声望奖励") {
-            navigator.push(Route.PopularityReward)
-        },
-        BubbleEntry(title = "幸运转转") {
-            navigator.push(Route.LuckyDraw)
-        },
-        BubbleEntry(title = "幸运转转·兑换商店") {
-            navigator.push(Route.ExchangeShop)
-        },
-        BubbleEntry(title = "百万消费") {
-            navigator.push(Route.LimitedGift)
-        },
+        BubbleEntry(title = "声望奖励", route = Route.PopularityReward),
+        BubbleEntry(title = "幸运转转", route = Route.LuckyDraw),
+        BubbleEntry(title = "幸运转转·兑换商店", route = Route.ExchangeShop),
+        BubbleEntry(title = "百万消费", route = Route.LimitedGift),
     )
 
     // 大卡拖拽：与数据中心同一套 reorderable，把命中的 key 换到新位置。
@@ -483,13 +440,18 @@ private fun RefreshAction(refreshing: Boolean, onClick: () -> Unit) {
 /** 大卡里的入口气泡行：按文字宽度排列，一行放不下自动换行。 */
 @Composable
 private fun BubbleFlowRow(bubbles: List<BubbleEntry>) {
+    val navigator = LocalNavigator.current
     FlowRow(
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         bubbles.forEach { bubble ->
-            BubbleTag(title = bubble.title, onClick = bubble.onClick)
+            BubbleTag(
+                title = bubble.title,
+                route = bubble.route,
+                onClick = { navigator.push(bubble.route) },
+            )
         }
     }
 }
@@ -504,6 +466,7 @@ private fun BubbleFlowRow(bubbles: List<BubbleEntry>) {
 @Composable
 private fun BubbleTag(
     title: String,
+    route: Route,
     onClick: () -> Unit,
 ) {
     val colors = bubbleCardColors()
@@ -512,21 +475,29 @@ private fun BubbleTag(
     // 大卡与手机 / PAD 上的气泡仍保留超椭圆轮廓。
     if (isDesktopPlatform) {
         CompositionLocalProvider(LocalSquircleEnabled provides false) {
-            BubbleCard(title = title, onClick = onClick, colors = colors)
+            BubbleCard(title = title, route = route, onClick = onClick, colors = colors)
         }
     } else {
-        BubbleCard(title = title, onClick = onClick, colors = colors)
+        BubbleCard(title = title, route = route, onClick = onClick, colors = colors)
     }
 }
 
 @Composable
 private fun BubbleCard(
     title: String,
+    route: Route,
     onClick: () -> Unit,
     colors: CardColors,
 ) {
     AppCard(
         onClick = onClick,
+        // 一镜到底的源挂在气泡自身：圆角取气泡的 12dp，底色取气泡卡底色，
+        // 展开的起点轮廓与颜色都贴合被点的气泡。
+        modifier = Modifier.navExpansionSource(
+            route = route,
+            cornerRadius = 12.dp,
+            containerColor = colors.color,
+        ),
         pressFeedbackType = PressFeedbackType.Sink,
         showIndication = true,
         cornerRadius = 12.dp,

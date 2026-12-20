@@ -29,7 +29,7 @@ expect val supportsPredictiveBackToggle: Boolean
  *
  * miuix 的展开渲染在 Android 12 及更早的系统上实测异常，暂时只在 Android 13
  * （API 33）及以上启用；桌面端不受影响，保持启用。不支持的设备上入口不挂源，
- * 目标页的 entry 也退回 NavDisplay 的默认转场。等 miuix 上游修复后可以放宽这里。
+ * 设置里的「一镜到底」也退回默认滑动。等 miuix 上游修复后可以放宽这里。
  */
 expect val supportsExpansionTransition: Boolean
 

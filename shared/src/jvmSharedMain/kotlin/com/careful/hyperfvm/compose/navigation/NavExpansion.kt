@@ -4,12 +4,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.platform.supportsExpansionTransition
+import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 
-/** 全站卡片的圆角：与 AppCard 的 20dp 一致，展开的起点才能贴合卡片轮廓。 */
+/**
+ * 全站卡片的默认圆角：与 AppCard 的 20dp 一致，展开的起点才能贴合卡片轮廓。
+ * 使用 miuix 默认 16dp 圆角的卡片或卡内行要显式传 `CardDefaults.CornerRadius`，
+ * 卡内行再用 `corners` 区分贴着卡片外缘的角与和相邻行拼接的直边。
+ */
 private val ExpansionSourceCornerRadius: Dp = 20.dp
 
 /**
@@ -49,34 +55,51 @@ fun <T : Route> rememberNavExpansionTarget(route: T): T {
 /**
  * 把 [route] 对应的二级页绑定到当前组件的「一镜到底」展开转场。
  *
+ * 是否展开由设置里的「转场样式」全局决定：只有选「一镜到底」时目标路由才走
+ * `NavTransitions.Expansion`，源才会真正参与动画；默认与安卓原生两档下源节点
+ * 会静默跳过，不产生任何效果。即便在「一镜到底」档，这次入栈没有源（弹层里的
+ * 跳转、外部链接直达、返回栈恢复）或容器色不是不透明色时，miuix 也会自动退回
+ * 默认转场，不会留下空动画。
+ *
  * 可重复路由的入口必须传 [rememberNavExpansionTarget] 算出的结果，不能自己
  * 重新构造 `Route.CardDetail(...)`：入口绑定的 key 要跟这次入栈实际使用的
  * key 完全相等，miuix 才能按 key 找到源（原因见 [rememberNavExpansionTarget]）。
  *
- * 只负责标记源：动画由目标页 entry 上的 `NavTransitions.Expansion` 驱动，
- * 目标页没开 Expansion、或这次入栈根本没有源（弹层里的跳转、外部链接直达、
- * 返回栈恢复）时，miuix 会自动退回默认转场，不会留下空动画。
- *
- * 必须挂在卡片自身的外边距之后、背景与裁切之前：源节点记录的是它之后的整棵内容。
+ * 必须挂在组件自身的外边距之后、背景与裁切之前：源节点记录的是它之后的整棵内容。
  * 弹层（NavDisplay 之外）里不能挂，会触发 miuix 的断言。
  *
- * [sourceKey] 用 [route] 自己的 id：三级以上返回栈里，非相邻的下层页面会被
+ * [containerColor] 传组件自身的底色（卡片即 `MiuixTheme.colorScheme.surfaceContainer`、
+ * 气泡即 `colors.color`）：展开时新页面从这个颜色过渡到宿主背景，底色对不上会在
+ * 起手一帧出现色差。不传时 miuix 退回用宿主背景色，仍能正常展开。
+ *
+ * [corners] 描述四角的圆角：整张卡或整行入口用默认的 [cornerRadius] 即可；卡内某一行
+ * 作入口时，贴着卡片外缘的角取卡片圆角，与相邻行拼接的边传 0.dp（首行上两角、末行
+ * 下两角、中间行四角全 0），展开的轮廓才能贴合点击的那一行。
+ *
+ * [sourceKey] 默认用 [route] 自己的 id：三级以上返回栈里，非相邻的下层页面会被
  * NavDisplay 按相对深度裁出组合，源节点连同它捕获的锚点一起失效；回到那一层
  * 时节点是重建的，miuix 只有拿到 sourceKey 才会把旧锚点重连到新节点上，返回的
- * 收缩动画才拿得到起点。route.id 在同一 origin 内对同一目标唯一（`instance` 为 0
- * 时就是页面标识），同一目标挂多张卡这种极端情况退化为默认转场，不影响功能。
+ * 收缩动画才拿得到起点。同一 origin 内同一目标挂了多个入口时（例如仪表盘两张卡
+ * 与内容直达的气泡都指向同一页），按压激活的源优先；miuix 重连时按 sourceKey
+ * 区分同页的多个源，各入口必须传互不相同的 sourceKey，才能找回被按下的那一个。
  *
  * Android 12 及更早的系统上 miuix 的展开渲染实测异常（见 [supportsExpansionTransition]），
- * 这些设备上直接不挂源：连源图层的捕获与 retain 都省掉，目标页那边也会退回默认转场。
+ * 这些设备上直接不挂源：连源图层的捕获与 retain 都省掉，设置里的「一镜到底」
+ * 也会退回默认转场。
  */
 fun Modifier.navExpansionSource(
     route: Route,
     cornerRadius: Dp = ExpansionSourceCornerRadius,
+    corners: NavTransitionCorners = NavTransitionCorners(cornerRadius),
+    containerColor: Color = Color.Unspecified,
+    sourceKey: String = route.id,
 ): Modifier = if (supportsExpansionTransition) {
     navTransitionSource(
         route = route,
         cornerRadius = cornerRadius,
-        sourceKey = route.id,
+        containerColor = containerColor,
+        corners = corners,
+        sourceKey = sourceKey,
     )
 } else {
     this

@@ -52,7 +52,7 @@ data class AppSettings(
     val pageUserScroll: Boolean = true,
     /** 左右滑动的接管方式：0 = 默认，1 = 跨轴拦截。 */
     val pagerInterceptionMode: Int = 1,
-    /** 页面转场样式：0 = Miuix 默认滑动，1 = AOSP 跨应用卡片。角标裁剪与变暗固定开启。 */
+    /** 页面转场样式：0 = Miuix 默认滑动，1 = AOSP 跨应用卡片，2 = 一镜到底展开。角标裁剪与变暗固定开启。 */
     val navTransitionStyle: Int = 0,
     // 底部导航
     val navigationBarMode: Int = 0,

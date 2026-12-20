@@ -549,11 +549,15 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                             // 数据图合集已搬进内容直达：这里直接去内容直达，到那张大卡上更新。
                             // 重建索引期间同样只保留按压反馈，不执行跳转。
                             onClick = { if (!indexBuilding) navigator.push(Route.HolidayDeals) },
-                            // 不再挂「一镜到底」的源：内容直达入口卡已经给 HolidayDeals 挂过源，
-                            // 同一目标多处挂源会退化成默认转场。
+                            // 与常驻「内容直达」卡同页同目标：同一个目标上按下的源优先，两张卡各自
+                            // 挂源并用不同的 sourceKey，页面被裁出后重建时才能找回被按下的那张。
                             modifier = Modifier
                                 .padding(horizontal = CardSidePadding)
-                                .padding(bottom = CardGap),
+                                .padding(bottom = CardGap)
+                                .navExpansionSource(
+                                    route = Route.HolidayDeals,
+                                    sourceKey = "dashboardHolidayDealsUpdate",
+                                ),
                         )
                     }
                 }
@@ -817,8 +821,8 @@ private fun DashboardSlotRow(
                 }
             } else {
                 // 数据层给了 routeId 的卡（日氪 / 百万消费）直接进对应页面，不开弹层；
-                // 卡片同时作为「一镜到底」的起点：入栈有源时走展开转场，
-                // 内容直达里的气泡入口不挂源，miuix 会自动退回默认转场。
+                // 卡片同时作为「一镜到底」的起点（内容直达里的同名气泡也各自挂了源，
+                // 同一个目标上按下的源优先）。
                 val targetRoute = entry.routeId?.let(Route::fromId)
                 DashboardStatusCard(
                     // 双爆用数据里的动态标题覆盖枚举里的固定名（全天双爆 / 限时双爆）。

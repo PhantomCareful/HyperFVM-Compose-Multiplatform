@@ -50,6 +50,7 @@ import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.component.dialog.UrlConfirmDialog
 import com.careful.hyperfvm.compose.component.dialog.UrlTarget
@@ -74,6 +75,7 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -420,26 +422,59 @@ private fun AboutContent(
                                     )
                                 },
                             )
-                            // 卡内单行作转场源时，miuix 还会把贴卡片边缘的圆角拉平（首行丢上圆角、
-                            // 末行丢下圆角），四角参数也救不回来。这几行先保持默认转场，等上游修好再接。
+                            // 卡内行作转场源：贴着卡片外缘的角取卡片圆角（末行是下两角），
+                            // 与上一行拼接的那条边是直边；底色传卡片默认的 surfaceContainer。
                             ArrowPreference(
                                 title = "共建团",
                                 summary = "HyperFVM也是这些同学们的作品",
+                                modifier = Modifier.navExpansionSource(
+                                    route = Route.CoContributorTeam,
+                                    cornerRadius = CardDefaults.CornerRadius,
+                                    corners = NavTransitionCorners(
+                                        0.dp,
+                                        0.dp,
+                                        CardDefaults.CornerRadius,
+                                        CardDefaults.CornerRadius,
+                                    ),
+                                    containerColor = MiuixTheme.colorScheme.surfaceContainer,
+                                ),
                                 onClick = { navigator.push(Route.CoContributorTeam) },
                             )
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         // 第二节：致谢（游戏相关、App相关）。
-                        // 两行同处一张卡，与「共建团」同理：先保持默认转场，等上游修复后再接一镜到底。
+                        // 两行同处一张卡：各挂各的源，首行留上圆角与下直边、末行留上直边与下圆角。
                         AppCard(modifier = cardModifier, colors = cardColors) {
                             ArrowPreference(
                                 title = "致谢-游戏相关",
                                 summary = "HyperFVM使用了这些老师们的作品",
+                                modifier = Modifier.navExpansionSource(
+                                    route = Route.ThanksGame,
+                                    cornerRadius = CardDefaults.CornerRadius,
+                                    corners = NavTransitionCorners(
+                                        CardDefaults.CornerRadius,
+                                        CardDefaults.CornerRadius,
+                                        0.dp,
+                                        0.dp,
+                                    ),
+                                    containerColor = MiuixTheme.colorScheme.surfaceContainer,
+                                ),
                                 onClick = { navigator.push(Route.ThanksGame) },
                             )
                             ArrowPreference(
                                 title = "致谢-App相关",
                                 summary = "HyperFVM使用了这些开源项目",
+                                modifier = Modifier.navExpansionSource(
+                                    route = Route.ThanksApp,
+                                    cornerRadius = CardDefaults.CornerRadius,
+                                    corners = NavTransitionCorners(
+                                        0.dp,
+                                        0.dp,
+                                        CardDefaults.CornerRadius,
+                                        CardDefaults.CornerRadius,
+                                    ),
+                                    containerColor = MiuixTheme.colorScheme.surfaceContainer,
+                                ),
                                 onClick = { navigator.push(Route.ThanksApp) },
                             )
                         }
@@ -458,9 +493,15 @@ private fun AboutContent(
                                     )
                                 },
                             )
+                            // 中间行四角都与相邻行直边拼接（全 0），展开轮廓就是这一行本身。
                             ArrowPreference(
                                 title = "开源许可",
                                 summary = "Apache-2.0 许可证与第三方声明",
+                                modifier = Modifier.navExpansionSource(
+                                    route = Route.OpenSourceLicenses,
+                                    cornerRadius = 0.dp,
+                                    containerColor = MiuixTheme.colorScheme.surfaceContainer,
+                                ),
                                 onClick = { navigator.push(Route.OpenSourceLicenses) },
                             )
                             ArrowPreference(

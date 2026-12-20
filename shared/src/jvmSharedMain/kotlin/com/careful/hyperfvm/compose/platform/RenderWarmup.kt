@@ -251,9 +251,12 @@ private fun rememberWarmupEffects(settings: AppSettings): NavDisplayEffects {
     }
 }
 
-/** 与 MainFrame 同一套全局转场：设置里的两档「转场样式」。 */
-private fun warmupTransition(settings: AppSettings): NavTransition =
-    if (settings.navTransitionStyle == 1) CrossActivityTransition else NavTransitions.MiuixDefault
+/** 与 MainFrame 同一套全局转场：设置里的三档「转场样式」。 */
+private fun warmupTransition(settings: AppSettings): NavTransition = when {
+    settings.navTransitionStyle == 2 && supportsExpansionTransition -> NavTransitions.Expansion
+    settings.navTransitionStyle == 1 -> CrossActivityTransition
+    else -> NavTransitions.MiuixDefault
+}
 
 /** 与 MainFrame 同一套横滑返回方向判定（桌面端始终关闭）。 */
 @Composable
@@ -266,8 +269,8 @@ private fun warmupSwipeBackDirection(settings: AppSettings): NavSwipeDirection =
 /**
  * 主界面预热舞台：真实 [NavDisplay] 包住 [MainShellWarmup]，复用主界面同一套转场与
  * 效果配置；同时注册四张一级页面里所有挂了一镜到底源节点的目标路由，让页面上的
- * `navExpansionSource` 在真实导航环境里完成绑定与初始化（miuix 要求目标路由已注册，
- * 否则源节点刷新时会找不到 entry）。这些路由在预热中不会被 push，给空内容即可。
+ * `navExpansionSource` 在真实导航环境里完成绑定与初始化（一镜到底档下目标路由未注册
+ * 时源节点会被 miuix 直接跳过，源就无法绑定）。这些路由在预热中不会被 push，给空内容即可。
  */
 @Composable
 private fun MainShellWarmupHost(pagerState: PagerState) {
@@ -277,8 +280,6 @@ private fun MainShellWarmupHost(pagerState: PagerState) {
     val swipeBackDirection = warmupSwipeBackDirection(settings)
     val effects = rememberWarmupEffects(settings)
     val transition = warmupTransition(settings)
-    val expansionTransition: NavTransition? =
-        if (supportsExpansionTransition) NavTransitions.Expansion else null
     CompositionLocalProvider(LocalNavigator provides navigator) {
         NavDisplay(
             backStack = backStack,
@@ -289,24 +290,24 @@ private fun MainShellWarmupHost(pagerState: PagerState) {
         ) {
             entry<Route.Main>(swipeDismiss = swipeBackDirection) { MainShellWarmup(pagerState) }
             // 仪表盘上的入口
-            entry<Route.NotificationInbox>(transition = expansionTransition) {}
-            entry<Route.DataStation>(transition = expansionTransition) {}
-            entry<Route.DataPackUpdate>(transition = expansionTransition) {}
-            entry<Route.MeishiWechat>(transition = expansionTransition) {}
-            entry<Route.AnnouncementArchive>(transition = expansionTransition) {}
-            entry<Route.HolidayDeals>(transition = expansionTransition) {}
-            entry<Route.DailyRecharge>(transition = expansionTransition) {}
-            entry<Route.LimitedGift>(transition = expansionTransition) {}
+            entry<Route.NotificationInbox> {}
+            entry<Route.DataStation> {}
+            entry<Route.DataPackUpdate> {}
+            entry<Route.MeishiWechat> {}
+            entry<Route.AnnouncementArchive> {}
+            entry<Route.HolidayDeals> {}
+            entry<Route.DailyRecharge> {}
+            entry<Route.LimitedGift> {}
             // 设置页上的入口
-            entry<Route.Permission>(transition = expansionTransition) {}
-            entry<Route.ThemeSettings>(transition = expansionTransition) {}
-            entry<Route.About>(transition = expansionTransition) {}
+            entry<Route.Permission> {}
+            entry<Route.ThemeSettings> {}
+            entry<Route.About> {}
             // 实用工具页上的入口
-            entry<Route.TodayLucky>(transition = expansionTransition) {}
-            entry<Route.ResourceCalculator>(transition = expansionTransition) {}
-            entry<Route.CardOddsCalculator>(transition = expansionTransition) {}
+            entry<Route.TodayLucky> {}
+            entry<Route.ResourceCalculator> {}
+            entry<Route.CardOddsCalculator> {}
             // 防御卡目录页上的卡片
-            entry<Route.CardDetail>(transition = expansionTransition) {}
+            entry<Route.CardDetail> {}
         }
     }
 }

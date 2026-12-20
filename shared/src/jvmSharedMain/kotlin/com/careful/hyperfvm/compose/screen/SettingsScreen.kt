@@ -49,12 +49,14 @@ import com.careful.hyperfvm.compose.platform.supportsPredictiveBackToggle
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.rememberTopBarScrollSync
 import com.careful.hyperfvm.compose.ui.topItemPosition
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
 import com.careful.hyperfvm.compose.ui.AppDialog
 import com.careful.hyperfvm.compose.ui.AppDialogButton
 import com.careful.hyperfvm.compose.ui.AppDialogButtonRole
@@ -84,7 +86,7 @@ private val ScaleDigitsOnly = InputTransformation {
 }
 
 /** 转场样式名称，下标与 [com.careful.hyperfvm.compose.data.settings.AppSettings.navTransitionStyle] 对应。 */
-internal val NavTransitionStyleNames = listOf("默认", "安卓原生")
+internal val NavTransitionStyleNames = listOf("默认", "安卓原生", "一镜到底")
 
 /**
  * 设置页。主题相关项收在二级页 [com.careful.hyperfvm.compose.screen.settings.ThemeSettingsScreen]，
@@ -163,7 +165,8 @@ fun SettingsScreen(outerPadding: PaddingValues) {
                         modifier = Modifier
                             .padding(horizontal = 12.dp)
                             .padding(top = 12.dp, bottom = 12.dp)
-                            .navExpansionSource(Route.Permission),
+                            // AppCard 用 miuix 默认的 16dp 圆角，源也跟着用 16dp。
+                            .navExpansionSource(Route.Permission, cornerRadius = CardDefaults.CornerRadius),
                     ) {
                         ArrowPreference(
                             title = "授权检查",
@@ -176,17 +179,28 @@ fun SettingsScreen(outerPadding: PaddingValues) {
 
             item(key = "appearance") {
                 SmallTitle("主题")
-                // 整张卡是一个入口：只有第一行会跳转，其余两行是就地设置项。
+                // 只有第一行「主题设置」会跳转，其余两行是就地设置项：一镜到底的源挂在行本身，
+                // 不把整张卡当锚点。首行的上两角与卡片圆角一致，下两角是与下行拼接的直边。
                 AppCard(
                     modifier = Modifier
                         .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp)
-                        .navExpansionSource(Route.ThemeSettings),
+                        .padding(bottom = 12.dp),
                 ) {
                     ArrowPreference(
                         title = "主题设置",
                         // 静态描述，不跟当前配色联动：入口只说明里面有什么。
                         summary = "主题配色、主题风格、底栏样式等",
+                        modifier = Modifier.navExpansionSource(
+                            route = Route.ThemeSettings,
+                            cornerRadius = CardDefaults.CornerRadius,
+                            corners = NavTransitionCorners(
+                                CardDefaults.CornerRadius,
+                                CardDefaults.CornerRadius,
+                                0.dp,
+                                0.dp,
+                            ),
+                            containerColor = MiuixTheme.colorScheme.surfaceContainer,
+                        ),
                         onClick = { navigator.push(Route.ThemeSettings) },
                     )
                     AppDropdownPreference(
@@ -338,7 +352,8 @@ fun SettingsScreen(outerPadding: PaddingValues) {
                 AppCard(
                     modifier = Modifier
                         .padding(horizontal = 12.dp)
-                        .navExpansionSource(Route.About),
+                        // AppCard 用 miuix 默认的 16dp 圆角，源也跟着用 16dp。
+                        .navExpansionSource(Route.About, cornerRadius = CardDefaults.CornerRadius),
                 ) {
                     ArrowPreference(
                         title = "关于HyperFVM",
