@@ -9,6 +9,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.AntiAirCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ApolloEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AquariusElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AresEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.AriesElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ArmoredDartPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AsterEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AthenaGuardCard
@@ -43,12 +44,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CandyJarCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CannedOxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CapricornElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CatPlateCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CatTeaserCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CauldronSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChakraRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChaosEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CharcoalGrilledSeaStarCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChefTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CherryPuddingCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ChiefDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CloudHorseCard
@@ -67,6 +70,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CurryLobsterCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CurseSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CuteMeowCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CuteSeahorseCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CuteTigerPressureCookerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DangDangTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DarkEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DeliciousEelCard
@@ -117,6 +121,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.FruitTowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GaiaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GalaxyHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GeminiElfCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.GluttonousRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GoldenCrowHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrainHarvestCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrapeGummyCard
@@ -183,6 +188,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MicrowaveBombCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MilkTeaPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MiniPizzaOvenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MissileSnakeCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MokshaFishEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MoleFirecrackerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MouseCakeAirdropperCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MugwortCakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MusicBoxHorseCard
@@ -255,6 +262,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.TakoyakiCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TanghuluCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TarKettleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TaurusElfCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.TaurusFireworkCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TechCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThaliaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThalassaEnvoyCard
@@ -646,6 +654,21 @@ internal object CardLibrary {
      * 子弹类增幅，不会被反弹、不挂反弹槽。
      * 四张卡的转职变化与附加说明的「冰冻减速」（冰桶炸弹另有「体力」小节）都拆进人话解释，
      * 冰兔菓子的「附加说明」小节保存在附加说明；没有图鉴与真爱结晶。
+     * 「炸弹II类/瞬爆型/D.冲撞型」的 8 张卡（普通卡炸地鼠爆竹 / 萌虎高压锅 / 金牛烟花 +
+     * 金卡灵鱼摩蹉神使 + 星座卡白羊座精灵 + 生肖卡酋长汪 / 逗猫棒 / 贪吃兔）：
+     * 都没有攻击力星级表、不做攻击力计算、不挂拐卡槽；星级表只有冷却时间，技能都不支持。
+     * 炸地鼠爆竹与萌虎高压锅只记不转形态，没有分解兑换数据；金牛烟花一转耗能减少体现在基础
+     * 资料的耗能 325/275/275，二转无需格子并召唤两批对冲的烟花牛，没有分解兑换数据。
+     * 灵鱼摩蹉神使是金卡，分解兑换用神谕之石（18 行，本体与技能书全 0，终转凭证 B / C 兑换列
+     * 照录 92，进化凭证是真图 x12101400），两张原材料是逗猫棒与贪吃兔的二转形态，三张通过
+     * 「相关卡片」互跳。白羊座精灵只记不转形态，分解兑换用星座碎片（10 行占位图照录、数值全 0），
+     * 能力文案去掉句尾句号。三张生肖卡分解兑换用生肖宝珠（12 行，贪吃兔不转本体行兑换列照录 66）；
+     * 逗猫棒与贪吃兔是灵鱼摩蹉神使的材料卡，与金卡互跳；贪吃兔的转职说明按核实结果
+     * 录入「先加左再加右」，与形态能力「一转左 / 二转右」顺序一致。
+     * 附加说明的数值型机制（召唤时间、眩晕、伤害、前摇、范围、冲撞列数 / 行数、灵鱼冲撞范围 /
+     * 清除障碍概率 / 四转第 9 列灵鱼等）拆进人话解释，形态能力里已有的转职变化不重复录入；
+     * 炸地鼠爆竹、白羊座精灵、逗猫棒与酋长汪的说明性备注保存在附加说明（酋长汪保留
+     * 「二转毒气效果说明」小节，关键数值加粗并补充第 6 列的效果说明）。没有图鉴与真爱结晶。
      * 「杂项类/吞噬类」的 5 张卡（普通卡汉堡包 / 贪食蛙 / 香辣年糕蟹 + 生肖卡吞噬龙 + 金卡混沌神使）：
      * 星级数据都是「消化时间」，靠消化时间工作，吞噬类没有拐卡数据，不挂拐卡槽位、不做攻击力计算。
      * 香辣年糕蟹与吞噬龙的二转形态是金卡混沌神使的合成材料，三张通过「相关卡片」互跳
@@ -1056,6 +1079,17 @@ internal object CardLibrary {
         IceRabbitCandyCard, // 冰兔菓子
         PomegranateIceBombCard, // 石榴爆爆冰
         IceBombCatCard, // 冰弹喵
+        // 炸弹II类/瞬爆型/D.冲撞型：共 8 张卡（3 张普通卡 + 金卡 + 星座卡 + 3 张生肖卡）；
+        // 都没有攻击力星级表、不做攻击力计算、不挂拐槽；灵鱼摩蹉神使与两张材料卡互跳，
+        // 白羊座精灵分解用星座碎片，三张生肖卡分解用生肖宝珠。
+        MoleFirecrackerCard, // 炸地鼠爆竹
+        CuteTigerPressureCookerCard, // 萌虎高压锅
+        TaurusFireworkCard, // 金牛烟花
+        MokshaFishEnvoyCard, // 灵鱼摩蹉神使
+        AriesElfCard, // 白羊座精灵
+        ChiefDogCard, // 酋长汪
+        CatTeaserCard, // 逗猫棒
+        GluttonousRabbitCard, // 贪吃兔
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包
