@@ -793,7 +793,8 @@ internal fun fusionActiveText(fusion: CardFusion, selection: FusionSelection): S
  * 开关默认关、滑杆停在 0 级；关掉时整段收起，选择回到默认值。
  * 当前等级状态行是滑杆的标题，与品阶卡同一套间距。
  * 结晶选出来的增幅倍率与品阶附加倍率同口径，叠在星级倍率表上。
- * 游戏内实测不生效的结晶（[CardCrystal.enabled] 为 false，巧克力大炮）开关固定禁用，
+ * 不参与计算的结晶（[CardCrystal.enabled] 为 false：巧克力大炮游戏内实测不生效，
+ * 蛋蛋兔没有攻击力星级表）开关固定禁用，
  * 标题与摘要换成数据里写的不可用文案，滑杆收起，也不参与任何计算。
  */
 @Composable

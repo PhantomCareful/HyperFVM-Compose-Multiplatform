@@ -925,19 +925,23 @@ internal fun StatLabelCell(
  * 行标签能拆的再拆两段——大标题写属性名，小标题写形态 / 方向 / 子弹类型，
  * 手机竖屏分两行、PAD 拼回一行「攻击力（不转）」。
  *
- * 拆法按行标签的形态分四种：
- * 1. 块带单位说明（[StatBlock.unit] 非空，「承受时长」写「单位为分钟」）：直接拿块名当大标题，
+ * 拆法按行标签的形态分五种：
+ * 1. 行标签自带换行（「易伤倍率\n不转」「易伤倍率\nBOSS·不转」）：按换行拆成上下两段，
+ *    前段当大标题、后段当小标题（醉翁马的四条易伤倍率曲线）；
+ * 2. 块带单位说明（[StatBlock.unit] 非空，「承受时长」写「单位为分钟」）：直接拿块名当大标题，
  *    行标签本身就是完整的限定说明（「不转·岩浆/海底」），单位由 [StatColumn.unit] 管；
- * 2. 纯形态名（「不转」「初级融合」），或形态 + 属性词（「不转攻击力」「不转倍率」「二转体力」）：
+ * 3. 纯形态名（「不转」「初级融合」），或形态 + 属性词（「不转攻击力」「不转倍率」「二转体力」）：
  *    去掉形态后留下的属性名当大标题；
- * 3. 攻击力块与增幅块里没有固定词尾的行（「紫红子弹」「其他方向」「终转×1.4」「终转叠加两次」）：
+ * 4. 攻击力块与增幅块里没有固定词尾的行（「紫红子弹」「其他方向」「终转×1.4」「终转叠加两次」）：
  *    大标题直接写块名，整段行标签进小标题；
- * 4. 其余块（「体力」「定身概率」这类行标签本身就能看懂）保持单行。
+ * 5. 其余块（「体力」「定身概率」这类行标签本身就能看懂）保持单行。
  *
  * 否则能量喵的平射与投手两张表都会只剩「不转 / 二转」，分不清是哪一项；
  * 雪芭煮蛋器的品阶表则会丢掉「定身概率」这类大标题。
  */
 private fun columnHeader(block: StatBlock, row: StatRow): Pair<String, String> {
+    val newline = row.label.indexOf('\n')
+    if (newline >= 0) return row.label.substring(0, newline) to row.label.substring(newline + 1)
     val title = block.title.substringBefore('(')
     if (block.unit.isNotEmpty()) return title to row.label
     if (row.label == title) return title to ""

@@ -15,6 +15,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.AsterEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AthenaGuardCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AuroraEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BalderEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.BambooZongziCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BangBangChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BaoBaoDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BarrierHorseCard
@@ -29,6 +30,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.BombPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BoomerangTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BouncyChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BoxingHorseCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.BubbleCocktailCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BubbleDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BubbleGumCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BurstSnakeCard
@@ -73,6 +75,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CurseSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CuteMeowCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CuteSeahorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CuteTigerPressureCookerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DandanRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DangDangTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DarkEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DeliciousEelCard
@@ -158,6 +161,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.IceRabbitCandyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JadeRabbitLanternCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JellyCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JetCowCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.JiaoJiaoTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JingangHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JuicerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JumpingChickenCard
@@ -195,6 +199,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MissileSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MokshaFishEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MoleFirecrackerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MouseCakeAirdropperCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MouseTrapCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MugwortCakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MusicBoxHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MustardCowCard
@@ -249,6 +254,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiceTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpicyHotpotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpicyPufferfishCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpicyRiceCakeCrabCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SpicySkewerBombCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpinningChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpoonRabbitCard
@@ -304,6 +310,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.ZenHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ZeusEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ZhurongEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ZhuyinDragonCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ZuiwengHorseCard
 
 /**
  * 已完成重制的卡（防御卡 / 拐）。
@@ -1127,6 +1134,19 @@ internal object CardLibrary {
         CoconutCard, // 椰子果
         GreenPersimmonCard, // 青涩柿柿
         SteelWoolCard, // 钢丝球
+        // 炸弹II类/触发型/B.常规型：共 7 张卡（4 张普通卡 + 3 张生肖卡）；
+        // 都没有攻击力计算（泡泡鸡尾酒虽有攻击力星级表，按确认口径只展示、不挂槽、不参与计算）；
+        // 老鼠夹子带转职凭证与「转职后 15/16 星无法完成准备」的人话解释；泡泡鸡尾酒技能为冷却时间；
+        // 娇娇虎 / 蛋蛋兔 / 醉翁马分解兑换用生肖宝珠（娇娇虎兑换列照录、醉翁马全 0 照录 12 行、
+        // 蛋蛋兔技能书是 x12261810..40）；蛋蛋兔带真爱结晶「蛋蛋兔结晶」，但它没有攻击力星级表，
+        // 结晶开关按不可用样式固定禁用；醉翁马星级表是 4 条带换行的「易伤倍率」。
+        MouseTrapCard, // 老鼠夹子
+        SpicySkewerBombCard, // 麻辣串炸弹
+        BambooZongziCard, // 竹筒粽子
+        BubbleCocktailCard, // 泡泡鸡尾酒
+        JiaoJiaoTigerCard, // 娇娇虎
+        DandanRabbitCard, // 蛋蛋兔
+        ZuiwengHorseCard, // 醉翁马
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包
