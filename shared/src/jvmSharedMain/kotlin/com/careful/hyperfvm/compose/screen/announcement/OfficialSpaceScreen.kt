@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -738,11 +739,18 @@ private fun OfficialPaneContent(
                     if (handledSwap == pane.swapSequence) return@LaunchedEffect
                     val sequence = pane.swapSequence
                     listAlpha.animateTo(0f, tween(OfficialListSwapOutMillis))
-                    // 淡出完成再换上最新列表：先回顶，再从顶部淡入新内容。
-                    listState.scrollToItem(0)
+                    // 淡出完成再换上最新列表，等这一帧按新条目重组落地。
                     val latest = pane.state as? OfficialListUiState.Ready ?: return@LaunchedEffect
                     shownEntries = latest.entries
                     handledSwap = sequence
+                    withFrameNanos { }
+                    // 新列已挂上新数据，此时才把滚动位置明确放回第 0 项：
+                    // requestScrollToItem 会丢掉旧首项 key 的锚定。若在旧列表上先
+                    // scrollToItem，LazyList 仍会按旧首项 key 锚定到它在新列表里的
+                    // 下标，并把排在前面的新条目垫进顶部留白（表现为新内容压在顶栏
+                    // 位置）。等一帧让这次重排应用完，再从顶部淡入新内容。
+                    listState.requestScrollToItem(0)
+                    withFrameNanos { }
                     listAlpha.animateTo(1f, tween(OfficialListSwapInMillis))
                 }
                 val swapping = handledSwap != pane.swapSequence
