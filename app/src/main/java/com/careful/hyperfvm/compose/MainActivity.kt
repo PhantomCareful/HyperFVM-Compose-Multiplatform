@@ -14,6 +14,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import com.careful.hyperfvm.compose.data.cardanim.CardAnimGenerateController
 import com.careful.hyperfvm.compose.data.cardanim.ServiceCardAnimGenerateRunner
@@ -124,18 +125,41 @@ class MainActivity : ComponentActivity() {
      * 替换成它忽略可见性时的真实高度，并保持可见标记：状态栏内容可以消失，
      * 但占位不变，查看器内外布局都不收缩。systemBars 由各系统栏 insets 取最大值
      * 合成，固定 statusBars 后它也会一起保持稳定。
+     *
+     * 系统栏显示/隐藏本身带过渡动画（例如退出查看器时恢复状态栏显示）。动画期间
+     * 平台不再走 onApplyWindowInsets，而是通过 WindowInsetsAnimation 回调逐帧派发
+     * 动画中的原始 insets：statusBars 会从 0 逐渐长回真实高度，Compose 在动画回调里
+     * 直接拿它更新布局，页面顶栏会先跳到状态栏位置再落回。这里同时挂上动画回调，
+     * 对动画中的 insets 做同样的固定并继续向子树派发，让 Compose 始终拿到稳定值。
      */
     private fun installStableSystemBarInsets() {
         val content = findViewById<View>(android.R.id.content) ?: return
         ViewCompat.setOnApplyWindowInsetsListener(content) { _, insets ->
-            val statusBars =
-                insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())
-            WindowInsetsCompat.Builder(insets)
-                .setInsets(WindowInsetsCompat.Type.statusBars(), statusBars)
-                .setVisible(WindowInsetsCompat.Type.statusBars(), true)
-                .build()
+            stabilizeStatusBarInsets(insets)
         }
+        ViewCompat.setWindowInsetsAnimationCallback(
+            content,
+            object : WindowInsetsAnimationCompat.Callback(
+                WindowInsetsAnimationCompat.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE,
+            ) {
+                override fun onProgress(
+                    insets: WindowInsetsCompat,
+                    runningAnimations: MutableList<WindowInsetsAnimationCompat>,
+                ): WindowInsetsCompat = stabilizeStatusBarInsets(insets)
+            },
+        )
         ViewCompat.requestApplyInsets(content)
+    }
+
+    /** 把 statusBars 固定为忽略可见性时的真实占位，可见标记保持 true。 */
+    private fun stabilizeStatusBarInsets(insets: WindowInsetsCompat): WindowInsetsCompat {
+        val statusBars =
+            insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())
+        return WindowInsetsCompat.Builder(insets)
+            .setInsets(WindowInsetsCompat.Type.statusBars(), statusBars)
+            .setInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars(), statusBars)
+            .setVisible(WindowInsetsCompat.Type.statusBars(), true)
+            .build()
     }
 
     /**
