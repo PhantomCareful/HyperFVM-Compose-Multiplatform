@@ -692,8 +692,9 @@ private fun ExchangeGrid(
             contentPadding = PaddingValues(
                 start = GridSpacing,
                 end = GridSpacing,
-                // 顶栏到首张卡只留一小段：下拉刷新指示器展开时自带高度，再垫一层 12dp 会显得空。
-                top = padding.calculateTopPadding() + 4.dp,
+                // 顶栏到首张卡留一格间距（12dp）：柔光玻璃的模糊带会越过顶栏底边约 10dp
+                // 再渐隐，贴得太近首张卡顶部会被模糊。
+                top = padding.calculateTopPadding() + GridSpacing,
                 bottom = padding.calculateBottomPadding() + 24.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(GridSpacing),

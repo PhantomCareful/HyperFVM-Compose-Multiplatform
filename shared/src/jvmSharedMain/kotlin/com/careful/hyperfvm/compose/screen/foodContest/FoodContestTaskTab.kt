@@ -48,7 +48,9 @@ internal fun FoodContestWeekTab(week: FoodContestWeek?, padding: PaddingValues) 
         return
     }
     val contentPadding = PaddingValues(
-        top = padding.calculateTopPadding() + 4.dp,
+        // 顶栏到首块留 12dp：柔光玻璃的模糊带会越过 Tab 条底边约 10dp 再渐隐，
+        // 贴得太近首个小标题会被模糊。
+        top = padding.calculateTopPadding() + 12.dp,
         bottom = padding.calculateBottomPadding() + 24.dp,
     )
     if (!useRowDirectionTable() || sections.size == 1) {
@@ -94,7 +96,8 @@ internal fun FoodContestAdvancedTab(tasks: List<FoodContestTask>, padding: Paddi
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            top = padding.calculateTopPadding() + 4.dp,
+            // 与周任务页一致：避开越出 Tab 条底边约 10dp 的柔光玻璃模糊带。
+            top = padding.calculateTopPadding() + 12.dp,
             bottom = padding.calculateBottomPadding() + 24.dp,
         ),
     ) {

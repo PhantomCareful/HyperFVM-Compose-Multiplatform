@@ -106,7 +106,9 @@ internal fun FoodContestRewardTab(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 4.dp,
+                // 顶栏到首张卡留 12dp：柔光玻璃的模糊带会越过 Tab 条底边约 10dp 再渐隐，
+                // 贴得太近概览卡顶部会被模糊。
+                top = padding.calculateTopPadding() + 12.dp,
                 bottom = padding.calculateBottomPadding() + 24.dp,
             ),
         ) {

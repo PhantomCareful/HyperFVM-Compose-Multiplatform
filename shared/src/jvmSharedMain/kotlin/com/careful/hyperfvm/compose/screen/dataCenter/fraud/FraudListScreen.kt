@@ -172,11 +172,12 @@ fun FraudListScreen(onBack: () -> Unit) {
             )
         },
     ) { padding ->
-        // 顶栏（含搜索框）到首条卡只留一小段：下拉刷新指示器展开时自带高度。
+        // 顶栏（含搜索框）到首条卡留 12dp：柔光玻璃的模糊带会越过顶栏底边约 10dp
+        // 再渐隐，搜索展开后模糊带浮现，留白不够首条卡顶部会被压进模糊区。
         // 这份留白同时交给下拉刷新（与 miuix demo 一样两处共用同一个值）：miuix 把
         // 指示器画在 contentPadding 的上缘，指示器正好落进列表顶部的留白里；只按顶栏
         // 高度传会让圆环紧贴顶栏底边，被顶栏的模糊带盖掉一截。
-        val listTopPadding = padding.calculateTopPadding() + 4.dp
+        val listTopPadding = padding.calculateTopPadding() + 12.dp
         val listBottomPadding = maxOf(padding.calculateBottomPadding(), imeBottomPadding) + 12.dp
         AppPullToRefresh(
             isRefreshing = refreshing,

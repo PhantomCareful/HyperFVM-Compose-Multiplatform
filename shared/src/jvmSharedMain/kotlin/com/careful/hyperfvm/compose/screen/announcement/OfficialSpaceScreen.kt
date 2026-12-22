@@ -692,8 +692,10 @@ private fun OfficialPaneContent(
         OfficialLoginRequired(padding = padding)
         return
     }
-    // 顶栏到首张卡只留一小段：下拉刷新指示器展开时自带高度，再垫一层会显得空。
-    val listTopPadding = padding.calculateTopPadding() + 4.dp
+    // 顶栏到首张卡留 12dp：柔光玻璃的模糊带会越过顶栏底边约 10dp 再渐隐，贴得太近
+    // 首张卡顶部会被模糊。这份留白同时交给下拉刷新（两处共用同一个值）：miuix 把
+    // 指示器画在 contentPadding 的上缘，指示器正好落进这段留白里。
+    val listTopPadding = padding.calculateTopPadding() + 12.dp
     val listBottomPadding = padding.calculateBottomPadding() + 24.dp
     when (val current = pane.state) {
         OfficialListUiState.Loading -> OfficialLoading(
