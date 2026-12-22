@@ -214,6 +214,16 @@ sealed interface Route : NavKey {
     data object DataStation : Route
 
     /**
+     * 通用内置浏览器页：在页内 WebView 里打开任意网页（公会资源站各入口等），
+     * 点击入口直接进入，不再弹二次确认。
+     *
+     * 只存初始地址 [url]；页内跳转都在同一个 WebView 里完成，不另开浏览页。
+     * 横滑返回在注册处关掉，横向手势留给网页。桌面端没有可用的 WebView，
+     * 该路由不可达：入口直接交给系统浏览器。
+     */
+    data class InAppBrowser(val url: String) : Route
+
+    /**
      * 单个排行榜页：平台 / 区服筛选与搜索都在页面内完成。
      *
      * 只存榜单 id（[com.careful.hyperfvm.compose.data.honorHall.HonorRankKind.id]）：
@@ -442,6 +452,7 @@ sealed interface Route : NavKey {
             is IcuFraud -> "icuFraud/$qq"
             FraudList -> "fraudList"
             DataStation -> "dataStation"
+            is InAppBrowser -> "inAppBrowser/$url"
             is HonorRank -> "honorRank/$kindId"
             HolidayDeals -> "holidayDeals"
             WeeklyRecharge -> "weeklyRecharge"
@@ -478,6 +489,9 @@ sealed interface Route : NavKey {
 
         /** [AnnouncementArticle] 的 id 前缀，后面跟 cv 号。 */
         private const val AnnouncementArticleIdPrefix = "announcementArticle/"
+
+        /** [InAppBrowser] 的 id 前缀，后面跟完整地址（地址里可能带斜杠，解析时整段取回）。 */
+        private const val InAppBrowserIdPrefix = "inAppBrowser/"
 
         /** [BilibiliOpus] 的 id 前缀，后面跟「opus id/标题」。 */
         private const val BilibiliOpusIdPrefix = "bilibiliOpus/"
@@ -536,6 +550,11 @@ sealed interface Route : NavKey {
             if (id.startsWith(AnnouncementArticleIdPrefix)) {
                 val cvId = id.removePrefix(AnnouncementArticleIdPrefix)
                 return cvId.takeIf { it.isNotEmpty() }?.let(::AnnouncementArticle)
+            }
+            if (id.startsWith(InAppBrowserIdPrefix)) {
+                // 地址里可能带斜杠与查询串：前缀之后整段都是地址，不能再按 / 拆分。
+                val url = id.removePrefix(InAppBrowserIdPrefix)
+                return url.takeIf { it.isNotEmpty() }?.let(::InAppBrowser)
             }
             if (id.startsWith(BilibiliOpusIdPrefix)) {
                 // 标题里万一带上斜杠，只拆第一段，剩下的整段还给标题。

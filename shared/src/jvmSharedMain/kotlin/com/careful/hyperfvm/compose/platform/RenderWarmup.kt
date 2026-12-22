@@ -39,7 +39,7 @@ import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.data.settings.isSlideBackEffective
 import com.careful.hyperfvm.compose.navigation.CrossActivityTransition
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
-import com.careful.hyperfvm.compose.navigation.MainTab
+import com.careful.hyperfvm.compose.navigation.MainTabSlots
 import com.careful.hyperfvm.compose.navigation.Navigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
@@ -113,7 +113,7 @@ private const val StageProgressMainLast = 0.96f
  *   等源卡片完成布局后真正 push 一次，把转场路径（Expansion 捕获、展开渲染器、
  *   轮廓形变、页面组合/测量/绘制）的首次类加载与初始化走完；
  * - 最后把真实一级界面骨架放进同一套导航配置里，按用户点底栏 / 侧栏的顺序连续翻过
- *   四张一级页面，预热翻页转场与各页首次组合、布局。
+ *   全部一级页面，预热翻页转场与各页首次组合、布局。
  *
  * 预热内容画在 MainFrame 下方、被启动遮挡层完全盖住，结束后自动撤下；只在 Windows +
  * OpenGL + 开启模糊时启用（Direct3D 下着色器编译有全局缓存，预热反而拖慢启动）。
@@ -131,12 +131,12 @@ fun RenderWarmup(
         }
         return
     }
-    // 分阶段：先跑一遍着色器与常用控件，再为每个二级页搭一个隐藏的真实 NavDisplay
+    // 阶段：先跑一遍着色器与常用控件，再为每个二级页搭一个隐藏的真实 NavDisplay
     // 舞台，等源卡片完成布局后真正 push 一次，把转场路径（Expansion 捕获、展开渲染器、
     // 轮廓形变、页面组合/测量/绘制）的首次类加载与初始化一次性走完；最后切到主界面
-    // 舞台，驱动真实主界面骨架把四张一级页面逐页翻一遍。
+    // 舞台，驱动真实主界面骨架把全部一级页面逐页翻一遍。
     var stage by remember { mutableStateOf(0) }
-    val pagerState = rememberPagerState(pageCount = { MainTab.entries.size })
+    val pagerState = rememberPagerState(pageCount = { MainTabSlots.size })
     LaunchedEffect(Unit) {
         onProgress(StageProgressShader)
         repeat(3) { withFrameNanos { } }
@@ -153,7 +153,7 @@ fun RenderWarmup(
         onProgress(StageProgressMainFirst)
         // 等首页完成首次组合与布局，再开始翻页。
         repeat(4) { withFrameNanos { } }
-        val lastPage = MainTab.entries.lastIndex
+        val lastPage = MainTabSlots.lastIndex
         for (page in 1..lastPage) {
             pagerState.springAnimateToPage(page)
             // 落页后再让出两帧，确保新一页的排版与首次绘制也已完成。
@@ -268,7 +268,7 @@ private fun warmupSwipeBackDirection(settings: AppSettings): NavSwipeDirection =
 
 /**
  * 主界面预热舞台：真实 [NavDisplay] 包住 [MainShellWarmup]，复用主界面同一套转场与
- * 效果配置；同时注册四张一级页面里所有挂了一镜到底源节点的目标路由，让页面上的
+ * 效果配置；同时注册各一级页面里所有挂了一镜到底源节点的目标路由，让页面上的
  * `navExpansionSource` 在真实导航环境里完成绑定与初始化（一镜到底档下目标路由未注册
  * 时源节点会被 miuix 直接跳过，源就无法绑定）。这些路由在预热中不会被 push，给空内容即可。
  */

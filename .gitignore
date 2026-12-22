@@ -10,6 +10,10 @@ build/
 # 本机配置：包含查黑接口 KEY 与 Inno Setup 安装路径，不入库
 local.properties
 
+# 可选版块（公会页）的私有实现：含公会内部链接等隐私信息，整目录不入库；
+# 精简用的空实现 shared/src/extraLite 正常入库。
+/shared/src/extraFull/
+
 # IDE 状态
 /.idea/caches
 /.idea/libraries
@@ -33,6 +37,8 @@ local.properties
 !/tool/active_egg.xml
 !/tool/market_item.xml
 !/tool/data_pack_src
+!/tool/package_android.ps1
+!/tool/package_windows.ps1
 
 # app/src/main/res/drawable 是指向 shared/src/commonMain/composeResources/drawable
 # 的目录联接（junction），只为让 Android 视图与 Resource Manager 能浏览图片。

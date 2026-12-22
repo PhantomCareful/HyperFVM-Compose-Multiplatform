@@ -17,6 +17,28 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+/**
+ * 可选一级版块（主界面导航栏上防御卡与实用工具之间那一页，当前是「公会」页）的构建开关：
+ * - true：编译 shared/src/extraFull/kotlin，包含该版块的实现与页面；
+ * - false：编译 shared/src/extraLite/kotlin，只有空实现，版块源码目录不参与编译、不进安装包。
+ *
+ * extraFull 含公会内部链接等隐私内容，目录不入库（见 .gitignore）：未显式指定
+ * hyperfvm.extraFeature 时按本地是否存在入口文件自动判断，开源仓库克隆下来默认走精简版；
+ * 显式传 true 但本地没有私有实现时直接报错，避免静默打出空壳完整包。
+ * 双包脚本（tool/package_android.ps1、tool/package_windows.ps1）按两种取值各构建一轮。
+ */
+val extraFeaturePrivateEntry = rootProject.file(
+    "shared/src/extraFull/kotlin/com/careful/hyperfvm/compose/navigation/OptionalMainTabEntry.kt",
+)
+val extraFeatureProperty = providers.gradleProperty("hyperfvm.extraFeature").orNull?.toBooleanStrictOrNull()
+if (extraFeatureProperty == true && !extraFeaturePrivateEntry.isFile) {
+    throw GradleException(
+        "hyperfvm.extraFeature=true，但找不到私有实现：${extraFeaturePrivateEntry.path}。" +
+            "该目录含公会页的隐私内容，不入库；请先放回本地实现，或改用 false 打精简包。",
+    )
+}
+val extraFeatureEnabled: Boolean = extraFeatureProperty ?: extraFeaturePrivateEntry.isFile
+
 kotlin {
     // AGP 9.2 起 KMP 的 android 目标用 android { }（旧名 androidLibrary 已废弃）。
     // namespace 必须与 :app 不同（同名会在 manifest 合并时直接被判非法）：
@@ -52,6 +74,8 @@ kotlin {
         // 自定义 JVM 中间源集：androidMain 与 desktopMain 都依赖它。
         val jvmSharedMain by creating {
             dependsOn(commonMain.get())
+            // 可选一级版块：完整实现与空实现二选一进源集，另一份不参与编译。
+            kotlin.srcDir("src/${if (extraFeatureEnabled) "extraFull" else "extraLite"}/kotlin")
             dependencies {
                 // 哔哩哔哩扫码登录：ZXing 是纯 JVM 库，不发布 common 变体，只能挂在 JVM 中间源集上。
                 // 它只负责把登录链接编成二维码矩阵，像素仍由 Compose Canvas 画。

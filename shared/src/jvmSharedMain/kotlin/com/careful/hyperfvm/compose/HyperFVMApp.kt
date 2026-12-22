@@ -88,6 +88,8 @@ import com.careful.hyperfvm.compose.data.settings.isSlideBackEffective
 import com.careful.hyperfvm.compose.navigation.CrossActivityTransition
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.MainTab
+import com.careful.hyperfvm.compose.navigation.MainTabSlot
+import com.careful.hyperfvm.compose.navigation.MainTabSlots
 import com.careful.hyperfvm.compose.navigation.NavBackStackSaver
 import com.careful.hyperfvm.compose.navigation.Navigator
 import com.careful.hyperfvm.compose.navigation.Route
@@ -114,6 +116,7 @@ import com.careful.hyperfvm.compose.screen.tools.CardOddsCalculatorScreen
 import com.careful.hyperfvm.compose.screen.tools.ResourceCalculatorScreen
 import com.careful.hyperfvm.compose.screen.tools.TodayLuckyScreen
 import com.careful.hyperfvm.compose.screen.web.DataStationScreen
+import com.careful.hyperfvm.compose.screen.web.InAppBrowserScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImageCategoryScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.accessories.NecklaceRingCollectionScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.badges.BadgeCollectionScreen
@@ -1132,6 +1135,15 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     entry<Route.DataStation>(swipeDismiss = NavSwipeDirection.None) {
                         DataStationScreen(onBack = { navigator.pop() })
                     }
+                    // 通用内置浏览器：公会页的网页入口直接进这里，不再弹确认；
+                    // 与美食数据站一样整页内嵌网页，横滑返回关掉，横向手势留给 WebView。
+                    entry<Route.InAppBrowser>(swipeDismiss = NavSwipeDirection.None) { route ->
+                        InAppBrowserScreen(
+                            initialUrl = route.url,
+                            exitConfirmSummary = "是否退出浏览器？",
+                            onBack = { navigator.pop() },
+                        )
+                    }
                     entry<Route.WeeklyRecharge>(swipeDismiss = swipeBackDirection) {
                         WeeklyRechargeScreen(onBack = { navigator.pop() })
                     }
@@ -1224,13 +1236,13 @@ private fun RootPopupHostLayer(content: @Composable BoxScope.() -> Unit) {
  */
 @Composable
 private fun MainShell() {
-    val pagerState = rememberPagerState(pageCount = { MainTab.entries.size })
+    val pagerState = rememberPagerState(pageCount = { MainTabSlots.size })
     MainShellContent(pagerState)
 }
 
 /**
  * 预热用的一级界面骨架：复用真实 [MainShellContent]，由 [RenderWarmup] 传入自己的
- * [PagerState] 连续翻过四张一级页面，把翻页转场与各页首次组合、布局一起走一遍。
+ * [PagerState] 连续翻过全部一级页面，把翻页转场与各页首次组合、布局一起走一遍。
  */
 @Composable
 internal fun MainShellWarmup(pagerState: PagerState) {
@@ -1432,11 +1444,14 @@ private fun MainPager(
                             // 一级主页的底栏在这一层：弹层必须改挂最外层 Scaffold，
                             // 否则会被底栏压住（见 AppBottomSheet / LocalMainTabPage）。
                             CompositionLocalProvider(LocalMainTabPage provides true) {
-                                when (MainTab.entries[page]) {
-                                    MainTab.Dashboard -> DashboardScreen(contentPadding)
-                                    MainTab.DefenseCard -> DefenseCardScreen(contentPadding)
-                                    MainTab.Tools -> ToolsScreen(contentPadding)
-                                    MainTab.Settings -> SettingsScreen(contentPadding)
+                                when (val slot = MainTabSlots[page]) {
+                                    is MainTabSlot.Fixed -> when (slot.tab) {
+                                        MainTab.Dashboard -> DashboardScreen(contentPadding)
+                                        MainTab.DefenseCard -> DefenseCardScreen(contentPadding)
+                                        MainTab.Tools -> ToolsScreen(contentPadding)
+                                        MainTab.Settings -> SettingsScreen(contentPadding)
+                                    }
+                                    is MainTabSlot.Extra -> slot.tab.Content(contentPadding)
                                 }
                             }
                         }
@@ -1473,7 +1488,7 @@ private fun MainNavigationRail(pagerState: PagerState) {
     val current = pagerState.targetPage
 
     NavigationRail(expanded = expanded) {
-        MainTab.entries.forEachIndexed { index, tab ->
+        MainTabSlots.forEachIndexed { index, tab ->
             NavigationRailItem(
                 selected = current == index,
                 onClick = { scope.launch { pagerState.springAnimateToPage(index) } },
@@ -1503,13 +1518,13 @@ private fun MainGlassNavigationRail(
     )
 }
 
-/** 柔光玻璃导航栏的导航项，顺序与 [MainTab] 一致；图标用 28dp 的 Glass 集。 */
+/** 柔光玻璃导航栏的导航项，顺序与 [MainTabSlots] 一致；图标用 28dp 的 Glass 集。 */
 private val GlassNavigationItems: List<GlassNavigationItem> =
-    MainTab.entries.map { GlassNavigationItem(icon = it.glassIcon, label = it.label) }
+    MainTabSlots.map { GlassNavigationItem(icon = it.glassIcon, label = it.label) }
 
-/** 一级导航的底栏项，顺序与 [MainTab] 一致；枚举不变，所以只求值一次。 */
+/** 一级导航的底栏项，顺序与 [MainTabSlots] 一致；版块列表由构建确定，所以只求值一次。 */
 private val MainBottomBarItems: List<AppBottomBarItem> =
-    MainTab.entries.map { AppBottomBarItem(label = it.label, icon = it.icon, glassIcon = it.glassIcon) }
+    MainTabSlots.map { AppBottomBarItem(label = it.label, icon = it.icon, glassIcon = it.glassIcon) }
 
 /**
  * 主界面底栏：四种样式（玻璃胶囊 / 液态玻璃 / 悬浮 / 贴底）与二级页面共用

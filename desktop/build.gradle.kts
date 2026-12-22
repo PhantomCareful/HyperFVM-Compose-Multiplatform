@@ -20,6 +20,26 @@ val desktopAppVersion = providers.gradleProperty("app.versionName").get()
 val desktopVersionCode = providers.gradleProperty("app.versionCode").get()
 
 /**
+ * 可选一级版块开关（与 :shared 的源集二选一共用同一属性）：
+ * 含公会页的完整包在安装包文件名后带 -Consortia（HyperFVM-Windows-Consortia.exe），
+ * 不含公会页的精简包为 HyperFVM-Windows.exe，两者并存不互相覆盖。
+ * 未显式指定时按本地是否存在 shared/src/extraFull 的私有实现自动判断（该目录不入库）。
+ * 两种取值各构建一轮的入口见 tool/package_windows.ps1。
+ */
+val extraFeaturePrivateEntry = rootProject.file(
+    "shared/src/extraFull/kotlin/com/careful/hyperfvm/compose/navigation/OptionalMainTabEntry.kt",
+)
+val extraFeatureProperty = providers.gradleProperty("hyperfvm.extraFeature").orNull?.toBooleanStrictOrNull()
+if (extraFeatureProperty == true && !extraFeaturePrivateEntry.isFile) {
+    throw GradleException(
+        "hyperfvm.extraFeature=true，但找不到私有实现：${extraFeaturePrivateEntry.path}。" +
+            "该目录含公会页的隐私内容，不入库；请先放回本地实现，或改用 false 打精简包。",
+    )
+}
+val extraFeatureEnabled: Boolean = extraFeatureProperty ?: extraFeaturePrivateEntry.isFile
+val extraFeatureSuffix = if (extraFeatureEnabled) "-Consortia" else ""
+
+/**
  * Windows 桌面入口。只负责「窗口 / 托盘 / 生命周期」，界面与数据全部来自 :shared。
  */
 plugins {
@@ -140,6 +160,9 @@ tasks.register<Exec>("packageInnoSetup") {
     dependsOn("createReleaseDistributable")
     workingDir = layout.projectDirectory.dir("installer").asFile
     args("HyperFVM.iss", "/DAppVersion=$desktopAppVersion")
+    // 含公会页的完整包（-Phyperfvm.extraFeature=true）在安装包名后加 -Consortia，
+    // 不含公会页的精简包用不带后缀的 HyperFVM-Windows.exe，两包互不覆盖。
+    if (extraFeatureSuffix.isNotEmpty()) args("/DVariantSuffix=$extraFeatureSuffix")
     doFirst { executable = locateIscc() }
 }
 

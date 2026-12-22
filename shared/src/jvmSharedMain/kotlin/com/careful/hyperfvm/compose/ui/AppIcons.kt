@@ -6,14 +6,18 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Album1
+import top.yukonga.miuix.kmp.icon.symbol.AccountsSync
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Blocklist
+import top.yukonga.miuix.kmp.icon.symbol.BookCourseSchedule
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle
+import top.yukonga.miuix.kmp.icon.symbol.CoolFeatures
 import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Document
 import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.Email
 import top.yukonga.miuix.kmp.icon.symbol.Filter
@@ -28,6 +32,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.icon.symbol.Show
 import top.yukonga.miuix.kmp.icon.symbol.Sort1
+import top.yukonga.miuix.kmp.icon.symbol.Tags
 import top.yukonga.miuix.kmp.icon.symbol.Timer
 import top.yukonga.miuix.kmp.icon.symbol.Tune
 import top.yukonga.miuix.kmp.icon.symbol.Update
@@ -57,6 +62,7 @@ object AppIcons {
 
     // ===== 基础 24dp 图标 =====
 
+    val AccountsSync: ImageVector by lazy { icon(MiuixIcons.Symbol.AccountsSync, 24.dp) }
     val Add: ImageVector by lazy { icon(MiuixIcons.Symbol.Add, 24.dp) }
 
     /** 旧 extended.Album，对应符号库 Album1。 */
@@ -67,6 +73,7 @@ object AppIcons {
 
     val Back: ImageVector by lazy { icon(MiuixIcons.Symbol.Back, 24.dp) }
     val Blocklist: ImageVector by lazy { icon(MiuixIcons.Symbol.Blocklist, 24.dp) }
+    val BookCourseSchedule: ImageVector by lazy { icon(MiuixIcons.Symbol.BookCourseSchedule, 24.dp) }
 
     /** 旧 basic.Check，对应符号库 Ok。 */
     val Check: ImageVector by lazy { icon(MiuixIcons.Symbol.Ok, 24.dp) }
@@ -78,8 +85,10 @@ object AppIcons {
     val Close: ImageVector by lazy { icon(MiuixIcons.Symbol.Close1, 24.dp) }
 
     val ContactsCircle: ImageVector by lazy { icon(MiuixIcons.Symbol.ContactsCircle, 24.dp) }
+    val CoolFeatures: ImageVector by lazy { icon(MiuixIcons.Symbol.CoolFeatures, 24.dp) }
     val Copy: ImageVector by lazy { icon(MiuixIcons.Symbol.Copy, 24.dp) }
     val Delete: ImageVector by lazy { icon(MiuixIcons.Symbol.Delete, 24.dp) }
+    val Document: ImageVector by lazy { icon(MiuixIcons.Symbol.Document, 24.dp) }
     val Download: ImageVector by lazy { icon(MiuixIcons.Symbol.Download, 24.dp) }
     val Email: ImageVector by lazy { icon(MiuixIcons.Symbol.Email, 24.dp) }
     val Filter: ImageVector by lazy { icon(MiuixIcons.Symbol.Filter, 24.dp) }
@@ -103,6 +112,7 @@ object AppIcons {
     /** 旧 extended.Sort，对应符号库 Sort1。 */
     val Sort: ImageVector by lazy { icon(MiuixIcons.Symbol.Sort1, 24.dp) }
 
+    val Tags: ImageVector by lazy { icon(MiuixIcons.Symbol.Tags, 24.dp) }
     val Timer: ImageVector by lazy { icon(MiuixIcons.Symbol.Timer, 24.dp) }
     val Tune: ImageVector by lazy { icon(MiuixIcons.Symbol.Tune, 24.dp) }
     val Update: ImageVector by lazy { icon(MiuixIcons.Symbol.Update, 24.dp) }
@@ -115,6 +125,7 @@ object AppIcons {
     val GlassBlocklist: ImageVector by lazy { icon(MiuixIcons.Symbol.Blocklist, 28.dp) }
     val GlassChevronBackward: ImageVector by lazy { icon(MiuixIcons.Symbol.ChevronBackward, 28.dp) }
     val GlassClose: ImageVector by lazy { icon(MiuixIcons.Symbol.Close1, 28.dp) }
+    val GlassCoolFeatures: ImageVector by lazy { icon(MiuixIcons.Symbol.CoolFeatures, 28.dp) }
     val GlassContactsCircle: ImageVector by lazy { icon(MiuixIcons.Symbol.ContactsCircle, 28.dp) }
     val GlassCopy: ImageVector by lazy { icon(MiuixIcons.Symbol.Copy, 28.dp) }
     val GlassDelete: ImageVector by lazy { icon(MiuixIcons.Symbol.Delete, 28.dp) }

@@ -10,6 +10,11 @@
   #define AppVersion "1.0.0"
 #endif
 
+; 双包产物后缀：不含公会页的精简包为空，含公会页的完整包由 Gradle 传 /DVariantSuffix=-Consortia。
+#ifndef VariantSuffix
+  #define VariantSuffix ""
+#endif
+
 #define AppName "HyperFVM"
 #define AppPublisher "HyperFVM"
 #define AppExeName "HyperFVM.exe"
@@ -35,7 +40,8 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\build\compose\binaries\main-release\inno
-OutputBaseFilename={#AppName}-{#AppVersion}-setup
+; 输出文件名不带版本号：精简包 HyperFVM-Windows.exe，完整包 HyperFVM-Windows-Consortia.exe。
+OutputBaseFilename=HyperFVM-Windows{#VariantSuffix}
 Compression=lzma2/max
 SolidCompression=yes
 ; Inno 6 的现代向导样式：单页式配色 + 大图标页头，和 MSI 那套完全不是一回事。

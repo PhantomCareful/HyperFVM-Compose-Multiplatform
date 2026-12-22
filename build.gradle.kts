@@ -21,6 +21,29 @@ tasks.register<Exec>("packDataPack") {
     commandLine("python", "-X", "utf8", "tool/build_data_pack.py")
 }
 
+// 可选一级版块开关（hyperfvm.extraFeature，与 :shared 的源集二选一同一取值）：
+// 含公会页的完整包产物为 HyperFVM-Android-Consortia.Apk，不含公会页的精简包
+// （也不含其任何代码）为 HyperFVM-Android.Apk（后缀 .Apk 按分发约定大写 A）。
+// 未显式指定时按本地是否存在 shared/src/extraFull 的私有实现自动判断（该目录不入库）。
+val extraFeaturePrivateEntry = rootProject.file(
+    "shared/src/extraFull/kotlin/com/careful/hyperfvm/compose/navigation/OptionalMainTabEntry.kt",
+)
+val extraFeatureProperty = providers.gradleProperty("hyperfvm.extraFeature").orNull?.toBooleanStrictOrNull()
+if (extraFeatureProperty == true && !extraFeaturePrivateEntry.isFile) {
+    throw GradleException(
+        "hyperfvm.extraFeature=true，但找不到私有实现：${extraFeaturePrivateEntry.path}。" +
+            "该目录含公会页的隐私内容，不入库；请先放回本地实现，或改用 false 打精简包。",
+    )
+}
+val extraFeatureEnabled: Boolean = extraFeatureProperty ?: extraFeaturePrivateEntry.isFile
+val releaseApkName = if (extraFeatureEnabled) "HyperFVM-Android-Consortia.Apk" else "HyperFVM-Android.Apk"
+// 校验用的元数据跟着包名走，两包各存一份不互相覆盖。
+val releaseMetadataName = if (extraFeatureEnabled) {
+    "HyperFVM-Android-Consortia.output-metadata.json"
+} else {
+    "HyperFVM-Android.output-metadata.json"
+}
+
 // Android 正式版：:app:assembleRelease 的壳，构建完把 APK 复制到 app/release/（沿用向导的输出位置）。
 // versionCode +1 由 :app 在带 -PreleaseBuild 时自动完成，见 app/build.gradle.kts。
 tasks.register("androidRelease") {
@@ -33,10 +56,11 @@ tasks.register("androidRelease") {
         val apk = apkDir.resolve("app-release.apk")
         if (!apk.isFile) throw GradleException("没有找到正式版 APK：$apk（检查签名配置是否生效）")
         pickupDir.mkdirs()
-        val target = pickupDir.resolve("app-release.apk")
+        val target = pickupDir.resolve(releaseApkName)
         apk.copyTo(target, overwrite = true)
         apkDir.resolve("output-metadata.json").takeIf { it.isFile }
-            ?.copyTo(pickupDir.resolve("output-metadata.json"), overwrite = true)
-        println("正式版 APK：$target（${target.length() / 1024 / 1024} MB）")
+            ?.copyTo(pickupDir.resolve(releaseMetadataName), overwrite = true)
+        val variantName = if (extraFeatureEnabled) "含公会页" else "不含公会页"
+        println("正式版 APK（$variantName）：$target（${target.length() / 1024 / 1024} MB）")
     }
 }
