@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -168,13 +167,6 @@ private val CertificateImageSize = 44.dp
  */
 private val FormNameMaxSize = 20.sp
 private val FormNameMinSize = 12.sp
-
-/** 属性卡里的值：与强卡成功率计算器的「需金币」卡同规格，单行放不下时缩字。 */
-private val ProfileValueAutoSize = TextAutoSize.StepBased(
-    minFontSize = 11.sp,
-    maxFontSize = 20.sp,
-    stepSize = 0.5.sp,
-)
 
 /** 强调属性卡上标题的透明度：比数值淡一档，保住「次要标题 + 主数值」的层次。 */
 private const val ProfileTitleAlpha = 0.7f
@@ -1369,7 +1361,8 @@ private fun LabelValueRow(title: String, value: String) {
  * 关掉对应食神谱就恢复原文，关全部开关（[bonus] 无加成）时与卡本身的数据完全一致。
  *
  * 体力与冷却并排：两个值都短，并排后一眼就能对上；分类与副卡的文案更长，
- * 手机上一行一张，PAD 上宽度够，四张全部两列。
+ * 手机上一行一张，PAD 上宽度够，四张全部两列。长文案（如多行所属分类）不缩字，
+ * 放不下就按原字号自然折行。
  *
  * 强调色跟着展示出来的数值走：开关把冷却从 7 秒减到 6 秒，这张卡就换成强调底色；
  * 关掉开关回到 7 秒又恢复。体力同理。
@@ -1453,13 +1446,12 @@ private fun ProfileCard(entry: ProfileEntry, modifier: Modifier = Modifier) {
                     MiuixTheme.colorScheme.onSurfaceVariantSummary
                 },
             )
+            // 值多长都完整显示：不缩字、不截断，放不下就按原字号自然折行。
             Text(
                 text = entry.value,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.Unspecified,
-                autoSize = ProfileValueAutoSize,
-                maxLines = 2,
             )
         }
     }

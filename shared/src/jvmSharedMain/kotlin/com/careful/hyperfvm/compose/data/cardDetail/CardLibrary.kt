@@ -54,6 +54,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CharcoalGrilledSeaStar
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChefTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CherryPuddingCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChiefDogCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ChiliPowderCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CloudHorseCard
@@ -102,6 +103,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.EnergyCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EngineerPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ErosEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EvilAvocadoCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ExplosionDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FenjiHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FirecrackerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FirePotCard
@@ -191,6 +193,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MaltoseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MarbleSodaCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MasterRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MeatballChefCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MeatFlossQingmingguoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MechanicalDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MicrowaveBombCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MilkTeaPigCard
@@ -198,6 +201,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MiniPizzaOvenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MissileSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MokshaFishEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MoleFirecrackerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MoonToadRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MouseCakeAirdropperCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MouseTrapCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MugwortCakeCard
@@ -662,6 +666,17 @@ internal object CardLibrary {
      * （[StatKind.FireValue]），技能「冷却时间」，分解兑换用生肖宝珠（兑换列照录）。
      * 转职变化都拆进人话解释，10周年烟花附加说明的「范围5×5」也并入人话解释；
      * 芥末牛的吐槽放进劝退提示，其中「10周年烟花」加粗（`**10周年烟花**`）。
+     * 「炸弹II类/触发型/C.生产型（固定生产2朵火苗，某些鼹鼠不算作击杀目标）」的 4 张卡
+     * （普通卡辣椒粉 / 月蟾兔 / 肉松清明粿 + 生肖卡爆炸汪）：星级表都是火苗单值
+     * （[StatKind.FireValue]），只作展示、不参与增幅计算；都没有攻击力星级表，不做攻击力计算、
+     * 不挂拐卡槽位。辣椒粉带转职凭证（一转 1500×2、二转 7800×3），技能「冷却时间」；
+     * 月蟾兔与肉松清明粿只记不转形态（月蟾兔不支持技能，肉松清明粿技能「冷却时间」）；
+     * 爆炸汪分解兑换用生肖宝珠（本体与凭证有分解数、技能书与兑换列为 0，照录）。
+     * 转职变化拆进人话解释，爆炸汪附加说明的「中心双倍伤害」也并入人话解释；
+     * 月蟾兔与肉松清明粿的附加说明保存在附加说明。三张普通卡没有分解兑换数据，
+     * 四张卡都没有食神谱、图鉴与真爱结晶。肉松清明粿的所属分类有两行（另归
+     * 「“强力”辅助类/清除场地事件/A.照明（驱散场地迷雾，照亮特定老鼠）」）；
+     * 所属分类很长时不缩字，按原字号自然折行。
      * 「炸弹II类/瞬爆型/C.控制型」的 4 张卡（普通卡冰桶炸弹 / 冰兔菓子 / 石榴爆爆冰 + 生肖卡冰弹喵）：
      * 只有石榴爆爆冰有攻击力星级表，其余 3 张不做攻击力计算、不挂拐槽；冰桶炸弹带转职凭证
      * 与食神谱「冷烤火鸡」（冷却时间减少 1 秒，基础资料的冷却写「可强化」不变，勾选后直接减在
@@ -1147,6 +1162,15 @@ internal object CardLibrary {
         JiaoJiaoTigerCard, // 娇娇虎
         DandanRabbitCard, // 蛋蛋兔
         ZuiwengHorseCard, // 醉翁马
+        // 炸弹II类/触发型/C.生产型（固定生产2朵火苗，某些鼹鼠不算作击杀目标）：共 4 张卡
+        // （普通卡辣椒粉 / 月蟾兔 / 肉松清明粿 + 生肖卡爆炸汪）；星级表都是火苗单值、只作展示、
+        // 不参与增幅计算，都没有攻击力星级表，不做攻击力计算、不挂拐槽位；辣椒粉带转职凭证；
+        // 月蟾兔与肉松清明粿只记不转形态，肉松清明粿所属分类有两行；爆炸汪分解用生肖宝珠，
+        // 附加说明的「中心双倍伤害」并入 traits。
+        ChiliPowderCard, // 辣椒粉
+        MoonToadRabbitCard, // 月蟾兔
+        MeatFlossQingmingguoCard, // 肉松清明粿
+        ExplosionDogCard, // 爆炸汪
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包
