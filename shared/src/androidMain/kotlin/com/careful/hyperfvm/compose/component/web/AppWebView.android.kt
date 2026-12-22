@@ -9,6 +9,7 @@ import android.os.Looper
 import android.view.ContextThemeWrapper
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.WebBackForwardList
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -146,6 +147,11 @@ private class ContentProbeBridge(private val onSignal: () -> Unit) {
  * 视口修补脚本（[ViewportHeightFixScript]）优先在文档起点注入：等进度回调时首次排版
  * 往往已经完成，首帧会先按 vh=0 的塌陷布局画出来。旧内核不支持文档起点脚本时，
  * 退回进度回调注入。
+ *
+ * 停止加载（[stopToken]）：挂起导航尚未提交显示（onPageCommitVisible 之前）时，旧文档
+ * 已被导航掏空，屏幕停在旧页残影却不能交互，WebView 当前地址也已指向没加载出来的目标页。
+ * 停止时取消导航并按历史锚点退回发起前的页面，恢复可交互状态与正确的刷新目标；
+ * 新页面已经提交显示后停止则停在新页面，与浏览器一致。
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Suppress("DEPRECATION")
@@ -203,9 +209,55 @@ private class WebViewSession {
     /** 最近一次提交的地址：会话恢复失败时至少回到用户看的那一页，而不是首页。 */
     var lastUrl: String? = null
 
+    /** 最近一次已经提交并显示的页面地址：停止未显示的挂起导航时，据此退回原页面。 */
+    var lastCommittedUrl: String? = null
+
+    /** 挂起导航的目标地址（onPageStarted 记下，onPageFinished 清空）。 */
+    var pendingUrl: String? = null
+
+    /** 挂起导航是否已经提交并开始绘制（onPageCommitVisible / onPageFinished）。 */
+    var navigationCommitted = true
+
+    /** 发起当前导航前的历史索引：停止时按它把历史位置拨回原页面。 */
+    var anchorIndex = -1
+
+    /** [anchorIndex] 是否对进行中的导航有效（导航结束时复位）。 */
+    var anchorValid = false
+
     /** 最近接管会话的实例：旧实例的 onDispose 晚于新实例创建，不能让旧状态覆盖会话。 */
     var owner: Any? = null
 }
+
+/**
+ * 记录发起导航前的历史索引：主动导航（后退 / 前进 / 刷新）与放行链接前调用，
+ * onPageStarted 兜底脚本跳转 / 重定向。锚点只在一次导航的首个入口记一次，
+ * 重定向链里不会覆盖成已移动过的索引。
+ */
+private fun WebView.markNavigationAnchor(session: WebViewSession) {
+    session.anchorIndex = copyBackForwardList().currentIndex
+    session.anchorValid = true
+}
+
+/**
+ * 取消没显示出来的挂起导航后，回到发起导航前的页面，并让页面重新可交互：
+ * 历史位置已经移动（后退 / 前进 / 链接新项已入栈）就按 [anchorIndex] 拨回，
+ * 历史没动但当前项不是原页面就加载原地址，否则重载当前页（修复旧文档被挂起导航掏空的状态）。
+ */
+private fun WebView.restorePreviousPage(restoreUrl: String, anchorIndex: Int) {
+    val list = copyBackForwardList()
+    val currentIndex = list.currentIndex
+    val currentUrl = list.urlAt(currentIndex)
+    val anchorUrl = list.urlAt(anchorIndex)
+    when {
+        anchorUrl == restoreUrl && currentIndex != anchorIndex -> goBackOrForward(anchorIndex - currentIndex)
+        currentUrl == restoreUrl -> reload()
+        else -> loadUrl(restoreUrl)
+    }
+}
+
+/** 取历史列表里指定索引的地址；越界（如空历史的 -1）返回 null。 */
+private fun WebBackForwardList.urlAt(index: Int): String? =
+    if (index in 0 until size) getItemAtIndex(index)?.url else null
 
 @SuppressLint("SetJavaScriptEnabled")
 @Suppress("DEPRECATION")
@@ -315,7 +367,10 @@ private fun AppWebViewContent(
                     ): Boolean {
                         // 只接管主框架导航：页面里的 iframe / 资源请求照常加载。
                         if (!request.isForMainFrame) return false
-                        return currentNavigate.value(request.url.toString())
+                        val intercept = currentNavigate.value(request.url.toString())
+                        // 放行前记下历史锚点：导航中途停止时据此退回发起前的页面。
+                        if (!intercept && !session.anchorValid) view.markNavigationAnchor(session)
+                        return intercept
                     }
 
                     override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
@@ -324,14 +379,37 @@ private fun AppWebViewContent(
                         viewportFixInjected = false
                         // 新文档真正开始加载，之前的「已停止」标记作废。
                         loadStopped.value = false
-                        // 页面一提交就记下地址：切主题时就算会话恢复不了，也回到用户看的这一页。
-                        if (!url.isNullOrEmpty()) session.lastUrl = url
+                        // 页面开始加载就记下地址：切主题时就算会话恢复不了，也回到用户看的这一页；
+                        // 同时记作挂起目标，停止加载时据此判断是否要退回原页面。
+                        if (!url.isNullOrEmpty()) {
+                            session.lastUrl = url
+                            session.pendingUrl = url
+                        }
+                        // 脚本跳转 / 重定向没经过主动入口：在这里补记锚点。
+                        if (!session.anchorValid) view.markNavigationAnchor(session)
+                        session.navigationCommitted = false
+                    }
+
+                    override fun onPageCommitVisible(view: WebView, url: String?) {
+                        // 新文档已提交并开始绘制，屏幕不再是上一页：从这里起停止就停在新页面上，
+                        // 与浏览器的停止行为一致。
+                        session.navigationCommitted = true
+                        if (!url.isNullOrEmpty()) {
+                            session.lastCommittedUrl = url
+                            session.lastUrl = url
+                        }
                     }
 
                     override fun onPageFinished(view: WebView, url: String?) {
                         // 历史栈在页面提交后才稳定：后退 / 前进按钮的可用性以这里为准。
                         currentCanGoBack.value(view.canGoBack())
                         currentCanGoForward.value(view.canGoForward())
+                        // 导航收尾：挂起状态清掉，最终地址记为已显示页面。
+                        session.navigationCommitted = true
+                        session.pendingUrl = null
+                        session.anchorValid = false
+                        val finishedUrl = url ?: view.url
+                        if (!finishedUrl.isNullOrEmpty()) session.lastCommittedUrl = finishedUrl
                         // 提前存一份会话：主题切换重建时，旧实例的 onDispose 晚于新实例创建，
                         // 等它来存就来不及了，新实例会拿到空会话退回旧地址。
                         session.bundle = Bundle().apply { view.saveState(this) }
@@ -408,11 +486,18 @@ private fun AppWebViewContent(
                 // restoreState 失败（比如存的时候页面还在加载）时退回最近一次提交的地址，
                 // 不把用户丢回首页。
                 session.owner = instanceToken
+                // 新实例接管会话：上一实例留下的挂起导航作废，恢复 / 首页加载重新建立状态。
+                session.pendingUrl = null
+                session.navigationCommitted = true
+                session.anchorValid = false
                 val restored = session.bundle?.takeIf { session.bundleUrl == session.lastUrl }?.let { state ->
                     session.bundle = null
                     restoreState(state)
                 }
-                if (restored == null) loadUrl(session.lastUrl ?: url)
+                if (restored == null) {
+                    markNavigationAnchor(session)
+                    loadUrl(session.lastUrl ?: url)
+                }
                 webView = this
             }
         },
@@ -421,28 +506,55 @@ private fun AppWebViewContent(
     LaunchedEffect(reloadToken) {
         if (reloadToken == lastReloadToken) return@LaunchedEffect
         lastReloadToken = reloadToken
-        webView?.reload()
+        webView?.let { view ->
+            view.markNavigationAnchor(session)
+            view.reload()
+        }
     }
 
     LaunchedEffect(backToken) {
         if (backToken == lastBackToken) return@LaunchedEffect
         lastBackToken = backToken
-        webView?.takeIf { it.canGoBack() }?.goBack()
+        webView?.takeIf { it.canGoBack() }?.let { view ->
+            view.markNavigationAnchor(session)
+            view.goBack()
+        }
     }
 
     LaunchedEffect(forwardToken) {
         if (forwardToken == lastForwardToken) return@LaunchedEffect
         lastForwardToken = forwardToken
-        webView?.takeIf { it.canGoForward() }?.goForward()
+        webView?.takeIf { it.canGoForward() }?.let { view ->
+            view.markNavigationAnchor(session)
+            view.goForward()
+        }
     }
 
     LaunchedEffect(stopToken) {
         if (stopToken == lastStopToken) return@LaunchedEffect
         lastStopToken = stopToken
         loadStopped.value = true
-        webView?.stopLoading()
+        val view = webView
+        var restoreUrl: String? = null
+        if (view != null) {
+            // 先判断停止边界：挂起导航尚未提交显示时，屏幕仍停在上一页的画面，
+            // 旧文档却已被导航掏空（点不动），刷新地址也指向没加载出来的目标页。
+            val interruptedUrl = session.pendingUrl
+            val lastCommittedUrl = session.lastCommittedUrl
+            val pageCommitted = session.navigationCommitted
+            session.pendingUrl = null
+            session.anchorValid = false
+            view.stopLoading()
+            if (!pageCommitted && interruptedUrl != null && lastCommittedUrl != null &&
+                interruptedUrl != lastCommittedUrl
+            ) {
+                restoreUrl = lastCommittedUrl
+            }
+        }
         // 停止后 WebView 不会再补发 100：由这里统一收尾，进度条淡出、按钮切回刷新。
         currentProgress.value(100)
+        // 没显示出来的导航被取消：退回发起前的页面，恢复可交互状态，刷新也指向看到的那一页。
+        if (view != null && restoreUrl != null) view.restorePreviousPage(restoreUrl, session.anchorIndex)
         // 页面停在一半也可能已经换了内容：收尾后再取一次底色。
         requestContentColorSample()
     }
