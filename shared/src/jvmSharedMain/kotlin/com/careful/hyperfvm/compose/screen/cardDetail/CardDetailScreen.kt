@@ -842,10 +842,11 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
 }
 
 /**
- * 「基本资料」版块：劝退提示（若有）→ 大图墙 → 基础信息（各形态 + 耗能）→ 转职凭证 → 固定属性 → 人话解释
+ * 「基本资料」版块：警告提示（若有）→ 大图墙 → 基础信息（各形态 + 耗能）→ 转职凭证 → 固定属性 → 人话解释
  * → 相关卡片 → 小贴士。
  *
- * 劝退提示放在最顶部（[WarningCard] 的标题 + 摘要版本）：「劝退提示」作标题，CSV 原文作摘要，
+ * 警告提示放在最顶部（[WarningCard] 的标题 + 摘要版本）：标题取 [DefenseCard.warningTitle]
+ * （默认「劝退提示」），CSV 原文作摘要，
  * 淡粉底 + 亮红字比小贴士里的正文显眼，用户一进页面就能看到。
  *
  * 人话解释里的「单朵35」这类固定产火数字由 [productionInputs] 换成增幅后的单值
@@ -895,7 +896,7 @@ private fun CardBaseInfoTab(
         ),
     ) {
         if (card.warning.isNotBlank()) {
-            item(key = "warning") { WarningCard(title = "劝退提示", summary = card.warning) }
+            item(key = "warning") { WarningCard(title = card.warningTitle, summary = card.warning) }
         }
         item(key = "gallery") {
             FormGallery(

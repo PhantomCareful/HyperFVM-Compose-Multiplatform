@@ -235,7 +235,7 @@ private fun ExportBrandBar() {
 /**
  * 「基本资料」一整节：大标题横跨两列（没有第二列时只占一列），下面并排两列。
  *
- * 左列到「人话解释」之前：劝退提示 → 大图墙 → 基础信息 → 转职凭证 → 固定属性；
+ * 左列到「人话解释」之前：警告提示（若有）→ 大图墙 → 基础信息 → 转职凭证 → 固定属性；
  * 右列从「人话解释」开始到基本资料结束：人话解释 → 相关卡片 → 小贴士。
  * 右列没有任何内容时不画第二列，避免留下空白。
  * 页面与导出图都直接铺开人话解释与小贴士的正文，小贴士按 `## ` 小节各放一张卡，读者不点也能看全。
@@ -255,7 +255,7 @@ private fun ExportBaseInfoSection(
     Row(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.width(ExportSideColumnWidth)) {
             if (card.warning.isNotBlank()) {
-                WarningCard(title = "劝退提示", summary = card.warning)
+                WarningCard(title = card.warningTitle, summary = card.warning)
             }
             FormGallery(card.forms)
             SmallTitle("基础信息")

@@ -4,7 +4,7 @@ import com.careful.hyperfvm.compose.shared.*
 
 
 /**
- * 普通卡（Java 版 `card_data_1` 表）的静态卡表，共 167 张。
+ * 普通卡（Java 版 `card_data_1` 表）的静态卡表，共 171 张。
  *
  * 每张卡按 base_name 归并列出全部形态：一行一个 [CardForm]，名字与卡图一一对应，
  * 顺序就是目录页里的显示顺序（也是 Java 版单卡布局里 ImageView 的顺序）。
@@ -580,6 +580,8 @@ internal val NormalCards: List<DefenseCard> = listOf(
         CardForm("果蔬冰淇淋", "x113901de"),
         CardForm("极寒冰沙", "x113901df"),
     ),
+    // 与冰激凌二转形态同名，却是另一张独立的绝版卡（图片 x113901e0）。
+    DefenseCard(CardForm("极寒冰沙", "x113901e0")),
     DefenseCard(
         CardForm("美味计时器", "x11390800"),
         CardForm("佳肴计时器", "x1139080e"),

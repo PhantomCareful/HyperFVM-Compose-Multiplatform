@@ -57,6 +57,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.ChiefDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChiliPowderCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateThrowerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ChronosEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CloudHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoconutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeeCupCard
@@ -90,6 +91,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleLayerFrozenXiaol
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleLayerXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleWaterPipeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonFruitCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonKettleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonPearlFruitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonWhiskerNoodleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DreamyDonutCard
@@ -124,6 +126,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.FoodFireworksDeluxeCar
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FoodFireworksNormalCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FreyrEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FrisbeeDogCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.FrozenSmoothieCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FrozenXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FruitTowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GaiaEnvoyCard
@@ -131,6 +134,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.GalaxyHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GeminiElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GluttonousRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GoldenCrowHorseCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.GourmetTimerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrainHarvestCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrapeGummyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GreedyFrogCard
@@ -156,6 +160,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.HuskyDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceBombCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceBucketBombCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceColdBrewerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCreamCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCreamThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCrystalDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceEggBoilerCard
@@ -704,6 +709,20 @@ internal object CardLibrary {
      * 清除障碍概率 / 四转第 9 列灵鱼等）拆进人话解释，形态能力里已有的转职变化不重复录入；
      * 炸地鼠爆竹、白羊座精灵、逗猫棒与酋长汪的说明性备注保存在附加说明（酋长汪保留
      * 「二转毒气效果说明」小节，关键数值加粗并补充第 6 列的效果说明）。没有图鉴与真爱结晶。
+     * 「强力辅助类/冷却&复制&变星/A.冷却类」的 5 张卡（普通卡 冰激凌 / 极寒冰沙 / 美味计时器
+     * + 金卡柯罗诺斯神使 + 生肖卡转龙壶）：都没有攻击力星级表，不做攻击力计算、不挂拐卡槽位；
+     * 星级表都是冷却时间。冰激凌带转职凭证（一转 950×2、二转 2900×3），不支持技能、没有分解兑换数据，
+     * 「作用卡片名单」与「吐槽」留在小贴士；二转形态也叫「极寒冰沙」，与独立卡片
+     * 极寒冰沙（x113901e0，新增）同名但不同卡。极寒冰沙只记不转形态（一转 / 二转暂未开放），
+     * 不支持技能、没有凭证与分解兑换数据；警告卡标题改用「温馨提示」、摘要写「此卡片已绝版」。
+     * 美味计时器与柯罗诺斯神使的技能都是「持续时间」，美味计时器凭证一栏按数据留空、没有分解兑换；
+     * 柯罗诺斯神使是金卡，分解兑换用神谕之石（18 行，本体与技能书全 0、三转凭证分解 15、
+     * 四转凭证兑换列照录 98、终转凭证 B / C 兑换列照录 116、进化凭证 x12101700 全 0）；
+     * 转龙壶是生肖卡，不支持技能，分解兑换用生肖宝珠（12 行，4 本技能书是占位图 `card_data_x`，
+     * 本体与凭证的兑换列照录）。美味计时器与转龙壶是柯罗诺斯神使的两张原材料（金卡页列二转形态），
+     * 三张通过「相关卡片」互跳。转职变化（前摇 / 作用范围 / 冷却缩减等）拆进人话解释，
+     * 五张卡的「作用卡片名单」「附加说明」与「吐槽」按 emoji 规则保存在小贴士；
+     * 都没有食神谱、图鉴与真爱结晶。
      * 「杂项类/吞噬类」的 5 张卡（普通卡汉堡包 / 贪食蛙 / 香辣年糕蟹 + 生肖卡吞噬龙 + 金卡混沌神使）：
      * 星级数据都是「消化时间」，靠消化时间工作，吞噬类没有拐卡数据，不挂拐卡槽位、不做攻击力计算。
      * 香辣年糕蟹与吞噬龙的二转形态是金卡混沌神使的合成材料，三张通过「相关卡片」互跳
@@ -1171,6 +1190,16 @@ internal object CardLibrary {
         MoonToadRabbitCard, // 月蟾兔
         MeatFlossQingmingguoCard, // 肉松清明粿
         ExplosionDogCard, // 爆炸汪
+        // 强力辅助类/冷却&复制&变星/A.冷却类：共 5 张卡（普通卡冰激凌 / 极寒冰沙 / 美味计时器
+        // + 金卡柯罗诺斯神使 + 生肖卡转龙壶）；星级表都是冷却时间，没有攻击力星级表、不做攻击力计算、
+        // 不挂拐槽位。冰激凌带转职凭证、吐槽保存在小贴士；极寒冰沙是新增卡片（x113901e0），
+        // 与冰激凌二转同名但不同卡，只记不转形态，警告卡标题「温馨提示」、摘要「此卡片已绝版」；
+        // 美味计时器与转龙壶是柯罗诺斯神使的两张材料卡，三张通过「相关卡片」互跳。
+        IceCreamCard, // 冰激凌
+        FrozenSmoothieCard, // 极寒冰沙
+        GourmetTimerCard, // 美味计时器
+        ChronosEnvoyCard, // 柯罗诺斯神使
+        DragonKettleCard, // 转龙壶
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包
