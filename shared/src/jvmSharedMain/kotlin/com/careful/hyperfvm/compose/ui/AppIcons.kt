@@ -9,6 +9,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Album1
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Blocklist
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle
 import top.yukonga.miuix.kmp.icon.symbol.Copy
@@ -69,6 +70,9 @@ object AppIcons {
 
     /** 旧 basic.Check，对应符号库 Ok。 */
     val Check: ImageVector by lazy { icon(MiuixIcons.Symbol.Ok, 24.dp) }
+
+    val ChevronBackward: ImageVector by lazy { icon(MiuixIcons.Symbol.ChevronBackward, 24.dp) }
+    val ChevronForward: ImageVector by lazy { icon(MiuixIcons.Symbol.ChevronForward, 24.dp) }
 
     /** 旧 extended / basic.Close，对应符号库 Close1。 */
     val Close: ImageVector by lazy { icon(MiuixIcons.Symbol.Close1, 24.dp) }

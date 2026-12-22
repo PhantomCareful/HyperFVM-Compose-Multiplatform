@@ -89,6 +89,10 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
  * 不透明实色。内嵌 WebView 的页面必须传：WebView 是原生视图，被录进离屏图层后
  * 每帧重录会整页闪烁，弹窗（如带 backdrop-filter 的遮罩）也会渲染异常。
  *
+ * [topBarColor] / [topBarContentColor] 是轻透磨砂顶栏的动态底色与内容色（内置浏览器
+ * 按网页内容取色用）：null 时走主题默认的 surface / onBackground；只作用于轻透磨砂
+ * 顶栏，柔光玻璃顶栏不受影响。
+ *
  * [persistentTopBarBlur] 为 true 时顶栏模糊带与按钮浮起常驻，不再跟内容滚动走。
  * 带 TabRow 的页面每个 Tab 各有一份独立的滚动位置，顶栏状态却只有一份：
  * 在一个 Tab 滑回顶部会把模糊清掉，切回另一个仍停在半截的 Tab 时模糊不会自己回来。
@@ -141,6 +145,8 @@ fun ScreenScaffold(
     compactTitle: Boolean = false,
     forceFrostedTopBar: Boolean = false,
     disableBlurBackdrop: Boolean = false,
+    topBarColor: Color? = null,
+    topBarContentColor: Color? = null,
     persistentTopBarBlur: Boolean = false,
     onBack: (() -> Unit)? = null,
     navigationIcon: (@Composable () -> Unit)? = null,
@@ -216,6 +222,8 @@ fun ScreenScaffold(
                             subtitle = subtitle,
                             compactTitle = compactTitle,
                             forceFrostedTopBar = forceFrostedTopBar,
+                            topBarColor = topBarColor,
+                            topBarContentColor = topBarContentColor,
                             persistentTopBarBlur = persistentTopBarBlur,
                             scrollBehavior = scrollBehavior,
                             contentScroll = contentScroll,
@@ -298,6 +306,8 @@ private fun BlurredTopAppBar(
     subtitle: String,
     compactTitle: Boolean,
     forceFrostedTopBar: Boolean,
+    topBarColor: Color?,
+    topBarContentColor: Color?,
     persistentTopBarBlur: Boolean,
     scrollBehavior: ScrollBehavior,
     contentScroll: TopBarScrollSync?,
@@ -443,6 +453,8 @@ private fun BlurredTopAppBar(
                 isWide = isWide,
                 backdrop = blurBackdrop,
                 scrollBehavior = scrollBehavior,
+                topBarColor = topBarColor,
+                topBarContentColor = topBarContentColor,
                 navigationIcon = navigationIcon,
                 actions = spacedActions,
                 bottomContent = bottomContent,
@@ -465,34 +477,43 @@ private fun FrostedTopAppBar(
     isWide: Boolean,
     backdrop: LayerBackdrop?,
     scrollBehavior: ScrollBehavior,
+    topBarColor: Color?,
+    topBarContentColor: Color?,
     navigationIcon: @Composable () -> Unit,
     actions: @Composable RowScope.() -> Unit,
     bottomContent: (@Composable () -> Unit)?,
 ) {
+    // 动态内容色要同时覆盖 LocalContentColor：顶栏里的返回 / 动作图标默认取主题的
+    // onBackground，底色跟着网页变深 / 变浅后，图标不跟着切会看不清。
     val bar: @Composable (Color) -> Unit = { color ->
-        // 宽屏 / 固定小标题不用 SmallTopAppBar，改用 TopAppBar(expandable = false)：
-        // demo 的 AdaptiveTopAppBar 就是这条路径，标题与按钮位置都跟它一致。
-        // （0.9.5-beta01 的 SmallTopAppBarLayout 会漏摆 actions，beta02 已修好，无需切回。）
-        TopAppBar(
-            title = title,
-            subtitle = subtitle,
-            color = color,
-            expandable = !(isWide || compactTitle),
-            scrollBehavior = scrollBehavior,
-            defaultWindowInsetsPadding = !isWide,
-            navigationIcon = navigationIcon,
-            actions = actions,
-            bottomContent = bottomContent ?: {},
-        )
+        CompositionLocalProvider(
+            LocalContentColor provides (topBarContentColor ?: LocalContentColor.current),
+        ) {
+            // 宽屏 / 固定小标题不用 SmallTopAppBar，改用 TopAppBar(expandable = false)：
+            // demo 的 AdaptiveTopAppBar 就是这条路径，标题与按钮位置都跟它一致。
+            // （0.9.5-beta01 的 SmallTopAppBarLayout 会漏摆 actions，beta02 已修好，无需切回。）
+            TopAppBar(
+                title = title,
+                subtitle = subtitle,
+                color = color,
+                titleColor = topBarContentColor ?: MiuixTheme.colorScheme.onSurface,
+                expandable = !(isWide || compactTitle),
+                scrollBehavior = scrollBehavior,
+                defaultWindowInsetsPadding = !isWide,
+                navigationIcon = navigationIcon,
+                actions = actions,
+                bottomContent = bottomContent ?: {},
+            )
+        }
     }
 
+    val surface = topBarColor ?: MiuixTheme.colorScheme.surface
     if (backdrop == null) {
-        bar(MiuixTheme.colorScheme.surface)
+        bar(surface)
         return
     }
 
     // 轻透磨砂固定高斯模糊：整条顶栏（含 bottomContent）垫一层 25f 的 textureBlur。
-    val surface = MiuixTheme.colorScheme.surface
     Box(
         modifier = Modifier.textureBlur(
             backdrop = backdrop,

@@ -63,11 +63,15 @@ actual fun ViewerSystemBarsEffect(hideStatusBarContent: Boolean) {
 }
 
 /** 拿到承载当前视图的 Activity 窗口对应的系统栏控制器。 */
-private fun View.findWindowController(): WindowInsetsControllerCompat? =
-    context.findActivity()?.window?.let { WindowInsetsControllerCompat(it, this) }
+internal fun View.findWindowController(): WindowInsetsControllerCompat? =
+    context.findHostActivity()?.window?.let { WindowInsetsControllerCompat(it, this) }
 
-/** 一路往上找 ContextWrapper，拿到真正承载窗口的 Activity。 */
-private fun Context.findActivity(): ComponentActivity? {
+/**
+ * 一路往上找 ContextWrapper，拿到真正承载窗口的 Activity。
+ *
+ * 包内已有多个文件级的私有 `findActivity()`，跨文件共用的这个不能重名。
+ */
+internal fun Context.findHostActivity(): ComponentActivity? {
     var current: Context = this
     while (current is ContextWrapper) {
         if (current is ComponentActivity) return current

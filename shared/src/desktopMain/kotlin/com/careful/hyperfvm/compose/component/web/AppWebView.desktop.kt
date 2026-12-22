@@ -23,6 +23,10 @@ actual fun AppWebView(
     onProgressChanged: (Int) -> Unit,
     onCanGoBackChanged: (Boolean) -> Unit,
     onMainFrameError: (String) -> Unit,
+    forwardToken: Int,
+    stopToken: Int,
+    onCanGoForwardChanged: (Boolean) -> Unit,
+    onContentColorsChanged: (topColor: Int?, bottomColor: Int?) -> Unit,
 ) {
     Box(modifier = modifier)
 }

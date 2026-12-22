@@ -4,8 +4,11 @@ import android.annotation.SuppressLint
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.ContextThemeWrapper
 import android.view.ViewGroup
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -27,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.careful.hyperfvm.compose.platform.findHostActivity
 
 /**
  * 数据站「作者的信」弹窗的兜底：`max-height: 88vh` 依赖 vh，WebView 视口单位失效时
@@ -61,11 +65,66 @@ private val FixDialogVhScript = """
 })();
 """.trimIndent()
 
+/** 网页内容变动通知桥在页面脚本里的对象名。 */
+private const val ContentProbeName = "HyperFVMProbe"
+
+/** 页面加载完后延时再取一次色的等待时长：等首帧合成 / SPA 水合把内容渲染出来。 */
+private const val SettledSampleDelayMillis = 300L
+
+/**
+ * 网页内容变动通知脚本：页面滚动（捕获阶段，内部滚动容器也能收到）与点击后，
+ * 节流调用 [ContentProbeName] 桥的 onContentMayChange()，通知原生侧重新取色。
+ * 桥只暴露这一个无参函数，不向页面传递任何数据。
+ */
+private val ContentProbeScript = """
+(function(){
+  if (window.__hfContentProbe) return;
+  window.__hfContentProbe = true;
+  function notify(){
+    if (window.$ContentProbeName && window.$ContentProbeName.onContentMayChange) {
+      window.$ContentProbeName.onContentMayChange();
+    }
+  }
+  var last = 0;
+  var timer = 0;
+  function throttled(){
+    var now = Date.now();
+    var wait = 80 - (now - last);
+    if (wait <= 0) {
+      last = now;
+      notify();
+    } else if (!timer) {
+      timer = setTimeout(function(){
+        timer = 0;
+        last = Date.now();
+        notify();
+      }, wait);
+    }
+  }
+  document.addEventListener('scroll', throttled, true);
+  // 点击后稍等片刻：SPA 切页、弹层展开等内容变化往往在下一拍才渲染完。
+  document.addEventListener('click', function(){ setTimeout(notify, 150); }, true);
+  window.addEventListener('load', notify);
+})();
+""".trimIndent()
+
+/**
+ * 网页内容变动通知桥：页面脚本只能调用这个无参函数，只是提醒原生侧重新取色，
+ * 不接收参数也不返回任何数据。方法会在 JavaBridge 线程被调用。
+ */
+private class ContentProbeBridge(private val onSignal: () -> Unit) {
+    @JavascriptInterface
+    fun onContentMayChange() {
+        onSignal()
+    }
+}
+
 /**
  * Android 侧的内嵌网页：系统 WebView + Compose 桥接。
  *
  * 页面脚本要开 JS：数据站的卡片跳转（`SubPage`）与「作者的信」弹窗都是页面内脚本；
- * 文件访问、内容访问一律关掉，页面只浏览 HTTPS 站点，不挂 JS 桥。
+ * 文件访问、内容访问一律关掉，页面只浏览 HTTPS 站点；JS 桥只挂一个无参的内容变动
+ * 通知（[ContentProbeBridge]），用于滚动时触发网页取色。
  * 回调用 [rememberUpdatedState] 取最新值：WebViewClient 是页面创建时挂上的，
  * 闭包里直接引用 lambda 会一直停留在首次组合的旧引用。
  *
@@ -103,6 +162,10 @@ actual fun AppWebView(
     onProgressChanged: (Int) -> Unit,
     onCanGoBackChanged: (Boolean) -> Unit,
     onMainFrameError: (String) -> Unit,
+    forwardToken: Int,
+    stopToken: Int,
+    onCanGoForwardChanged: (Boolean) -> Unit,
+    onContentColorsChanged: (topColor: Int?, bottomColor: Int?) -> Unit,
 ) {
     // 会话状态放在 key 外：主题切换时子树重建，但当前页与历史要接力给新实例。
     val session = remember { WebViewSession() }
@@ -122,6 +185,10 @@ actual fun AppWebView(
             onProgressChanged = onProgressChanged,
             onCanGoBackChanged = onCanGoBackChanged,
             onMainFrameError = onMainFrameError,
+            forwardToken = forwardToken,
+            stopToken = stopToken,
+            onCanGoForwardChanged = onCanGoForwardChanged,
+            onContentColorsChanged = onContentColorsChanged,
         )
     }
 }
@@ -156,13 +223,19 @@ private fun AppWebViewContent(
     onProgressChanged: (Int) -> Unit,
     onCanGoBackChanged: (Boolean) -> Unit,
     onMainFrameError: (String) -> Unit,
+    forwardToken: Int,
+    stopToken: Int,
+    onCanGoForwardChanged: (Boolean) -> Unit,
+    onContentColorsChanged: (topColor: Int?, bottomColor: Int?) -> Unit,
 ) {
     val currentNavigate = rememberUpdatedState(onShouldNavigate)
     val currentTitle = rememberUpdatedState(onTitleChanged)
     val currentStarted = rememberUpdatedState(onPageStarted)
     val currentProgress = rememberUpdatedState(onProgressChanged)
     val currentCanGoBack = rememberUpdatedState(onCanGoBackChanged)
+    val currentCanGoForward = rememberUpdatedState(onCanGoForwardChanged)
     val currentError = rememberUpdatedState(onMainFrameError)
+    val currentColors = rememberUpdatedState(onContentColorsChanged)
     val context = LocalContext.current
     // 这个 WebView 独有的上下文：uiMode 与主题明暗都跟着 [darkTheme]，
     // 与 Activity 的系统栏、Compose 主题无关。
@@ -191,6 +264,22 @@ private fun AppWebViewContent(
     // 记下第一次组合时的 token：首次 LaunchedEffect 与它相等，不会在建页时多刷一次。
     var lastReloadToken by remember { mutableIntStateOf(reloadToken) }
     var lastBackToken by remember { mutableIntStateOf(backToken) }
+    var lastForwardToken by remember { mutableIntStateOf(forwardToken) }
+    var lastStopToken by remember { mutableIntStateOf(stopToken) }
+    // 用户主动停止加载后，WebView 可能还会补发在途的进度回调；这期间一律忽略，
+    // 由停止动作统一把进度收尾到 100，界面才不会停在半截进度、按钮也不会翻回「停止」。
+    val loadStopped = remember { mutableStateOf(false) }
+    // 网页内容取色：主线程调度，PixelCopy 截 WebView 可视区顶部 / 底部窄带取主色。
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    val colorSampler = remember {
+        WebContentColorSampler(mainHandler) { top, bottom -> currentColors.value(top, bottom) }
+    }
+    // 页面脚本通过 JS 桥 / 加载完成事件通知后，在这里发起一轮采样。
+    val requestContentColorSample: () -> Unit = {
+        val view = webView
+        val window = context.findHostActivity()?.window
+        if (view != null && window != null) colorSampler.sample(view, window)
+    }
 
     AndroidView(
         modifier = modifier,
@@ -233,13 +322,16 @@ private fun AppWebViewContent(
                         currentStarted.value(url.orEmpty())
                         // 新文档从头开始：允许再注入一次视口修补脚本。
                         viewportFixInjected = false
+                        // 新文档真正开始加载，之前的「已停止」标记作废。
+                        loadStopped.value = false
                         // 页面一提交就记下地址：切主题时就算会话恢复不了，也回到用户看的这一页。
                         if (!url.isNullOrEmpty()) session.lastUrl = url
                     }
 
                     override fun onPageFinished(view: WebView, url: String?) {
-                        // 历史栈在页面提交后才稳定：后退按钮的可用性以这里为准。
+                        // 历史栈在页面提交后才稳定：后退 / 前进按钮的可用性以这里为准。
                         currentCanGoBack.value(view.canGoBack())
+                        currentCanGoForward.value(view.canGoForward())
                         // 提前存一份会话：主题切换重建时，旧实例的 onDispose 晚于新实例创建，
                         // 等它来存就来不及了，新实例会拿到空会话退回旧地址。
                         session.bundle = Bundle().apply { view.saveState(this) }
@@ -248,11 +340,17 @@ private fun AppWebViewContent(
                         // 兜底再应用一轮：晚到的样式表、水合后的重排都在脚本里自己消化。
                         view.evaluateJavascript(ViewportHeightFixScript, null)
                         view.evaluateJavascript(FixDialogVhScript, null)
+                        // 新文档渲染完成：补装内容变动监听（幂等）并立即取一次顶 / 底主色。
+                        view.evaluateJavascript(ContentProbeScript, null)
+                        requestContentColorSample()
+                        // DOM 就绪时首帧合成 / SPA 水合可能还没完成：稍等一拍再取一次兜底。
+                        mainHandler.postDelayed({ requestContentColorSample() }, SettledSampleDelayMillis)
                     }
 
                     override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
                         // 前进 / 后退 / 新链接都会走到这里，及时同步历史深度。
                         currentCanGoBack.value(view.canGoBack())
+                        currentCanGoForward.value(view.canGoForward())
                         if (!url.isNullOrEmpty()) session.lastUrl = url
                     }
 
@@ -273,20 +371,35 @@ private fun AppWebViewContent(
                     }
 
                     override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                        currentProgress.value(newProgress)
+                        if (!loadStopped.value) currentProgress.value(newProgress)
                         // 兜底注入：支持文档起点脚本的内核已在建页时注入过，这里只是重跑一轮；
                         // 旧内核靠这一轮赶到首屏之前。
                         if (!viewportFixInjected && newProgress in 1..99) {
                             viewportFixInjected = true
                             view?.evaluateJavascript(ViewportHeightFixScript, null)
+                            // 旧内核没有文档起点脚本：尽早装上内容变动监听。
+                            view?.evaluateJavascript(ContentProbeScript, null)
                         }
                     }
                 }
+                // 内容变动通知桥：页面滚动 / 点击后提醒重新取色；只暴露一个无参函数。
+                addJavascriptInterface(
+                    ContentProbeBridge {
+                        // JS 桥回调跑在 JavaBridge 线程，切回主线程再发起采样。
+                        mainHandler.post { requestContentColorSample() }
+                    },
+                    ContentProbeName,
+                )
                 // 视口修补脚本赶在首次排版之前就位：文档起点注入，不等进度回调。
                 if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
                     WebViewCompat.addDocumentStartJavaScript(
                         this,
                         ViewportHeightFixScript,
+                        setOf("*"),
+                    )
+                    WebViewCompat.addDocumentStartJavaScript(
+                        this,
+                        ContentProbeScript,
                         setOf("*"),
                     )
                 }
@@ -317,8 +430,27 @@ private fun AppWebViewContent(
         webView?.takeIf { it.canGoBack() }?.goBack()
     }
 
+    LaunchedEffect(forwardToken) {
+        if (forwardToken == lastForwardToken) return@LaunchedEffect
+        lastForwardToken = forwardToken
+        webView?.takeIf { it.canGoForward() }?.goForward()
+    }
+
+    LaunchedEffect(stopToken) {
+        if (stopToken == lastStopToken) return@LaunchedEffect
+        lastStopToken = stopToken
+        loadStopped.value = true
+        webView?.stopLoading()
+        // 停止后 WebView 不会再补发 100：由这里统一收尾，进度条淡出、按钮切回刷新。
+        currentProgress.value(100)
+        // 页面停在一半也可能已经换了内容：收尾后再取一次底色。
+        requestContentColorSample()
+    }
+
     DisposableEffect(Unit) {
         onDispose {
+            // 先停掉取色器：丢弃在途的 PixelCopy 结果与排队的补采，不再回调已离开的页面。
+            colorSampler.release()
             // 页面离开组合（切 tab / 退出二级页）时彻底销毁：WebView 持有独立的渲染进程，
             // 只从视图树移除而不 destroy 会一直占着内存。destroy 前先摘出父容器，
             // 避免个别系统版本上「仍在附件状态下销毁」的警告与闪退。
