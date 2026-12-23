@@ -1,5 +1,6 @@
 package com.careful.hyperfvm.compose.data.cardDetail
 
+import com.careful.hyperfvm.compose.data.cardDetail.cards.AngelPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary10FireworksCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary11BoxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary15MonkeyCard
@@ -30,6 +31,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.BombPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BoomerangTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BouncyChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BoxingHorseCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.BrahmaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BubbleCocktailCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BubbleDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BubbleGumCard
@@ -57,6 +59,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.ChiefDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChiliPowderCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateThrowerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ChristmasParcelCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChronosEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CloudHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoconutCard
@@ -212,18 +215,21 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MouseTrapCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MugwortCakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MusicBoxHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MustardCowCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.NaughtyDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.NinjaChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.NobleXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.NumbingChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.NutStirFryerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.OdenPotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.OdinEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.OsirisEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.OysterMushroomCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PaiPaiChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PandoraCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PanFriedPotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PanPanChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PerchCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.PhantomChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PhantomSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PickledPepperBambooShootCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigBoosterCard
@@ -244,11 +250,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.RiegEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RoastChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RocketPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RotatingCoffeeKettleCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.RuneHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SagittariusElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SaladThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SaucePotRoastedChestnutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SausageCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ScorpioElfCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ShapeshiftSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShennongEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShieldDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShootingTigerCard
@@ -259,6 +267,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SnakeSoupPotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SnowballRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SodaBubbleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SorbetEggBoilerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SorrowfulRiceCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiceTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpicyHotpotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpicyPufferfishCard
@@ -269,6 +278,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiritDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpoonRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SprayDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpringTigerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.StarDomeHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.StarRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SteelFishboneCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SteelWoolCard
@@ -723,6 +733,23 @@ internal object CardLibrary {
      * 三张通过「相关卡片」互跳。转职变化（前摇 / 作用范围 / 冷却缩减等）拆进人话解释，
      * 五张卡的「作用卡片名单」「附加说明」与「吐槽」按 emoji 规则保存在小贴士；
      * 都没有食神谱、图鉴与真爱结晶。
+     * 「强力辅助类/冷却&复制&变星/B.复制类」的 10 张卡（普通卡圣诞包裹 / 黯然销魂饭 + 金卡梵天神使 /
+     * 奥西里斯神使 + 生肖卡幻幻鸡 / 天使猪 / 顽皮龙 / 百变蛇 / 星穹马 / 符文马）：都没有攻击力星级表，
+     * 不做攻击力计算、不挂拐卡槽位；星级表都是冷却时间。圣诞包裹与黯然销魂饭不支持技能、没有凭证
+     * 与分解兑换数据，黯然销魂饭的「吐槽」按 emoji 规则保存在小贴士；圣诞包裹与幻幻鸡是梵天神使的两张
+     * 原材料，黯然销魂饭与星穹马是奥西里斯神使的两张原材料，四组通过「相关卡片」互跳（金卡页列二转形态）。
+     * 梵天神使不支持技能，金卡分解兑换用神谕之石（18 行，三转凭证分解 16、四转凭证兑换列照录 98、
+     * 进化凭证 x12101000 分解 12，其余全 0）；「复制机制说明」附带三张九宫格：原序号表 + 两张用四转
+     * 大图画出的「复制中 / 复制后」位置表，表格单元格写图片标记，由 MarkdownText 按数据包大图渲染，
+     * 导出图预热也会扫描附加说明里的图片 id。奥西里斯神使的技能表按「减伤时间 / 减伤次数 / 无敌时间」
+     * 拆成三列（Lv0~Lv8），金卡分解用神谕之石（18 行全 0，技能书 x12298210..x12298240，进化凭证
+     * x12101f00）。六张生肖卡分解兑换都用生肖宝珠（12 行：幻幻鸡 / 天使猪 / 顽皮龙 / 百变蛇 / 符文马的
+     * 技能书是占位图 `card_data_x`，星穹马的技能书是 x12273210..x12273240；符文马 12 行全 0，天使猪本体行
+     * 兑换列照录 24、本体与凭证的兑换列照录，星穹马本体与凭证的兑换列照录，其余兑换列为 0 照录）；
+     * 六张生肖卡的凭证一栏留空。星穹马与奥西里斯神使的多行技能按 series 拆成多列；百变蛇的「复制机制说明」
+     * 与星穹马、奥西里斯神使的「附加说明」按 emoji 规则保存在小贴士；转职变化（前摇 / 作用范围 / 检索范围 /
+     * 变身数量 / 复活数量 / 复活等）拆进人话解释，符文马的一转拆为单独一条长说明。
+     * 十张卡都没有食神谱、图鉴与真爱结晶。
      * 「杂项类/吞噬类」的 5 张卡（普通卡汉堡包 / 贪食蛙 / 香辣年糕蟹 + 生肖卡吞噬龙 + 金卡混沌神使）：
      * 星级数据都是「消化时间」，靠消化时间工作，吞噬类没有拐卡数据，不挂拐卡槽位、不做攻击力计算。
      * 香辣年糕蟹与吞噬龙的二转形态是金卡混沌神使的合成材料，三张通过「相关卡片」互跳
@@ -1200,6 +1227,21 @@ internal object CardLibrary {
         GourmetTimerCard, // 美味计时器
         ChronosEnvoyCard, // 柯罗诺斯神使
         DragonKettleCard, // 转龙壶
+        // 强力辅助类/冷却&复制&变星/B.复制类：共 10 张卡（普通卡圣诞包裹 / 黯然销魂饭 + 金卡梵天神使 /
+        // 奥西里斯神使 + 生肖卡幻幻鸡 / 天使猪 / 顽皮龙 / 百变蛇 / 星穹马 / 符文马）；星级表都是冷却时间，
+        // 没有攻击力星级表、不做攻击力计算、不挂拐槽位。圣诞包裹与幻幻鸡是梵天神使的材料卡，
+        // 黯然销魂饭与星穹马是奥西里斯神使的材料卡，四组通过「相关卡片」互跳；梵天神使的附加说明带三张
+        // 九宫格（含两张用四转大图渲染的图片表），由 MarkdownText 按图片标记渲染。
+        ChristmasParcelCard, // 圣诞包裹
+        SorrowfulRiceCard, // 黯然销魂饭
+        BrahmaEnvoyCard, // 梵天神使
+        OsirisEnvoyCard, // 奥西里斯神使
+        PhantomChickenCard, // 幻幻鸡
+        AngelPigCard, // 天使猪
+        NaughtyDragonCard, // 顽皮龙
+        ShapeshiftSnakeCard, // 百变蛇
+        StarDomeHorseCard, // 星穹马
+        RuneHorseCard, // 符文马
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包

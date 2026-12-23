@@ -117,7 +117,9 @@ internal object CardAnimations {
     /**
      * 7：支持 DefineBitsLossless2 的 format 3（8-bit 调色板）位图；state 增加 SWF 渲染修复位
      *    （features / appliedFixes），升级后仅涉及 format 3 的形态（[LegacyPaletteHexIds]）
-     *    需要重建，schema 6 的其余缓存读取时直接迁移沿用；
+     *    需要重建，schema 6 的其余缓存读取时直接迁移沿用；同一 schema 下新增
+     *    `ReplaceEffectMovie` 效果精灵合成修复位，旧的百变蛇三形态缓存（[LegacyEffectMovieHexIds]）
+     *    读取时按位失效重建；
      * 6：头部精灵统一沿用身体精灵的舞台矩阵（盘盘鸡主时间轴把头部摆在身体右侧，schema 5 渲染出的帧头身分离），
      *    旧缓存要重新生成；
      * 5：身体 / 头拆分的卡片（盘盘鸡、猫猫盘及其进化形态）把头部精灵合成进根精灵；
@@ -907,14 +909,17 @@ internal object CardAnimations {
                 if (schema == StateSchema) {
                     features = data.readInt()
                     appliedFixes = data.readInt()
+                    // schema 7 早期缓存未合成 ReplaceEffectMovie 效果精灵：按形态清单一次性重建
+                    val id = swfHexId(rootDir.name)?.lowercase()
+                    if (id != null && id in LegacyEffectMovieHexIds && (features and RenderFix.EffectMovie) == 0) return null
                     // 含当前渲染器不认识的修复位：缓存来自更新的版本，保守重建
                     if ((features and RenderFix.Current.inv()) != 0) return null
                     // 涉及这份缓存生成时尚未应用的修复：重建
                     if ((features and appliedFixes.inv()) != 0) return null
                 } else {
-                    // schema 6 旧缓存没有修复位：只有确认 SWF 不含 format 3 位图的形态能沿用
+                    // schema 6 旧缓存没有修复位：只有确认 SWF 不含 format 3 位图、也不属于缺效果精灵的形态能沿用
                     val id = swfHexId(rootDir.name)?.lowercase()
-                    if (id != null && id in LegacyPaletteHexIds) return null
+                    if (id != null && (id in LegacyPaletteHexIds || id in LegacyEffectMovieHexIds)) return null
                     features = 0
                     appliedFixes = RenderFix.Current
                 }

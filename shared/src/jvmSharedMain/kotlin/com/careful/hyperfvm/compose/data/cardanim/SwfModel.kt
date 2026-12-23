@@ -335,6 +335,8 @@ internal class SwfMovie(
     val bitmaps: Map<Int, SwfBitmapDef>,
     /** DefineJPEGTables（tag 8）的 JPEG 表数据；供 DefineBits / DefineBitsJPEG2 拼接。 */
     val jpegTables: ByteArray? = null,
+    /** 解析时是否把独立的 `ReplaceEffectMovie` 效果精灵合成进了根（供渲染修复位判定）。 */
+    val effectMovieComposed: Boolean = false,
 ) {
     val root: SwfSprite? get() = sprites[rootCharId]
 

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -15,9 +16,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -29,6 +32,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.careful.hyperfvm.compose.component.image.PackImage
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -39,7 +43,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 只覆盖 CSV `additional_info` 里实际用到的语法：`## ` 标题、`- ` 列表、
  * `**强调**`、`[文字](url)` 链接、普通段落与 `|` 表格（表头 + `:---:` 对齐行 + 数据行）；
  * 空行仅用于断段。链接点击交给 [onLinkClick] 处理：不传时（如导出图等静态场景）
- * 链接仍按强调色下划线展示，只是点不动；图片等后续卡用到再补，目前遇到会按普通段落原样显示。
+ * 链接仍按强调色下划线展示，只是点不动；表格单元格支持整格图片标记 `![替代文字](图片id)`
+ * （如梵天神使的复制位置表），按数据包大图渲染，其余位置遇到图片标记仍按普通文字显示。
  */
 @Composable
 fun MarkdownText(
@@ -123,6 +128,16 @@ private enum class TableAlign {
 
 /** 对齐行的单元格：至少一道横线，两侧可选冒号。 */
 private val TableAlignCellPattern = Regex(""":?-{1,}:?""")
+
+/** 表格单元格的整格图片标记：`![替代文字](图片id)`，替代文字可为空。 */
+private val TableImageCellPattern = Regex("""!\[([^\[\]]*)]\(([^)\s]+)\)""")
+
+/** 表格图片格的固定行高：大图比例约 200×175，在列宽内居中铺开。 */
+private val TableImageRowHeight = 80.dp
+
+/** 从附加说明 Markdown 里收集图片标记的图片 id（导出图预热用）。 */
+internal fun markdownImageIds(markdown: String): List<String> =
+    TableImageCellPattern.findAll(markdown).map { it.groupValues[2] }.toList()
 
 /** 按行切块；空行只用于断段，不单独成块。表格是连续以 `|` 开头的行。 */
 private fun parseMarkdown(markdown: String): List<MarkdownBlock> = buildList {
@@ -252,20 +267,38 @@ private fun MarkdownTableRow(
                         .background(lineColor),
                 )
             }
-            Text(
-                text = inlineMarkdown(cell, accent, onLinkClick),
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                style = MiuixTheme.textStyles.body2,
-                fontWeight = if (header) FontWeight.Medium else FontWeight.Normal,
-                color = if (header) {
-                    MiuixTheme.colorScheme.onSurfaceContainer
-                } else {
-                    MiuixTheme.colorScheme.onSurfaceContainerVariant
-                },
-                textAlign = aligns.getOrElse(column) { TableAlign.Start }.toTextAlign(),
-            )
+            val image = TableImageCellPattern.matchEntire(cell)
+            if (image != null) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(TableImageRowHeight)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PackImage(
+                        id = image.groupValues[2],
+                        modifier = Modifier.fillMaxSize(),
+                        contentDescription = image.groupValues[1].ifEmpty { null },
+                        contentScale = ContentScale.Fit,
+                    )
+                }
+            } else {
+                Text(
+                    text = inlineMarkdown(cell, accent, onLinkClick),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    style = MiuixTheme.textStyles.body2,
+                    fontWeight = if (header) FontWeight.Medium else FontWeight.Normal,
+                    color = if (header) {
+                        MiuixTheme.colorScheme.onSurfaceContainer
+                    } else {
+                        MiuixTheme.colorScheme.onSurfaceContainerVariant
+                    },
+                    textAlign = aligns.getOrElse(column) { TableAlign.Start }.toTextAlign(),
+                )
+            }
         }
     }
 }

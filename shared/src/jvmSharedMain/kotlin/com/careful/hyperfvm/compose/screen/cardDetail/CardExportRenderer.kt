@@ -21,6 +21,7 @@ import com.careful.hyperfvm.compose.platform.AppEnv
 import com.careful.hyperfvm.compose.platform.ComposableImageRenderer
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.ui.LocalInOverlayPanel
+import com.careful.hyperfvm.compose.ui.markdownImageIds
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_LIGHT
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_DARK
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_LIGHT
@@ -159,7 +160,8 @@ internal suspend fun exportCardImage(
 
 /**
  * 预热导出内容里会用到的全部数据包图片：卡面大图与小图、转职凭证、分解物品、技能书、
- * 食神谱卡图、结晶 / 承载 / 相关卡片图、拐卡各形态图、占位图、图鉴标识与星级 / 品阶徽章。
+ * 食神谱卡图、结晶 / 承载 / 相关卡片图、拐卡各形态图、附加说明里的图片、占位图、
+ * 图鉴标识与星级 / 品阶徽章。
  * 解码失败返回 null 不抛异常，缺图的格子照常显示空位。
  */
 private suspend fun warmUpExportImages(card: DefenseCard, sources: List<CalculationSource>) {
@@ -177,6 +179,7 @@ private suspend fun warmUpExportImages(card: DefenseCard, sources: List<Calculat
         card.crystal?.let { add(it.image) }
         card.carry?.card?.forms?.forEach { form -> add(form.image) }
         card.relatedCards.forEach { relation -> add(relation.form.image) }
+        markdownImageIds(card.notes).forEach { add(it) }
         card.amplifierSlots.forEach { slot ->
             slot.candidates.forEach { ref ->
                 CardLibrary.cardOf(ref.cardId)?.forms?.forEach { form -> add(form.image) }

@@ -9,7 +9,8 @@ import java.util.zip.Inflater
  * 1. 解压文件体并扫描顶层标签，只记录角色定义与 SymbolClass；
  * 2. 从 SymbolClass 中挑出卡片本体动画对应的根精灵（排除子弹、资源等其它 Movie）；
  *    若卡片把身体与头拆成两个 Movie（`HeadMovie` 后缀，如盘盘鸡 / 猫猫盘），再按主时间轴
- *    的摆放把两者合成为一个舞台根；
+ *    的摆放把两者合成为一个舞台根；若把变身效果拆成独立的 EffectMovie（`ReplaceEffectMovie`
+ *    后缀，如百变蛇），按身体内嵌的占位时序与同原点坐标把效果合成进舞台根；
  * 3. 沿根精灵的放置引用做可达性遍历，只解析被用到的形状 / 变形形状 / 位图。
  *
  * 解析规则与 Flash 文件格式一致：位域按大端（MSB first）读取，RECT / MATRIX 等以字节对齐收尾。
@@ -33,6 +34,13 @@ internal object SwfParser {
      * 盘盘鸡的主时间轴给头部摆的位置偏右，合成时头部沿用身体的舞台矩阵定位。
      */
     private const val HeadSymbolSuffix = "HeadMovie"
+
+    /**
+     * 卡片把变身效果拆成独立 Movie 角色时的效果后缀（如百变蛇的
+     * `ShapeShiftingSnakeBaseReplaceEffectMovie`）：身体精灵内部只在尾部内嵌了一份 alpha=0 的
+     * 同内容占位副本，真正可见的效果在独立精灵里，渲染时要按占位副本的时序与位置一起合成。
+     */
+    private const val EffectSymbolSuffix = "ReplaceEffectMovie"
 
     /** 合成舞台根允许的最大帧数：身体与头帧数互质时最小公倍数可能暴涨，超出就退回较长者的帧数。 */
     private const val MaxComposedFrames = 512
@@ -103,6 +111,11 @@ internal object SwfParser {
         val headIds = symbols.mapNotNull { (id, name) ->
             if (id != resolvedRoot && id in spriteTags && simpleSymbolName(name).endsWith(HeadSymbolSuffix)) id else null
         }
+        // 身体与变身效果拆成两个 Movie 的卡片：SymbolClass 里除身体 Movie 外还有一个 ReplaceEffectMovie 精灵
+        val effectIds = symbols.mapNotNull { (id, name) ->
+            val suffixMatch = simpleSymbolName(name).endsWith(EffectSymbolSuffix)
+            if (id != resolvedRoot && id !in headIds && id in spriteTags && suffixMatch) id else null
+        }
 
         val sprites = HashMap<Int, SwfSprite>()
         val shapes = HashMap<Int, SwfShapeCharacter>()
@@ -112,6 +125,7 @@ internal object SwfParser {
         val queue = ArrayDeque<Int>()
         queue.add(resolvedRoot)
         for (id in headIds) queue.add(id)
+        for (id in effectIds) queue.add(id)
         while (queue.isNotEmpty()) {
             val id = queue.removeFirst()
             if (!visited.add(id)) continue
@@ -161,6 +175,7 @@ internal object SwfParser {
         }
 
         var rootCharId = resolvedRoot
+        var effectMovieComposed = false
         if (resolvedRoot in shapes || resolvedRoot in morphs) {
             val synthetic = SwfSprite(
                 id = resolvedRoot,
@@ -179,16 +194,18 @@ internal object SwfParser {
                 ),
             )
             sprites[resolvedRoot] = synthetic
-        } else if (headIds.isNotEmpty() && resolvedRoot in sprites) {
+        } else if ((headIds.isNotEmpty() || effectIds.isNotEmpty()) && resolvedRoot in sprites) {
             val usedIds = HashSet<Int>().apply {
                 addAll(shapeTags.keys)
                 addAll(morphTags.keys)
                 addAll(spriteTags.keys)
                 addAll(bitmapTags.keys)
             }
+            val effectSprites = effectIds.filter { it in sprites }
             val stage = composeStageRoot(
                 bodyId = resolvedRoot,
                 headIds = headIds.filter { it in sprites },
+                effectIds = effectSprites,
                 sprites = sprites,
                 stageOps = stageOps,
                 usedIds = usedIds,
@@ -196,6 +213,7 @@ internal object SwfParser {
             if (stage != null) {
                 sprites[stage.id] = stage
                 rootCharId = stage.id
+                effectMovieComposed = effectSprites.isNotEmpty()
             }
         }
 
@@ -207,11 +225,15 @@ internal object SwfParser {
             morphs = morphs,
             bitmaps = bitmaps,
             jpegTables = jpegTables,
+            effectMovieComposed = effectMovieComposed,
         )
     }
 
+    /** 合成舞台根里的一个摆放条目：指定它在舞台根的第几帧放入。 */
+    private data class ComposedPart(val startFrame: Int, val place: SwfPlaceOp)
+
     /**
-     * 把身体根精灵与拆出来的头部精灵按主时间轴第一帧的摆放合成一个舞台根。
+     * 把身体根精灵与拆出来的头部 / 效果精灵合成一个舞台根。
      *
      * 盘盘鸡 / 猫猫盘及其进化形态把身体和头拆成 `XxxDefenseMovie` 与 `XxxHeadMovie` 两个角色，
      * 主时间轴同帧把两者叠在不同深度上；原先只取身体精灵作根，头就丢了。舞台根第一帧按主时间轴
@@ -222,15 +244,21 @@ internal object SwfParser {
      * 身体与头精灵共享同一角色坐标系（两者内部形状都画在角色原点附近，猫猫盘主时间轴也直接把二者
      * 摆在同一位置）；盘盘鸡三个形态的主时间轴把头部摆在身体右侧（x 偏移 1500~2000 twips），
      * 直接采信会让头与身体完全分离，因此头部矩阵统一沿用身体精灵的舞台矩阵。
+     *
+     * 百变蛇三个形态把变身光环拆成独立的 `ReplaceEffectMovie` 精灵：主时间轴把效果摆在身体左侧
+     * 约 240px 处，但身体精灵尾部（第 21~46 帧）内嵌了一份与效果逐帧一致、alpha=0 的占位副本，
+     * 两者使用同一角色坐标且从第 21 帧起对齐；因此效果同样沿用身体的舞台矩阵，并从身体周期
+     * 的尾部起播，到周期结束时随根循环复位。
      */
     private fun composeStageRoot(
         bodyId: Int,
         headIds: List<Int>,
+        effectIds: List<Int>,
         sprites: Map<Int, SwfSprite>,
         stageOps: List<SwfTimelineOp>,
         usedIds: Set<Int>,
     ): SwfSprite? {
-        if (headIds.isEmpty()) return null
+        if (headIds.isEmpty() && effectIds.isEmpty()) return null
         val bodySprite = sprites[bodyId] ?: return null
         val placed = LinkedHashMap<Int, SwfPlaceOp>()
         for (op in stageOps) {
@@ -239,21 +267,24 @@ internal object SwfParser {
                 is SwfRemoveOp -> placed.remove(op.depth)
             }
         }
-        val parts = ArrayList<SwfPlaceOp>()
+        val parts = ArrayList<ComposedPart>()
         val bodyPlacement = placed.values.firstOrNull { it.charId == bodyId }
-        // 头部与身体同属一个角色坐标系，统一用身体的舞台矩阵定位
+        // 头部、效果与身体同属一个角色坐标系，统一用身体的舞台矩阵定位
         val partMatrix = bodyPlacement?.matrix ?: SwfMatrix.Identity
         parts.add(
-            SwfPlaceOp(
-                depth = bodyPlacement?.depth ?: 1,
-                move = false,
-                charId = bodyId,
-                matrix = partMatrix,
-                colorTransform = bodyPlacement?.colorTransform,
-                ratio = null,
-                clipDepth = bodyPlacement?.clipDepth,
-                filters = bodyPlacement?.filters,
-                blendMode = bodyPlacement?.blendMode,
+            ComposedPart(
+                startFrame = 0,
+                place = SwfPlaceOp(
+                    depth = bodyPlacement?.depth ?: 1,
+                    move = false,
+                    charId = bodyId,
+                    matrix = partMatrix,
+                    colorTransform = bodyPlacement?.colorTransform,
+                    ratio = null,
+                    clipDepth = bodyPlacement?.clipDepth,
+                    filters = bodyPlacement?.filters,
+                    blendMode = bodyPlacement?.blendMode,
+                ),
             ),
         )
         var insertDepth = (placed.values.maxOfOrNull { it.depth } ?: 1) + 1
@@ -263,33 +294,67 @@ internal object SwfParser {
             frameCount = lcmFrames(frameCount, headSprite.frames.size)
             val headPlacement = resolveHeadPlacement(headId, headSprite, placed)
             parts.add(
-                SwfPlaceOp(
-                    depth = headPlacement?.depth ?: insertDepth++,
-                    move = false,
-                    charId = headId,
-                    matrix = partMatrix,
-                    colorTransform = headPlacement?.colorTransform,
-                    ratio = null,
-                    clipDepth = headPlacement?.clipDepth,
-                    filters = headPlacement?.filters,
-                    blendMode = headPlacement?.blendMode,
+                ComposedPart(
+                    startFrame = 0,
+                    place = SwfPlaceOp(
+                        depth = headPlacement?.depth ?: insertDepth++,
+                        move = false,
+                        charId = headId,
+                        matrix = partMatrix,
+                        colorTransform = headPlacement?.colorTransform,
+                        ratio = null,
+                        clipDepth = headPlacement?.clipDepth,
+                        filters = headPlacement?.filters,
+                        blendMode = headPlacement?.blendMode,
+                    ),
                 ),
             )
         }
-        val ops = ArrayList<SwfPlaceOp>(parts.size)
+        for (effectId in effectIds) {
+            val effectSprite = sprites[effectId] ?: continue
+            val activeFrames = effectActiveFrames(effectSprite)
+            if (activeFrames <= 0) continue
+            // 效果占身体周期的尾部：与身体内嵌的 alpha=0 占位副本对齐（如百变蛇 47 帧里从第 21 帧起）
+            val startFrame = (frameCount - activeFrames).coerceAtLeast(0)
+            parts.add(
+                ComposedPart(
+                    startFrame = startFrame,
+                    place = SwfPlaceOp(
+                        depth = insertDepth++,
+                        move = false,
+                        charId = effectId,
+                        matrix = partMatrix,
+                        colorTransform = null,
+                        ratio = null,
+                        clipDepth = null,
+                    ),
+                ),
+            )
+        }
+        val ops = ArrayList<ComposedPart>(parts.size)
         var lastDepth = 0
-        for (part in parts.sortedBy { it.depth }) {
-            val depth = if (part.depth > lastDepth) part.depth else lastDepth + 1
+        for (part in parts.sortedBy { it.place.depth }) {
+            val depth = if (part.place.depth > lastDepth) part.place.depth else lastDepth + 1
             lastDepth = depth
-            ops.add(if (depth == part.depth) part else part.copy(depth = depth))
+            val place = if (depth == part.place.depth) part.place else part.place.copy(depth = depth)
+            ops.add(ComposedPart(part.startFrame, place))
         }
         var stageId = (usedIds.maxOrNull() ?: 0) + 1
         while (stageId in usedIds) stageId++
-        val frames = ArrayList<List<SwfTimelineOp>>(frameCount.coerceAtLeast(1))
-        frames.add(ops)
-        for (i in 1 until frameCount) frames.add(emptyList())
+        val totalFrames = frameCount.coerceAtLeast(1)
+        val frames = ArrayList<List<SwfTimelineOp>>(totalFrames)
+        for (frame in 0 until totalFrames) {
+            frames.add(ops.filter { it.startFrame == frame }.map { it.place })
+        }
         return SwfSprite(stageId, frames)
     }
+
+    /**
+     * 效果精灵的有效帧数：到最后一个仍带时间轴操作的帧（含末尾的移除帧）为止，
+     * 忽略导出残留的尾部空帧，避免影响效果在身体周期里的起始帧对齐。
+     */
+    private fun effectActiveFrames(sprite: SwfSprite): Int =
+        sprite.frames.indexOfLast { it.isNotEmpty() } + 1
 
     /**
      * 头部精灵在主时间轴上的摆放条目，只取深度与颜色变换 / 滤镜。通常主时间轴直接摆放头部精灵；

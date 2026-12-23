@@ -100,8 +100,10 @@ internal object FrozenSmoothieCard : DefenseCard {
     override val warning: String = "此卡片已绝版"
 
     override val notes: String = """
-        ## 附加说明
-        - 可与**二转**冰激凌互相冷却、无限刷新
+        ## 讲故事
+        - 耗能300，特性均同现在的二转冰激凌
+        - [火山岛远征]时期产物、由配方和材料制作（奶油、巧克力、冰沙），现已绝版
+        - 可与现在的[极寒冰沙]共同携带，相互冷却，无限刷新
     """.trimIndent()
 
     override val relatedCards: List<RelatedCard> = emptyList()

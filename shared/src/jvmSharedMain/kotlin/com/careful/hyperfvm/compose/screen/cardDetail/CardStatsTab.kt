@@ -1016,10 +1016,8 @@ private fun SkillSection(
         attackSpeeds = attackSpeeds,
         productionInputs = productionInputs,
     )
-    // 星穹马这类一个技能提升两项、又没有拆成多列的，`skill_detail` 里逐行列出；
-    // 表头只放得下一个名字，多出来的说明补在表尾。产能卡与糖人马的多行名
-    // 已经在列头里（糖人马是糖人马间隔 / 小糖马间隔两列），这里只跟一句取整方式
-    // 之类的补充说明。
+    // 多行技能已经按 series 在列头里逐行写名（产能卡、糖人马、星穹马、奥西里斯神使等）；
+    // 单行技能若 `detail` 与 `title` 不同（如取整方式之类的补充说明），在表尾另起一段文字。
     if (skill.detail.isNotEmpty() && skill.detail != skill.title) {
         Text(
             text = skill.detail,

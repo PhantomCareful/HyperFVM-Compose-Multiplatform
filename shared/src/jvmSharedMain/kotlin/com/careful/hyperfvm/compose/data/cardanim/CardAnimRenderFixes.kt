@@ -15,13 +15,16 @@ internal object RenderFix {
     /** DefineBitsLossless2 format 3（8-bit 调色板）位图解码修复。 */
     const val Lossless2Palette = 1 shl 0
 
+    /** 把独立的 `ReplaceEffectMovie` 效果精灵合并进舞台根的修复（如百变蛇三个形态）。 */
+    const val EffectMovie = 1 shl 1
+
     /** 当前渲染器已包含的全部修复位。 */
-    const val Current = Lossless2Palette
+    const val Current = Lossless2Palette or EffectMovie
 }
 
 /** 该 SWF 的渲染内容涉及哪些修复位；只看解析后可达、实际会被绘制的位图。 */
 internal fun swfRenderFixes(movie: SwfMovie): Int {
-    var fixes = 0
+    var fixes = if (movie.effectMovieComposed) RenderFix.EffectMovie else 0
     for (def in movie.bitmaps.values) {
         if (def.code == 36 && def.payload.size > 2 && (def.payload[2].toInt() and 0xFF) == 3) {
             fixes = fixes or RenderFix.Lossless2Palette
@@ -76,4 +79,17 @@ internal val LegacyPaletteHexIds: Set<String> = setOf(
     "11120210",
     "1112021e",
     "1112021f",
+)
+
+/**
+ * schema 7 早期缓存里由身体与 `ReplaceEffectMovie` 两个精灵组成、但只提取了第一段身体
+ * 精灵（缺少第二段变身光环）的形态（SWF hex id 的小写裸串）。
+ *
+ * 旧解析器没有产出效果精灵，state 里的 features 不会带 [RenderFix.EffectMovie] 位，
+ * 无法按位失效；这三个百变蛇形态在旧缓存里结尾大段空白且缺效果，读取时直接判定失效重建。
+ */
+internal val LegacyEffectMovieHexIds: Set<String> = setOf(
+    "11390730",
+    "1139073e",
+    "1139073f",
 )
