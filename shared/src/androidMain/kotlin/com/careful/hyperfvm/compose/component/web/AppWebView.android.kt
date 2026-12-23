@@ -222,6 +222,9 @@ private val DesktopViewportScript = """
  * 并由 [DesktopViewportScript] 把视口固定为桌面宽度；切换后自动重载当前页，首次建页则按
  * 当前模式直接以对应 UA 加载。
  *
+ * 下载请求（附件、安装包、blob / data 下载等）一律静默拦截：内置浏览器用于在网页内
+ * 完成操作，不弹下载确认、不交给外部浏览器、不弹失败提示，页面停留在原页面。
+ *
  * 视口修补脚本（[ViewportHeightFixScript]）优先在文档起点注入：等进度回调时首次排版
  * 往往已经完成，首帧会先按 vh=0 的塌陷布局画出来。旧内核不支持文档起点脚本时，
  * 退回进度回调注入。
@@ -543,6 +546,23 @@ private fun AppWebViewContent(
                         if (!request.isForMainFrame) return
                         val message = error.description?.toString()?.takeIf { it.isNotBlank() }
                         currentError.value(message ?: "网页加载失败")
+                    }
+                }
+                // 下载请求一律静默拦截：空实现吞掉下载，WebView 不会跳出页面，也不弹提示。
+                setDownloadListener { _, _, _, _, _ ->
+                    // 部分内核会先把下载链接当成主框架导航回调 onPageStarted，下载被接管后
+                    // 不会再回调 onPageFinished：把这次没提交的导航收尾，收起进度条、
+                    // 当前地址回到仍显示在屏幕上的页面，界面不会卡在加载中。
+                    if (!session.navigationCommitted && session.pendingUrl != null) {
+                        val visibleUrl = session.lastCommittedUrl
+                        session.pendingUrl = null
+                        session.navigationCommitted = true
+                        session.anchorValid = false
+                        if (!visibleUrl.isNullOrEmpty()) session.lastUrl = visibleUrl
+                        // 丢弃这次中断导航后续补发的进度回调，由这里统一收尾到 100。
+                        loadStopped.value = true
+                        currentStarted.value(visibleUrl.orEmpty())
+                        currentProgress.value(100)
                     }
                 }
                 webChromeClient = object : WebChromeClient() {

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.careful.hyperfvm.compose.component.dialog.OpenUrlFailedMessage
 import com.careful.hyperfvm.compose.component.dialog.openUrl
 import com.careful.hyperfvm.compose.component.web.AppWebView
 import com.careful.hyperfvm.compose.component.web.WebLoadFailed
@@ -43,7 +41,6 @@ import com.careful.hyperfvm.compose.ui.AppDialog
 import com.careful.hyperfvm.compose.ui.AppDialogButton
 import com.careful.hyperfvm.compose.ui.AppDialogButtonRole
 import com.careful.hyperfvm.compose.ui.theme.isInDarkTheme
-import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -65,7 +62,10 @@ private const val ReadableLuminanceThreshold = 0.5f
 /**
  * 通用的内置网页浏览页：整页内嵌 [initialUrl]（美食数据站与公会页的网页入口共用）。
  *
- * 所有网页浏览都在本页的同一个 WebView 里完成：页内跳转都不再压新页面。
+ * 所有网页浏览都在本页的同一个 WebView 里完成：页内跳转都不再压新页面；页面请求
+ * 唤起外部应用时，已安装就直接调起，未安装则静默拦截，由网页自己降级（如切到下载
+ * 引导页）；页面发起的下载请求（附件、安装包等）由 [AppWebView] 静默拦截，
+ * 整个流程不弹任何提示。
  * 系统返回键先沿网页历史后退，退到头再弹「二次确认」，确认后才调用 [onBack]；
  * 顶栏左上角返回不参与网页历史，点击直接弹退出确认（[exitConfirmSummary]）。
  *
@@ -108,19 +108,11 @@ fun InAppBrowserScreen(
     var desktopMode by remember { mutableStateOf(false) }
     // 主框架加载进度：0..100；-1 表示当前没有加载中，顶栏下的细进度条不显示。
     var loadProgress by remember { mutableIntStateOf(-1) }
-    // 外部应用唤起失败后的统一提示：延时弹出；期间网页若开始加载新地址（页面通常在
-    // 未安装 App 时自行跳转下载页）就撤销。多次失败共用这一条提示，不会连弹。
-    var failureNoticeToken by remember { mutableIntStateOf(0) }
     // 同一地址可能被主框架与隐藏 iframe 同时触发，短时间内的重复请求只尝试一次。
     val externalRequests = remember { ExternalRequestGate() }
     // 加载中（0..99）：进度条显示、底栏刷新按钮显示为停止加载。
     val isLoading = loadProgress in 0..99
     val goBackOrExit: () -> Unit = { if (webCanGoBack) backToken += 1 else showExitConfirm = true }
-    LaunchedEffect(failureNoticeToken) {
-        if (failureNoticeToken == 0) return@LaunchedEffect
-        delay(ExternalLaunchFailureNoticeDelayMillis)
-        toaster.show(OpenUrlFailedMessage)
-    }
     val progressFraction by animateFloatAsState(
         targetValue = loadProgress.coerceAtLeast(0) / 100f,
         animationSpec = tween(WebProgressTweenMillis),
@@ -209,9 +201,8 @@ fun InAppBrowserScreen(
                 },
                 onToggleDesktopMode = {
                     desktopMode = !desktopMode
-                    // 切换后 AppWebView 会自动重载当前页：先撤掉失败层与待弹的唤起失败提示。
+                    // 切换后 AppWebView 会自动重载当前页：先撤掉失败层。
                     error = null
-                    failureNoticeToken = 0
                     toaster.show(if (desktopMode) "开启电脑模式" else "关闭电脑模式")
                 },
                 onOpenBrowser = { openUrl(env, toaster, currentUrl) },
@@ -266,29 +257,22 @@ fun InAppBrowserScreen(
                 stopToken = stopToken,
                 darkTheme = darkTheme,
                 desktopMode = desktopMode,
-                onShouldNavigate = { target, isMainFrame ->
+                onShouldNavigate = { target, _ ->
                     when {
                         // 留在本页的地址：http(s) 照常加载；about:/data:/javascript:/blob: 等是
                         // 页面内部地址，不是外部应用请求，交给 WebView 自己处理。
                         isWebOwnedUrl(target) -> WebNavigationDecision.Allow
                         // 其余全部按「请求跳转外部应用」统一处理，主框架与子框架（隐藏 iframe）一致。
                         !externalRequests.shouldAttempt(target) -> WebNavigationDecision.Consume
-                        env.openUrl(target) -> {
-                            // 外部应用已调起，撤销此前排队中的失败提示。
-                            failureNoticeToken = 0
-                            WebNavigationDecision.Consume
-                        }
+                        env.openUrl(target) -> WebNavigationDecision.Consume
                         else -> {
-                            // 打不开：优先用网页声明的降级地址（如 intent:// 的
-                            // browser_fallback_url），在当前 WebView 里直接打开下载页。
+                            // 未安装对应应用：静默拦截，不弹任何提示，由网页自己降级。
+                            // 网页声明了降级地址（如 intent:// 的 browser_fallback_url）时，
+                            // 在当前 WebView 里直接打开；否则很多页面会自行切到下载引导界面。
                             val fallback = env.fallbackUrlFor(target)
                             if (fallback != null) {
-                                failureNoticeToken = 0
                                 WebNavigationDecision.Load(fallback)
                             } else {
-                                // 没有降级地址：主框架请求稍后给一条通用提示（页面若自行
-                                // 跳走会撤销）；子框架多是隐藏探测 / 唤起，静默交给页面兜底。
-                                if (isMainFrame) failureNoticeToken += 1
                                 WebNavigationDecision.Consume
                             }
                         }
@@ -296,8 +280,6 @@ fun InAppBrowserScreen(
                 },
                 onTitleChanged = {},
                 onPageStarted = { startedUrl ->
-                    // 页面开始加载（含未安装 App 时页面自行跳转下载页）：撤销尚未弹出的失败提示。
-                    failureNoticeToken = 0
                     if (startedUrl.isNotEmpty()) currentUrl = startedUrl
                     error = null
                     loadProgress = 0
@@ -355,7 +337,7 @@ private fun Color.readableContentColor(): Color =
 
 /**
  * 外部应用唤起去重：网页的「App 内打开」常同时用主框架跳转与隐藏 iframe 触发（或重试），
- * 同一个 scheme 在极短时间内只尝试调起一次，避免同一次操作重复拉起应用与重复失败提示。
+ * 同一个 scheme 在极短时间内只尝试调起一次，避免同一次操作重复拉起应用。
  */
 private class ExternalRequestGate {
     private var lastScheme: String? = null
@@ -386,9 +368,6 @@ private fun isWebOwnedUrl(url: String): Boolean =
         // 页面无权访问本地文件 / 内容提供者，也不该把这类地址丢给外部程序。
         url.startsWith("file:", ignoreCase = true) ||
         url.startsWith("content:", ignoreCase = true)
-
-/** 主框架唤起外部应用失败后，等页面自行兜底（跳转下载页等）的等待时长。 */
-private const val ExternalLaunchFailureNoticeDelayMillis = 2500L
 
 /** 同一 scheme 重复唤起请求的去重窗口。 */
 private const val DuplicateExternalRequestWindowMillis = 800L
