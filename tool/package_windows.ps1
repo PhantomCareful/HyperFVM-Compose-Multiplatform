@@ -1,4 +1,4 @@
-# 一键打包 Windows 安装包双包：
+﻿# 一键打包 Windows 安装包双包：
 #   1. 含公会页的完整包   → desktop\build\compose\binaries\main-release\inno\HyperFVM-Windows-Consortia.exe
 #   2. 不含公会页（也不含其任何代码）的精简包 → 同目录 HyperFVM-Windows.exe
 #

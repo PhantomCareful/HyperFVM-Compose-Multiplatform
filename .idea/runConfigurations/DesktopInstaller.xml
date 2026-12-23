@@ -10,7 +10,7 @@
       </option>
       <option name="taskNames">
         <list>
-          <option value=":desktop:packageInnoSetup" />
+          <option value=":packageWindowsBoth" />
         </list>
       </option>
       <option name="vmOptions" />

@@ -1,16 +1,16 @@
 <component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="Android：打正式版安装包" type="GradleRunConfiguration" factoryName="Gradle">
+  <configuration default="false" name="Android：打包正式版安装包（双包）" type="GradleRunConfiguration" factoryName="Gradle">
     <ExternalSystemSettings>
       <option name="executionName" />
       <option name="externalProjectPath" value="$PROJECT_DIR$" />
       <option name="externalSystemIdString" value="GRADLE" />
-      <option name="scriptParameters" value="-PreleaseBuild" />
+      <option name="scriptParameters" value="" />
       <option name="taskDescriptions">
         <list />
       </option>
       <option name="taskNames">
         <list>
-          <option value=":androidRelease" />
+          <option value=":packageAndroidBoth" />
         </list>
       </option>
       <option name="vmOptions" />

@@ -27,16 +27,58 @@ val fraudAuthKey = localProperties.getProperty("fraud.authKey").orEmpty()
 val appVersionName = providers.gradleProperty("app.versionName").get()
 val configuredVersionCode = providers.gradleProperty("app.versionCode").get().toInt()
 
+// 当前打包变体（含公会页 / 精简包）：与根、:shared、:desktop 的判定逻辑一致。
+val extraFeaturePrivateEntry = rootProject.file(
+    "shared/src/extraFull/kotlin/com/careful/hyperfvm/compose/navigation/OptionalMainTabEntry.kt",
+)
+val extraFeatureProperty = providers.gradleProperty("hyperfvm.extraFeature").orNull?.toBooleanStrictOrNull()
+val releaseVariant = if (extraFeatureProperty ?: extraFeaturePrivateEntry.isFile) "consortia" else "lite"
+
 // 打正式版（AndroidRelease 运行配置会带 -PreleaseBuild）：本次构建的 versionCode 自动 +1，
 // 并回写 gradle.properties，下一次构建沿用新号；数据包版本与它无关。
+// 公会包与无公会包同一轮发布必须同号：第一包分配新号后把「新号 + 变体」记进配对文件，
+// 紧接着打另一个变体时沿用该号并清掉配对，两包共用一个 versionCode。
+// 打包脚本的首轮额外带 -Phyperfvm.newRelease，强制开启新一轮发布（不沿用遗留配对）。
 val releaseBuild = providers.gradleProperty("releaseBuild").isPresent
+val releaseNewVersion = providers.gradleProperty("hyperfvm.newRelease").isPresent
+val releasePairingFile = layout.projectDirectory.file("release/.release-version-pairing").asFile
 val appVersionCode = if (releaseBuild) {
-    val next = nextVersionCode(configuredVersionCode)
-    writeVersionCode(next)
-    logger.lifecycle("正式版版本号：$configuredVersionCode -> $next")
-    next
+    val pending = readReleasePairing()
+    if (!releaseNewVersion && pending != null &&
+        pending.first == configuredVersionCode && pending.second != releaseVariant
+    ) {
+        releasePairingFile.delete()
+        logger.lifecycle("正式版版本号：沿用双包配对的 $configuredVersionCode")
+        configuredVersionCode
+    } else {
+        val next = nextVersionCode(configuredVersionCode)
+        writeVersionCode(next)
+        writeReleasePairing(next, releaseVariant)
+        logger.lifecycle("正式版版本号：$configuredVersionCode -> $next")
+        next
+    }
 } else {
     configuredVersionCode
+}
+
+/**
+ * 读取上一轮正式版配对状态（已分配的 versionCode + 首个打包变体）。
+ * 只认版本号与当前配置一致的状态；文件缺失、损坏或配置被改过都视为没有配对。
+ */
+fun readReleasePairing(): Pair<Int, String>? {
+    if (!releasePairingFile.isFile) return null
+    val lines = releasePairingFile.readLines()
+    val version = lines.firstOrNull { it.startsWith("versionCode=") }
+        ?.substringAfter('=')?.toIntOrNull() ?: return null
+    val variant = lines.firstOrNull { it.startsWith("variant=") }
+        ?.substringAfter('=')?.takeIf { it.isNotBlank() } ?: return null
+    return version to variant
+}
+
+/** 记录本轮新分配的版本号与首个打包变体，供另一个变体复用后清除。 */
+fun writeReleasePairing(version: Int, variant: String) {
+    releasePairingFile.parentFile?.mkdirs()
+    releasePairingFile.writeText("versionCode=$version\nvariant=$variant\n")
 }
 
 /** 日期式版本号 +1：同日递增当日序号，跨天换成「当天日期 + 01」，始终比旧值大。 */

@@ -44,11 +44,87 @@ val releaseMetadataName = if (extraFeatureEnabled) {
     "HyperFVM-Android.output-metadata.json"
 }
 
+// Android 正式版双包一键入口：调用 tool/package_android.ps1 依次打含公会页的完整包与无公会页的精简包，
+// 两包共用同一个 versionCode（配对逻辑见 app/build.gradle.kts）。
+// 单变体仍可用 :androidRelease -PreleaseBuild -Phyperfvm.extraFeature=true/false 单独打包。
+tasks.register("packageAndroidBoth") {
+    group = "release"
+    description = "一键打包 Android 正式版双包（含公会页 + 无公会页，两包版本号相同）"
+    doLast { runPackagingScript("tool/package_android.ps1", "package-android.log") }
+}
+
+// Windows 双包一键入口：与 Android 一样调用 PowerShell 脚本依次生成公会包与无公会包。
+tasks.register("packageWindowsBoth") {
+    group = "compose desktop"
+    description = "一键生成 Windows 双包安装包（含公会页 + 无公会页）"
+    doLast { runPackagingScript("tool/package_windows.ps1", "package-windows.log") }
+}
+
+/**
+ * 在独立进程里运行打包脚本，并把脚本（含内层 Gradle）的输出实时转发到 Run 面板。
+ *
+ * 不用 Gradle 的 Exec 任务：脚本内部会再次调用 gradlew，内层拉起的 Kotlin 编译守护进程
+ * 会长期存活并继承 Exec 的输出管道，导致外层任务一直等不到管道关闭、Run 面板永远不结束。
+ * 这里把子进程输出直接重定向到日志文件（守护进程只占文件句柄），再另起线程 tail 日志。
+ */
+fun runPackagingScript(script: String, logName: String) {
+    val scriptFile = rootProject.file(script)
+    val logFile = layout.buildDirectory.file("tmp/$logName").get().asFile
+    logFile.parentFile.mkdirs()
+    logFile.writeText("")
+    val scriptPath = scriptFile.absolutePath.replace("'", "''")
+    val psCommand =
+        "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new(\$false); & '$scriptPath'"
+    val process = ProcessBuilder(
+        "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psCommand,
+    )
+        .directory(rootDir)
+        .redirectErrorStream(true)
+        .redirectOutput(logFile)
+        .start()
+
+    var offset = 0L
+    val pump = Thread {
+        try {
+            while (true) {
+                val length = logFile.length()
+                if (length > offset) {
+                    val bytes = logFile.readBytes()
+                    // 只输出完整的行，避免多字节 UTF-8 字符刚好被截断时出现乱码。
+                    var end = bytes.size
+                    while (end > offset && bytes[end - 1] != '\n'.code.toByte()) end--
+                    if (end > offset) {
+                        print(String(bytes, offset.toInt(), end - offset.toInt(), Charsets.UTF_8))
+                        System.out.flush()
+                        offset = end.toLong()
+                    }
+                }
+                if (!process.isAlive && logFile.length() <= offset) break
+                Thread.sleep(200)
+            }
+        } catch (_: InterruptedException) {
+        } catch (_: Throwable) {
+        }
+    }
+    pump.isDaemon = true
+    pump.start()
+    val exitCode = process.waitFor()
+    pump.join(5_000)
+    val remaining = logFile.readBytes()
+    if (remaining.size > offset) {
+        print(String(remaining, offset.toInt(), remaining.size - offset.toInt(), Charsets.UTF_8))
+        System.out.flush()
+    }
+    if (exitCode != 0) {
+        throw GradleException("打包脚本 $script 执行失败（退出码 $exitCode），完整日志见 $logFile")
+    }
+}
+
 // Android 正式版：:app:assembleRelease 的壳，构建完把 APK 复制到 app/release/（沿用向导的输出位置）。
-// versionCode +1 由 :app 在带 -PreleaseBuild 时自动完成，见 app/build.gradle.kts。
+// versionCode 自动 +1 与公会/无公会双包同号配对由 :app 在带 -PreleaseBuild 时完成，见 app/build.gradle.kts。
 tasks.register("androidRelease") {
     group = "release"
-    description = "打包 Android 正式版 APK（versionCode 自动 +1，产物复制到 app/release）"
+    description = "打包单个 Android 正式版 APK（versionCode 自动 +1，公会/无公会双包同号，产物复制到 app/release）"
     dependsOn(":app:assembleRelease")
     val apkDir = layout.projectDirectory.dir("app/build/outputs/apk/release").asFile
     val pickupDir = layout.projectDirectory.dir("app/release").asFile
