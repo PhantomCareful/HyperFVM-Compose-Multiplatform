@@ -3,6 +3,7 @@ package com.careful.hyperfvm.compose.data.cardDetail
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AngelPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary10FireworksCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary11BoxCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary13TimeMachineCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary15MonkeyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary7CandleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary8CakeCard
@@ -61,6 +62,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChristmasParcelCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChronosEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ClothoEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CloudHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoconutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeeCupCard
@@ -264,6 +266,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.ShotgunCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShuangShuangSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SmallStoveCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SnakeSoupPotCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SnakeWineCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SnowballRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SodaBubbleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SorbetEggBoilerCard
@@ -750,6 +753,16 @@ internal object CardLibrary {
      * 与星穹马、奥西里斯神使的「附加说明」按 emoji 规则保存在小贴士；转职变化（前摇 / 作用范围 / 检索范围 /
      * 变身数量 / 复活数量 / 复活等）拆进人话解释，符文马的一转拆为单独一条长说明。
      * 十张卡都没有食神谱、图鉴与真爱结晶。
+     * 「强力辅助类/冷却&复制&变星/C.星级变换」的 3 张卡（普通卡 13周年时光机 + 金卡克洛托神使 +
+     * 生肖卡蛇蛇酒）：都没有攻击力星级表，不做攻击力计算、不挂拐卡槽位；星级表都是冷却时间。
+     * 13周年时光机不支持技能、没有凭证与分解兑换数据；克洛托神使与蛇蛇酒的技能都是「持续时间」，
+     * 克洛托神使是金卡，分解兑换用神谕之石（18 行，本体与技能书全 0、三转凭证分解 16、
+     * 四转凭证兑换列照录 98、终转凭证与进化凭证 x12101600 全 0）；蛇蛇酒是生肖卡，分解兑换用
+     * 生肖宝珠（12 行，本体 5/15/39、一转凭证分解 5、二转凭证分解 8，技能书 x12266310..x12266340
+     * 与兑换列全 0，照录）。蛇蛇酒与 13周年时光机是克洛托神使的两张原材料（金卡页列二转形态），
+     * 三张通过「相关卡片」互跳。转职变化（前摇 / 作用范围）拆进人话解释；三张卡「变星机制说明」
+     * 原表里用「- 不转 / - 一转」等隔开的小表统一改成 `### X转` 三级标题，表格原文保留；
+     * 「附加说明」按 emoji 规则保存在小贴士。三张卡都没有食神谱、图鉴与真爱结晶。
      * 「杂项类/吞噬类」的 5 张卡（普通卡汉堡包 / 贪食蛙 / 香辣年糕蟹 + 生肖卡吞噬龙 + 金卡混沌神使）：
      * 星级数据都是「消化时间」，靠消化时间工作，吞噬类没有拐卡数据，不挂拐卡槽位、不做攻击力计算。
      * 香辣年糕蟹与吞噬龙的二转形态是金卡混沌神使的合成材料，三张通过「相关卡片」互跳
@@ -1242,6 +1255,12 @@ internal object CardLibrary {
         ShapeshiftSnakeCard, // 百变蛇
         StarDomeHorseCard, // 星穹马
         RuneHorseCard, // 符文马
+        // 强力辅助类/冷却&复制&变星/C.星级变换：共 3 张卡（普通卡 13周年时光机 + 金卡克洛托神使 +
+        // 生肖卡蛇蛇酒）；星级表都是冷却时间，没有攻击力星级表、不做攻击力计算、不挂拐槽位。
+        // 蛇蛇酒与 13周年时光机是克洛托神使的材料卡，三张通过「相关卡片」互跳。
+        Anniversary13TimeMachineCard, // 13周年时光机
+        ClothoEnvoyCard, // 克洛托神使
+        SnakeWineCard, // 蛇蛇酒
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包
