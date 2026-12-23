@@ -1305,6 +1305,9 @@ internal object CardLibrary {
         SubmachineThreeLineRackCard, // 子母三线酒架
     )
 
+    /** 已有详情页的卡片数量：按卡计，不是按转职形态计（主界面「防御卡」底栏角标用）。 */
+    val count: Int get() = cards.size
+
     /**
      * 形态卡图 → 所属卡。
      *

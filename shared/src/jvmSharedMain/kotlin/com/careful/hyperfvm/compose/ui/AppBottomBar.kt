@@ -27,6 +27,7 @@ import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.data.settings.isLiquidGlassBar
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.ui.theme.isInDarkTheme
+import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
 import top.yukonga.miuix.kmp.basic.FloatingToolbarDefaults
@@ -34,6 +35,7 @@ import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarDisplayMode
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationItem
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -72,12 +74,30 @@ private fun compactBarWidth(itemCount: Int): Dp? =
  *
  * [icon] 是基础 24dp 图标，给轻透磨砂的导航栏；[glassIcon] 取 28dp 的 Glass 图标集，
  * 给柔光玻璃的底栏——玻璃组件按 28dp 画布设计，塞 24dp 图标会显小。
+ * [badge] 是图标右上角的角标内容，主界面「防御卡」用它显示已有详情页的卡片数量；
+ * 二级页面底栏不挂角标，保持默认的 null 即可。
  */
 class AppBottomBarItem(
     val label: String,
     val icon: ImageVector,
     val glassIcon: ImageVector,
+    val badge: (@Composable () -> Unit)? = null,
 )
+
+/**
+ * 导航项的数字角标：primaryContainer 实心底 + onPrimaryContainer 文字，
+ * 对齐 KernelSU 悬浮底栏的 Accent 角标（比 primary 浅一点），不沿用 [Badge] 默认的 error 红。
+ */
+@Composable
+internal fun AppNavBadge(count: Int) {
+    if (count <= 0) return
+    Badge(
+        containerColor = MiuixTheme.colorScheme.primaryContainer,
+        contentColor = MiuixTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Text(text = count.toString())
+    }
+}
 
 /**
  * 底栏的四种实现，切换时整体淡入淡出。
@@ -151,7 +171,9 @@ private fun GlassCapsuleBottomBar(
 ) {
     val compactWidth = compactBarWidth(items.size)
     GlassNavigationBar(
-        items = remember(items) { items.map { GlassNavigationItem(icon = it.glassIcon, label = it.label) } },
+        items = remember(items) {
+            items.map { GlassNavigationItem(icon = it.glassIcon, label = it.label, badge = it.badge) }
+        },
         selectedIndex = selectedIndex,
         onSelect = onSelect,
         backdrop = backdrop,
@@ -187,6 +209,7 @@ private fun LiquidGlassBottomBar(
         bouncy = blurActive && settings.isBouncyGlassBar,
         // 两项时胶囊按内容收窄（组件内部另有 24dp 边距，总宽对得上玻璃胶囊那档）。
         modifier = compactBarWidth(items.size)?.let { Modifier.width(it) } ?: Modifier,
+        badge = { index -> items.getOrNull(index)?.badge },
     )
 }
 
@@ -238,6 +261,7 @@ private fun FloatingBottomBar(
                     onClick = { onSelect(index) },
                     icon = item.icon,
                     label = item.label,
+                    badge = item.badge,
                 )
             }
         }
@@ -281,6 +305,7 @@ private fun FlatBottomBar(
                 onClick = { onSelect(index) },
                 icon = item.icon,
                 label = item.label,
+                badge = item.badge,
             )
         }
     }

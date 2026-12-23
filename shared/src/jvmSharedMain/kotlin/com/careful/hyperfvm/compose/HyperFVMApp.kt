@@ -79,6 +79,7 @@ import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.Toaster
 import com.careful.hyperfvm.compose.platform.supportsExpansionTransition
 import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
+import com.careful.hyperfvm.compose.data.cardDetail.CardLibrary
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankKind
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.LocalUpdateSettings
@@ -154,6 +155,7 @@ import com.careful.hyperfvm.compose.shared.ic_rodent
 import com.careful.hyperfvm.compose.shared.ic_splash_branding
 import com.careful.hyperfvm.compose.ui.AppBottomBar
 import com.careful.hyperfvm.compose.ui.AppBottomBarItem
+import com.careful.hyperfvm.compose.ui.AppNavBadge
 import com.careful.hyperfvm.compose.ui.LocalBackStackDepth
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.LocalMainTabPage
@@ -1494,6 +1496,7 @@ private fun MainNavigationRail(pagerState: PagerState) {
                 onClick = { scope.launch { pagerState.springAnimateToPage(index) } },
                 icon = tab.icon,
                 label = tab.label,
+                badge = mainTabBadge(tab),
             )
         }
     }
@@ -1518,13 +1521,32 @@ private fun MainGlassNavigationRail(
     )
 }
 
+/**
+ * 一级导航「防御卡」的角标：展示已有详情页的卡片数量（按卡计，不是转职形态数），
+ * 底栏与宽屏侧栏共用。数量只跟 [CardLibrary] 的登记表走，不需要额外的状态。
+ */
+private val DefenseCardBadge: @Composable () -> Unit = { AppNavBadge(CardLibrary.count) }
+
+/** 给一级导航项取角标：目前只有「防御卡」挂了角标，其余版块不显示。 */
+private fun mainTabBadge(slot: MainTabSlot): (@Composable () -> Unit)? =
+    if (slot is MainTabSlot.Fixed && slot.tab == MainTab.DefenseCard) DefenseCardBadge else null
+
 /** 柔光玻璃导航栏的导航项，顺序与 [MainTabSlots] 一致；图标用 28dp 的 Glass 集。 */
 private val GlassNavigationItems: List<GlassNavigationItem> =
-    MainTabSlots.map { GlassNavigationItem(icon = it.glassIcon, label = it.label) }
+    MainTabSlots.map {
+        GlassNavigationItem(icon = it.glassIcon, label = it.label, badge = mainTabBadge(it))
+    }
 
 /** 一级导航的底栏项，顺序与 [MainTabSlots] 一致；版块列表由构建确定，所以只求值一次。 */
 private val MainBottomBarItems: List<AppBottomBarItem> =
-    MainTabSlots.map { AppBottomBarItem(label = it.label, icon = it.icon, glassIcon = it.glassIcon) }
+    MainTabSlots.map {
+        AppBottomBarItem(
+            label = it.label,
+            icon = it.icon,
+            glassIcon = it.glassIcon,
+            badge = mainTabBadge(it),
+        )
+    }
 
 /**
  * 主界面底栏：四种样式（玻璃胶囊 / 液态玻璃 / 悬浮 / 贴底）与二级页面共用
