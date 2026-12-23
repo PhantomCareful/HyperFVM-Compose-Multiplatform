@@ -1,6 +1,7 @@
 package com.careful.hyperfvm.compose.component.web
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Bundle
@@ -120,6 +121,79 @@ private class ContentProbeBridge(private val onSignal: () -> Unit) {
     }
 }
 
+/** 默认 WebView UA 里取不到 Chrome 版本时，桌面 UA 使用的兜底版本。 */
+private const val FallbackDesktopChromeVersion = "120.0.0.0"
+
+/** 从默认 WebView UA 中提取 Chrome 版本号（例如 `Chrome/141.0.7390.122`）。 */
+private val ChromeVersionRegex = Regex("""Chrome/([\d.]+)""")
+
+/** 电脑模式的桌面布局视口宽度：让带 `width=device-width` 的响应式站点也按电脑宽度排版。 */
+private const val DesktopViewportWidth = 1280
+
+/**
+ * 手机模式默认 UA（含 Android / Mobile）与电脑模式桌面 UA。桌面 UA 复用默认 UA 的 Chrome
+ * 版本，避免站点把内核识别成旧版本而走降级页面。
+ */
+private class WebViewUserAgents(context: Context) {
+    val mobile: String = WebSettings.getDefaultUserAgent(context)
+    val desktop: String = buildDesktopUserAgent(mobile)
+
+    fun forMode(desktopMode: Boolean): String = if (desktopMode) desktop else mobile
+}
+
+/** 用默认 UA 的 Chrome 版本拼出 Windows 桌面 Chrome UA。 */
+private fun buildDesktopUserAgent(mobileUserAgent: String): String {
+    val chromeVersion = ChromeVersionRegex.find(mobileUserAgent)?.groupValues?.getOrNull(1)
+        ?: FallbackDesktopChromeVersion
+    return "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+        "(KHTML, like Gecko) Chrome/$chromeVersion Safari/537.36"
+}
+
+/**
+ * 电脑模式的视口修补脚本：桌面 UA 只改变服务端下发的页面，很多响应式站点仍带
+ * `width=device-width, initial-scale=1`，还常把 `minimum-scale` 锁在 1，只换 UA 排版
+ * 还是手机版；仅把 width 改成桌面宽度又会让页面按旧的初始缩放裁到屏幕外、缩不回去。
+ *
+ * 这里把所有 viewport 标签统一改成桌面宽度，按屏幕宽度算好刚好铺满的初始缩放，
+ * 同时放开最小 / 最大缩放与手势缩放：页面按电脑版布局渲染，能一屏看全，也能正常
+ * 双指缩放与拖动。页面没有 viewport 标签时不主动新建，交给 WebView 的宽视口 +
+ * loadWithOverviewMode 按默认 980px 概览，避免多出重复标签。
+ * 脚本只对桌面 UA 生效：切回手机模式重新加载后 UA 回到 Android / Mobile，脚本自动跳过。
+ */
+private val DesktopViewportScript = """
+(function(){
+  if (window.__hfDesktopViewport) return;
+  window.__hfDesktopViewport = true;
+  if (/Android|Mobile/i.test(navigator.userAgent || '')) return;
+  var layoutWidth = $DesktopViewportWidth;
+  var screenWidth = (window.screen && window.screen.width) || window.innerWidth || layoutWidth;
+  var fitScale = Math.max(0.1, Math.min(1, screenWidth / layoutWidth));
+  fitScale = Math.round(fitScale * 1000) / 1000;
+  var content = 'width=' + layoutWidth +
+    ', initial-scale=' + fitScale +
+    ', minimum-scale=0.1, maximum-scale=5, user-scalable=yes';
+  function apply(){
+    var metas = document.querySelectorAll('meta[name="viewport"]');
+    for (var i = 0; i < metas.length; i++) {
+      if (metas[i].getAttribute('content') !== content) {
+        metas[i].setAttribute('content', content);
+      }
+    }
+  }
+  try {
+    new MutationObserver(apply).observe(document, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['content']
+    });
+  } catch (e) {}
+  document.addEventListener('DOMContentLoaded', apply);
+  window.addEventListener('load', apply);
+  apply();
+})();
+""".trimIndent()
+
 /**
  * Android 侧的内嵌网页：系统 WebView + Compose 桥接。
  *
@@ -144,6 +218,10 @@ private class ContentProbeBridge(private val onSignal: () -> Unit) {
  * 把会话（当前页 + 前进后退历史）接力过去：切深浅色时页面不跳回首页。会话在每次页面
  * 加载完成时就提前保存一份：重建时旧实例的 `onDispose` 晚于新实例创建，不能指望它。
  *
+ * 电脑模式（[desktopMode]）：User-Agent 换成桌面 Chrome（[WebViewUserAgents.desktop]），
+ * 并由 [DesktopViewportScript] 把视口固定为桌面宽度；切换后自动重载当前页，首次建页则按
+ * 当前模式直接以对应 UA 加载。
+ *
  * 视口修补脚本（[ViewportHeightFixScript]）优先在文档起点注入：等进度回调时首次排版
  * 往往已经完成，首帧会先按 vh=0 的塌陷布局画出来。旧内核不支持文档起点脚本时，
  * 退回进度回调注入。
@@ -162,7 +240,8 @@ actual fun AppWebView(
     reloadToken: Int,
     backToken: Int,
     darkTheme: Boolean,
-    onShouldNavigate: (String) -> Boolean,
+    desktopMode: Boolean,
+    onShouldNavigate: (url: String, isMainFrame: Boolean) -> WebNavigationDecision,
     onTitleChanged: (String) -> Unit,
     onPageStarted: (String) -> Unit,
     onProgressChanged: (Int) -> Unit,
@@ -173,6 +252,8 @@ actual fun AppWebView(
     onCanGoForwardChanged: (Boolean) -> Unit,
     onContentColorsChanged: (topColor: Int?, bottomColor: Int?) -> Unit,
 ) {
+    val context = LocalContext.current
+    val userAgents = remember(context) { WebViewUserAgents(context) }
     // 会话状态放在 key 外：主题切换时子树重建，但当前页与历史要接力给新实例。
     val session = remember { WebViewSession() }
     // 每次主题切换都换一棵子树：旧 WebView 在 key 内被 DisposableEffect 正常销毁，
@@ -184,6 +265,8 @@ actual fun AppWebView(
             reloadToken = reloadToken,
             backToken = backToken,
             darkTheme = darkTheme,
+            desktopMode = desktopMode,
+            userAgents = userAgents,
             session = session,
             onShouldNavigate = onShouldNavigate,
             onTitleChanged = onTitleChanged,
@@ -268,8 +351,10 @@ private fun AppWebViewContent(
     reloadToken: Int,
     backToken: Int,
     darkTheme: Boolean,
+    desktopMode: Boolean,
+    userAgents: WebViewUserAgents,
     session: WebViewSession,
-    onShouldNavigate: (String) -> Boolean,
+    onShouldNavigate: (url: String, isMainFrame: Boolean) -> WebNavigationDecision,
     onTitleChanged: (String) -> Unit,
     onPageStarted: (String) -> Unit,
     onProgressChanged: (Int) -> Unit,
@@ -315,6 +400,8 @@ private fun AppWebViewContent(
     var viewportFixInjected = false
     // 记下第一次组合时的 token：首次 LaunchedEffect 与它相等，不会在建页时多刷一次。
     var lastReloadToken by remember { mutableIntStateOf(reloadToken) }
+    // 首次组合按建页时的电脑模式加载，不等同于一次模式切换，避免建页后立刻重载。
+    var lastDesktopMode by remember { mutableStateOf(desktopMode) }
     var lastBackToken by remember { mutableIntStateOf(backToken) }
     var lastForwardToken by remember { mutableIntStateOf(forwardToken) }
     var lastStopToken by remember { mutableIntStateOf(stopToken) }
@@ -343,6 +430,8 @@ private fun AppWebViewContent(
                     if (darkTheme) android.graphics.Color.BLACK else android.graphics.Color.WHITE,
                 )
                 settings.apply {
+                    // 电脑模式换成桌面 Chrome UA；手机模式用 WebView 默认 UA。
+                    userAgentString = userAgents.forMode(desktopMode)
                     javaScriptEnabled = true
                     domStorageEnabled = true
                     // 尊重网页自己的 viewport，宽屏内容按页面宽度排版而不是缩成一小块。
@@ -365,12 +454,24 @@ private fun AppWebViewContent(
                         view: WebView,
                         request: WebResourceRequest,
                     ): Boolean {
-                        // 只接管主框架导航：页面里的 iframe / 资源请求照常加载。
-                        if (!request.isForMainFrame) return false
-                        val intercept = currentNavigate.value(request.url.toString())
-                        // 放行前记下历史锚点：导航中途停止时据此退回发起前的页面。
-                        if (!intercept && !session.anchorValid) view.markNavigationAnchor(session)
-                        return intercept
+                        val url = request.url.toString()
+                        return when (val decision = currentNavigate.value(url, request.isForMainFrame)) {
+                            WebNavigationDecision.Allow -> {
+                                // 放行前记下历史锚点：导航中途停止时据此退回发起前的页面。
+                                if (request.isForMainFrame && !session.anchorValid) {
+                                    view.markNavigationAnchor(session)
+                                }
+                                false
+                            }
+                            WebNavigationDecision.Consume -> true
+                            is WebNavigationDecision.Load -> {
+                                // 原地址（如未安装应用的 intent://）不加载，改为在当前 WebView
+                                // 打开网页给出的降级地址；锚点先记好，停止时能退回原页面。
+                                if (!session.anchorValid) view.markNavigationAnchor(session)
+                                view.post { view.loadUrl(decision.url) }
+                                true
+                            }
+                        }
                     }
 
                     override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
@@ -416,6 +517,7 @@ private fun AppWebViewContent(
                         session.bundleUrl = view.url
                         session.lastUrl = view.url ?: session.lastUrl
                         // 兜底再应用一轮：晚到的样式表、水合后的重排都在脚本里自己消化。
+                        view.evaluateJavascript(DesktopViewportScript, null)
                         view.evaluateJavascript(ViewportHeightFixScript, null)
                         view.evaluateJavascript(FixDialogVhScript, null)
                         // 新文档渲染完成：补装内容变动监听（幂等）并立即取一次顶 / 底主色。
@@ -454,6 +556,7 @@ private fun AppWebViewContent(
                         // 旧内核靠这一轮赶到首屏之前。
                         if (!viewportFixInjected && newProgress in 1..99) {
                             viewportFixInjected = true
+                            view?.evaluateJavascript(DesktopViewportScript, null)
                             view?.evaluateJavascript(ViewportHeightFixScript, null)
                             // 旧内核没有文档起点脚本：尽早装上内容变动监听。
                             view?.evaluateJavascript(ContentProbeScript, null)
@@ -470,6 +573,11 @@ private fun AppWebViewContent(
                 )
                 // 视口修补脚本赶在首次排版之前就位：文档起点注入，不等进度回调。
                 if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                    WebViewCompat.addDocumentStartJavaScript(
+                        this,
+                        DesktopViewportScript,
+                        setOf("*"),
+                    )
                     WebViewCompat.addDocumentStartJavaScript(
                         this,
                         ViewportHeightFixScript,
@@ -507,6 +615,17 @@ private fun AppWebViewContent(
         if (reloadToken == lastReloadToken) return@LaunchedEffect
         lastReloadToken = reloadToken
         webView?.let { view ->
+            view.markNavigationAnchor(session)
+            view.reload()
+        }
+    }
+
+    LaunchedEffect(desktopMode) {
+        if (desktopMode == lastDesktopMode) return@LaunchedEffect
+        lastDesktopMode = desktopMode
+        webView?.let { view ->
+            // 先换 UA 再重载：页面按新 UA 重新请求，视口脚本也随之生效或跳过。
+            view.settings.userAgentString = userAgents.forMode(desktopMode)
             view.markNavigationAnchor(session)
             view.reload()
         }

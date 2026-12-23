@@ -40,11 +40,11 @@ private const val DisabledActionAlpha = 0.4f
 private const val DividerAlpha = 0.12f
 
 /**
- * 内置浏览器的底栏：后退、前进、刷新 / 停止加载、用外部浏览器打开四个动作。
+ * 内置浏览器的底栏：后退、前进、刷新 / 停止加载、电脑模式、用外部浏览器打开五个动作。
  *
  * Miuix 没有纯动作型的底栏组件（NavigationBar 系列带选中态，是导航栏不是工具栏），
  * 这里按 NavigationBar 的视觉结构拼出同款形态：surface 底色 + 顶部 HorizontalDivider +
- * 56dp 行高 + 均分四格的点击小区（内层是 miuix 默认的 40dp 圆形 IconButton，
+ * 56dp 行高 + 均分五格的点击小区（内层是 miuix 默认的 40dp 圆形 IconButton，
  * 触摸反馈与顶栏返回按钮一致）。内嵌 WebView 的页面禁用了模糊取样层，
  * 所以底栏也用实色 surface，不铺模糊 / 玻璃材质。
  *
@@ -54,7 +54,9 @@ private const val DividerAlpha = 0.12f
  * @param canGoBack 网页历史能否后退；不能时后退按钮置灰禁用。
  * @param canGoForward 网页历史能否前进；不能时前进按钮置灰禁用。
  * @param loading 是否正在加载：true 时显示停止加载（×），false 时显示刷新。
+ * @param desktopMode 是否处于电脑模式：开启时电脑图标用主题主色高亮。
  * @param onRefreshOrStop 加载中为停止加载，否则为刷新。
+ * @param onToggleDesktopMode 切换电脑 / 手机模式，由页面负责重新加载网页并提示。
  * @param backgroundColor 底栏底色：默认主题 surface，内嵌网页按底部内容取色后传入动态色。
  * @param contentColor 底栏内容色（图标与分隔线）：随 [backgroundColor] 明暗在黑白间切换。
  */
@@ -63,9 +65,11 @@ fun WebBrowserBottomBar(
     canGoBack: Boolean,
     canGoForward: Boolean,
     loading: Boolean,
+    desktopMode: Boolean,
     onBack: () -> Unit,
     onForward: () -> Unit,
     onRefreshOrStop: () -> Unit,
+    onToggleDesktopMode: () -> Unit,
     onOpenBrowser: () -> Unit,
     backgroundColor: Color = MiuixTheme.colorScheme.surface,
     contentColor: Color = MiuixTheme.colorScheme.onBackground,
@@ -108,6 +112,14 @@ fun WebBrowserBottomBar(
                     onClick = onRefreshOrStop,
                 )
                 BrowserBarButton(
+                    icon = AppIcons.Computer,
+                    contentDescription = if (desktopMode) "关闭电脑模式" else "开启电脑模式",
+                    enabled = true,
+                    onClick = onToggleDesktopMode,
+                    // 开启电脑模式时图标用主题主色高亮，关闭时回到默认内容色。
+                    tint = if (desktopMode) MiuixTheme.colorScheme.primary else null,
+                )
+                BrowserBarButton(
                     icon = AppIcons.Link,
                     contentDescription = "用浏览器打开",
                     enabled = true,
@@ -124,8 +136,9 @@ private fun RowScope.BrowserBarButton(
     contentDescription: String,
     enabled: Boolean,
     onClick: () -> Unit,
+    tint: Color? = null,
 ) {
-    // 外层均分四格负责排版；反馈限制在内层 40dp 圆形 IconButton 上，
+    // 外层均分五格负责排版；反馈限制在内层 40dp 圆形 IconButton 上，
     // 不能把 weight / fillMaxHeight 直接加给 IconButton，否则 CircleShape 会拉成胶囊。
     Box(
         modifier = Modifier
@@ -141,6 +154,7 @@ private fun RowScope.BrowserBarButton(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 modifier = Modifier.alpha(if (enabled) 1f else DisabledActionAlpha),
+                tint = tint ?: LocalContentColor.current,
             )
         }
     }

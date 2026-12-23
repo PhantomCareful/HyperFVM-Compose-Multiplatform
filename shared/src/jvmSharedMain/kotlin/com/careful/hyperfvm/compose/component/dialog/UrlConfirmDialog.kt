@@ -157,7 +157,14 @@ fun UrlConfirmDialog(
     }
 }
 
-/** 调起系统浏览器打开外链；没有可用浏览器时给出提示而不是崩溃。 */
+/** 调起系统浏览器或外部应用打开链接；没有可用程序时给出通用提示而不是崩溃。 */
 internal fun openUrl(env: AppEnv, toaster: Toaster, url: String) {
-    if (!env.openUrl(url)) toaster.show("无法打开浏览器")
+    if (env.openUrl(url)) return
+    // intent:// 的目标应用未安装时，退回网页给出的降级地址（与浏览器一致）。
+    val fallback = env.fallbackUrlFor(url)
+    if (fallback != null && env.openUrl(fallback)) return
+    toaster.show(OpenUrlFailedMessage)
 }
+
+/** 外部应用 / 外部链接打不开时的统一提示：不区分具体 App，也不误导成浏览器故障。 */
+internal const val OpenUrlFailedMessage = "无法打开该链接"

@@ -13,6 +13,7 @@ import top.yukonga.miuix.kmp.icon.symbol.BookCourseSchedule
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Computer
 import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle
 import top.yukonga.miuix.kmp.icon.symbol.CoolFeatures
 import top.yukonga.miuix.kmp.icon.symbol.Copy
@@ -84,6 +85,7 @@ object AppIcons {
     /** 旧 extended / basic.Close，对应符号库 Close1。 */
     val Close: ImageVector by lazy { icon(MiuixIcons.Symbol.Close1, 24.dp) }
 
+    val Computer: ImageVector by lazy { icon(MiuixIcons.Symbol.Computer, 24.dp) }
     val ContactsCircle: ImageVector by lazy { icon(MiuixIcons.Symbol.ContactsCircle, 24.dp) }
     val CoolFeatures: ImageVector by lazy { icon(MiuixIcons.Symbol.CoolFeatures, 24.dp) }
     val Copy: ImageVector by lazy { icon(MiuixIcons.Symbol.Copy, 24.dp) }

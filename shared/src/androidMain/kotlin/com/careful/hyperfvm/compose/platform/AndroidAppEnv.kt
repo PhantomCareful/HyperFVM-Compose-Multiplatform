@@ -111,11 +111,56 @@ class AndroidAppEnv(context: Context) : AppEnv {
     override fun prefs(name: String): KeyValueStore =
         AndroidKeyValueStore(appContext.getSharedPreferences(name, Context.MODE_PRIVATE))
 
-    override fun openUrl(url: String): Boolean = runCatching {
-        appContext.startActivity(
-            Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
+    override fun openUrl(url: String): Boolean {
+        if (startExternal(url)) return true
+        // 只记 scheme：URL 里可能带登录票据等参数，不整条写入日志。
+        Log.w(LogTag, "openUrl failed: scheme=${url.substringBefore(':').take(24)}")
+        return false
+    }
+
+    /**
+     * 调起能处理 [url] 的外部组件：普通链接按 ACTION_VIEW 打开（含 wtloginmqq:// 等
+     * App scheme）；`intent://` 按 Android 的 Intent 协议解析，与 Chrome 的处理方式一致。
+     * 网页内容不可信：清掉显式组件与选择器，只允许可被浏览器唤起的组件。
+     */
+    private fun startExternal(url: String): Boolean {
+        if (url.startsWith(IntentUriPrefix, ignoreCase = true)) {
+            return runCatching {
+                val intent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME).apply {
+                    addCategory(Intent.CATEGORY_BROWSABLE)
+                    component = null
+                    selector = null
+                    // 不沿用网页给的启动标志（可能带 URI 授权标志）；从应用上下文启动只留新任务。
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+                appContext.startActivity(intent)
+            }.isSuccess
+        }
+        // 先按浏览器规则带 BROWSABLE；个别精简 ROM 的拨号 / 邮件等组件没有声明
+        // 这个 category，再退回不带 category 的普通 ACTION_VIEW 试一次。
+        return startView(url, browsable = true) || startView(url, browsable = false)
+    }
+
+    private fun startView(url: String, browsable: Boolean): Boolean = runCatching {
+        Intent(Intent.ACTION_VIEW, url.toUri()).apply {
+            if (browsable) addCategory(Intent.CATEGORY_BROWSABLE)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }.let(appContext::startActivity)
     }.isSuccess
+
+    /**
+     * `intent://` 里的浏览器降级地址（`S.browser_fallback_url`）。目标应用未安装时
+     * 由调用方决定怎么用（内置浏览器在当前 WebView 里加载它），只接受 http(s)。
+     */
+    override fun fallbackUrlFor(url: String): String? {
+        if (!url.startsWith(IntentUriPrefix, ignoreCase = true)) return null
+        val fallback = runCatching {
+            Intent.parseUri(url, Intent.URI_INTENT_SCHEME).getStringExtra(BrowserFallbackUrlExtra)
+        }.getOrNull() ?: return null
+        return fallback.takeIf {
+            it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true)
+        }
+    }
 
     override fun copyToClipboard(text: String): Boolean = runCatching {
         val manager = appContext.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -218,4 +263,12 @@ class AndroidAppEnv(context: Context) : AppEnv {
     override fun isSystemDark(): Boolean =
         (appContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
+
+    private companion object {
+        const val LogTag = "HyperFVM"
+        const val IntentUriPrefix = "intent:"
+
+        /** Chrome 约定的 `intent://` 降级地址 extra 名。 */
+        const val BrowserFallbackUrlExtra = "browser_fallback_url"
+    }
 }

@@ -69,8 +69,17 @@ interface AppEnv {
 
     fun prefs(name: String): KeyValueStore
 
-    /** 用系统默认程序打开链接，失败返回 false。 */
+    /**
+     * 尝试用系统默认程序 / 外部应用打开链接（含 App scheme 与 Android `intent://`）。
+     * 没有可处理的目标时返回 false，不弹提示。
+     */
     fun openUrl(url: String): Boolean
+
+    /**
+     * 跳转链接里网页声明的降级地址（如 Android `intent://` 的 `browser_fallback_url`）。
+     * 只在目标应用 / 组件打不开时使用，只接受 http(s)；没有或不是 http(s) 返回 null。
+     */
+    fun fallbackUrlFor(url: String): String? = null
 
     fun copyToClipboard(text: String): Boolean
 
