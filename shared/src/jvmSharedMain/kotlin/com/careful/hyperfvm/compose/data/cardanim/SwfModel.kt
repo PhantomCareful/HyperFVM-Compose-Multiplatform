@@ -303,6 +303,8 @@ internal class SwfSprite(
     val id: Int,
     /** 每帧对应的操作序列，下标即帧号。 */
     val frames: List<List<SwfTimelineOp>>,
+    /** 帧标签（tag 43）：(起始帧下标, 标签名)，按标签在时间轴出现的顺序排列。 */
+    val labels: List<Pair<Int, String>> = emptyList(),
 )
 
 /** 某帧某个深度上生效的放置节点（时间轴解析后的显示列表项）。 */
@@ -337,6 +339,10 @@ internal class SwfMovie(
     val jpegTables: ByteArray? = null,
     /** 解析时是否把独立的 `ReplaceEffectMovie` 效果精灵合成进了根（供渲染修复位判定）。 */
     val effectMovieComposed: Boolean = false,
+    /** 解析时是否把独立的 `BacksideMovie` 背层精灵合成进了根（供渲染修复位判定）。 */
+    val backsideMovieComposed: Boolean = false,
+    /** 解析时是否去掉了与主体无法对齐的背层精灵（供渲染修复位判定）。 */
+    val backsideDropped: Boolean = false,
 ) {
     val root: SwfSprite? get() = sprites[rootCharId]
 

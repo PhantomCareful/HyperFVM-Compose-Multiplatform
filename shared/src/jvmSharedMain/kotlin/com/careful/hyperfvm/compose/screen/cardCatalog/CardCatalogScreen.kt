@@ -43,7 +43,6 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.careful.hyperfvm.compose.component.card.DefenseCardRow
-import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardCatalog.DefenseCard
@@ -89,11 +88,6 @@ private val ResultSidePadding = 12.dp
 /** 列表内文字的左侧缩进：叠在列表 12dp 上后与卡片内文字（12 + 16dp）对齐。 */
 private val SectionHeaderIndent = 16.dp
 
-/** 勘误提醒卡的文案：说明详情页重写进度与后续的数据计算能力。 */
-private const val CatalogErrataText =
-    "防御卡数据详情页正在重写中，目前只有部分卡片能点开。\n" +
-        "重写完成后，将实现数据计算功能，包括但不限于：食神谱、结晶、各种拐，敬请期待。"
-
 /** 点击还没重制完的卡时弹出的提示。 */
 private const val CardDetailComingSoonHint = "开发中，敬请期待"
 
@@ -111,10 +105,9 @@ private fun DefenseCard.detailRoute(): Route.CardDetail? {
 /**
  * 「防御卡」Tab 的目录页，对应 Java 版 `CardDataIndexActivity`。
  *
- * 顶部的版本 / 收录数量概览区由 [CatalogOverview] 提供；概览卡上方是一张勘误提醒卡，
- * 说明详情页正在重写。顶栏右上角的筛选按钮可以只看某几类卡（全部 / 普通 / 融合 / 金 /
- * 生肖 / 星座，可多选），列表与搜索都跟着筛选走，右侧字母索引条按筛选后的分节重排。
- * 点击已重制完的卡进详情页，其余卡片仍然只弹「开发中」提示。
+ * 顶部的版本 / 收录数量概览区由 [CatalogOverview] 提供。顶栏右上角的筛选按钮可以只看某几类卡
+ * （全部 / 普通 / 融合 / 金 / 生肖 / 星座，可多选），列表与搜索都跟着筛选走，右侧字母索引条按
+ * 筛选后的分节重排。点击已重制完的卡进详情页，其余卡片仍然只弹「开发中」提示。
  *
  * 布局要点：
  * - 搜索框作为顶栏的 `bottomContent` 挂在标题下方，属于顶栏的一部分：内容从它
@@ -159,9 +152,9 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
     val sections = remember(selectedKinds) { CardCatalog.sectionsOf(selectedKinds) }
     val labels = remember(sections) { sections.map { it.label } }
     // 每个分节的第一张卡在 LazyColumn 里的下标（分节标题已去掉，只剩卡片；
-    // 下标 0 是WarningCard、1 是概览行，所以卡片从 2 开始）。
+    // 下标 0 是概览行，所以卡片从 1 开始）。
     val sectionItemIndices = remember(sections) {
-        var index = 2
+        var index = 1
         sections.map { section -> index.also { index += section.cards.size } }
     }
     var jumpJob by remember { mutableStateOf<Job?>(null) }
@@ -349,14 +342,6 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
                         ),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        item(key = "catalog-errata") {
-                            WarningCard(
-                                text = CatalogErrataText,
-                                // 列表已自带左右内边距，卡片自身不再留边。
-                                outerPadding = PaddingValues(0.dp),
-                                onClick = { toaster.show(CardDetailComingSoonHint) },
-                            )
-                        }
                         item(key = "catalog-overview") {
                             CatalogOverview()
                         }

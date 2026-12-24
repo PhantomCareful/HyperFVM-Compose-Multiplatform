@@ -73,14 +73,16 @@ internal object AttackRoutes {
     )
 
     /**
-     * 名单「无」的单向直线（水上茶杯、激光汪）：子弹只往正前方一条直线飞。
+     * 名单「无」的单向直线（水上茶杯、激光汪、彩虹蛇）：子弹只往正前方一条直线飞。
      *
      * 与 [StraightLine] 形状相同，但 拐卡名单是「无」，不在平射增幅的名单里：
      * 这一路吃不到任何名单类 / 子弹类增幅，只吃内部四段与全能增幅（战旗马）。
-     * 激光汪（直线射击类/特殊直线类）的三个成长阶段行共用这一路，且不可反弹，不挂反弹槽。
+     * 子弹同样不能被反弹（[AttackRoute.rebound] 关闭），三张卡都不挂反弹槽：
+     * 激光汪（直线射击类/特殊直线类）的三个成长阶段行共用这一路；
+     * 彩虹蛇（护罩类/C.攻击护罩）实机确认吃不到平射增幅与反弹增伤，只接全能增幅。
      */
     val StraightLineNoAmplifier: List<AttackRoute> = listOf(
-        AttackRoute(label = "", categories = emptySet()),
+        AttackRoute(label = "", categories = emptySet(), rebound = false),
     )
 
     /**

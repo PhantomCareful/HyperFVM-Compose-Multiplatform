@@ -27,6 +27,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.BarrierHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BeefHotpotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BerryDessertCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BigStoveCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.BirthdayHatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BlazeTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BlueberrySignalTowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BoboChickenCard
@@ -110,6 +111,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.DoubleWaterPipeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonFruitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonKettleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonPearlFruitCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonRingCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonWhiskerNoodleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DreamyDonutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DualGunCatCard
@@ -120,6 +122,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.EggStealingDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ElectricTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ElementSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EnergyCatCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.EnergyGuardDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EngineerPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ErosEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EvilAvocadoCard
@@ -171,6 +174,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.GyroCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HadesEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HamburgerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HealingCatCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.HeraEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HerculesEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HestiaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HoneySlimeCard
@@ -226,6 +230,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MasterRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MeatballChefCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MeatFlossQingmingguoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MechanicalDogCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MelonShieldCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MeowStoveCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MicrowaveBombCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MilkTeaPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MiniPizzaOvenCard
@@ -269,6 +275,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.PiggyBankCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PineappleBombBreadCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PirateRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PiscesElfCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.PokerShieldCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PomegranateIceBombCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PooDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PoseidonEnvoyCard
@@ -277,6 +284,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.PumpkinLanternCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PuppetHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.QiaotouNoodleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.QimenHorseCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.RainbowSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RedWarmRotatingCoffeeKettleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ReverseOxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RiceWineBallCard
@@ -348,6 +356,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.ThunderPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TigerCrabBreadCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ToastBreadCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TripleLineRackCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.VirgoElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.VitalityOxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WandSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WarBannerHorseCard
@@ -981,6 +990,23 @@ internal object CardLibrary {
      * 技能原表第 4、5 级 32 / 38 照录；没有转职凭证与真爱结晶；
      * 食神谱面包家族体力提升 20%；子弹走单向直线（吃平射增幅）、可过火可反弹，
      * 挂平射 / 全能 / 反弹三个槽位；死亡 3×3 灰烬爆炸保存在附加说明。
+     * 「防御类/护罩类」的 9 张卡分三个小类：
+     * A.反伤护罩 4 张（瓜皮护罩 / 赫拉神使 / 处女座精灵 / 祥龙环）都没有攻击力星级表、
+     * 不做攻击力计算、不挂拐卡槽位。瓜皮护罩是体力曲线（500 → 1740）+ 一转 / 二转凭证 +
+     * 食神谱冰镇西瓜；赫拉神使是金卡，「体力(不转、三转)」两行含 M / U，分解用神谕之石，
+     * 真爱结晶「天后结晶」照录但参考爆爆鸡固定禁用（enabled = false）不参与计算，
+     * 食神谱椰子西米露；处女座精灵的「反伤(不转、一转)」块是 StatKind.Other 只展示、
+     * 不参与计算，分解用星座碎片；祥龙环是体力曲线 + 生肖宝珠分解 + 食神谱椰子西米露。
+     * B.产能护罩 4 张（生日帽 / 扑克牌护罩 / 守能汪 / 喵喵炉）都可以被产能增幅卡增幅，
+     * 全部挂产能增幅槽（炎焱兔 / 防萤草灯笼二转），技能都是「火苗产量」的一轮产量行、
+     * 后面补增幅产量列，且都带「不支持任何秒产」；生日帽只记不转形态、产量行「不转一轮」；
+     * 扑克牌护罩三形态共用一条火苗单值，换算成共用「一轮」产量行，带一转 / 二转凭证与
+     * 食神谱奇境下午茶；守能汪不转 1 朵 / 二转 2 朵，带图鉴冷却开关与真爱结晶「守能汪结晶」
+     * （产火型，x14900047）；喵喵炉不转 1 朵 / 二转 2 朵，星级表另有「体力(不转、一转)」两行。
+     * C.攻击护罩 1 张彩虹蛇：星级表是体力 + 攻击力两条曲线，技能是攻击间隔，分解用生肖宝珠，
+     * 食神谱椰子西米露；拐卡名单原表写「无」，后期实测只吃战旗马全能增幅（平射增幅与反弹增伤
+     * 都不生效），子弹走名单「无」的单向直线路线（[AttackRoutes.StraightLineNoAmplifier]），
+     * 只挂全能槽；定身与附加说明保存在小贴士。
      * 「产能类」的 16 张卡（排在防御卡之后）分三组：
      * 主职产火·常规型 9 张（小火炉 / 大火炉 / 酒杯灯 / 7周年蜡烛 / 阿波罗神使 /
      * 双子座精灵 / 咕咕鸡 / 暖暖鸡 / 火焰牛）：技能是「火苗产量」，
@@ -1514,6 +1540,18 @@ internal object CardLibrary {
         OsmanthusWineCard, // 桂花酒
         DurianMilleCrepeCard, // 榴莲千层饼
         FurnacePineappleBreadCard, // 火炉菠萝面包
+        // 防御类/护罩类：3 个小类共 9 张卡（A.反伤护罩 4 张 / B.产能护罩 4 张 / C.攻击护罩 1 张）；
+        // 反伤护罩都没有攻击力星级表、不挂拐槽位；产能护罩都挂产能增幅槽并出增幅产量列；
+        // 赫拉神使带爆爆鸡同款不可用结晶；彩虹蛇走只吃全能增幅的单向直线路线、只挂全能槽。
+        MelonShieldCard, // 瓜皮护罩
+        HeraEnvoyCard, // 赫拉神使
+        VirgoElfCard, // 处女座精灵
+        DragonRingCard, // 祥龙环
+        BirthdayHatCard, // 生日帽
+        PokerShieldCard, // 扑克牌护罩
+        EnergyGuardDogCard, // 守能汪
+        MeowStoveCard, // 喵喵炉
+        RainbowSnakeCard, // 彩虹蛇
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包

@@ -7,10 +7,12 @@ import java.util.zip.Inflater
  * SWF 资源提取器：
  *
  * 1. 解压文件体并扫描顶层标签，只记录角色定义与 SymbolClass；
- * 2. 从 SymbolClass 中挑出卡片本体动画对应的根精灵（排除子弹、资源等其它 Movie）；
- *    若卡片把身体与头拆成两个 Movie（`HeadMovie` 后缀，如盘盘鸡 / 猫猫盘），再按主时间轴
- *    的摆放把两者合成为一个舞台根；若把变身效果拆成独立的 EffectMovie（`ReplaceEffectMovie`
- *    后缀，如百变蛇），按身体内嵌的占位时序与同原点坐标把效果合成进舞台根；
+ * 2. 从 SymbolClass 中挑出卡片本体动画对应的根精灵（排除背层、子弹、资源等其它 Movie）；
+ *    若卡片把身体与头拆成两个 Movie（`HeadMovie` 后缀，如盘盘鸡 / 猫猫盘），再按主时间轴的
+ *    摆放把两者合成为一个舞台根；护罩类卡片把护罩拆成前后两层 `ProtectorMovie` 与
+ *    `ProtectorBacksideMovie`，按帧标签把背层同步到主体周期后垫在主体下方合成进舞台根；
+ *    若把变身效果拆成独立的 EffectMovie（`ReplaceEffectMovie` 后缀，如百变蛇），按身体内嵌的
+ *    占位时序与同原点坐标把效果合成进舞台根；
  * 3. 沿根精灵的放置引用做可达性遍历，只解析被用到的形状 / 变形形状 / 位图。
  *
  * 解析规则与 Flash 文件格式一致：位域按大端（MSB first）读取，RECT / MATRIX 等以字节对齐收尾。
@@ -25,6 +27,9 @@ internal object SwfParser {
         "DefenceMovie",
         "FlowerMovie",
         "FighterMovie",
+        // 护罩类卡片的主体 `...ProtectorMovie` 与背层 `...BacksideMovie`、爆炸 / 子弹等精灵都只命中
+        // 末尾的 `Movie`，把主体排在前面，避免按 SymbolClass 顺序误选背层或独立效果精灵
+        "ProtectorMovie",
         "Movie",
     )
 
@@ -41,6 +46,21 @@ internal object SwfParser {
      * 同内容占位副本，真正可见的效果在独立精灵里，渲染时要按占位副本的时序与位置一起合成。
      */
     private const val EffectSymbolSuffix = "ReplaceEffectMovie"
+
+    /**
+     * 护罩类卡片把护罩前后两层拆成两个 Movie 时的背层后缀（如 `WatermelonGuardProtectorBacksideMovie`）：
+     * 主体 `...ProtectorMovie` 在前、背层在后，主时间轴的部分摆放深度 / 位置并不统一可靠，
+     * 渲染时以主体为根，按帧标签把背层同步到主体周期后叠在主体下方。
+     */
+    private const val BacksideSymbolSuffix = "BacksideMovie"
+
+    /**
+     * 背层与主体无法对齐、直接去掉背层的符号（目前只有处女座精灵不转形态
+     * `VirgoGuardProtectorBacksideMovie`）：主时间轴给两层的相对微调无法让背层与主体对齐
+     * （统一沿用主体矩阵或保留相对位移实测都偏），去掉背层后整体观感不受影响，
+     * 解析时直接不合成背层、只留主体。其他护罩形态的背层照旧合成。
+     */
+    private val BacksideDropSymbols = setOf("VirgoGuardProtectorBacksideMovie")
 
     /** 合成舞台根允许的最大帧数：身体与头帧数互质时最小公倍数可能暴涨，超出就退回较长者的帧数。 */
     private const val MaxComposedFrames = 512
@@ -116,6 +136,20 @@ internal object SwfParser {
             val suffixMatch = simpleSymbolName(name).endsWith(EffectSymbolSuffix)
             if (id != resolvedRoot && id !in headIds && id in spriteTags && suffixMatch) id else null
         }
+        // 护罩类卡片把护罩拆成主体与背层：SymbolClass 里除 ProtectorMovie 外还有一个 BacksideMovie 精灵
+        val backsideIds = symbols.mapNotNull { (id, name) ->
+            val suffixMatch = simpleSymbolName(name).endsWith(BacksideSymbolSuffix)
+            if (id != resolvedRoot && id !in headIds && id !in effectIds && id in spriteTags && suffixMatch) {
+                id
+            } else {
+                null
+            }
+        }
+        // 背层与主体无法对齐、直接去掉背层的符号：不参与合成，也不解析其内容
+        val droppedBacksideIds = symbols.mapNotNullTo(HashSet()) { (id, name) ->
+            if (id in backsideIds && simpleSymbolName(name) in BacksideDropSymbols) id else null
+        }
+        val composedBacksideIds = backsideIds.filter { it !in droppedBacksideIds }
 
         val sprites = HashMap<Int, SwfSprite>()
         val shapes = HashMap<Int, SwfShapeCharacter>()
@@ -126,6 +160,7 @@ internal object SwfParser {
         queue.add(resolvedRoot)
         for (id in headIds) queue.add(id)
         for (id in effectIds) queue.add(id)
+        for (id in composedBacksideIds) queue.add(id)
         while (queue.isNotEmpty()) {
             val id = queue.removeFirst()
             if (!visited.add(id)) continue
@@ -176,6 +211,8 @@ internal object SwfParser {
 
         var rootCharId = resolvedRoot
         var effectMovieComposed = false
+        var backsideMovieComposed = false
+        val backsideDropped = droppedBacksideIds.isNotEmpty()
         if (resolvedRoot in shapes || resolvedRoot in morphs) {
             val synthetic = SwfSprite(
                 id = resolvedRoot,
@@ -194,7 +231,7 @@ internal object SwfParser {
                 ),
             )
             sprites[resolvedRoot] = synthetic
-        } else if ((headIds.isNotEmpty() || effectIds.isNotEmpty()) && resolvedRoot in sprites) {
+        } else if ((headIds.isNotEmpty() || effectIds.isNotEmpty() || composedBacksideIds.isNotEmpty()) && resolvedRoot in sprites) {
             val usedIds = HashSet<Int>().apply {
                 addAll(shapeTags.keys)
                 addAll(morphTags.keys)
@@ -202,8 +239,10 @@ internal object SwfParser {
                 addAll(bitmapTags.keys)
             }
             val effectSprites = effectIds.filter { it in sprites }
+            val backsideSprites = composedBacksideIds.filter { it in sprites }
             val stage = composeStageRoot(
                 bodyId = resolvedRoot,
+                backsideIds = backsideSprites,
                 headIds = headIds.filter { it in sprites },
                 effectIds = effectSprites,
                 sprites = sprites,
@@ -214,6 +253,7 @@ internal object SwfParser {
                 sprites[stage.id] = stage
                 rootCharId = stage.id
                 effectMovieComposed = effectSprites.isNotEmpty()
+                backsideMovieComposed = backsideSprites.isNotEmpty()
             }
         }
 
@@ -226,6 +266,8 @@ internal object SwfParser {
             bitmaps = bitmaps,
             jpegTables = jpegTables,
             effectMovieComposed = effectMovieComposed,
+            backsideMovieComposed = backsideMovieComposed,
+            backsideDropped = backsideDropped,
         )
     }
 
@@ -233,7 +275,7 @@ internal object SwfParser {
     private data class ComposedPart(val startFrame: Int, val place: SwfPlaceOp)
 
     /**
-     * 把身体根精灵与拆出来的头部 / 效果精灵合成一个舞台根。
+     * 把身体根精灵与拆出来的背层 / 头部 / 效果精灵合成一个舞台根。
      *
      * 盘盘鸡 / 猫猫盘及其进化形态把身体和头拆成 `XxxDefenseMovie` 与 `XxxHeadMovie` 两个角色，
      * 主时间轴同帧把两者叠在不同深度上；原先只取身体精灵作根，头就丢了。舞台根第一帧按主时间轴
@@ -245,6 +287,12 @@ internal object SwfParser {
      * 摆在同一位置）；盘盘鸡三个形态的主时间轴把头部摆在身体右侧（x 偏移 1500~2000 twips），
      * 直接采信会让头与身体完全分离，因此头部矩阵统一沿用身体精灵的舞台矩阵。
      *
+     * 护罩类九张卡的每个形态都把护罩拆成 `ProtectorMovie` 主体与 `ProtectorBacksideMovie` 背层：
+     * 主时间轴的摆放深度 / 位置并不统一可靠（瓜皮不转、赫拉至尊、祥龙环不转的背层深度反而高于主体，
+     * 部分卡片的背层坐标偏出上百像素），两者同样共享角色坐标系，背层统一沿用身体的舞台矩阵，
+     * 叠在主体下方，并把背层帧对齐到主体周期（见 [resampleBacksideFrames]）。
+     * 处女座精灵不转形态的背层与主体无法对齐，已在 [BacksideDropSymbols] 过滤掉、不参与合成。
+     *
      * 百变蛇三个形态把变身光环拆成独立的 `ReplaceEffectMovie` 精灵：主时间轴把效果摆在身体左侧
      * 约 240px 处，但身体精灵尾部（第 21~46 帧）内嵌了一份与效果逐帧一致、alpha=0 的占位副本，
      * 两者使用同一角色坐标且从第 21 帧起对齐；因此效果同样沿用身体的舞台矩阵，并从身体周期
@@ -252,13 +300,14 @@ internal object SwfParser {
      */
     private fun composeStageRoot(
         bodyId: Int,
+        backsideIds: List<Int>,
         headIds: List<Int>,
         effectIds: List<Int>,
-        sprites: Map<Int, SwfSprite>,
+        sprites: MutableMap<Int, SwfSprite>,
         stageOps: List<SwfTimelineOp>,
         usedIds: Set<Int>,
     ): SwfSprite? {
-        if (headIds.isEmpty() && effectIds.isEmpty()) return null
+        if (backsideIds.isEmpty() && headIds.isEmpty() && effectIds.isEmpty()) return null
         val bodySprite = sprites[bodyId] ?: return null
         val placed = LinkedHashMap<Int, SwfPlaceOp>()
         for (op in stageOps) {
@@ -267,15 +316,52 @@ internal object SwfParser {
                 is SwfRemoveOp -> placed.remove(op.depth)
             }
         }
-        val parts = ArrayList<ComposedPart>()
         val bodyPlacement = placed.values.firstOrNull { it.charId == bodyId }
-        // 头部、效果与身体同属一个角色坐标系，统一用身体的舞台矩阵定位
+        val bodyDepth = bodyPlacement?.depth ?: 1
+        // 背层、头部、效果与身体同属一个角色坐标系，统一用身体的舞台矩阵定位
         val partMatrix = bodyPlacement?.matrix ?: SwfMatrix.Identity
+        var nextId = (usedIds.maxOrNull() ?: 0) + 1
+        fun allocId(): Int {
+            while (nextId in usedIds || nextId in sprites) nextId++
+            return nextId++
+        }
+        val parts = ArrayList<ComposedPart>()
+        for (backsideId in backsideIds) {
+            val backsideSprite = sprites[backsideId] ?: continue
+            val backsidePlacement = placed.values.firstOrNull { it.charId == backsideId }
+            val syncedId = if (backsideSprite.frames.size == bodySprite.frames.size &&
+                backsideSprite.labels == bodySprite.labels
+            ) {
+                backsideId
+            } else {
+                val frames = resampleBacksideFrames(backsideSprite, bodySprite)
+                val id = allocId()
+                sprites[id] = SwfSprite(id, frames)
+                id
+            }
+            // 背层垫在主体下方：先画背层再画主体，主时间轴深度不参与排序
+            parts.add(
+                ComposedPart(
+                    startFrame = 0,
+                    place = SwfPlaceOp(
+                        depth = (bodyDepth - 1).coerceAtLeast(1),
+                        move = false,
+                        charId = syncedId,
+                        matrix = partMatrix,
+                        colorTransform = backsidePlacement?.colorTransform,
+                        ratio = null,
+                        clipDepth = null,
+                        filters = backsidePlacement?.filters,
+                        blendMode = backsidePlacement?.blendMode,
+                    ),
+                ),
+            )
+        }
         parts.add(
             ComposedPart(
                 startFrame = 0,
                 place = SwfPlaceOp(
-                    depth = bodyPlacement?.depth ?: 1,
+                    depth = bodyDepth,
                     move = false,
                     charId = bodyId,
                     matrix = partMatrix,
@@ -339,14 +425,100 @@ internal object SwfParser {
             val place = if (depth == part.place.depth) part.place else part.place.copy(depth = depth)
             ops.add(ComposedPart(part.startFrame, place))
         }
-        var stageId = (usedIds.maxOrNull() ?: 0) + 1
-        while (stageId in usedIds) stageId++
+        var stageId = allocId()
         val totalFrames = frameCount.coerceAtLeast(1)
         val frames = ArrayList<List<SwfTimelineOp>>(totalFrames)
         for (frame in 0 until totalFrames) {
             frames.add(ops.filter { it.startFrame == frame }.map { it.place })
         }
         return SwfSprite(stageId, frames)
+    }
+
+    /** 按帧标签切出的状态段：[start, end) 为帧下标范围，标签从 start 起生效到下一个标签前。 */
+    private data class LabelSegment(val label: String, val start: Int, val end: Int)
+
+    /**
+     * 把背层精灵重采样到与主体相同的帧数和状态节奏（结果帧数等于主体帧数）。
+     *
+     * 护罩类卡片的主体与背层用同名帧标签划分状态段（如「正常 / 轻伤 / 重伤」、「正常待机 /
+     * 破损待机 / 正常攻击 / 破损攻击 / 爆炸」），但两边帧数不一定相同：多数形态主体每状态
+     * 10~12 帧而背层只有 1 帧（各状态对应一张背层图），彩虹蛇主体 72~75 帧而背层 69 帧
+     * （仅末段爆炸短 3~6 帧）。若直接让背层按自身 3 帧循环，会每 3 帧在正常 / 轻伤 / 重伤间
+     * 闪一次；这里按标签把主体的每一帧映射到背层同名状态段内的对应帧（段内按长度比例取帧），
+     * 并生成与主体等长的时间轴：只有映射帧前进时才附上背层原帧操作，其余帧留空保持显示列表，
+     * 渲染器按根帧号循环时两层自然同拍。缺少标签或映射回退时退回整周期比例映射。
+     */
+    private fun resampleBacksideFrames(backside: SwfSprite, body: SwfSprite): List<List<SwfTimelineOp>> {
+        val targetCount = body.frames.size
+        val sourceCount = backside.frames.size
+        if (targetCount <= 0 || sourceCount <= 0) {
+            return List(targetCount.coerceAtLeast(0)) { emptyList() }
+        }
+        val fallback = IntArray(targetCount) { target ->
+            (target.toLong() * sourceCount / targetCount).toInt().coerceIn(0, sourceCount - 1)
+        }
+        val frontSegments = labelSegments(body)
+        val backSegments = labelSegments(backside)
+        if (frontSegments.isEmpty() || backSegments.isEmpty()) {
+            return buildResampledFrames(backside, fallback)
+        }
+        val backByLabel = backSegments.groupBy { it.label }
+        val occurrences = HashMap<String, Int>()
+        val sources = fallback.copyOf()
+        for (segment in frontSegments) {
+            val occurrence = occurrences.getOrDefault(segment.label, 0)
+            occurrences[segment.label] = occurrence + 1
+            val candidates = backByLabel[segment.label] ?: continue
+            val match = candidates.getOrNull(occurrence) ?: candidates.first()
+            val frontLen = segment.end - segment.start
+            val backLen = match.end - match.start
+            if (frontLen <= 0 || backLen <= 0) continue
+            for (offset in 0 until frontLen) {
+                val frame = segment.start + offset
+                if (frame !in 0 until targetCount) continue
+                sources[frame] = match.start + (offset.toLong() * backLen / frontLen).toInt().coerceAtMost(backLen - 1)
+            }
+        }
+        // 两层标签顺序不一致时映射可能回退，退回整周期比例映射（单调不减，保证时间轴只进不退）
+        for (i in 1 until targetCount) {
+            if (sources[i] < sources[i - 1]) return buildResampledFrames(backside, fallback)
+        }
+        return buildResampledFrames(backside, sources)
+    }
+
+    private fun labelSegments(sprite: SwfSprite): List<LabelSegment> {
+        val frameCount = sprite.frames.size
+        val labels = sprite.labels
+            .filter { it.first in 0 until frameCount }
+            .sortedBy { it.first }
+        if (labels.isEmpty()) return emptyList()
+        val segments = ArrayList<LabelSegment>(labels.size)
+        for (i in labels.indices) {
+            val start = labels[i].first
+            val end = labels.getOrNull(i + 1)?.first ?: frameCount
+            if (end > start) segments.add(LabelSegment(labels[i].second, start, end))
+        }
+        return segments
+    }
+
+    /**
+     * 按源帧下标序列生成重采样后的背层时间轴：下标前进时把跨过的原帧操作按顺序合并到当前帧，
+     * 停在同一下标时输出空帧保持显示列表不变。调用方保证下标单调不减。
+     */
+    private fun buildResampledFrames(backside: SwfSprite, sources: IntArray): List<List<SwfTimelineOp>> {
+        val frames = ArrayList<List<SwfTimelineOp>>(sources.size)
+        var applied = -1
+        for (source in sources) {
+            if (source > applied) {
+                val ops = ArrayList<SwfTimelineOp>()
+                for (i in applied + 1..source) ops.addAll(backside.frames[i])
+                frames.add(ops)
+                applied = source
+            } else {
+                frames.add(emptyList())
+            }
+        }
+        return frames
     }
 
     /**
@@ -410,6 +582,8 @@ internal object SwfParser {
     private fun symbolScore(fullName: String): Int? {
         val simple = simpleSymbolName(fullName)
         if (simple.endsWith("Resource") || simple.endsWith("Bitmapdata")) return null
+        // 背层精灵只作为主体的附属部分合成，不参与根精灵竞争
+        if (simple.endsWith(BacksideSymbolSuffix)) return null
         for (i in BodySuffixes.indices) {
             if (simple.endsWith(BodySuffixes[i])) return i
         }
@@ -437,6 +611,7 @@ internal object SwfParser {
         if (tag.len < 4) throw SwfFormatException("DefineSprite 过短")
         val id = u16le(body, tag.off)
         val frames = ArrayList<List<SwfTimelineOp>>()
+        val labels = ArrayList<Pair<Int, String>>()
         var current = ArrayList<SwfTimelineOp>()
         forEachTag(body, tag.off + 4, tag.end) { t ->
             when (t.code) {
@@ -447,11 +622,17 @@ internal object SwfParser {
                 4, 26, 70 -> runCatching { parsePlace(body, t) }.getOrNull()?.let { current.add(it) }
                 5 -> if (t.len >= 4) current.add(SwfRemoveOp(u16le(body, t.off + 2)))
                 28 -> if (t.len >= 2) current.add(SwfRemoveOp(u16le(body, t.off)))
+                // 帧标签（tag 43）位于它标记的那一帧的帧块里，此时已结束的帧数就是标签起始帧
+                43 -> if (t.len >= 1) {
+                    var e = t.off
+                    while (e < t.end && body[e] != 0.toByte()) e++
+                    if (e > t.off) labels.add(frames.size to String(body, t.off, e - t.off, Charsets.UTF_8))
+                }
             }
         }
         if (current.isNotEmpty()) frames.add(current)
         if (frames.isEmpty()) frames.add(emptyList())
-        return SwfSprite(id, frames)
+        return SwfSprite(id, frames, labels)
     }
 
     private fun parsePlace(body: ByteArray, tag: TagRef): SwfPlaceOp {
