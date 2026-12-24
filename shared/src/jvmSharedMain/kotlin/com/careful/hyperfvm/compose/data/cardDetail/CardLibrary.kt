@@ -174,6 +174,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.IceBucketBombCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceColdBrewerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCreamCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCreamThrowerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCrushCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCrystalDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceEggBoilerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceRabbitCandyCard
@@ -268,6 +269,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SaladThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SaucePotRoastedChestnutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SausageCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ScorpioElfCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SeaSaltPowderCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShapeshiftSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShennongEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShieldDogCard
@@ -817,6 +819,16 @@ internal object CardLibrary {
      * 爆爆鸡有真爱结晶「爆爆鸡结晶」（x14900028，攻击型），但卡片无伤害且没有攻击力星级表，
      * 结晶开关按蛋蛋兔的不可用样式固定禁用（enabled = false，标题与摘要换成不参与计算的提示）；
      * 其余四张没有真爱结晶。
+     * 「强力辅助类/清除场地事件/D.去冰（将范围内冰块还原成卡片）」的 2 张卡（普通卡海盐粉 +
+     * 生肖卡碎冰喵）：都没有攻击力星级表、不做攻击力计算、不挂拐卡槽位（含战旗马全能槽）；
+     * 都不支持技能、没有食神谱、图鉴与真爱结晶；星级表都是冷却时间，附加说明（都能解除
+     * 美杜莎鼠技能变成的雕像）与吐槽保存在小贴士（原文照录，含 `**咖啡粉**` 粗体）。
+     * 海盐粉三星态、没有分解兑换数据，带一转凭证（1500×2=3000 威望，解锁 20 / 20，
+     * 凭证图 x13611135 / x13612135）与二转凭证（5000×3=15000 威望，解锁 75 / 75 / 75，
+     * 凭证图 x13621135 / x13622135 / x13623135），转职变化（作用范围）拆进人话解释；
+     * 碎冰喵分解用生肖宝珠（本体 2/6/15、一转凭证分解 2、二转凭证分解 3，4 本技能书是占位图
+     * `card_data_x`，兑换列全 0 照录），转职变化（作用范围、造成伤害无/3×3/5×5范围300物理伤害）
+     * 拆进人话解释。
      * 「杂项类/吞噬类」的 5 张卡（普通卡汉堡包 / 贪食蛙 / 香辣年糕蟹 + 生肖卡吞噬龙 + 金卡混沌神使）：
      * 星级数据都是「消化时间」，靠消化时间工作，吞噬类没有拐卡数据，不挂拐卡槽位、不做攻击力计算。
      * 香辣年糕蟹与吞噬龙的二转形态是金卡混沌神使的合成材料，三张通过「相关卡片」互跳
@@ -1341,6 +1353,11 @@ internal object CardLibrary {
         BaoBaoChickenCard, // 爆爆鸡
         ClearancePigCard, // 清障猪
         CycloneOxCard, // 旋风牛
+        // 强力辅助类/清除场地事件/D.去冰（将范围内冰块还原成卡片）：共 2 张卡（普通卡海盐粉 + 生肖卡碎冰喵）；
+        // 都没有攻击力星级表、不做攻击力计算、不挂拐槽位，都不支持技能，附加说明与吐槽保存在小贴士；
+        // 海盐粉带一转 / 二转凭证，碎冰喵分解用生肖宝珠（兑换列全 0）。
+        SeaSaltPowderCard, // 海盐粉
+        IceCrushCatCard, // 碎冰喵
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包
