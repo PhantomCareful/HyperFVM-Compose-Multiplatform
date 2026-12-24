@@ -17,7 +17,10 @@ package com.careful.hyperfvm.compose.data.cardDetail
  * 「品阶附加攻击力」；初级 / 深度 / 灵魂三段按行附加攻击力（热狗耗油双菇对地 / 对空、
  * 机枪咖啡杯与仙人球海星刺身只有一行攻击力、子母三线酒架只有深度融合一段）加在对应行的
  * 基础攻击力上，不分行合计见 [singleAttackAt]（脆心死神大炮没有攻击路线，把合计按攻击力公式
- * 算在星级表的「物理伤害」行上，吃真爱结晶与战旗马全能增幅，见 [StatRow.fusionAttack]）；深度融合 / 灵魂融合的附加体力
+ * 算在星级表的「物理伤害」行上，吃真爱结晶与战旗马全能增幅，见 [StatRow.fusionAttack]）；
+ * 灵魂融合的链接 / 电流附加攻击力（[FusionEffect.SoulLinkAttack] / [FusionEffect.SoulCurrentAttack]）
+ * 同样按开关与滑杆选档，但不进攻击力公式，直接作为纯加值叠在星级表「链接攻击力」与
+ * 品阶表「电流攻击力」行上（[StatRow.fusionBonus]，麻辣负离子面包）；深度融合 / 灵魂融合的附加体力
  * 按 [FusionHealthKind] 加在星级表的体力列上；
  * 其余行（深度寒气、定身、毒气伤害、泡泡时间、溅射伤害、爆炸伤害 / 爆炸周期）只展示，
  * 不参与任何运算。
@@ -42,6 +45,9 @@ internal class CardFusion(
         require(series.all { row -> row.effect == null || row.values.all { it is StatValue.Num } }) {
             "参与计算的品阶行必须是数字：${series.filter { it.effect != null }.map { it.title }}"
         }
+        require(series.all { it.bonusEffect == null || it.bonusEffect in effects }) {
+            "承接品阶附加的行必须先有对应的计算段：${series.filter { it.bonusEffect != null && it.bonusEffect !in effects }.map { it.title }}"
+        }
     }
 
     /** 当前可选的最高品阶：滑杆只到 XVI（XVII / XVIII 还没开放）。 */
@@ -54,7 +60,7 @@ internal class CardFusion(
             StatBlock(
                 title = title,
                 kind = rows.first().kind,
-                rows = rows.map { StatRow(it.label, it.kind, it.values) },
+                rows = rows.map { StatRow(it.label, it.kind, it.values, fusionBonus = it.bonusEffect) },
             )
         }
 
@@ -68,6 +74,8 @@ internal class CardFusion(
     private val soulAmplify: List<Double>? = series.numbersOf(FusionEffect.SoulAmplify)
     private val soulAttack: List<Double>? = series.numbersOf(FusionEffect.SoulAttack)
     private val soulAirAttack: List<Double>? = series.numbersOf(FusionEffect.SoulAirAttack)
+    private val soulLinkAttack: List<Double>? = series.numbersOf(FusionEffect.SoulLinkAttack)
+    private val soulCurrentAttack: List<Double>? = series.numbersOf(FusionEffect.SoulCurrentAttack)
     private val deepPlateHealth: List<Double>? = series.numbersOf(FusionEffect.DeepPlateHealth)
     private val deepCottonHealth: List<Double>? = series.numbersOf(FusionEffect.DeepCottonHealth)
     private val soulPlateHealth: List<Double>? = series.numbersOf(FusionEffect.SoulPlateHealth)
@@ -90,6 +98,9 @@ internal class CardFusion(
 
     /** 品阶表里有没有灵魂融合的按行附加攻击力：决定灵魂开关要不要出。 */
     val hasSoulAirAttack: Boolean get() = soulAirAttack != null
+
+    /** 品阶表里有没有灵魂融合按行纯加值的附加攻击力（链接 / 电流，麻辣负离子面包）：决定灵魂开关与标题。 */
+    val hasSoulRowAttack: Boolean get() = soulLinkAttack != null || soulCurrentAttack != null
 
     /** 品阶表里有没有深度融合 / 灵魂融合的体力附加（两路任一路有就算有）。 */
     val hasDeepHealth: Boolean get() = deepPlateHealth != null || deepCottonHealth != null
@@ -192,6 +203,39 @@ internal class CardFusion(
     }
 
     /**
+     * 当前选择下灵魂融合按行纯加值的附加攻击力（行标签 → 数值）：只列这张卡真的有的那几行。
+     *
+     * 麻辣负离子面包的两条灵魂附加分别挂到星级表的「链接攻击力」与品阶表的「电流攻击力」上，
+     * 由 [rowAttackBonusAt] 经 [StatRow.fusionBonus] 叠进对应格；状态行按这张表逐行报数。
+     */
+    fun soulRowAttackAt(selection: FusionSelection): Map<String, Double> {
+        if (!selection.soulEnabled) return emptyMap()
+        val index = (selection.level - 1).coerceIn(0, maxLevel - 1)
+        return buildMap {
+            soulLinkAttack?.let { put(LinkAttackRowLabel, it[index]) }
+            soulCurrentAttack?.let { put(CurrentAttackRowLabel, it[index]) }
+        }
+    }
+
+    /**
+     * 当前选择下某一段灵魂融合按行附加攻击力（纯加值）：没开灵魂融合、或这一行没有对应附加时是 0。
+     *
+     * 与 [attackAt] / [singleAttackAt] 不同，这一段不进攻击力公式（不乘食神谱 / 结晶 / 图鉴，
+     * 也不吃战旗马全能增幅），只直接加在星级表「链接攻击力」与品阶表「电流攻击力」的格子上
+     * （[StatRow.fusionBonus]）。
+     */
+    fun rowAttackBonusAt(selection: FusionSelection, effect: FusionEffect): Double {
+        if (!selection.soulEnabled) return 0.0
+        val values = when (effect) {
+            FusionEffect.SoulLinkAttack -> soulLinkAttack
+            FusionEffect.SoulCurrentAttack -> soulCurrentAttack
+            else -> return 0.0
+        } ?: return 0.0
+        val index = (selection.level - 1).coerceIn(0, maxLevel - 1)
+        return values[index]
+    }
+
+    /**
      * 当前选择下某一路体力的品阶附加（实际数值）：没开对应开关、或品阶表里没有这一栏时是 0。
      *
      * 深度融合那一段由 [FusionSelection.primaryEnabled] 管，灵魂融合那一段由
@@ -233,6 +277,13 @@ internal class FusionSeries(
     val values: List<StatValue>,
     /** 这一行参与哪一段计算；null 表示只展示。 */
     val effect: FusionEffect? = null,
+    /**
+     * 这一行本身还要承接哪一段品阶附加的纯加值（只展示叠加，不走攻击力公式）；null 表示不承接。
+     *
+     * 目前只有麻辣负离子面包的「电流攻击力」行用得上：承接 [FusionEffect.SoulCurrentAttack]，
+     * 选中的档位直接加在这一行的原始值上。
+     */
+    val bonusEffect: FusionEffect? = null,
 )
 
 /** 品阶数据参与「售后服务」计算的几段：附加倍率、按行 / 不分行的附加攻击力与两路体力附加。 */
@@ -268,6 +319,18 @@ internal enum class FusionEffect {
      * 灵魂开关打开时一起加在「对空攻击力」行上（热狗耗油双菇）。
      */
     SoulAirAttack,
+
+    /**
+     * 灵魂融合的链接附加攻击力：按当前档位直接加在星级表「链接攻击力」行上
+     * （纯加值，不走攻击力公式，也不吃战旗马全能增幅；麻辣负离子面包）。
+     */
+    SoulLinkAttack,
+
+    /**
+     * 灵魂融合的电流附加攻击力：按当前档位直接加在品阶表「电流攻击力」行上
+     * （纯加值，只展示；麻辣负离子面包）。
+     */
+    SoulCurrentAttack,
 
     /**
      * 初级融合附加攻击力（不分行）：加在唯一攻击力行「攻击力」上（机枪咖啡杯 / 仙人球海星刺身），
@@ -326,6 +389,10 @@ private fun List<FusionSeries>.numbersOf(effect: FusionEffect): List<Double>? =
 private const val GroundAttackRowLabel = "对地攻击力"
 private const val AirAttackRowLabel = "对空攻击力"
 
+/** 灵魂融合按行纯加值绑定的行标签：星级表「链接攻击力」与品阶表「电流攻击力」。 */
+private const val LinkAttackRowLabel = "链接攻击力"
+private const val CurrentAttackRowLabel = "电流攻击力"
+
 /** 单行攻击力卡（机枪咖啡杯）的不分行附加挂在这一行上。 */
 private const val SingleAttackRowLabel = "攻击力"
 
@@ -334,7 +401,7 @@ private const val SingleAttackRowLabel = "攻击力"
  *
  * 默认三个开关全关；按融合阶段逐级解锁：初级 → 深度（只有带深度攻击力行的卡才有）→
  * 灵魂。后一级开关只在前一级打开后才出现，关掉前一级会把它后面的开关一起复位。
- * 滑杆默认停在 I 级；没有初级段的卡（雪芭煮蛋器）由灵魂开关直接当闸门，
+ * 滑杆默认停在 I 级；没有初级段的卡（雪芭煮蛋器、麻辣负离子面包）由灵魂开关直接当闸门，
  * 子母三线酒架没有初级段，由深度开关直接当闸门。
  * 葡萄味软糖的第一段是深度融合（只给体力附加），与刺梨烧烤盘的初级融合同构。
  * 关掉闸门时整段收起并回到默认值，再次打开仍从 I 级开始。

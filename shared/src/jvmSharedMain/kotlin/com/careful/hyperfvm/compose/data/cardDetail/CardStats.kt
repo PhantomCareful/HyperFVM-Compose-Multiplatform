@@ -126,6 +126,15 @@ internal class StatRow(
      */
     val fusionAttack: Boolean = false,
     /**
+     * 这一行在展示时还要叠加哪一段品阶附加（纯加值，不走攻击力公式）。
+     *
+     * 目前只有麻辣负离子面包用得上：星级表的「链接攻击力」行叠灵魂融合的链接附加攻击力
+     * （[FusionEffect.SoulLinkAttack]）；品阶表的「电流攻击力」行同样标上
+     * [FusionEffect.SoulCurrentAttack]，选中的档位在表格里直接加在原始值上，
+     * 不乘任何倍率、不吃战旗马增幅（[buildColumns] 的 fusionRowBonus）。
+     */
+    val fusionBonus: FusionEffect? = null,
+    /**
      * 数值的展示单位，默认跟随 [kind]。
      *
      * 「准备时间」归入 [StatKind.Other] 不吃冷却减免，但数值以秒计，单独标 [StatUnit.Seconds]，

@@ -659,6 +659,7 @@ private fun LazyListScope.calculationGroup(
  * 仙人球海星刺身是初级 / 灵魂两段附加攻击力、深度融合只有展示行：先开初级，灵魂开关才出现。
  * 子母三线酒架只有深度融合附加攻击力：没有第一段开关，深度融合开关直接当闸门，打开后才出滑杆。
  * 葡萄味软糖有两段体力附加（深度融合 / 灵魂融合），第一段是深度融合。
+ * 麻辣负离子面包只有灵魂融合按行纯加值的附加攻击力：同样由灵魂开关直接当闸门。
  * 初始全部关、滑杆停在 I 级；关掉闸门时滑杆一起收起，选择回到默认值。
  * 状态行只写这次真的开了的几段（「总附加倍率：X」「附加攻击力：Y」「木盘体力附加：Z」）。
  */
@@ -710,7 +711,7 @@ private fun FusionCard(
             }
         }
         if (fusion.hasSoulAmplify || fusion.hasSoulAttack || fusion.hasSoulAirAttack ||
-            fusion.hasSoulSingleAttack || fusion.hasSoulHealth
+            fusion.hasSoulSingleAttack || fusion.hasSoulRowAttack || fusion.hasSoulHealth
         ) {
             // 有第一段的卡先开第一段才轮到灵魂开关；有深度段的卡（热狗耗油双菇）
             // 还要再开深度融合；只有灵魂段的卡直接出开关。
@@ -749,7 +750,8 @@ private fun FusionCard(
  * 品阶开关的标题：「启用」后面接这张卡在这一段真的有的几项。
  *
  * 第一段是初级融合附加倍率 / 初级融合附加攻击力 / 深度融合附加体力，
- * 第二段是灵魂融合的附加倍率 / 附加攻击力（按行与不分行都算）/ 附加体力；
+ * 第二段是灵魂融合的附加倍率 / 附加攻击力（按行、不分行与麻辣负离子面包的
+ * 按行纯加值都算）/ 附加体力；
  * 一张卡同时有好几项时用「与」拼起来（「启用灵魂融合附加倍率与附加体力」）。
  * 深度融合段的按行附加攻击力（热狗耗油双菇 / 机枪咖啡杯 / 子母三线酒架）有单独的开关，不走这里。
  */
@@ -760,7 +762,9 @@ internal fun fusionStageTitle(fusion: CardFusion, firstStage: Boolean): String =
         if (fusion.hasDeepHealth) add("深度融合附加体力")
     } else {
         if (fusion.hasSoulAmplify) add("灵魂融合附加倍率")
-        if (fusion.hasSoulAttack || fusion.hasSoulAirAttack || fusion.hasSoulSingleAttack) {
+        if (fusion.hasSoulAttack || fusion.hasSoulAirAttack || fusion.hasSoulSingleAttack ||
+            fusion.hasSoulRowAttack
+        ) {
             add("灵魂融合附加攻击力")
         }
         if (fusion.hasSoulHealth) add("灵魂融合附加体力")
@@ -781,6 +785,13 @@ internal fun fusionActiveText(fusion: CardFusion, selection: FusionSelection): S
     }
     if (fusion.hasSoulAttack && selection.soulEnabled) {
         add("附加攻击力：${formatStatNumber(fusion.attackAt(selection))}")
+    }
+    // 灵魂融合按行纯加值（麻辣负离子面包）：链接 / 电流附加逐行报数，
+    // 写成「链接附加攻击力：X，电流附加攻击力：Y」。
+    if (fusion.hasSoulRowAttack && selection.soulEnabled) {
+        fusion.soulRowAttackAt(selection).forEach { (row, value) ->
+            add("${row.removeSuffix("攻击力")}附加攻击力：${formatStatNumber(value)}")
+        }
     }
     // 体力附加按路逐条列当前档位的合计：深度融合与灵魂融合两段会在同一个数里加起来。
     fusion.healthKinds.forEach { kind ->

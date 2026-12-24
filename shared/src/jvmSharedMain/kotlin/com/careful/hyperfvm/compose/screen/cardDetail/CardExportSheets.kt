@@ -259,7 +259,7 @@ private fun ExportCalculationGroup(
 private fun ExportFusionCard(fusion: CardFusion, selection: FusionSelection) {
     val hasFirstStage = fusion.hasPrimaryAmplify || fusion.hasPrimaryAttack || fusion.hasDeepHealth
     val hasSoulStage = fusion.hasSoulAmplify || fusion.hasSoulAttack || fusion.hasSoulAirAttack ||
-        fusion.hasSoulSingleAttack || fusion.hasSoulHealth
+        fusion.hasSoulSingleAttack || fusion.hasSoulRowAttack || fusion.hasSoulHealth
     val level = selection.level.coerceIn(1, fusion.maxLevel)
     val activeText = fusionActiveText(fusion, selection)
     val levelText = if (activeText.isEmpty()) {

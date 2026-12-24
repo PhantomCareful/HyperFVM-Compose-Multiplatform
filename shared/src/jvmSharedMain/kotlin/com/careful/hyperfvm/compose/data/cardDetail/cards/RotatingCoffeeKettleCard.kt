@@ -22,6 +22,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.relatedGoldenCard
 import com.careful.hyperfvm.compose.data.cardDetail.rotatingSpraySlot
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
@@ -36,8 +37,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 张旋转喷壶类不同，这张卡提升「冷却时间」而不是攻击间隔（攻击间隔固定 2.1 秒，记在 [traits]
  * 里）。转职凭证按价格与解锁层数拆分（一转 35/40 层对应 A/B 两件，二转 55/60/65 层对应 A/B/C
  * 三件）。没有可展示的分解兑换数据；真爱结晶：「旋转喷壶结晶」。附加说明是一轮总伤害口径，写在
- * [starTableWarning]；对应金卡是「波塞冬神使」，对应融合卡「红温旋转咖啡壶」还没迁，
- * 相关卡片只列金卡。
+ * [starTableWarning]；对应金卡是「波塞冬神使」；二转形态原子咖啡壶参与融合卡「红温旋转咖啡壶」
+ * 的初级融合，两张通过「相关卡片」互跳。
  *
  * 售后服务：向周边喷出攻击气体，吃喷壶增幅（[AttackRoutes.SprayLine]）。拐卡名单是
  * 「喷壶增幅卡」：魔杖蛇与塔拉萨神使只增幅「本行」的旋转喷壶类（塔拉萨终转放 4
@@ -167,10 +168,11 @@ internal object RotatingCoffeeKettleCard : DefenseCard {
     // 星级表提醒：附加说明的一轮总伤害口径，插在「星级数据」标题与表格之间。
     override val starTableWarning: String = RotatingKettleStarTableWarning
 
-    // 相关卡片：对应金卡是「波塞冬神使」，反向入口用金卡的不转形态；对应融合卡
-    // 「红温旋转咖啡壶」还没迁，暂时只列金卡。
+    // 相关卡片：对应金卡是「波塞冬神使」，反向入口用金卡的不转形态；二转形态原子咖啡壶
+    // 参与融合卡「红温旋转咖啡壶」的初级融合。写成 getter，融合卡与材料卡互相引用。
     override val relatedCards: List<RelatedCard>
-        get() = relatedGoldenCard(PoseidonEnvoyCard)
+        get() = relatedGoldenCard(PoseidonEnvoyCard) +
+            relatedFusionCard(RedWarmRotatingCoffeeKettleCard, CardStage.FusionInitial)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(rotatingSpraySlot(), universalSlot())
 

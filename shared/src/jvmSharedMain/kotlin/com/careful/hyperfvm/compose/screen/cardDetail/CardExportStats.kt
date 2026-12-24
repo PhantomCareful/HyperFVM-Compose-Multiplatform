@@ -35,6 +35,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.FusionEffect
 import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.ProductionInputs
 import com.careful.hyperfvm.compose.data.cardDetail.StarLevel
@@ -91,7 +92,7 @@ internal fun ExportStatsSection(
         ExportStarSection(card, amplifyBonus, inputs, fusionSelection)
     }
     if (card.tiers.isNotEmpty()) {
-        ExportTierSection(card.tiers)
+        ExportTierSection(card, fusionSelection)
     }
     ExportSkillSection(
         skill = card.skill,
@@ -134,6 +135,9 @@ private fun exportStarTable(
         fusionAttackBonus = {
             fusionAttackFinal(fusion?.singleAttackAt(fusionSelection) ?: 0.0, inputs)
         },
+        // 品阶选中的按行纯加值（麻辣负离子面包的灵魂链接附加）：按当前档位直接加在
+        // 标了 fusionBonus 的行上，不乘任何倍率。
+        fusionRowBonus = { effect -> fusion?.rowAttackBonusAt(fusionSelection, effect) ?: 0.0 },
     ) + attacks.map { series ->
         StatColumn(
             title = series.title,
@@ -210,12 +214,25 @@ internal fun rememberExportStatsColumnWidth(
     }
 }
 
-/** 品阶数据一节：与页面一致，展示卡片自己的原始曲线，不叠售后服务里的加值。 */
+/**
+ * 品阶数据一节：与页面一致，展示卡片自己的原始曲线，不叠售后服务里的倍率加值；
+ * 标了 [com.careful.hyperfvm.compose.data.cardDetail.StatRow.fusionBonus] 的行
+ * （麻辣负离子面包的「电流攻击力」）例外：灵魂融合同的电流附加按 [fusionSelection]
+ * 当前档位直接叠在原始值上。
+ */
 @Composable
-private fun ExportTierSection(blocks: List<StatBlock>) {
+private fun ExportTierSection(card: DefenseCard, fusionSelection: FusionSelection) {
     StatSectionTitle("品阶数据")
+    val blocks = card.tiers
+    val fusion = card.fusion
     val levels = visibleLevels(blocks, blocks.maxOf { block -> block.rows.maxOf { it.values.size } })
-    val columns = buildColumns(blocks, levels, amplifyBonus = 0.0, healthScale = 1.0)
+    val columns = buildColumns(
+        blocks,
+        levels,
+        amplifyBonus = 0.0,
+        healthScale = 1.0,
+        fusionRowBonus = { effect -> fusion?.rowAttackBonusAt(fusionSelection, effect) ?: 0.0 },
+    )
     ExportLevelTable(
         columns = columns,
         levels = levels,

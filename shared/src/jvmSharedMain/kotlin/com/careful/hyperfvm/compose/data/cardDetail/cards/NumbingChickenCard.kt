@@ -17,6 +17,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
@@ -28,6 +29,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 攻击范围扩大）。星级曲线（0~16 星），只有一条「攻击力」曲线。技能 Lv0~Lv8 共 9 级。
  * 没有转职凭证，也没有分解兑换数据（有一转 / 二转凭证道具图，但没有价格与解锁层数）；食神谱、
  * 图鉴与真爱结晶都没有。索敌细节（附加说明第 3 条）提成「索敌方式」，附加说明只留前两条。
+ * 二转形态变态辣仔鸡参与融合卡「麻辣负离子面包」的初级融合，两张通过「相关卡片」互跳。
  *
  * 售后服务：拐卡名单是「无」，没有专属拐卡；但战旗马的全能增幅仍然生效，所以只挂全能槽
  * （[universalSlot]）。麻辣电流走特殊追踪路线（[AttackRoutes.SpecialTracking]），
@@ -127,7 +129,10 @@ internal object NumbingChickenCard : DefenseCard {
         - 击杀灰烬
     """.trimIndent()
 
-    override val relatedCards: List<RelatedCard> = emptyList()
+    // 相关卡片：二转形态变态辣仔鸡参与融合卡「麻辣负离子面包」的初级融合。
+    // 写成 getter，融合卡与材料卡互相引用。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedFusionCard(SpicyNegativeIonBreadCard, CardStage.FusionInitial)
 
     // 拐卡名单是「无」：没有专属拐卡，只挂全能槽（战旗马）。
     override val amplifierSlots: List<AmplifierSlot> = listOf(universalSlot())

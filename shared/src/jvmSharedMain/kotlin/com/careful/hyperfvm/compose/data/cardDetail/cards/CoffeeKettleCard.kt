@@ -31,8 +31,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * A/B 两件，二转 60/60/60 层对应 A/B/C 三件）。星级曲线（0~16 星），两行攻击力（不转 / 一转）；
  * M / U 没有数据。技能 Lv0~Lv8 共 9 级。没有可展示的分解兑换数据；没有真爱结晶。附加说明只有 🤔
  * 附加说明，没有食神谱。对应融合卡是「喷壶耗油双菇」「喷壶咖啡杯」「红温旋转咖啡壶」，
- * 二转形态红温咖啡喷壶参与这三张融合卡；已重制的喷壶耗油双菇与机枪咖啡杯通过「相关卡片」互跳
- * （[HotdogMushroomCard] / [MachineGunCoffeeCupCard] 的深度融合），红温旋转咖啡壶还没迁。
+ * 二转形态红温咖啡喷壶参与这三张融合卡；三张融合卡都通过「相关卡片」互跳
+ * （[HotdogMushroomCard] / [MachineGunCoffeeCupCard] 的深度融合，
+ * [RedWarmRotatingCoffeeKettleCard] 的初级融合）。
  *
  * 售后服务：喷出有贯穿效果的气体，吃喷壶增幅（[AttackRoutes.SprayLine]）。拐卡名单是
  * 「喷壶增幅卡」：魔杖蛇与塔拉萨神使都只增幅「本行」的咖啡喷壶类（塔拉萨终转放 4
@@ -152,11 +153,12 @@ internal object CoffeeKettleCard : DefenseCard {
         - 可以攻击到幽灵鼠和非主流鼠，无法攻击到蛤蜊鼠
     """.trimIndent()
 
-    // 相关卡片：二转形态红温咖啡喷壶参与融合卡热狗耗油双菇与机枪咖啡杯的深度融合；
-    // 红温旋转咖啡壶还没迁。
+    // 相关卡片：二转形态红温咖啡喷壶参与热狗耗油双菇与机枪咖啡杯的深度融合，
+    // 也参与红温旋转咖啡壶的初级融合。
     override val relatedCards: List<RelatedCard>
         get() = relatedFusionCard(HotdogMushroomCard, CardStage.FusionDeep) +
-            relatedFusionCard(MachineGunCoffeeCupCard, CardStage.FusionDeep)
+            relatedFusionCard(MachineGunCoffeeCupCard, CardStage.FusionDeep) +
+            relatedFusionCard(RedWarmRotatingCoffeeKettleCard, CardStage.FusionInitial)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(spraySlot(), universalSlot())
 

@@ -487,7 +487,10 @@ internal interface DefenseCard {
     /** 分解兑换数据；null 表示这张卡没有这组数据。 */
     val decompose: CardDecompose?
 
-    /** 转职凭证，普通卡专属；为空表示这张卡没有凭证信息。 */
+    /**
+     * 转职凭证，普通卡专属；为空表示卡片数据里凭证一栏写「无」——
+     * 不代表没有转职凭证，而是这些转职凭证不能通过威望商店获取。
+     */
     val certificates: List<TransferCertificate>
 
     /** 人话解释；为空表示不展示这一节。 */

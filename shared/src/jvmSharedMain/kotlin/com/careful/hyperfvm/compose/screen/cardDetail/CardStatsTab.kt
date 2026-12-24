@@ -45,6 +45,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CottonLifetimeMinutes
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
+import com.careful.hyperfvm.compose.data.cardDetail.FusionEffect
 import com.careful.hyperfvm.compose.data.cardDetail.FusionHealthKind
 import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.ProductionInputs
@@ -163,7 +164,8 @@ internal val SkillRowHeight = DecomposeImageSize + BasicComponentInsideMargin * 
  * [productionInputs] 是产火增幅列的全部输入：火苗产量加成、真爱结晶、金卡援护与
  * 产能增幅卡倍率（炎焱兔 / 防萤草灯笼二转）。
  * [fusionSelection] 是品阶小节当前的开关与档位：葡萄味软糖的星级表体力列靠它
- * 叠上深度融合 / 灵魂融合选出来的附加体力。
+ * 叠上深度融合 / 灵魂融合选出来的附加体力；麻辣负离子面包的星级表「链接攻击力」
+ * 与品阶表「电流攻击力」也靠它叠上灵魂融合按当前档位选出来的纯加值。
  */
 @Composable
 internal fun CardStatsTab(
@@ -187,7 +189,7 @@ internal fun CardStatsTab(
             item(key = "starSection") { StarSection(card, amplifyBonus, inputs, fusionSelection) }
         }
         if (card.tiers.isNotEmpty()) {
-            item(key = "tierSection") { TierSection(card.tiers) }
+            item(key = "tierSection") { TierSection(card, fusionSelection) }
         }
         // 技能节始终保留：支持技能的卡铺表，不支持的卡显示一句说明。
         item(key = "skillSection") {
@@ -245,7 +247,9 @@ internal fun StatSectionTitle(text: String) {
  * 融合卡的品阶体力附加也在这里叠：葡萄味软糖的两列体力各自按 [fusionSelection]
  * 选中的深度 / 灵魂档位加上附加体力，没开开关时与普通曲线一样；
  * 标了 [StatRow.fusionAttack] 的攻击力行（脆心死神大炮的「物理伤害」行）同理叠上
- * 品阶不分行附加攻击力，并按攻击力公式吃真爱结晶与战旗马全能增幅（[fusionAttackFinal]）。
+ * 品阶不分行附加攻击力，并按攻击力公式吃真爱结晶与战旗马全能增幅（[fusionAttackFinal]）；
+ * 标了 [StatRow.fusionBonus] 的行（麻辣负离子面包的「链接攻击力」行）则叠上灵魂融合
+ * 按当前档位选出来的纯加值，直接相加、不乘任何倍率，也不吃战旗马增幅。
  * 叠加增幅滑杆（元气牛，场上同类卡只数）乘在攻击力行上；
  * 自身叠加走开关的卡（里格神使 / 赫斯提亚神使 / 雪球兔）星级表不乘，只体现在增幅攻击力补出的那一列上。
  *
@@ -290,6 +294,9 @@ private fun StarSection(
             fusionAttackBonus = {
                 fusionAttackFinal(fusion?.singleAttackAt(fusionSelection) ?: 0.0, inputs)
             },
+            // 品阶选中的按行纯加值（麻辣负离子面包的灵魂链接附加）：只有标了 fusionBonus
+            // 的行会用到，按当前档位直接加在格子原始值上。
+            fusionRowBonus = { effect -> fusion?.rowAttackBonusAt(fusionSelection, effect) ?: 0.0 },
         ) +
             attacks.map { series ->
                 StatColumn(
@@ -314,18 +321,31 @@ private fun StarSection(
     )
 }
 
-/** 品阶数据一节，结构同星级数据，等级列换成品阶徽章。 */
+/**
+ * 品阶数据一节，结构同星级数据，等级列换成品阶徽章。
+ *
+ * 品阶表的附加倍率是这张卡自己的原始曲线：售后服务里选中的倍率加值只叠在星级表上，
+ * 这里再叠一遍就成了同一个倍率算两次。例外是标了 [StatRow.fusionBonus] 的行
+ * （麻辣负离子面包的「电流攻击力」）：灵魂融合的电流附加是纯加值，
+ * 按 [fusionSelection] 当前档位直接叠在这一行上。
+ */
 @Composable
-private fun TierSection(blocks: List<StatBlock>) {
+private fun TierSection(card: DefenseCard, fusionSelection: FusionSelection) {
     StatSectionTitle("品阶数据")
+    val blocks = card.tiers
+    val fusion = card.fusion
     // 品阶列数由数据行长度决定（目前 I~XVI 共 16 格）。
     val levels = remember(blocks) {
         visibleLevels(blocks, blocks.maxOf { block -> block.rows.maxOf { it.values.size } })
     }
-    val columns = remember(blocks, levels) {
-        // 品阶表的附加倍率是这张卡自己的原始曲线：售后服务里选中的加值
-        // 只叠在星级表上，这里再叠一遍就成了同一个倍率算两次。
-        buildColumns(blocks, levels, amplifyBonus = 0.0, healthScale = 1.0)
+    val columns = remember(blocks, levels, fusion, fusionSelection) {
+        buildColumns(
+            blocks,
+            levels,
+            amplifyBonus = 0.0,
+            healthScale = 1.0,
+            fusionRowBonus = { effect -> fusion?.rowAttackBonusAt(fusionSelection, effect) ?: 0.0 },
+        )
     }
     StatTable(
         columns = columns,
@@ -637,6 +657,10 @@ internal class StatColumn(
  * 按攻击力公式算好的最终攻击力：品阶选中的不分行附加攻击力先经食神谱 / 真爱结晶 / 图鉴、
  * 金卡援护与战旗马这类全能增幅处理（[fusionAttackFinal]），再直接加在每一格上，
  * 不等同于攻击路线补出的「增幅攻击力」列。
+ *
+ * [fusionRowBonus] 取标了 [StatRow.fusionBonus] 的行（麻辣负离子面包的「链接攻击力」
+ * 与「电流攻击力」行）：灵魂融合按当前档位选出来的附加量直接作为纯加值加在原始值上，
+ * 不乘任何倍率、不吃战旗马增幅，也不进攻击力公式。
  */
 internal fun buildColumns(
     blocks: List<StatBlock>,
@@ -649,6 +673,7 @@ internal fun buildColumns(
     cooldownReduction: Double = 0.0,
     fusionHealthBonus: (FusionHealthKind) -> Double = { 0.0 },
     fusionAttackBonus: (StatRow) -> Double = { 0.0 },
+    fusionRowBonus: (FusionEffect) -> Double = { 0.0 },
 ): List<StatColumn> = run {
     // 承受时长由棉花体力折算：先找同一张卡里标了棉花的那一行当底稿。
     val cottonRow = blocks.firstNotNullOfOrNull { block ->
@@ -674,17 +699,19 @@ internal fun buildColumns(
             } else {
                 1.0
             }
-            val (title, detail) = columnHeader(block, row)
+            val header = columnHeader(block, row)
             // 只有产品阶体力附加的行才加这一项：同一块表里的盘子 / 棉花行各算各的。
             val healthBonus = row.fusionHealth?.let(fusionHealthBonus) ?: 0.0
             // 只有标了 fusionAttack 的攻击力行才加品阶不分行附加：脆心死神大炮的三段合计
-            // 已由调用方按攻击力公式算好（含真爱结晶与战旗马全能增幅）。
-            val attackBonus = if (row.fusionAttack) fusionAttackBonus(row) else 0.0
+            // 已由调用方按攻击力公式算好（含真爱结晶与战旗马全能增幅）；
+            // 标了 fusionBonus 的行再加灵魂融合按行附的纯加值（麻辣负离子面包）。
+            val attackBonus = (if (row.fusionAttack) fusionAttackBonus(row) else 0.0) +
+                (row.fusionBonus?.let(fusionRowBonus) ?: 0.0)
             val drain = row.healthDrainPerSecond
             // 时间 / 间隔类数值展示时在值后补「秒」：默认跟随行类别，准备时间单独标 Seconds。
             val seconds = row.valueUnit == StatUnit.Seconds
             StatColumn(
-                title = title,
+                title = header.title,
                 values = levels.map { level ->
                     val value = row.values.getOrNull(level) ?: StatValue.Missing
                     val cotton = cottonRow?.values?.getOrNull(level)
@@ -717,8 +744,8 @@ internal fun buildColumns(
                     bonus != 0.0 || scale != 1.0 || reduction > 0.0 || healthBonus != 0.0 ||
                         attackFactor != 1.0 || attackBonus != 0.0
                 },
-                detail = detail,
-                unit = block.unit,
+                detail = header.detail,
+                unit = header.unit,
             )
         }
     }
@@ -930,36 +957,44 @@ internal fun StatLabelCell(
     }
 }
 
+/** 一条数据列表头的三段：大标题、小标题与第三行说明（单位 / 「灵魂融合」）。 */
+private data class StatHeaderParts(val title: String, val detail: String, val unit: String)
+
 /**
  * 表头：块标题括号里只是「有哪几个形态」的备忘（「攻击力(不转、一转)」），大标题只取属性名；
  * 行标签能拆的再拆两段——大标题写属性名，小标题写形态 / 方向 / 子弹类型，
  * 手机竖屏分两行、PAD 拼回一行「攻击力（不转）」。
  *
- * 拆法按行标签的形态分五种：
- * 1. 行标签自带换行（「易伤倍率\n不转」「易伤倍率\nBOSS·不转」）：按换行拆成上下两段，
+ * 拆法按行标签的形态分六种：
+ * 1. 行标签自带两段换行（「附加攻击力\n链接攻击力\n灵魂融合」）：按换行拆成三段，
+ *    依次当大标题、小标题与第三行说明（麻辣负离子面包的两条灵魂融合附加）；
+ * 2. 行标签自带一段换行（「易伤倍率\n不转」「易伤倍率\nBOSS·不转」）：按换行拆成上下两段，
  *    前段当大标题、后段当小标题（醉翁马的四条易伤倍率曲线）；
- * 2. 块带单位说明（[StatBlock.unit] 非空，「承受时长」写「单位为分钟」）：直接拿块名当大标题，
+ * 3. 块带单位说明（[StatBlock.unit] 非空，「承受时长」写「单位为分钟」）：直接拿块名当大标题，
  *    行标签本身就是完整的限定说明（「不转·岩浆/海底」），单位由 [StatColumn.unit] 管；
- * 3. 纯形态名（「不转」「初级融合」），或形态 + 属性词（「不转攻击力」「不转倍率」「二转体力」）：
+ * 4. 纯形态名（「不转」「初级融合」），或形态 + 属性词（「不转攻击力」「不转倍率」「二转体力」）：
  *    去掉形态后留下的属性名当大标题；
- * 4. 攻击力块与增幅块里没有固定词尾的行（「紫红子弹」「其他方向」「终转×1.4」「终转叠加两次」）：
+ * 5. 攻击力块与增幅块里没有固定词尾的行（「紫红子弹」「其他方向」「终转×1.4」「终转叠加两次」）：
  *    大标题直接写块名，整段行标签进小标题；
- * 5. 其余块（「体力」「定身概率」这类行标签本身就能看懂）保持单行。
+ * 6. 其余块（「体力」「定身概率」这类行标签本身就能看懂）保持单行。
  *
  * 否则能量喵的平射与投手两张表都会只剩「不转 / 二转」，分不清是哪一项；
  * 雪芭煮蛋器的品阶表则会丢掉「定身概率」这类大标题。
  */
-private fun columnHeader(block: StatBlock, row: StatRow): Pair<String, String> {
-    val newline = row.label.indexOf('\n')
-    if (newline >= 0) return row.label.substring(0, newline) to row.label.substring(newline + 1)
+private fun columnHeader(block: StatBlock, row: StatRow): StatHeaderParts {
+    val lines = row.label.split('\n')
+    if (lines.size >= 3) return StatHeaderParts(lines[0], lines[1], lines[2])
+    if (lines.size == 2) return StatHeaderParts(lines[0], lines[1], block.unit)
     val title = block.title.substringBefore('(')
-    if (block.unit.isNotEmpty()) return title to row.label
-    if (row.label == title) return title to ""
-    if (row.label in FormOnlyLabels) return title.removeSuffix("倍率") to row.label
+    if (block.unit.isNotEmpty()) return StatHeaderParts(title, row.label, block.unit)
+    if (row.label == title) return StatHeaderParts(title, "", "")
+    if (row.label in FormOnlyLabels) return StatHeaderParts(title.removeSuffix("倍率"), row.label, "")
     val suffix = StatRowLabelSuffixes.firstOrNull { row.label.endsWith(it) && row.label.length > it.length }
-    if (suffix != null) return title to row.label.removeSuffix(suffix)
-    if (block.kind == StatKind.Attack || block.kind == StatKind.Amplify) return title to row.label
-    return row.label to ""
+    if (suffix != null) return StatHeaderParts(title, row.label.removeSuffix(suffix), "")
+    if (block.kind == StatKind.Attack || block.kind == StatKind.Amplify) {
+        return StatHeaderParts(title, row.label, "")
+    }
+    return StatHeaderParts(row.label, "", "")
 }
 
 /** 行标签里跟在形态后面的属性词（「不转攻击力」的「攻击力」），拆表头时去掉。 */

@@ -16,6 +16,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
@@ -28,7 +29,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * 标题与副标题都写「冷却时间」。转职凭证按价格与解锁层数拆分。这张卡没有分解兑换数据。食神谱
  * 「面包家族」记在 [cookeries]（攻击间隔减少 1.5 秒、体力提升 20%），
  * 勾选后由攻击间隔减免参与星级表「攻击间隔」行的计算。附加说明保存在 [notes]，冷却 bug
- * 的旧吐槽随修复一并删去。连携电击是固定 900 灰烬伤害、没有攻击力星级表：不挂拐卡槽位，
+ * 的旧吐槽随修复一并删去。二转形态负离子面包参与融合卡「麻辣负离子面包」的初级融合，
+ * 两张通过「相关卡片」互跳。连携电击是固定 900 灰烬伤害、没有攻击力星级表：不挂拐卡槽位，
  * 也不做攻击力计算。
  */
 internal object ThunderBaguetteCard : DefenseCard {
@@ -147,7 +149,10 @@ internal object ThunderBaguetteCard : DefenseCard {
         - 二转15、16星吃不到食谱加成
     """.trimIndent()
 
-    override val relatedCards: List<RelatedCard> = emptyList()
+    // 相关卡片：二转形态负离子面包参与融合卡「麻辣负离子面包」的初级融合。
+    // 写成 getter，融合卡与材料卡互相引用。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedFusionCard(SpicyNegativeIonBreadCard, CardStage.FusionInitial)
 
     // 伤害是固定 900 灰烬伤害、没有攻击力星级表：不挂拐卡槽位，也不做攻击力计算。
     override val amplifierSlots: List<AmplifierSlot> = emptyList()

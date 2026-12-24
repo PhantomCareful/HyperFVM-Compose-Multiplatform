@@ -4,7 +4,8 @@ import com.careful.hyperfvm.compose.shared.*
 
 
 /**
- * 融合卡（Java 版 `card_data_2` 表）的静态卡表，共 12 张。
+ * 融合卡（Java 版 `card_data_2` 表）的静态卡表，共 13 张（最后一张麻辣负离子面包来自
+ * `new_card_data/new_card_data.txt`）。
  *
  * 每张卡按 base_name 归并列出全部形态：一行一个 [CardForm]，名字与卡图一一对应，
  * 顺序就是目录页里的显示顺序（也是 Java 版单卡布局里 ImageView 的顺序）。
@@ -73,5 +74,10 @@ internal val FusionCards: List<DefenseCard> = listOf(
         CardForm("红温旋转咖啡壶", "x11700130"),
         CardForm("果味旋转咖啡壶", "x1170013e"),
         CardForm("觉醒旋转咖啡壶", "x1170013f"),
+    ),
+    DefenseCard(
+        CardForm("麻辣负离子面包", "x11700140"),
+        CardForm("魔鬼辣负离子面包", "x1170014e"),
+        CardForm("皇族负离子面包", "x1170014f"),
     ),
 )

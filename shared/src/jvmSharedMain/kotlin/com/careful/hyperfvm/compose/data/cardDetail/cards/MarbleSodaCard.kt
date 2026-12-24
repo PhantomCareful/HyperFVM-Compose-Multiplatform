@@ -12,10 +12,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.spraySlot
 import com.careful.hyperfvm.compose.data.cardDetail.stars
@@ -25,12 +27,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 弹珠汽水：普通卡（直线射击类/特殊直线类）。
  *
  * 形态：弹珠汽水 → 香橙弹珠汽水 → 果味弹珠汽水。星级曲线（0~16 星），单行攻击力。技能 Lv0~Lv8
- * 共 9 级。没有转职凭证，也没有分解兑换数据。食神谱、图鉴与真爱结晶都没有。
+ * 共 9 级。凭证一栏写「无」不代表没有转职凭证，而是这些转职凭证不能通过威望商店获取；
+ * 没有分解兑换数据。食神谱、图鉴与真爱结晶都没有。
  *
  * 售后服务：拐卡名单是「喷壶增幅卡」，实际生效的是魔杖蛇与塔拉萨神使（海洋女神），
  * 所以弹珠子弹走喷壶增幅路线（[AttackRoutes.StraightSpray]，吃名单类的喷壶增幅，不吃平射）；
- * 子弹不可反弹，不挂反弹槽；另挂全能槽（战旗马）。拐卡图标是魔杖蛇（x11122530）。融合卡
- * 「果味旋转咖啡壶」（x1170013e）还没迁，暂时不写「相关卡片」。
+ * 子弹不可反弹，不挂反弹槽；另挂全能槽（战旗马）。拐卡图标是魔杖蛇（x11122530）。二转形态
+ * 果味弹珠汽水参与融合卡「红温旋转咖啡壶」的深度融合，两张通过「相关卡片」互跳。
  */
 internal object MarbleSodaCard : DefenseCard {
 
@@ -100,6 +103,7 @@ internal object MarbleSodaCard : DefenseCard {
 
     override val decompose: CardDecompose? = null
 
+    // 卡片数据里凭证一栏写「无」：不代表没有转职凭证，而是这些转职凭证不能通过威望商店获取。
     override val certificates: List<TransferCertificate> = emptyList()
 
     // 人话解释：子弹数量、弹射范围、一转减速与二转碎冰各一条。
@@ -120,6 +124,11 @@ internal object MarbleSodaCard : DefenseCard {
         - 可被魔杖蛇和海洋女神增幅
         - 直线子弹命中后产生2倍伤害弹射子弹，弹射子弹每次都会向当前目标格周围3×3/3×3/5×5范围内最近的目标弹射，总计3只
     """.trimIndent()
+
+    // 相关卡片：二转形态果味弹珠汽水参与融合卡红温旋转咖啡壶的深度融合。
+    // 写成 getter，融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedFusionCard(RedWarmRotatingCoffeeKettleCard, CardStage.FusionDeep)
 
     // 拐卡名单是「喷壶增幅卡」：只吃喷壶增幅（魔杖蛇、塔拉萨神使），不可反弹、不挂反弹槽；
     // 另挂全能槽（战旗马）。

@@ -3,6 +3,7 @@ package com.careful.hyperfvm.compose.data.cardDetail
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AngelPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary10FireworksCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary11BoxCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary12EnergyDrinkCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary13TimeMachineCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary15MonkeyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary7CandleCard
@@ -70,10 +71,12 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CloudHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoconutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeeCupCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeeKettleCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeePowderCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ColaBombCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ColaDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CookieDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoreChestnutCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CorkCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CornCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CottonCandyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CrispyHeartDeathCannonCard
@@ -146,6 +149,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.GalaxyHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GeminiElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GluttonousRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GoldenCrowHorseCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.GoldFoilConeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GourmetTimerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrainHarvestCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GrapeGummyCard
@@ -159,6 +163,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.GunTowerCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GyroCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HadesEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HamburgerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.HealingCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HerculesEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HestiaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.HoneySlimeCard
@@ -240,6 +245,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.PalmHairDryerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PandoraCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PanFriedPotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PanPanChickenCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ParsnipSaladCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PerchCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PhantomChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PhantomSnakeCard
@@ -256,8 +262,10 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.PooDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PoseidonEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PuddingDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PumpkinLanternCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.PuppetHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.QiaotouNoodleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.QimenHorseCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.RedWarmRotatingCoffeeKettleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RiceWineBallCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RiegEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RoastChickenCard
@@ -269,6 +277,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SaladThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SaucePotRoastedChestnutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SausageCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ScorpioElfCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ScreamingMochaCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SeaSaltPowderCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShapeshiftSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ShennongEnvoyCard
@@ -286,6 +295,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SorrowfulRiceCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SourLemonBombCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiceTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpicyHotpotCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SpicyNegativeIonBreadCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpicyPufferfishCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpicyRiceCakeCrabCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpicySkewerBombCard
@@ -522,7 +532,7 @@ internal object CardLibrary {
      * 两张都只增幅「本行」的咖啡喷壶类（塔拉萨终转放 4 张卡后变为全屏）、不限形态；
      * 加速榨汁机的「旋转喷射类」不认咖啡喷壶类，不进候选。
      * 咖啡喷壶（[CoffeeKettleCard]）的二转红温咖啡喷壶参与热狗耗油双菇与机枪咖啡杯的
-     * 深度融合，已互跳；
+     * 深度融合，也参与红温旋转咖啡壶的初级融合，三张融合卡都与它互跳；
      * 肥牛火锅与烈焰龙的二转（海鲜肥牛锅 / 岩浆烈焰龙）是赫斯提亚神使的原材料，已互跳；
      * 赫斯提亚神使另有终转叠加：场上任意形态圣火女神凑满 8 只时攻击力 ×1.5——
      * 终转增幅前与三转相同，增幅攻击力里补一列「终转」常驻，开关只乘这一列；
@@ -539,7 +549,11 @@ internal object CardLibrary {
      * 售后服务里用滑杆选只数（[CardStackAmplify]），星级表攻击力行与增幅攻击力列都乘这个系数；
      * 巫蛊蛇的百分比攻击说明留在附加说明（[DefenseCard.notes]）里。
      * 波塞冬神使是旋转咖啡喷壶与狮子座精灵进化成的金卡，三张通过「相关卡片」互跳；
-     * 融合卡红温旋转咖啡壶（旋转咖啡喷壶参与合成）暂不迁移。
+     * 融合卡红温旋转咖啡壶（旋转喷壶类）紧跟旋转咖啡喷壶登记：旋转咖啡喷壶二转原子咖啡壶 +
+     * 咖啡喷壶二转红温咖啡喷壶参与初级融合、弹珠汽水二转果味弹珠汽水参与深度融合、
+     * 尖叫马咖二转觉醒曼德拉参与灵魂融合，四张材料卡与融合卡通过「相关卡片」互跳；
+     * 星级表同样挂一轮总伤害提醒，品阶初级 / 深度 / 灵魂三段附加攻击力加在唯一「攻击力」行上，
+     * 吃喷壶增幅（加速榨汁机只认旋转喷壶类）与全能槽（战旗马），没有真爱结晶与食神谱。
      * 「追踪类/飞镖追踪」的 7 张卡（普通卡章鱼烧 + 星座卡巨蟹座精灵 + 4 张生肖卡忍忍鸡 /
      * 飞盘汪 / 铁甲飞镖猪 / 海盗兔 + 金卡狄安娜神使）：
      * 全屏索敌单个目标、造成单体伤害、可对空，飞镖会被岩浆阻挡（[AttackRoutes.TrackingDart]）；
@@ -829,6 +843,38 @@ internal object CardLibrary {
      * 碎冰喵分解用生肖宝珠（本体 2/6/15、一转凭证分解 2、二转凭证分解 3，4 本技能书是占位图
      * `card_data_x`，兑换列全 0 照录），转职变化（作用范围、造成伤害无/3×3/5×5范围300物理伤害）
      * 拆进人话解释。
+     * 「强力辅助类/特殊增益」的 8 张卡分四个小小类（A.定点保护 / B.体力强化 / C.情绪价值增益 /
+     * D.伤害转移），都没有攻击力星级表、不做攻击力计算、不挂拐卡槽位（含战旗马全能槽）；
+     * 都没有食神谱、图鉴与真爱结晶。
+     * A.定点保护 2 张（普通卡防风草沙拉 / 金箔甜筒）：都只记不转 / 一转两个形态（二转暂未开放），
+     * 星级表是冷却时间，技能分别是「作用间隔」（技能书 x12257010..x12257040）与「持续时间」
+     * （技能书 x12258510..x12258540），各带一转凭证（1350×2=2700 威望，解锁 15/15 与 20/20，
+     * 凭证图 x13611151 / x13612151 与 x13611171 / x13612171），没有分解兑换数据，
+     * 转职变化（作用范围与一转变化）拆进人话解释；防风草沙拉的附加说明保存在小贴士，金箔甜筒没有附加说明。
+     * B.体力强化 2 张（普通卡12周年能量饮料 + 生肖卡治愈喵）：12周年能量饮料三星态、星级表是冷却时间、
+     * 不支持技能，没有分解兑换数据与附加说明，凭证一栏写「无」（不代表没有转职凭证，而是这些转职凭证
+     * 不能通过威望商店获取），两条转职变化拆进人话解释（第一条没有冒号，标题留空只作正文）；
+     * 治愈喵三星态、星级表是冷却时间、不支持技能，分解用生肖宝珠（本体 8/32/80
+     * 且不转行兑换照录 30、4 本技能书是占位图 `card_data_x` 且全 0、一转凭证分解 12 与兑换 45、
+     * 二转凭证分解 16 与兑换 60），凭证一栏写「无」（不代表没有转职凭证，而是不能通过威望商店获取），
+     * 转职变化（作用范围）拆进人话解释。
+     * C.情绪价值增益 3 张（普通卡木塞子 / 咖啡粉 / 尖叫马咖）：木塞子与尖叫马咖的凭证一栏写「无」
+     * （不代表没有转职凭证，而是这些转职凭证不能通过威望商店获取）。木塞子只记不转形态，
+     * 星级表是「空气」（原表全是填充占位的文本，照原样用文本格展示，不参与任何计算），
+     * 不支持技能，没有分解数据、转职变化与附加说明；咖啡粉三星态、耗能 75/0/0、星级表同样是「空气」、
+     * 不支持技能，带一转凭证（500×2=1000 威望，解锁 20/25，凭证图 x13611286 / x13612286）与二转凭证
+     * （3000×3=9000 威望，解锁 30/35/40，凭证图 x13621286 / x13622286 / x13623286），
+     * 转职变化（作用范围）拆进人话解释，「清醒BUFF说明」保存在小贴士；尖叫马咖三星态、星级表是冷却时间，
+     * 技能「清醒时间」（技能书 x12272210..x12272240），转职变化（作用范围 / 二转灰烬爆炸）拆进人话解释，
+     * 「清醒效果说明」保存在小贴士，对应融合卡「红温旋转咖啡壶」（灵魂融合形态觉醒旋转咖啡壶）
+     * 已迁移并与融合卡互跳。
+     * D.伤害转移 1 张（生肖卡傀儡马）：三星态，星级表是一块两行、标题分三行的
+     * 「转移比例\n不转、转移比例\n二转」（只作展示、不参与攻击力计算，不转比例 0.2→0.75、
+     * 二转比例 0.4→1.5），技能「持续时间」
+     * （技能书 x12276210..x12276240），分解用生肖宝珠（本体 12/48/120、技能书 6/10/18/32、
+     * 一转凭证分解 18、二转凭证分解 24，兑换列全 0 照录），凭证一栏写「无」
+     * （不代表没有转职凭证，而是这些转职凭证不能通过威望商店获取），一转变化
+     * （死亡造成 5×5 范围 900 灰烬爆炸）拆进人话解释，附加说明保存在小贴士。
      * 「杂项类/吞噬类」的 5 张卡（普通卡汉堡包 / 贪食蛙 / 香辣年糕蟹 + 生肖卡吞噬龙 + 金卡混沌神使）：
      * 星级数据都是「消化时间」，靠消化时间工作，吞噬类没有拐卡数据，不挂拐卡槽位、不做攻击力计算。
      * 香辣年糕蟹与吞噬龙的二转形态是金卡混沌神使的合成材料，三张通过「相关卡片」互跳
@@ -894,12 +940,13 @@ internal object CardLibrary {
      * 体力以万为单位、迁移时换成实际数值，星级表另有「承受时长」块（单位为分钟）。
      * 承载卡不发子弹、不参与攻击力计算，都不挂拐卡槽位。
      *
-     * 十张融合卡散在各分组里：刺梨烧烤盘归在增幅类，雪芭煮蛋器（投掷类/中型投手）
+     * 十一张融合卡散在各分组里：刺梨烧烤盘归在增幅类，雪芭煮蛋器（投掷类/中型投手）
      * 紧跟煮蛋器投手，热狗耗油双菇（陆空兼备类/B）跟在耗油双菇之后，
      * 机枪咖啡杯（传统直线类）紧跟机枪小笼包，火影怪味鱿鱼（类海星类）紧跟材料卡怪味鱿鱼，
      * 葡萄味软糖（承载类）紧跟它的第四张材料卡泡泡糖（强力辅助类），
      * 仙人球海星刺身（海星类）紧跟材料卡炭烧海星，酱香锅烤栗子（投掷类/灼烧投手）紧跟
-     * 材料卡糖炒栗子，脆心死神大炮（炸弹I类/轰炸型）紧跟材料卡巧克力大炮，子母三线酒架
+     * 材料卡糖炒栗子，脆心死神大炮（炸弹I类/轰炸型）紧跟材料卡巧克力大炮，
+     * 红温旋转咖啡壶（旋转喷壶类）紧跟材料卡旋转咖啡喷壶，子母三线酒架
      * （管线类/三线类）排在列表最后（四张材料卡散在别的分组）。
      * 材料卡都在上面的分组里，两边通过「相关卡片」互跳：
      * 雪芭煮蛋器的四张材料卡（强袭煮蛋器 / 水果雪芭投手 / 铁板臭豆腐投手 / 终结者酒架），
@@ -911,7 +958,9 @@ internal object CardLibrary {
      * 葡萄味软糖的四张材料卡（魔法软糖 / 泡泡糖 / 棉花糖 / 猫猫盘）各写着参与的融合阶段，
      * 仙人球海星刺身的四张材料卡（炭烧海星 / 仙人掌刺身 / 8周年蛋糕 / 蜜糖陷阱）同理，
      * 子母三线酒架的四张材料卡（三线酒架 / 酒瓶炸弹 / 仙人掌刺身 / 炙烤灯笼鱼）按参与的
-     * 融合阶段分别是初级融合（前两张）/ 深度融合 / 灵魂融合，四张都参与互跳。
+     * 融合阶段分别是初级融合（前两张）/ 深度融合 / 灵魂融合，四张都参与互跳；
+     * 红温旋转咖啡壶的四张材料卡（初级融合：旋转咖啡喷壶二转原子咖啡壶 / 咖啡喷壶二转红温咖啡喷壶；
+     * 深度融合：弹珠汽水二转果味弹珠汽水；灵魂融合：尖叫马咖二转觉醒曼德拉）也都已双向互跳。
      * 刺梨烧烤盘的四张材料卡（初级融合：火盆 / 糖渍刺梨；深度融合：榴莲；灵魂融合：
      * 冰桶炸弹）已双向互跳。
      * 酱香锅烤栗子的四张材料卡（初级融合：糖炒栗子 / 麻辣香锅；深度融合：可乐炸弹；灵魂融合：
@@ -1129,6 +1178,10 @@ internal object CardLibrary {
         // 星级数据都是一轮攻击的总伤害，7 张卡都用星级表提醒说明旋转圈数无关；
         // 元气牛另有叠加增幅：场上每多 1 只（任何形态）伤害 +10%，11 只封顶 ×2。
         RotatingCoffeeKettleCard, // 旋转咖啡喷壶
+        // 融合卡：红温旋转咖啡壶（旋转喷壶类），紧跟材料卡旋转咖啡喷壶；另三张材料卡咖啡喷壶 /
+        // 弹珠汽水 / 尖叫马咖在别的分组。品阶三段附加攻击力加在唯一「攻击力」行上，
+        // 吃喷壶增幅（加速榨汁机只认旋转喷壶类）与全能槽（战旗马），附一轮总伤害提醒。
+        RedWarmRotatingCoffeeKettleCard, // 红温旋转咖啡壶
         LeoElfCard, // 狮子座精灵
         PoseidonEnvoyCard, // 波塞冬神使
         SpinningChickenCard, // 转转鸡
@@ -1358,6 +1411,17 @@ internal object CardLibrary {
         // 海盐粉带一转 / 二转凭证，碎冰喵分解用生肖宝珠（兑换列全 0）。
         SeaSaltPowderCard, // 海盐粉
         IceCrushCatCard, // 碎冰喵
+        // 强力辅助类/特殊增益（A.定点保护 / B.体力强化 / C.情绪价值增益 / D.伤害转移）：共 8 张卡；
+        // 都没有攻击力星级表、不做攻击力计算、不挂拐卡槽位。木塞子与咖啡粉的星级表是「空气」（占位文本照录）；
+        // 治愈喵与傀儡马分解用生肖宝珠；尖叫马咖的融合卡红温旋转咖啡壶已迁移，与四张材料卡互跳。
+        ParsnipSaladCard, // 防风草沙拉
+        GoldFoilConeCard, // 金箔甜筒
+        Anniversary12EnergyDrinkCard, // 12周年能量饮料
+        HealingCatCard, // 治愈喵
+        CorkCard, // 木塞子
+        CoffeePowderCard, // 咖啡粉
+        ScreamingMochaCard, // 尖叫马咖
+        PuppetHorseCard, // 傀儡马
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包
@@ -1367,8 +1431,11 @@ internal object CardLibrary {
         ChaosEnvoyCard, // 混沌神使
         // 杂项类/连携类：雷电长棍面包与三指兔只有攻击间隔星级表、伤害为固定灰烬伤害，
         // 不做攻击力计算、不挂拐槽；结界马的星级表有攻击力曲线，只挂全能槽（战旗马），
-        // 走吃不到外部倍率的连携路线。
+        // 走吃不到外部倍率的连携路线。麻辣负离子面包是新卡数据装入的首张融合卡，
+        // 星级「链接攻击力」与品阶「电流攻击力」叠灵魂融合按行纯加值；虽然有产火与攻击力
+        // 数据，但不接产能增幅卡、不挂战旗马槽位，四张材料卡通过「相关卡片」互跳。
         ThunderBaguetteCard, // 雷电长棍面包
+        SpicyNegativeIonBreadCard, // 麻辣负离子面包
         ThreeFingerRabbitCard, // 三指兔
         BarrierHorseCard, // 结界马
         // 杂项类/近战类/A.拳击类：新疆拉面与功夫汪是「不转 / 一转」两条攻击力曲线，

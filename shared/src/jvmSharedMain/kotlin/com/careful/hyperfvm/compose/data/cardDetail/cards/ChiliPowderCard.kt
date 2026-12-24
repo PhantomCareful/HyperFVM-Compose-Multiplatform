@@ -16,6 +16,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
@@ -26,7 +27,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * 星级曲线（0~16 星），只有一条「火苗单值」曲线（[StatKind.FireValue]）；M / U 没有数据。
  * 技能 Lv0~Lv8 共 9 级，标题与副标题都写「冷却时间」。这张卡没有分解兑换数据；
  * 转职凭证按价格与解锁层数拆分（一转凭证 1500×2、二转凭证 7800×3）。没有食神谱、图鉴与
- * 真爱结晶；转职变化拆进 [traits]，[notes] 留空。
+ * 真爱结晶；转职变化拆进 [traits]，[notes] 留空。二转形态魔鬼辣椒粉参与融合卡
+ * 「麻辣负离子面包」的深度融合，两张通过「相关卡片」互跳。
  *
  * 售后服务：火苗单值星级表只作展示，不参与增幅计算；没有攻击力星级表，不挂拐卡槽位、
  * 不做攻击力计算。
@@ -137,7 +139,10 @@ internal object ChiliPowderCard : DefenseCard {
 
     override val notes: String = ""
 
-    override val relatedCards: List<RelatedCard> = emptyList()
+    // 相关卡片：二转形态魔鬼辣椒粉参与融合卡「麻辣负离子面包」的深度融合。
+    // 写成 getter，融合卡与材料卡互相引用。
+    override val relatedCards: List<RelatedCard>
+        get() = relatedFusionCard(SpicyNegativeIonBreadCard, CardStage.FusionDeep)
 
     // 没有攻击力星级表：不挂拐卡槽位，也不做攻击力计算。
     override val amplifierSlots: List<AmplifierSlot> = emptyList()
