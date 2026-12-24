@@ -38,7 +38,7 @@ private class AndroidDataImageEncoder : DataImageEncoder {
     }
 }
 
-/** Android 侧：区域解码 + 2 的幂采样，原实现的直接搬运。 */
+/** Android 侧：区域解码 + 2 的幂采样。 */
 private class BitmapRegionImageDecoder : DataImageDecoder {
 
     override fun size(path: String): ImageSize? {

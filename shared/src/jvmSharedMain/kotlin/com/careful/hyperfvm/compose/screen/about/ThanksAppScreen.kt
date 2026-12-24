@@ -26,7 +26,7 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.pressable
 
-/** 一行开源项目致谢的展示与跳转信息，对应 Java 版 thanks_list_app 的一条。 */
+/** 一行开源项目致谢的展示与跳转信息。 */
 private data class ThanksAppEntry(
     val title: String,
     val description: String,
@@ -106,7 +106,7 @@ private val ThanksAppEntries = listOf(
     ),
 )
 
-/** 辅助编码的两行，Java 版只挂了 clickable 没有 listener，这里保持纯展示。 */
+/** 辅助编码的两行，保持纯展示。 */
 private val ThanksAppToolEntries = listOf(
     ThanksAppEntry(
         title = "DeepSeek",
@@ -123,8 +123,7 @@ private val ThanksAppToolEntries = listOf(
 )
 
 /**
- * 致谢页（App相关）：六条开源项目 + 两条 AI 辅助工具；开源项目在 Java 版
- * `activity_thanks_app.xml` 四条的基础上补充了 JPEXS Free Flash Decompiler 与 miuix-skill。
+ * 致谢页（App相关）：六条开源项目 + 两条 AI 辅助工具。
  *
  * 卡1 的六条点击先弹外链确认框；卡2 的两行（Xiaomi MiMo 在上、DeepSeek 在下）
  * 没有点击行为，不挂 clickable，但用 [pressable] 补上 [LocalIndication] 的点按阴影。

@@ -26,7 +26,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 钢鱼刺：普通卡（杂项类/近战类/B.鱼刺类（无法被啃食））。
  *
  * 形态：钢鱼刺 → 无座钢鱼刺（无需放在鱼刺上）→ 海贼王鱼刺（可对鱼刺上的老鼠减速）。星级曲线
- * （0~16 星），只有一条「攻击力」曲线。技能 Lv0~Lv8 共 9 级；技能点照录（400→1600 逐级 +200，
+ * （0~16 星），只有一条「攻击力」曲线。技能 Lv0~Lv8 共 9 级；技能点（400→1600 逐级 +200，
  * 最高级 8000），比常规卡便宜。转职凭证按价格与解锁层数拆分。这张卡没有分解兑换数据。
  * 人话解释含一转无需底座、二转减速 12 秒与「需要底座」，附加说明进 [notes]。没有食神谱、
  * 图鉴与真爱结晶。
@@ -91,7 +91,7 @@ internal object SteelFishboneCard : DefenseCard {
 
     override val tiers: List<StatBlock> = emptyList()
 
-    // 技能：Lv0~Lv8 共 9 级；技能点照录（400→1600，最高级 8000）。
+    // 技能：Lv0~Lv8 共 9 级；技能点（400→1600，最高级 8000）。
     override val skill: CardSkill = CardSkill(
         title = "攻击间隔",
         detail = "攻击间隔",

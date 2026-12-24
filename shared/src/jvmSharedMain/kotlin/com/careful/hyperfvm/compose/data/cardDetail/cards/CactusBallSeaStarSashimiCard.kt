@@ -35,13 +35,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 形态：仙人球海星刺身 → 奶油海星刺身 → 王冠海星刺身（初级 / 深度 / 灵魂融合）。
  * 合成材料：芥末海星刺身（炭烧海星二转）+ 仙人掌花刺身（仙人掌刺身二转）→ 仙人球海星刺身；
  * 8周年红丝绒（8周年蛋糕二转）→ 奶油海星刺身；王冠蜜糖陷阱（蜜糖陷阱二转）→ 王冠海星刺身。
- * 四张材料卡的详情页都已重制，相关卡片一栏双向互相跳转（[relatedFusionMaterials]）。
+ * 四张材料卡均有详情页，相关卡片一栏双向互相跳转（[relatedFusionMaterials]）。
  *
  * 融合卡没有转职凭证，凭证一栏不展示。星级曲线（0~16 星），一行攻击力；M / U 没有数据。
  * 品阶数据：初级与灵魂两段附加攻击力都加在唯一一行「攻击力」上
  * （[FusionEffect.PrimarySingleAttack] / [FusionEffect.SoulSingleAttack]），
  * 按品阶滑杆与开关叠加；深度融合的溅射伤害（百分比）只展示。「两个附加总和」是初级 +
- * 灵魂手动相加的结果，不迁移，界面按开关现算。技能 Lv0~Lv8 共 9 级；技能书沿用炭烧海星那一套。
+ * 灵魂手动相加的结果，界面按开关现算。技能 Lv0~Lv8 共 9 级；技能书沿用炭烧海星那一套。
  * 没有可展示的分解兑换数据，没有图鉴与真爱结晶；附加说明为空（[notes] 不写）。食神谱
  * 「海鲜大咖」攻击力提升 10%，记在 [cookeries]；人话解释里另有「无需气泡」「反弹」两条。
  *
@@ -104,7 +104,7 @@ internal object CactusBallSeaStarSashimiCard : DefenseCard {
     )
 
     // 初级与灵魂两段附加攻击力共用一张表，加在唯一一行「攻击力」上；深度溅射伤害只展示。
-    // 「两个附加总和」是手动相加的结果，不迁移，界面按开关现算。
+    // 「两个附加总和」是手动相加的结果，界面按开关现算。
     override val fusion: CardFusion = CardFusion(
         listOf(
             FusionSeries(
@@ -177,7 +177,7 @@ internal object CactusBallSeaStarSashimiCard : DefenseCard {
 
     override val notes: String = ""
 
-    // 相关卡片：四张材料卡的详情页都已建好，按合成顺序列出它们参与的融合阶段；写成 getter，
+    // 相关卡片：四张材料卡均已登记，按合成顺序列出它们参与的融合阶段；写成 getter，
     // 融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedFusionMaterials(

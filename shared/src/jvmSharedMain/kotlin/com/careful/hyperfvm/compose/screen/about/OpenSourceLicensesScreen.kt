@@ -40,7 +40,7 @@ private const val NoticeFileName = "NOTICE.txt"
  * 开源许可页：展示 Apache License 2.0 全文与 NOTICE 声明。
  *
  * 文本在进入页面时从 Compose Resources 读一次并常驻；两份正文都较长，
- * 独立页面有足够的滚动空间，不再受弹层高度限制。
+ * 独立页面有足够的滚动空间，不受弹层高度限制。
  */
 @Composable
 fun OpenSourceLicensesScreen(onBack: () -> Unit) {

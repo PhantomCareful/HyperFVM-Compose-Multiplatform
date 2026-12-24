@@ -34,7 +34,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 8 个敌人，三转耗能减少并附加减速，四转攻击力大幅提升、攻击数量 +2，终转子弹 +2、可集火。
  * 星级曲线（0~16 星 + M / U），「不转攻击力」「四转攻击力」两条曲线分别对应不转与四转及终转形态
  * （三转沿用不转曲线）。技能 Lv0~Lv8 共 9 级。分解兑换用金卡模板：本体 4 形态 + 4 本技能书 +
- * 三 / 四 / 终转凭证各 3 张 + 进化凭证；进化凭证的图是占位符 `card_data_x`，照录。食神谱为空；
+ * 三 / 四 / 终转凭证各 3 张 + 进化凭证；进化凭证的图是占位符 `card_data_x`。食神谱为空；
  * 图鉴与附加说明记在 [collections] / [notes]。真爱结晶：「冰神典伊结晶」。
  *
  * 售后服务：冰晶全屏飞向单个目标（[AttackRoutes.ScatterTracking]）；拐卡名单是精灵龙
@@ -147,7 +147,7 @@ internal object DianyiEnvoyCard : DefenseCard {
             DecomposeEntry(image = "x13631136", decompose = 28, exchange = 0),
             DecomposeEntry(image = "x13632136", decompose = 0, exchange = 96),
             DecomposeEntry(image = "x13633136", decompose = 0, exchange = 96),
-            // 进化凭证：图是占位符 `card_data_x`，照录。
+            // 进化凭证：图是占位符 `card_data_x`。
             DecomposeEntry(image = "card_data_x", decompose = 0, exchange = 0),
         ),
     )

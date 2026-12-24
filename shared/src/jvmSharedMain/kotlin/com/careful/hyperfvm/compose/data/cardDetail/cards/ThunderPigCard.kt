@@ -88,7 +88,7 @@ internal object ThunderPigCard : DefenseCard {
     // 该防御卡不支持技能。
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 分解兑换：货币是「生肖宝珠」；技能书是占位图 `card_data_x`，照录。
+    // 分解兑换：货币是「生肖宝珠」；技能书是占位图 `card_data_x`。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

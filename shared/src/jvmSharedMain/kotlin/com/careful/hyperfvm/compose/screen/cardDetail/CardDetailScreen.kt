@@ -142,7 +142,7 @@ import top.yukonga.miuix.kmp.utils.springAnimateToPage
 /** 内容区的左右边距：卡片与整块内容（大图区）共用，卡片内部再留 16dp。 */
 internal val ContentSidePadding = 12.dp
 
-/** 大图单张的最大宽度，与 Java 版 `Image_View_Card_Big_*` 的 180dp 对齐。 */
+/** 大图单张的最大宽度（180dp）。 */
 private val BigImageMaxWidth = 180.dp
 
 /** 大图宽高比：数据包里的 `_big` 图统一是 200×175。 */
@@ -212,7 +212,7 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     val savedConfig = remember(card) { card?.let { serviceConfigStore.read(it.id) } ?: CardServiceConfig() }
     // 「售后服务」里的食神谱卡点开要进对应的食神谱详情页；弹层留在栈里不关。
     val navigator = LocalNavigator.current
-    // 「参与计算」的条目：食神谱逐条、图鉴逐行；卡还没重制完时为空列表。
+    // 「参与计算」的条目：食神谱逐条、图鉴逐行；卡片没有任何可计算条目时为空列表。
     val calculationSources = remember(card) { card?.calculationSources().orEmpty() }
     val pagerState = rememberPagerState(pageCount = { CardDetailTab.entries.size })
     val scope = rememberCoroutineScope()
@@ -862,8 +862,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
  * （储能产火卡专属，结晶 / 食神谱 / 产能增幅卡都参与）；「攻击力」条目由 [attackInputs]
  * 按攻击力公式换成各形态的增幅攻击力（固定形态攻击力卡专属，拐卡与全能增幅都参与）。
  *
- * 食神谱的开关项已搬到「售后服务」弹层（与图鉴、品阶放在一起按来源分组），
- * 这里不再铺食神谱卡；图鉴加成也不在这里，留给「各种数据」版块。
+ * 食神谱的开关项在「售后服务」弹层（与图鉴、品阶放在一起按来源分组），
+ * 这里不铺食神谱卡；图鉴加成也不在这里，留给「各种数据」版块。
  * 人话解释直接铺开正文；小贴士每个 `## ` 小节单独一张卡，按 Markdown 渲染。
  *
  * 相关卡片按合成关系的两个方向展示：金卡页列两张原材料（二转形态），原材料页反过来列
@@ -955,7 +955,7 @@ private fun CardBaseInfoTab(
 /**
  * 顶部大图墙：每种形态一张 `_big` 大图，名称放在图下方居中。
  *
- * 1-3 种形态排一行，4 种（金卡）排两行，与 Java 版的四格容器一致。
+ * 1-3 种形态排一行，4 种（金卡）排两行。
  * 单张最大 180dp：一行放三张时按可用宽度等分，避免窄屏被裁掉。
  *
  * [animated] 为 true 时大图展示动态形象（加载失败回退静态图）；数据导出沿用默认的静态图。
@@ -1084,7 +1084,7 @@ private fun rememberFormAnimAspectRatio(formId: String): Float {
  *
  * 用真实的测量器量单行自然宽度（不限宽度），口径与 Text 的渲染一致
  * （粗体、单行、同一份基础 TextStyle）。限宽测量会被截断成「永远放得下」，
- * 判不出超宽，这也是之前长名字不缩字的原因。
+ * 判不出超宽，长名字便不会缩字。
  */
 private fun unifiedFormNameSize(
     names: List<String>,
@@ -1601,6 +1601,6 @@ internal fun NoteSectionCard(
     }
 }
 
-/** 冷却时间：数字补上「秒」；「可强化」「技能可提升」这类原样展示，与 Java 版一致。 */
+/** 冷却时间：数字补上「秒」；「可强化」「技能可提升」这类原样展示。 */
 private fun cooldownText(cooldown: String): String =
     if (cooldown.toDoubleOrNull() != null) cooldown + "秒" else cooldown

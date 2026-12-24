@@ -114,7 +114,7 @@ internal object GalaxyHorseCard : DefenseCard {
         costImages = listOf("x122a0f10", "x122a0f20", "x122a0f30", "x122a0f40"),
     )
 
-    // 分解兑换：货币是「生肖宝珠」，全 0 照录。
+    // 分解兑换：货币是「生肖宝珠」，全 0。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

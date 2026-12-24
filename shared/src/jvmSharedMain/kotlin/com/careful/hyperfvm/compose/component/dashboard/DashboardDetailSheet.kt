@@ -423,7 +423,7 @@ private fun DashboardDetailContent(
             }
         }
 
-        // 状态一行已删除：卡片右侧就是活动状态，弹层里不再重复。
+        // 卡片右侧就是活动状态，弹层里不重复状态行。
         // 只有「这一轮没有活动」时才补一句说明，免得把上一轮的时间当成这一轮。
         if (sheet.previousRound) {
             item(key = "previous-round") {
@@ -635,7 +635,7 @@ private fun DashboardDetailContent(
                         },
                     )
                 }
-                // 抢红包：整行大卡，时间下面补一行红包信息，同 Java 版布局。
+                // 抢红包：整行大卡，时间下面补一行红包信息。
                 DashboardSessionLayout.Full -> items(
                     items = sheet.sessions,
                     key = { "session/${it.beginEpochSecond}" },
@@ -1147,8 +1147,7 @@ private fun DashboardSessionCard(
 }
 
 /**
- * 整行场次卡（抢红包）：时间一行、红包信息一行，同 Java 版
- * `item_activity_time_lucky_money.xml` 的排版。
+ * 整行场次卡（抢红包）：时间一行、红包信息一行。
  * 红包信息在手机上是两行，PAD 的场次卡够宽，合成一行读起来更顺。
  */
 @Composable
@@ -1225,7 +1224,7 @@ private fun SheetCard(content: @Composable () -> Unit) {
 /**
  * 把一场活动预填进系统日历，由用户在日历里确认保存（不需要日历权限）。
  *
- * 任务标题与描述沿用 Java 版弹窗里的文案：抢红包单独一套，其余按卡片标题拼。
+ * 任务标题与描述：抢红包单独一套，其余按卡片标题拼。
  * 桌面端走不到这里：[PlatformCapabilities.addToCalendar] 为 false，入口不会出现。
  */
 private fun addSessionToCalendar(

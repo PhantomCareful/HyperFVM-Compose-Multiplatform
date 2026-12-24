@@ -28,7 +28,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * （一转，升星上限提高）→ 琼浆蛇蛇酒（二转，星级只升不降）。星级曲线（0~16 星），只有一条
  * 「冷却时间」曲线（[StatKind.Cooldown]）；M / U 没有数据。技能 Lv0~Lv8 共 9 级，标题与副标题
  * 都写「持续时间」。没有转职凭证；分解兑换的货币是「生肖宝珠」（本体 3 形态 + 4 本技能书
- * x12266310..x12266340 + 一转 / 二转凭证 5 张，数值照录）。没有食神谱、图鉴与真爱结晶；
+ * x12266310..x12266340 + 一转 / 二转凭证 5 张，数值保持原值）。没有食神谱、图鉴与真爱结晶；
  * 转职变化拆进 [traits]，「变星机制说明」（不转 / 一转 / 二转按 `### X转` 分节）与「附加说明」
  * 保存在 [notes]。
  *
@@ -105,7 +105,7 @@ internal object SnakeWineCard : DefenseCard {
         costImages = listOf("x12266310", "x12266320", "x12266330", "x12266340"),
     )
 
-    // 分解兑换：货币是「生肖宝珠」；兑换列（get_*）全 0 照录。
+    // 分解兑换：货币是「生肖宝珠」；兑换列（get_*）全 0。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

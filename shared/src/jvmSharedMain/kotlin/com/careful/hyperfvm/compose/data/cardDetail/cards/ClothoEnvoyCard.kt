@@ -34,7 +34,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  *
  * 分解兑换用金卡模板：货币是「神谕之石」，本体 4 形态 + 4 本技能书（x12266410..x12266440）+
  * 三 / 四 / 终转凭证各 3 张 + 进化凭证（x12101600）；本体与技能书分解 / 兑换全 0、三转凭证
- * 分解 16 兑换 0、四转凭证分解 0 兑换 98、终转凭证与进化凭证全 0，均照录。
+ * 分解 16 兑换 0、四转凭证分解 0 兑换 98、终转凭证与进化凭证全 0。
  *
  * 售后服务：没有攻击力星级表，不挂拐卡槽位、不做攻击力计算。
  *
@@ -115,7 +115,7 @@ internal object ClothoEnvoyCard : DefenseCard {
         costImages = listOf("x12266410", "x12266420", "x12266430", "x12266440"),
     )
 
-    // 分解兑换：货币是「神谕之石」；兑换列（get_*）照录。
+    // 分解兑换：货币是「神谕之石」；兑换列（get_*）有数值。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,

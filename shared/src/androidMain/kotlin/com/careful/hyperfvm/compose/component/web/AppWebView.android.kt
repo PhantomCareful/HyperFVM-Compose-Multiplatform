@@ -132,7 +132,7 @@ private const val DesktopViewportWidth = 1280
 
 /**
  * 手机模式默认 UA（含 Android / Mobile）与电脑模式桌面 UA。桌面 UA 复用默认 UA 的 Chrome
- * 版本，避免站点把内核识别成旧版本而走降级页面。
+ * 版本，避免站点误判浏览器内核版本而走降级页面。
  */
 private class WebViewUserAgents(context: Context) {
     val mobile: String = WebSettings.getDefaultUserAgent(context)
@@ -573,12 +573,12 @@ private fun AppWebViewContent(
                     override fun onProgressChanged(view: WebView?, newProgress: Int) {
                         if (!loadStopped.value) currentProgress.value(newProgress)
                         // 兜底注入：支持文档起点脚本的内核已在建页时注入过，这里只是重跑一轮；
-                        // 旧内核靠这一轮赶到首屏之前。
+                        // 不支持该特性的内核靠这一轮赶到首屏之前。
                         if (!viewportFixInjected && newProgress in 1..99) {
                             viewportFixInjected = true
                             view?.evaluateJavascript(DesktopViewportScript, null)
                             view?.evaluateJavascript(ViewportHeightFixScript, null)
-                            // 旧内核没有文档起点脚本：尽早装上内容变动监听。
+                            // 不支持文档起点脚本的内核：尽早装上内容变动监听。
                             view?.evaluateJavascript(ContentProbeScript, null)
                         }
                     }

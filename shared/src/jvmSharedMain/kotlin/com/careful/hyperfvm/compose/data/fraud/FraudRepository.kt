@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.net.ssl.SSLHandshakeException
 
 /**
- * 查黑系统的数据层，移植自 Java 版 `IcuHelper`，并接入作者后来提供的接口：
+ * 查黑系统的数据层：
  * - 详情：GET `<详情接口>?qq=<QQ号>`，解析 `data.status / data.fraudAccount / data.fraudRecordList`；
  * - 名单：GET [ListApiUrl]（必须鉴权）或 [LimitedListApiUrl]（不需要鉴权、限流），
  *   `data` 直接是全部已标记账号的数组。
@@ -35,7 +35,7 @@ import javax.net.ssl.SSLHandshakeException
  */
 object FraudRepository {
 
-    /** 与 Java 版 `IcuHelper.API_URL` 相同。 */
+    /** 详情查询接口地址。 */
     private const val ApiUrl = "https://www.msdzlsch.cn/fraud/getFraudAccountDetail?qq="
 
     /** 全部已标记账号的简要名单，不限流；必须带 `Authorization`，无 KEY 时会返回 400。 */
@@ -44,7 +44,7 @@ object FraudRepository {
     /** 名单的限流接口：不需要鉴权，开源构建没有 KEY 时用它兜底；返回结构与 [ListApiUrl] 相同。 */
     private const val LimitedListApiUrl = "https://www.msdzlsch.cn/fraud/getFraudAccountList"
 
-    /** 接口按浏览器请求校验，不带 User-Agent 会被拒绝；与 Java 版一致。 */
+    /** 接口按浏览器请求校验，不带 User-Agent 会被拒绝。 */
     private const val UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 
     private const val ConnectTimeoutMs = 15_000
@@ -138,7 +138,7 @@ object FraudRepository {
     /** 解析接口响应；没有记录返回 null。结构异常由 [JSONObject] 抛 JSONException。 */
     private fun parseAccount(body: String, queriedQq: String): FraudAccount? {
         val data = JSONObject(body).optJSONObject("data") ?: return null
-        // status != 1 表示该 QQ 号没有行骗记录，与 Java 版一致。
+        // status != 1 表示该 QQ 号没有行骗记录。
         if (data.optInt("status", -1) != 1) return null
         val account = data.optJSONObject("fraudAccount") ?: return null
 
@@ -214,7 +214,7 @@ object FraudRepository {
     private fun formatFraudType(type: Int?): String =
         type?.let { FraudTypeNames[it] ?: it.toString() } ?: "未知"
 
-    /** 与 Java 版一致：接口给的是「分」，展示时除以 10 换算成元；0 表示金额未知。 */
+    /** 接口给的是「分」，展示时除以 10 换算成元；0 表示金额未知。 */
     private fun formatAmount(amountInCents: Int): String {
         if (amountInCents == 0) return "未知"
         return "${amountInCents / 10.0}元"
@@ -249,7 +249,7 @@ object FraudRepository {
         else -> "查询异常，请稍后重试。"
     }
 
-    /** 沿异常链判断是否为 SSL 证书校验失败，与 Java 版 `IcuHelper.isCertificateError` 相同。 */
+    /** 沿异常链判断是否为 SSL 证书校验失败。 */
     private fun Throwable.isCertificateError(): Boolean {
         var current: Throwable? = this
         while (current != null) {

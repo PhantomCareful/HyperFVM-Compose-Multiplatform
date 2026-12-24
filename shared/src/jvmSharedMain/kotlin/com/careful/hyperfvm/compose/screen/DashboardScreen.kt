@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
-import com.careful.hyperfvm.compose.component.dashboard.DashboardDataImageUpdateCard
 import com.careful.hyperfvm.compose.component.dashboard.DashboardDataPackUpdateCard
 import com.careful.hyperfvm.compose.component.dashboard.DashboardDetailSheet
 import com.careful.hyperfvm.compose.component.dashboard.DashboardEntryCards
@@ -48,7 +47,6 @@ import com.careful.hyperfvm.compose.component.dashboard.LuckyEggCard
 import com.careful.hyperfvm.compose.component.dashboard.LuckyEggSheet
 import com.careful.hyperfvm.compose.component.dialog.openUrl
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerHost
-import com.careful.hyperfvm.compose.component.itemQuery.ItemQuerySheet
 import com.careful.hyperfvm.compose.data.announcement.AnnouncementSource
 import com.careful.hyperfvm.compose.data.announcement.OfficialSpaceUrl
 import com.careful.hyperfvm.compose.data.dashboard.DashboardCardId
@@ -63,6 +61,7 @@ import com.careful.hyperfvm.compose.data.dashboard.isVisible
 import com.careful.hyperfvm.compose.data.dashboard.token
 import com.careful.hyperfvm.compose.data.datapack.DataPackRepository
 import com.careful.hyperfvm.compose.data.datapack.PackImages
+import com.careful.hyperfvm.compose.data.honorHall.HonorRankRefresher
 import com.careful.hyperfvm.compose.data.image.DataImageUpdateChecker
 import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
 import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggState
@@ -132,12 +131,9 @@ private const val MinRefreshVisibleMillis = 700L
 /** 进度条的「喷出」：定长一喷到底，用减速曲线收尾，不走弹簧所以不会回弹过冲。 */
 private val ProgressRevealSpec = tween<Float>(durationMillis = 450, easing = LinearOutSlowInEasing)
 
-/** 数据图更新提示卡的展开 / 收起时长，与弹层里那些展开动画同量级。 */
-private const val DataImageUpdateRevealMillis = 220
-private const val DataImageUpdateHideMillis = 160
-
-/** 数据图更新提示卡在 LazyColumn 里的 key。 */
-private const val DataImageUpdateCardKey = "dashboardDataImageUpdate"
+/** 条件出现的卡片（重建中 / 模拟数据 / 数据包更新）的展开 / 收起时长，与弹层里那些展开动画同量级。 */
+private const val ConditionalCardRevealMillis = 220
+private const val ConditionalCardHideMillis = 160
 
 /** 数据包更新提示卡在 LazyColumn 里的 key。 */
 private const val DataPackUpdateCardKey = "dashboardDataPackUpdate"
@@ -172,10 +168,9 @@ private object LaunchRefresh {
  * （时间行、返场卡片名单、场次与底部按钮），内容直达已有完整页面的卡
  * （如百万消费）直接点进那一页，抢红包在今日开启时改为弹提示。
  *
- * 列表顶部另有三张不参与排序的卡：数据包有新版本时的更新提示（点进去是首次更新那套界面），
- * 数据图有新版本时的更新提示（进页面、回前台、从二级页返回与下拉刷新时都会检查），
- * 以及每月最后一天的月末提醒。此外，某次刷新有数据源没连上、改用本地备份模拟时，
- * 最顶部会多出一张勘误配色的警示卡，提醒数据可能不准确；配置包 / 数据包更新后
+ * 列表顶部另有两张不参与排序的卡（仅在条件满足时出现）：数据包有新版本时的更新提示
+ * （点进去是首次更新那套界面），以及每月最后一天的月末提醒。此外，某次刷新有数据源没连上、
+ * 改用本地备份模拟时，最顶部会多出一张勘误配色的警示卡，提醒数据可能不准确；配置包 / 数据包更新后
  * 首次解析大表期间，最顶部还会挂一张带进度条的重建卡，那段时间整页卡片不响应点击。
  */
 @Composable
@@ -217,8 +212,6 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     val progressReveal = remember { Animatable(if (LaunchRefresh.done) 1f else 0f) }
 
     var showCardSheet by remember { mutableStateOf(false) }
-    // 道具查询弹层：入口是顶部四张卡里的「道具查询」，从数据中心搬过来后照样开在页面里。
-    var showItemQuery by remember { mutableStateOf(false) }
 
     // 详情弹层的数据与显隐分开存：收起动画期间内容不能清空。
     var detailSheet by remember { mutableStateOf<DashboardSheet?>(null) }
@@ -271,23 +264,17 @@ fun DashboardScreen(outerPadding: PaddingValues) {
         }
     }
 
-    // 数据图有没有新版本：进页面、App 回到前台（resumeTick）、从二级页返回（栈顶回到 Main，
-    // 数据图下载完回来正好靠它把卡收掉），以及用户主动刷新（reloadToken，含桌面端刷新按钮）。
-    var dataImageUpdate by remember { mutableStateOf(false) }
+    // 当前是否停在仪表盘（栈顶回到 Main）：数据包检查与弹层长高动画都看它；
+    // 数据图合集版本检查与荣誉殿堂预取在主界面（见 HyperFVMApp 的 MainShellContent）完成，
+    // 打开 App 进入仪表盘时就会开始。
     val resumeTick = rememberAppResumeTick()
     val atDashboard = navigator.current() == Route.Main
-    LaunchedEffect(atDashboard, resumeTick, reloadToken) {
-        // 压栈去二级页时不动：那会儿人已经不在仪表盘，等返回再查。
-        if (renderWarmup || !atDashboard) return@LaunchedEffect
-        // 失败保留上一次的结果：不为一次网络抖动把已经亮着的卡收掉。
-        val hasNew = try {
-            DataImageUpdateChecker.hasNewVersion(env)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
-        if (hasNew != null) dataImageUpdate = hasNew
+    // 手动下拉（含桌面端刷新按钮）顺带补查一次数据图版本与荣誉殿堂本期状态，
+    // 前者只更新导航栏红点、后者在后台预取，本页不展示。
+    LaunchedEffect(reloadToken) {
+        if (renderWarmup || reloadToken == 0) return@LaunchedEffect
+        DataImageUpdateChecker.refresh(env)
+        HonorRankRefresher.ensureFresh(env)
     }
 
     // 数据包有没有新版本：与数据图同一种时机（含下拉刷新），两条检查各自独立，互不拖慢。
@@ -355,8 +342,8 @@ fun DashboardScreen(outerPadding: PaddingValues) {
         slot.isVisible(preferences.hidden) && (slot != MonthEndSlot || monthEnd)
     }
     val lazyListState = rememberLazyListState()
-    // 模糊带与按钮浮起按列表真实位置现算：窄屏大标题折叠时带由折叠进度驱动，
-    // 宽屏没有大标题、带改由「内容压住顶栏」开关驱动，必须绕开 miuix 在回滚手势
+    // 模糊带与按钮浮起按列表真实位置现算：窄屏大标题折叠时带按折叠进度驱动，
+    // 宽屏没有大标题、带由「内容压住顶栏」开关驱动，必须绕开 miuix 在回滚手势
     // 结束时清零的 contentOffset，否则带回顶的半路模糊带会提前熄掉。
     val topBarSync = rememberTopBarScrollSync(
         scrollBehavior = scrollBehavior,
@@ -454,8 +441,8 @@ fun DashboardScreen(outerPadding: PaddingValues) {
             }
         },
     ) { padding ->
-        // 顶栏到首张卡留 12dp，与设置页、工具页的首项间距一致（miuix 的 12dp 组间距）。
-        // 这份留白同时交给下拉刷新（与 miuix demo 一样两处共用同一个 padding）：miuix
+        // 顶栏到首张卡留 12dp，与设置页、内容直达页的首项间距一致（miuix 的 12dp 组间距）。
+        // 这份留白同时交给下拉刷新（两处共用同一个 padding）：miuix
         // 把指示器画在 contentPadding 的上缘，指示器正好落进列表顶部的留白里；只按
         // 顶栏高度传会让圆环紧贴顶栏底边，被顶栏的模糊带盖掉一截。
         val listPadding = PaddingValues(
@@ -485,10 +472,10 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                 item(key = IndexBuildCardKey) {
                     AnimatedVisibility(
                         visible = showIndexBuildCard,
-                        enter = expandVertically(animationSpec = tween(DataImageUpdateRevealMillis)) +
-                            fadeIn(animationSpec = tween(DataImageUpdateRevealMillis)),
-                        exit = shrinkVertically(animationSpec = tween(DataImageUpdateHideMillis)) +
-                            fadeOut(animationSpec = tween(DataImageUpdateHideMillis)),
+                        enter = expandVertically(animationSpec = tween(ConditionalCardRevealMillis)) +
+                            fadeIn(animationSpec = tween(ConditionalCardRevealMillis)),
+                        exit = shrinkVertically(animationSpec = tween(ConditionalCardHideMillis)) +
+                            fadeOut(animationSpec = tween(ConditionalCardHideMillis)),
                     ) {
                         DashboardIndexBuildingCard(
                             progress = indexBuildProgress,
@@ -503,10 +490,10 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                 item(key = SimulatedDataCardKey) {
                     AnimatedVisibility(
                         visible = simulated,
-                        enter = expandVertically(animationSpec = tween(DataImageUpdateRevealMillis)) +
-                            fadeIn(animationSpec = tween(DataImageUpdateRevealMillis)),
-                        exit = shrinkVertically(animationSpec = tween(DataImageUpdateHideMillis)) +
-                            fadeOut(animationSpec = tween(DataImageUpdateHideMillis)),
+                        enter = expandVertically(animationSpec = tween(ConditionalCardRevealMillis)) +
+                            fadeIn(animationSpec = tween(ConditionalCardRevealMillis)),
+                        exit = shrinkVertically(animationSpec = tween(ConditionalCardHideMillis)) +
+                            fadeOut(animationSpec = tween(ConditionalCardHideMillis)),
                     ) {
                         DashboardSimulationWarningCard(
                             modifier = Modifier
@@ -516,14 +503,14 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                     }
                 }
                 // 数据包有新版本：点整卡直接进更新页（首次更新那套界面）。
-                // 与数据图卡一样，条件出现的提醒不参与拖动排序，也不进「卡片管理」。
+                // 与警示卡等条件出现的提醒一样，不参与拖动排序，也不进「卡片管理」。
                 item(key = DataPackUpdateCardKey) {
                     AnimatedVisibility(
                         visible = dataPackUpdate,
-                        enter = expandVertically(animationSpec = tween(DataImageUpdateRevealMillis)) +
-                            fadeIn(animationSpec = tween(DataImageUpdateRevealMillis)),
-                        exit = shrinkVertically(animationSpec = tween(DataImageUpdateHideMillis)) +
-                            fadeOut(animationSpec = tween(DataImageUpdateHideMillis)),
+                        enter = expandVertically(animationSpec = tween(ConditionalCardRevealMillis)) +
+                            fadeIn(animationSpec = tween(ConditionalCardRevealMillis)),
+                        exit = shrinkVertically(animationSpec = tween(ConditionalCardHideMillis)) +
+                            fadeOut(animationSpec = tween(ConditionalCardHideMillis)),
                     ) {
                         DashboardDataPackUpdateCard(
                             // 重建索引期间与其它卡片同一把锁：按压反馈保留，动作暂不执行。
@@ -532,32 +519,6 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                                 .padding(horizontal = CardSidePadding)
                                 .padding(bottom = CardGap)
                                 .navExpansionSource(Route.DataPackUpdate),
-                        )
-                    }
-                }
-                // 数据图有新版本时的提示卡：固定在月末提醒之上，不参与拖动排序，
-                // 也不进「卡片管理」——它是条件出现的提醒，不是常驻卡片。
-                item(key = DataImageUpdateCardKey) {
-                    AnimatedVisibility(
-                        visible = dataImageUpdate,
-                        enter = expandVertically(animationSpec = tween(DataImageUpdateRevealMillis)) +
-                            fadeIn(animationSpec = tween(DataImageUpdateRevealMillis)),
-                        exit = shrinkVertically(animationSpec = tween(DataImageUpdateHideMillis)) +
-                            fadeOut(animationSpec = tween(DataImageUpdateHideMillis)),
-                    ) {
-                        DashboardDataImageUpdateCard(
-                            // 数据图合集已搬进内容直达：这里直接去内容直达，到那张大卡上更新。
-                            // 重建索引期间同样只保留按压反馈，不执行跳转。
-                            onClick = { if (!indexBuilding) navigator.push(Route.HolidayDeals) },
-                            // 与常驻「内容直达」卡同页同目标：同一个目标上按下的源优先，两张卡各自
-                            // 挂源并用不同的 sourceKey，页面被裁出后重建时才能找回被按下的那张。
-                            modifier = Modifier
-                                .padding(horizontal = CardSidePadding)
-                                .padding(bottom = CardGap)
-                                .navExpansionSource(
-                                    route = Route.HolidayDeals,
-                                    sourceKey = "dashboardHolidayDealsUpdate",
-                                ),
                         )
                     }
                 }
@@ -602,9 +563,7 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                                     navigator.push(Route.AnnouncementArchive)
                                 }
                             },
-                            onContentDirectClick = { navigator.push(Route.HolidayDeals) },
                             onGiftClick = openMeishi,
-                            onItemQueryClick = { showItemQuery = true },
                             onOpenSheet = { sheet ->
                                 detailSheet = sheet
                                 showDetailSheet = true
@@ -646,7 +605,7 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     // 读到 LocalMainTabPage 时把弹层抬到最外层，就是为了盖住它）；可一旦抬到最外层，
     // 宿主画在所有页面之上，压栈的二级页就盖不住弹层了。这里把弹层移出页面 Scaffold，
     // 并临时清掉这个标记，让它注册到主界面 Scaffold 的 popupHost：既盖住底栏，
-    // 又随主界面一起被二级页盖住——与 miuix 0.9.5 之前弹层默认挂「最近 Scaffold」时一致。
+    // 又随主界面一起被二级页盖住。
     // 玻璃取样走 MainPager 提供的内容区层（见 MainPager），弹层不会采到自己。
     CompositionLocalProvider(LocalMainTabPage provides false) {
         AppBottomSheet(
@@ -666,12 +625,6 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                 onVisibleChange = preferences::setVisible,
             )
         }
-
-        // 道具查询弹层：与卡片管理同层，随页面一起被二级页盖住。
-        ItemQuerySheet(
-            show = showItemQuery,
-            onDismissRequest = { showItemQuery = false },
-        )
 
         // 详情与欢乐扭蛋弹层：show 状态始终保留，离开仪表盘时随本页一起被二级页盖住，
         // 返回后原样还在，不需要重新打开。
@@ -729,7 +682,7 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     }
 }
 
-/** 一行卡片：顶部那一行是四张入口卡，其余就是一张普通状态卡。 */
+/** 一行卡片：顶部那一行是两张入口卡，其余就是一张普通状态卡。 */
 @Composable
 private fun DashboardSlotRow(
     slot: DashboardSlot,
@@ -738,9 +691,7 @@ private fun DashboardSlotRow(
     progressReveal: Animatable<Float, AnimationVector1D>,
     clickEnabled: Boolean,
     onNoticeClick: () -> Unit,
-    onContentDirectClick: () -> Unit,
     onGiftClick: () -> Unit,
-    onItemQueryClick: () -> Unit,
     onOpenSheet: (DashboardSheet) -> Unit,
     onOpenRoute: (String) -> Unit,
     luckyEgg: LuckyEggState?,
@@ -759,10 +710,8 @@ private fun DashboardSlotRow(
                 giftStatus = gift.status,
                 giftFailed = gift.error,
                 onGiftClick = click(onGiftClick),
-                onItemQueryClick = click(onItemQueryClick),
                 noticeStatus = NoticeCardStatus,
                 onNoticeClick = click(onNoticeClick),
-                onContentDirectClick = click(onContentDirectClick),
                 modifier = modifier,
                 // 公告卡是常驻跳转，起点直接挂它（桌面端拉起浏览器没有页内转场，不挂源）；
                 // 温馨礼包的源由调用方按保护锁状态决定。
@@ -771,14 +720,13 @@ private fun DashboardSlotRow(
                 } else {
                     Modifier.navExpansionSource(Route.AnnouncementArchive)
                 },
-                contentDirectModifier = Modifier.navExpansionSource(Route.HolidayDeals),
                 giftModifier = giftModifier,
             )
         }
 
         is DashboardSlot.Single -> {
             val id = slot.id
-            // 月末提醒是整卡一段固定文案（同 Java 版），没有详情弹层，
+            // 月末提醒是整卡一段固定文案，没有详情弹层，
             // 也不该因为数据源没返回它而落到「获取失败」。
             if (id == DashboardCardId.MonthEnd) {
                 DashboardMonthEndCard(modifier = modifier)
@@ -835,7 +783,7 @@ private fun DashboardSlotRow(
                         modifier
                     },
                     onClick = click {
-                        // 百万消费这类卡在数据层给了 routeId：直接进对应页面，不再开弹层。
+                        // 百万消费这类卡在数据层给了 routeId：直接进对应页面，不开弹层。
                         val routeId = entry.routeId
                         if (routeId != null) {
                             onOpenRoute(routeId)
@@ -863,7 +811,7 @@ private fun entryOf(
  *
  * 拨开关只改显隐，顺序要等弹层关闭（[DashboardPreferences.settleOrder]）才重排。
  * 所以这个列表在弹层期间纹丝不动：关掉的卡片当场还能拨回来，回到原来的位置。
- * 顶部那四张入口卡（温馨礼包 / 道具查询 / 更新公告 / 内容直达）固定成一组、不能单独隐藏，
+ * 顶部那两张入口卡（温馨礼包 / 官方动态）固定成一组、不能单独隐藏，
  * 这里不列它们。
  */
 @Composable

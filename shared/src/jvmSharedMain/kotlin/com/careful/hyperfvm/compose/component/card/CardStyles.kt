@@ -22,8 +22,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * |---|---|---|---|
  * | TipsCard | 常规 Card 底（surfaceContainer；弹层内自动换 sheetCardColor） | onSurfaceVariantSummary | 页面顶部的轻量提示 |
  * | WarningCard | 淡粉 / 深色暗红（#F8E2E2 / #310808） | 亮红 #F72727 | 勘误警告、错误提示 |
- * | 特别StatusCard | 动态 secondaryContainer / 静态状态绿（#DFFAE4 / #1A3825） | 默认 onSurfaceContainer | KernelSU 式运行状态卡（温馨礼包、数据库版本） |
- * | 常规StatusCard | 同常规 Card | 同常规 Card | 仪表盘入口卡（更新公告、道具查询、内容直达） |
+ * | 特别StatusCard | 动态 secondaryContainer / 静态状态绿（#DFFAE4 / #1A3825） | 默认 onSurfaceContainer | 运行状态卡（温馨礼包、数据库版本） |
+ * | 常规StatusCard | 同常规 Card | 同常规 Card | 仪表盘官方动态入口卡 |
  * | 强调Card | 动态 secondaryContainer / 静态 tertiaryContainer | 配套 on*Container | 选中态、突出强调的卡片（四叶草选择） |
  * | 特别强调Card | 动态 tertiaryContainer / 静态状态绿 | 动态 onTertiaryContainer / 静态 onSurfaceContainer | 活动进行中的绿卡（全天双爆开启） |
  * | 气泡 | tertiaryContainer | onTertiaryContainer | 小圆角底色标签（人话解释标题） |
@@ -78,9 +78,9 @@ private val WarningCardContent = Color(0xFFF72727)
 /**
  * WarningCard：勘误警告等需要醒目红提示的场景，名字来自它第一次使用的「勘误警告」卡。
  *
- * 淡粉底（深色下暗红底）+ 亮红文字，取自 Java 版 `colorErrorContainer` / `colorOnErrorContainer`：
- * miuix Android 色板里这两个值和 miuix Compose 按主题推导的 errorContainer 不同，
- * 这里直接写死 Java 的值，两个版本才一致。
+ * 淡粉底（深色下暗红底）+ 亮红文字。
+ * miuix Android 色板里这两个值与 Compose 按主题推导的 errorContainer 不同，
+ * 这里直接使用固定值，保证配色稳定。
  */
 @Composable
 fun warningCardColors(): CardColors = CardDefaults.defaultColors(
@@ -105,14 +105,14 @@ fun warningCardContentColor(): Color = WarningCardContent
 
 // ---- 3. 特别StatusCard ----
 
-/** miuix 状态卡的固定绿色，即 Java 版 `miuix_vector_graphic_color_on_status_cardview`。 */
+/** miuix 状态卡的固定绿色。 */
 val StatusCardIconGreen = Color(0xFF36D167)
 
 private val StatusCardBackgroundLight = Color(0xFFDFFAE4)
 private val StatusCardBackgroundDark = Color(0xFF1A3825)
 
 /**
- * 特别StatusCard：KernelSU 主页「工作中」+ 右下角圆圈对勾那张运行状态卡。
+ * 特别StatusCard：运行状态卡。
  *
  * 版式：大标题 + 下方说明，右下角一枚压出边界的大对勾，Tilt 按压倾斜。
  * 项目里温馨礼包卡、防御卡全能数据库的数据库版本卡用它。
@@ -124,9 +124,9 @@ fun statusCardColors(): CardColors = CardDefaults.defaultColors(
 )
 
 /**
- * 特别StatusCard 的底色，照搬 KernelSU 的 miuix 版运行状态卡（`HomeMiuix.kt` 的 `StatusCard`）：
- * Monet 动态取色下取 secondaryContainer；miuix 静态色板下用它自带的状态卡绿
- * （浅色 #DFFAE4 / 深色 #1A3825，即 Java 版 `miuix_status_cardview_background` 的值）。
+ * 特别StatusCard 的底色：
+ * Monet 动态取色下取 secondaryContainer；miuix 静态色板下用状态卡绿
+ * （浅色 #DFFAE4 / 深色 #1A3825）。
  */
 @Composable
 fun statusCardBackgroundColor(): Color = when {
@@ -137,7 +137,7 @@ fun statusCardBackgroundColor(): Color = when {
 
 /**
  * 特别StatusCard 的强调色（图标、强调文字），与 [statusCardBackgroundColor] 成对：
- * Monet 下取主题色 0.8 透明度（同 KernelSU），miuix 静态色板下用固定的状态绿。
+ * Monet 下取主题色 0.8 透明度，miuix 静态色板下用固定的状态绿。
  */
 @Composable
 fun statusCardAccentColor(): Color = if (MiuixTheme.isDynamicColor) {
@@ -149,7 +149,7 @@ fun statusCardAccentColor(): Color = if (MiuixTheme.isDynamicColor) {
 // ---- 4. 常规StatusCard ----
 
 /**
- * 常规StatusCard：仪表盘更新公告、道具查询、内容直达三张入口卡。
+ * 常规StatusCard：仪表盘官方动态入口卡。
  *
  * 配色与 [regularCardColors] 完全相同，差别只在版式：StatusCard 版式是
  * 左上标题、左下摘要、右下角一枚水印大图标（见仪表盘的 `DashboardEntryCard`）。
@@ -247,7 +247,7 @@ private const val FillTowardFace = 0.7f
  * 静态色板直接用固定的状态绿（浅色 #DFFAE4 / 深色 #1A3825），本来就同档；
  * Monet 的 tertiaryContainer 在 SPEC_2025 里是 tone≈93 的亮色，深色主题下和卡面
  * 差得太远，浅白文字压上去看不清——亮度明显高于卡面时按比例向卡面压回。
- * 2021 的深容器与浅色主题的亮容器和卡面同档，保持原样。
+ * 2021 的深容器与浅色主题的亮容器和卡面同档，无需调整。
  */
 @Composable
 fun strongAccentCardFillColor(): Color {

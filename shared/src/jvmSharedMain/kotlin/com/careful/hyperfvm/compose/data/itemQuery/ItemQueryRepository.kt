@@ -26,7 +26,7 @@ import kotlinx.coroutines.yield
  * 解析结果在进程内保留一份，之后的检索都是内存里的子串匹配。
  *
  * 解析结果还会由 [ItemQueryCache] 落一份到磁盘：来源没换时下次启动直接读回，
- * 不再扫整份 XML；配置包更新后靠来源标记自动失效，下一次加载重建。
+ * 不扫整份 XML；配置包更新后靠来源标记自动失效，下一次加载重建。
  * 按 id 的整表索引（[index]）也缓存在进程内：一万五千条记录只建一次，
  * 各页面共用同一份，不各自 associateBy 一遍。
  * 需要强制重建时调 [invalidate] 同时作废内存与磁盘缓存。
@@ -155,7 +155,7 @@ object ItemQueryRepository {
     @Volatile
     private var loadedStamp: String? = null
 
-    /** 整表的 id → 条目索引：与 [entries] 一起缓存，各页面不再各自重建。 */
+    /** 整表的 id → 条目索引：与 [entries] 一起缓存，各页面不各自重建。 */
     @Volatile
     private var index: Map<String, ItemEntry>? = null
 

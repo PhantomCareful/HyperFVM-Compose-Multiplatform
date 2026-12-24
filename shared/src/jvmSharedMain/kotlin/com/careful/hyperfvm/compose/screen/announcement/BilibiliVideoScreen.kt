@@ -218,7 +218,7 @@ fun BilibiliVideoScreen(
 
         if (isTabletLandscape()) {
             // 宽屏（平板横屏 / 桌面宽窗）：左视频、右简介双列，各占一半宽度。
-            // 16:9 播放区只在左列内按比例铺开并垂直居中，不再按整屏宽度撑满一屏；
+            // 16:9 播放区只在左列内按比例铺开并垂直居中，不按整屏宽度撑满一屏；
             // 右侧提示卡、视频信息与选集放进自己的滚动列表，与播放区互不影响。
             Row(
                 modifier = Modifier
@@ -505,7 +505,7 @@ private fun VideoInfoCard(
     val currentQuality = readyPlay?.let { info ->
         info.quality.takeIf { it > 0 } ?: selectedQuality ?: qualities.firstOrNull()
     }
-    // 窄屏时播放区铺满整行，下面的简介不再用 Card 包裹，直接用全宽文字排版；
+    // 窄屏时播放区铺满整行，下面的简介不用 Card 包裹，直接用全宽文字排版；
     // 文字块各自保留 16dp 左右边距。宽屏双列时整块放进右列，画质胶囊组按列宽单独贴边（见 QualityRow）。
     Column(
         modifier = Modifier

@@ -101,12 +101,11 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
  * [scrollBehavior] 默认由脚手架自己创建；需要程序化滚动时（如目录菜单跳转）
  * 可由调用方传入同一实例，手动同步顶栏的折叠状态。
  *
- * [contentScroll] 由 `rememberTopBarScrollSync` 提供：柔光玻璃顶栏的按钮浮起改由它
- * 按列表真实位置现算（组合阶段读），不再依赖 miuix 在手势与 fling 里改写的
+ * [contentScroll] 由 `rememberTopBarScrollSync` 提供：柔光玻璃顶栏的按钮浮起由它
+ * 按列表真实位置现算（组合阶段读），不依赖 miuix 在手势与 fling 里改写的
  * `contentOffset`——那条路径是先写脏、下一帧才修正，中间会闪一帧（前进惯性滚动时
- * 尤其明显）。0.9.5-beta03 起顶栏的模糊带改由 `collapsedFraction` 驱动，不再接受外部
- * 注入的 `visualContentOffset`，同步器只负责把折叠状态与列表位置对齐。
- * 不传时退回读 `scrollBehavior.state`，与之前行为一致。
+ * 尤其明显）。顶栏的模糊带由 `collapsedFraction` 驱动，同步器负责把折叠状态与
+ * 列表位置对齐；不传时退回读 `scrollBehavior.state`。
  *
  * [attachScrollBehavior] 为 false 时脚手架不再自己挂顶栏的 nested scroll 连接，
  * 改由内容里的 PullToRefresh 接管：它需要在 post 阶段先展开顶栏、再把剩余的下拉量
@@ -254,7 +253,7 @@ fun ScreenScaffold(
                                 // 取样层放在回弹位移的外层：overScrollVertical 用 placeWithLayer 平移内容，
                                 // 记录层要拍到位移后的画面，顶栏采样才不会与内容错位。
                                 .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
-                                // 下面三个连接点的顺序对齐 demo 的 pageScrollModifiers：
+                                // 下面三个连接点的顺序：
                                 // 震动 → 越界回弹 → 顶栏折叠。
                                 // 震动靠 onPostFling 判定边界，必须能收到子级没消费掉的剩余速度。
                                 .then(if (settings.scrollEndHaptic) Modifier.scrollEndHaptic(HapticFeedbackType.TextHandleMove) else Modifier)
@@ -324,12 +323,12 @@ private fun BlurredTopAppBar(
     // band 是布局的兄弟节点，不受它影响，模糊带仍然铺满整窗。
     val railContentInset = LocalRailContentInset.current
     val isWide = isWideLayout()
-    // 主题风格决定顶栏形态，不再允许混搭：柔光玻璃 = OS4 Glass 渐进模糊顶栏，
+    // 主题风格决定顶栏形态，不允许混搭：柔光玻璃 = OS4 Glass 渐进模糊顶栏，
     // 轻透磨砂 = 高斯模糊顶栏（模糊关掉时退化为实色）。
     // [forceFrostedTopBar] 让个别页面（内嵌网页）不受主题风格影响，固定用轻透磨砂。
     val glass = !forceFrostedTopBar && settings.isGlassStyle
     // 模糊生效的前提：设置里开着，且取样层可用（RuntimeShader 设备）。
-    // 集中成这一个可空值，下面两个分支直接用，不再各自拼条件。
+    // 集中成这一个可空值，下面两个分支直接用，不各自拼条件。
     val blurBackdrop = backdrop?.takeIf { settings.enableBlur }
 
     val navigationIcon: @Composable () -> Unit = {
@@ -337,7 +336,7 @@ private fun BlurredTopAppBar(
             if (glass) {
                 GlassIconButton(onClick = onBack) {
                     Icon(
-                        // 玻璃路线与 demo 一致，用只有折角的 ChevronBackward；带柄的左箭头是
+                        // 玻璃路线用只有折角的 ChevronBackward；带柄的左箭头是
                         // 轻透磨砂那一档的写法，圆钮里会显柄太长。
                         imageVector = AppIcons.GlassChevronBackward,
                         contentDescription = "返回",
@@ -380,7 +379,7 @@ private fun BlurredTopAppBar(
         }
     }
     // 柔光玻璃的按钮是带圆形背板的玻璃圆钮，紧贴会连成一条胶囊；
-    // 按 demo 的做法在相邻两个按钮之间留一小段空隙。
+    // 在相邻两个按钮之间留一小段空隙。
     val spacedActions: @Composable RowScope.() -> Unit = if (glass) {
         {
             Row(
@@ -405,7 +404,7 @@ private fun BlurredTopAppBar(
             // 以及折叠时标题的模糊过渡。backdrop 为 null（模糊关闭 / 设备不支持 RuntimeShader）
             // 时它自己退到半透明实色渐变带，不需要我们再垫分支。
             //
-            // 模糊只交给内建带，不再自垫常驻层（对齐 miuix demo 的最小用法）：内建带紧贴
+            // 模糊只交给内建带，不自垫常驻层：内建带紧贴
             // 顶栏底边收尾，未滚动时 alpha = 0，只有真正钻进顶栏的内容才会被模糊。自己再叠
             // 一层比顶栏高出一截的常驻带，会把还没进顶栏的内容顶部一起糊掉——小标题状态下
             // 尤其明显。带本身按两种进度浮现：可折叠时跟 `collapsedFraction` 走，大标题
@@ -414,8 +413,8 @@ private fun BlurredTopAppBar(
             // 有 contentScroll 时走显式重叠态重载：按钮浮起按列表真实位置现算，
             // 绕开 miuix 在手势 / fling 中改写 contentOffset 的时序窗口——
             // 那条路径会先写脏（如 onPostFling 清零），下一帧才被同步器修正，中间闪一帧。
-            // 0.9.5-beta03 移除了顶栏的 visualContentOffset：可折叠顶栏的模糊带改由
-            // collapsedFraction 驱动，内容不足一屏时的越界由 overscrollOffset 兜底。
+            // 可折叠顶栏的模糊带由 collapsedFraction 驱动，内容不足一屏时的越界由
+            // overscrollOffset 兜底。
             val scrolledState = remember(contentScroll, scrollBehavior) {
                 derivedStateOf {
                     contentScroll?.isContentScrolled() ?: (scrollBehavior.state.contentOffset < -1f)
@@ -433,7 +432,7 @@ private fun BlurredTopAppBar(
                 scrollBehavior = scrollBehavior,
                 defaultWindowInsetsPadding = !isWide,
                 // 宽屏侧栏占住左侧时，标题、按钮与 bottomContent 一起右移；
-                // 模糊带本身不跟着缩（与 demo 的 appPageTopBarInsets 一致）。
+                // 模糊带本身不跟着缩。
                 contentModifier = Modifier.railContentInset(railContentInset),
                 // 宽屏玻璃侧栏收起成胶囊后，胶囊就落在顶栏标题的位置上，
                 // 标题跟着展开进度淡出（默认 1f，窄屏与二级页不受影响）。
@@ -441,8 +440,7 @@ private fun BlurredTopAppBar(
                 navigationIcon = navigationIcon,
                 actions = spacedActions,
                 // 带子高度在库内是「覆盖高度 + bandOverhang」，不传就取库默认的
-                // GlassTopAppBarDefaults.BandOverhang（0.9.5-rc02 起为 10dp，此前 32dp），
-                // 模糊带越过 bottomContent 底边再渐隐。
+                // GlassTopAppBarDefaults.BandOverhang（10dp），模糊带越过 bottomContent 底边再渐隐。
                 bottomContent = bottomContent ?: {},
             )
         } else {
@@ -464,8 +462,8 @@ private fun BlurredTopAppBar(
 }
 
 /**
- * 轻透磨砂的顶栏：统一走 [TopAppBar]，宽屏 / compactTitle 时按 demo 的
- * AdaptiveTopAppBar 用 `expandable = false` 固定成小标题；模糊开启时垫一层高斯模糊。
+ * 轻透磨砂的顶栏：统一走 [TopAppBar]，宽屏 / compactTitle 时用
+ * `expandable = false` 固定成小标题；模糊开启时垫一层高斯模糊。
  *
  * 抽成独立 composable 是因为要跟着主题风格淡入淡出：分支里不能再提前 return。
  */
@@ -489,9 +487,8 @@ private fun FrostedTopAppBar(
         CompositionLocalProvider(
             LocalContentColor provides (topBarContentColor ?: LocalContentColor.current),
         ) {
-            // 宽屏 / 固定小标题不用 SmallTopAppBar，改用 TopAppBar(expandable = false)：
-            // demo 的 AdaptiveTopAppBar 就是这条路径，标题与按钮位置都跟它一致。
-            // （0.9.5-beta01 的 SmallTopAppBarLayout 会漏摆 actions，beta02 已修好，无需切回。）
+            // 宽屏 / 固定小标题不用 SmallTopAppBar，改用 TopAppBar(expandable = false)；
+            // 标题与按钮位置采用 AdaptiveTopAppBar 的布局。
             TopAppBar(
                 title = title,
                 subtitle = subtitle,

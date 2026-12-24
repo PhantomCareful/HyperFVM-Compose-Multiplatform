@@ -41,7 +41,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 各一行，三行共用一张表（初级与深度逐级数值相同，灵魂是它们的 2 倍），三段都加在唯一一行
  * 「攻击力」上（[FusionEffect.PrimarySingleAttack] / [FusionEffect.DeepSingleAttack] /
  * [FusionEffect.SoulSingleAttack]），按品阶滑杆与三个开关叠加。「两个附加总和 / 三个附加总和」
- * 是手动相加的结果，不迁移，界面按开关现算。技能 Lv0~Lv8 共 9 级；技能书沿用旋转咖啡喷壶
+ * 是手动相加的结果，界面按开关现算。技能 Lv0~Lv8 共 9 级；技能书沿用旋转咖啡喷壶
  * 那一套。融合卡没有转职凭证；没有真爱结晶，没有食神谱，也没有分解兑换数据。
  * 附加说明只有一轮总伤害口径，写在 [starTableWarning]。
  *
@@ -103,7 +103,7 @@ internal object RedWarmRotatingCoffeeKettleCard : DefenseCard {
     )
 
     // 三段附加共用一张表：大标题统一「附加攻击力」，行标签写融合形态；
-    // 「两个附加总和 / 三个附加总和」是手动相加的结果，不迁，界面按开关现算。
+    // 「两个附加总和 / 三个附加总和」是手动相加的结果，界面按开关现算。
     override val fusion: CardFusion = CardFusion(
         listOf(
             FusionSeries(

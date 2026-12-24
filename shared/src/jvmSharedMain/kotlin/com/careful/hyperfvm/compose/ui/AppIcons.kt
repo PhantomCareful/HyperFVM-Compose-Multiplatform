@@ -30,6 +30,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Next
 import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.icon.symbol.Show
 import top.yukonga.miuix.kmp.icon.symbol.Sort1
@@ -45,9 +46,8 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 /**
  * 应用内统一使用的 Miuix 图标（ImageVector 形式）。
  *
- * miuix 0.9.5-rc03 起移除了旧版 miuix-icons / miuix-glass-icons 与 MiuixIcons.Basic / Demibold /
- * Glass，图标统一改由可变字重符号库 miuix-icons-symbol 提供（MiuixIcons.Symbol.<Name>）。
- * 这里按旧图标名缓存成 ImageVector：
+ * 图标由可变字重符号库 miuix-icons-symbol 提供（MiuixIcons.Symbol.<Name>）。
+ * 这里按用途缓存成 ImageVector：
  * - 基础图标（24dp）给轻透磨砂界面与普通组件；
  * - `Glass` 前缀的 28dp 版本给柔光玻璃界面（玻璃顶栏按钮是 44dp 圆钮、按 28dp 画布设计）。
  *
@@ -66,23 +66,19 @@ object AppIcons {
     val AccountsSync: ImageVector by lazy { icon(MiuixIcons.Symbol.AccountsSync, 24.dp) }
     val Add: ImageVector by lazy { icon(MiuixIcons.Symbol.Add, 24.dp) }
 
-    /** 旧 extended.Album，对应符号库 Album1。 */
     val Album: ImageVector by lazy { icon(MiuixIcons.Symbol.Album1, 24.dp) }
 
-    /** 旧 basic.ArrowRight，对应符号库 Next。 */
     val ArrowRight: ImageVector by lazy { icon(MiuixIcons.Symbol.Next, 24.dp) }
 
     val Back: ImageVector by lazy { icon(MiuixIcons.Symbol.Back, 24.dp) }
     val Blocklist: ImageVector by lazy { icon(MiuixIcons.Symbol.Blocklist, 24.dp) }
     val BookCourseSchedule: ImageVector by lazy { icon(MiuixIcons.Symbol.BookCourseSchedule, 24.dp) }
 
-    /** 旧 basic.Check，对应符号库 Ok。 */
     val Check: ImageVector by lazy { icon(MiuixIcons.Symbol.Ok, 24.dp) }
 
     val ChevronBackward: ImageVector by lazy { icon(MiuixIcons.Symbol.ChevronBackward, 24.dp) }
     val ChevronForward: ImageVector by lazy { icon(MiuixIcons.Symbol.ChevronForward, 24.dp) }
 
-    /** 旧 extended / basic.Close，对应符号库 Close1。 */
     val Close: ImageVector by lazy { icon(MiuixIcons.Symbol.Close1, 24.dp) }
 
     val Computer: ImageVector by lazy { icon(MiuixIcons.Symbol.Computer, 24.dp) }
@@ -95,7 +91,6 @@ object AppIcons {
     val Email: ImageVector by lazy { icon(MiuixIcons.Symbol.Email, 24.dp) }
     val Filter: ImageVector by lazy { icon(MiuixIcons.Symbol.Filter, 24.dp) }
 
-    /** 旧 extended.Home，对应符号库 HomeScreen。 */
     val Home: ImageVector by lazy { icon(MiuixIcons.Symbol.HomeScreen, 24.dp) }
 
     val Image: ImageVector by lazy { icon(MiuixIcons.Symbol.Image, 24.dp) }
@@ -104,14 +99,14 @@ object AppIcons {
     val Notes: ImageVector by lazy { icon(MiuixIcons.Symbol.Notes, 24.dp) }
     val Ok: ImageVector by lazy { icon(MiuixIcons.Symbol.Ok, 24.dp) }
 
-    /** 旧 extended.Ok 的 Demibold 字重版本（权限页「已授予」打勾）。 */
+    /** Demibold 字重版本（权限页「已授予」打勾）。 */
     val OkDemibold: ImageVector by lazy { icon(MiuixIcons.Symbol.Ok, 24.dp, SymbolWeights.Demibold) }
 
     val Refresh: ImageVector by lazy { icon(MiuixIcons.Symbol.Refresh, 24.dp) }
+    val Search: ImageVector by lazy { icon(MiuixIcons.Symbol.Search, 24.dp) }
     val Settings: ImageVector by lazy { icon(MiuixIcons.Symbol.Settings, 24.dp) }
     val Show: ImageVector by lazy { icon(MiuixIcons.Symbol.Show, 24.dp) }
 
-    /** 旧 extended.Sort，对应符号库 Sort1。 */
     val Sort: ImageVector by lazy { icon(MiuixIcons.Symbol.Sort1, 24.dp) }
 
     val Tags: ImageVector by lazy { icon(MiuixIcons.Symbol.Tags, 24.dp) }
@@ -134,21 +129,18 @@ object AppIcons {
     val GlassEmail: ImageVector by lazy { icon(MiuixIcons.Symbol.Email, 28.dp) }
     val GlassFilter: ImageVector by lazy { icon(MiuixIcons.Symbol.Filter, 28.dp) }
 
-    /** 旧 glass.HomeOutline。 */
     val GlassHome: ImageVector by lazy { icon(MiuixIcons.Symbol.HomeScreen, 28.dp) }
 
-    /** 旧 glass.ImageOutline。 */
     val GlassImage: ImageVector by lazy { icon(MiuixIcons.Symbol.Image, 28.dp) }
 
     val GlassLink: ImageVector by lazy { icon(MiuixIcons.Symbol.Link, 28.dp) }
     val GlassListView: ImageVector by lazy { icon(MiuixIcons.Symbol.ListView, 28.dp) }
 
-    /** 旧 glass.NotesOutline。 */
     val GlassNotes: ImageVector by lazy { icon(MiuixIcons.Symbol.Notes, 28.dp) }
 
     val GlassRefresh: ImageVector by lazy { icon(MiuixIcons.Symbol.Refresh, 28.dp) }
+    val GlassSearch: ImageVector by lazy { icon(MiuixIcons.Symbol.Search, 28.dp) }
 
-    /** 旧 glass.SettingsOutline。 */
     val GlassSettings: ImageVector by lazy { icon(MiuixIcons.Symbol.Settings, 28.dp) }
 
     val GlassShow: ImageVector by lazy { icon(MiuixIcons.Symbol.Show, 28.dp) }

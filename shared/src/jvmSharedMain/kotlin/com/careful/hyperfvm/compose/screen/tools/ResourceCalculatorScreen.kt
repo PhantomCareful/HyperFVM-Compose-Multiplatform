@@ -74,7 +74,7 @@ private val ReserveDigitsOnlyInput = InputTransformation {
     }
 }
 
-/** 输入数值或计算结果超出 Long 范围时顶栏副标题的兜底文案，对应 Java 版的兜底分支。 */
+/** 输入数值或计算结果超出 Long 范围时顶栏副标题的兜底文案。 */
 private const val ReserveOverflowText = "再玩就玩坏了"
 
 /**
@@ -84,9 +84,8 @@ private const val ReserveOverflowText = "再玩就玩坏了"
  * （[HorizontalPager]）；每页的输入行表与各行币值都来自 [ResourceCalculatorData]，
  * 金币 / 礼券 / 魅力币三页的数据待补充，补齐后界面不用改。
  *
- * 与 Java 版 `calculateTotal` 的区别：不再给每个输入框挂 TextWatcher 手动触发计算，
  * 输入列表本身就是状态，任意一项变化都会重组并派生该页新的总储备文案；
- * 总储备显示在顶栏副标题上（Java 版是标题下方的独立 TextView），跟着选中的子页切换。
+ * 总储备显示在顶栏副标题上，跟着选中的子页切换。
  */
 @Composable
 fun ResourceCalculatorScreen(onBack: () -> Unit) {
@@ -207,7 +206,7 @@ private fun ReserveSectionPage(
     padding: PaddingValues,
 ) {
     val focusManager = LocalFocusManager.current
-    // Java 版按设备动态设置容器水平边距：最短边 < 600dp 用 10dp，否则 20dp
+    // 容器水平边距：平板 20dp，手机 10dp
     val containerPadding = if (isTabletLayout()) 20.dp else 10.dp
 
     LazyColumn(
@@ -293,8 +292,7 @@ private fun ReserveFieldIcon(id: String?) {
 /**
  * 总储备文案：该页所有输入按「数量 × 币值」求和。
  *
- * 空输入按 0 计；数值或累加/乘法结果超出 Long 范围时返回兜底文案
- * （对应 Java 版捕获 NumberFormatException / ArithmeticException 的分支）。
+ * 空输入按 0 计；数值或累加/乘法结果超出 Long 范围时返回兜底文案。
  */
 private fun computeReserveTotal(section: ResourceSection, inputs: List<String>): String {
     var total = 0L

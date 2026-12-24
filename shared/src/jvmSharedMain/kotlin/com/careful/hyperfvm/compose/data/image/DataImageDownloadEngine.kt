@@ -145,9 +145,9 @@ internal class DownloadControl {
 /**
  * 数据图下载引擎：4 个并发线程、单文件 Range 断点续传、暂停/继续/取消。
  *
- * 与 Java 版 `DownloadService` 的数据图分支对齐，但把「下载」与「通知栏」彻底拆开：
- * 引擎只管字节与状态，[onProgress] / [onFinished] 由宿主决定要不要展示（Android 是通知，
- * 桌面端不需要）。只有整批全部成功才把「云端清单的最大版本号」落库。
+ * 「下载」与「通知栏」彻底拆开：引擎只管字节与状态，[onProgress] / [onFinished]
+ * 由宿主决定要不要展示（Android 是通知，桌面端不需要）。只有整批全部成功才把
+ * 「云端清单的最大版本号」落库。
  */
 class DataImageDownloadEngine(
     private val env: AppEnv,

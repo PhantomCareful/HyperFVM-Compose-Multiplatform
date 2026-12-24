@@ -132,7 +132,7 @@ internal data class OfficialVideoPage(
     val hasMore: Boolean,
 )
 
-/** 画质代号 → 界面上的中文标签（对齐 B 站网页 / PiliPlus 的叫法）。 */
+/** 画质代号 → 界面上的中文标签。 */
 internal fun qualityLabel(quality: Int): String = when (quality) {
     16 -> "360P"
     32 -> "480P"

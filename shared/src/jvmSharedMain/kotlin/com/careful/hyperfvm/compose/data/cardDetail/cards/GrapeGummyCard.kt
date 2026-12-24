@@ -30,7 +30,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * 形态：葡萄味软糖 → 彩虹棉花软糖（体力大幅度提升）→ 无敌猫猫软糖（一次可种下3个）。
  * 合成材料：魔导士软糖（魔法软糖二转）+ 萄萄泡泡糖（泡泡糖二转）→ 葡萄味软糖；
  * 彩虹棉花糖（棉花糖二转）→ 彩虹棉花软糖；无敌猫猫盘（猫猫盘二转）→ 无敌猫猫软糖。
- * 四张材料卡的详情页都已重制，相关卡片一栏双向互相跳转（[relatedFusionMaterials]）。
+ * 四张材料卡均有详情页，相关卡片一栏双向互相跳转（[relatedFusionMaterials]）。
  *
  * 融合卡没有转职凭证，凭证一栏不展示。星级曲线：一张「体力」表两行——作为盘子（实际数值）、
  * 作为棉花（数值以万为单位，0.36 万 → 3600）、一张「承受时长」表（岩浆/海底与毒气，
@@ -39,7 +39,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * （[StatRow.healthDrainPerSecond]）。品阶数据：泡泡时间只展示；深度融合 /
  * 灵魂融合各给一次木盘体力与棉花体力附加，两路附加在星级表的对应体力行上现算
  * （[StatRow.fusionHealth]），棉花那两行同样把「万」换成实际数值。「木盘总附加 / 棉花总附加」
- * 是两段相加的结果，不迁移，界面上按开关与滑杆现算。XVII / XVIII 没开放，不迁移。技能 Lv0~Lv8
+ * 是两段相加的结果，界面上按开关与滑杆现算。XVII / XVIII 没开放。技能 Lv0~Lv8
  * 共 9 级。没有可展示的分解兑换数据、食神谱与图鉴。
  *
  * 这张卡既当木盘又当棉花，和材料里「承载类」不分细分类别的魔法软糖一样；拐槽留空。
@@ -145,7 +145,7 @@ internal object GrapeGummyCard : DefenseCard {
 
     // 泡泡时间只展示；四个体力附加行按深度融合 / 灵魂融合两段参与星级表的体力列计算，
     // 棉花那两行把「万」换成实际数值。「木盘总附加 / 棉花总附加」两列是深度 +
-    // 灵魂手动相加的结果，不迁移，界面上按开关与滑杆现算。
+    // 灵魂手动相加的结果，界面上按开关与滑杆现算。
     override val fusion: CardFusion = CardFusion(
         listOf(
             FusionSeries(
@@ -238,7 +238,7 @@ internal object GrapeGummyCard : DefenseCard {
         - 作为棉花糖使用时，在场**20分钟**后自动销毁
     """.trimIndent()
 
-    // 相关卡片：四张材料卡的详情页都已建好，按合成顺序列出它们参与的融合阶段；写成 getter，
+    // 相关卡片：四张材料卡均已登记，按合成顺序列出它们参与的融合阶段；写成 getter，
     // 融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedFusionMaterials(

@@ -430,7 +430,7 @@ fun ExchangeShopScreen(onBack: () -> Unit) {
  * 一个分页的网格：分节标题与道具行。
  *
  * 列数按 [ShopItemMinWidth] 自适应：手机竖屏一列，横屏与桌面自动扩列；
- * 标题横跨整行。条目量在千级，行卡只做点击查看详情，不再挂长按提示。
+ * 标题横跨整行。条目量在千级，行卡只做点击查看详情，不挂长按提示。
  */
 @Composable
 private fun ShopGrid(

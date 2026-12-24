@@ -18,11 +18,11 @@ private const val MaxOddsPrecision = 4
 private const val OddsPrecisionEpsilon = 1e-6
 
 /**
- * 概率公示里的一条掉落物，对应 Java 版 `OddsItem`。
+ * 概率公示里的一条掉落物。
  *
  * [image] 是道具 id（如 `x13b89730`），界面通过
  * [com.careful.hyperfvm.compose.component.image.RemoteItemImage] 按 id 从道具图床取图，
- * 不再随数据包分发；公示新增道具时不用重新打包也能显示。
+ * 不随数据包分发；公示新增道具时不用重新打包也能显示。
  * 允许为 null：幸运转转的公示页只有名称与概率，详情页的卡片会自动省掉左侧图标位。
  *
  * 服装 / 翅膀的预览图用 [remoteId] 指定道具 id，与 [image] 走同一套远程加载；
@@ -70,8 +70,7 @@ val List<OddsItem>.oddsTextPrecision: Int
     get() = min(MaxOddsPrecision, fold(1) { precision, item -> max(precision, item.requiredPrecision()) })
 
 /**
- * 目录里的一个宝箱，对应 Java 版 `IndexItem`。
- * Java 版另有 topBarName 字段，数据里与 [name] 完全一致，这里合并成一个。
+ * 目录里的一个宝箱。
  */
 class OddsBox(
     val name: String,
@@ -84,7 +83,7 @@ class OddsBox(
     val errata: String? = "",
 )
 
-/** 目录里的一个类别（分节标题 + 该类别下的全部宝箱），对应 Java 版 `CategoryItem`。 */
+/** 目录里的一个类别（分节标题 + 该类别下的全部宝箱）。 */
 class OddsCategory(
     val title: String,
     val boxes: List<OddsBox>,

@@ -26,7 +26,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 形态：爆炸汪 → 时尚爆炸汪（爆炸范围再延长 1 格）→ 魔幻爆炸汪（产生火苗翻倍）。
  * 星级曲线（0~16 星），只有一条「火苗单值」曲线（[StatKind.FireValue]）；M / U 没有数据。
  * 技能 Lv0~Lv8 共 9 级，标题与副标题都写「冷却时间」。没有转职凭证。分解兑换的货币是
- * 「生肖宝珠」（本体 3 形态 + 4 本技能书 + 一转 / 二转凭证 5 张；兑换列全 0，照录）。
+ * 「生肖宝珠」（本体 3 形态 + 4 本技能书 + 一转 / 二转凭证 5 张；兑换列全 0）。
  * 没有食神谱、图鉴与真爱结晶；转职变化与附加说明的「中心双倍伤害」都并入 [traits]，
  * [notes] 留空。
  *
@@ -68,7 +68,7 @@ internal object ExplosionDogCard : DefenseCard {
         subCard = "好卡😀",
     )
 
-    // 星级：0~16 星，只有一条「火苗单值」曲线（16 星 43 之后直接到 45，按原表照录）；
+    // 星级：0~16 星，只有一条「火苗单值」曲线（16 星 43 之后直接到 45）；
     // M / U 没有数据。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
@@ -102,7 +102,7 @@ internal object ExplosionDogCard : DefenseCard {
         costImages = listOf("x12243710", "x12243720", "x12243730", "x12243740"),
     )
 
-    // 分解兑换：货币是「生肖宝珠」；兑换列（get_*）全 0，照录。
+    // 分解兑换：货币是「生肖宝珠」；兑换列（get_*）全 0。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

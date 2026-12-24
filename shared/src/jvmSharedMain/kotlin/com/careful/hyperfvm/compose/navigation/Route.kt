@@ -11,7 +11,7 @@ import top.yukonga.miuix.kmp.nav.core.NavKey
  */
 sealed interface Route : NavKey {
 
-    /** 主框架：仪表盘 / 防御卡 / 数据中心 / 实用工具 / 设置。 */
+    /** 主框架：仪表盘 / 防御卡 / 数据中心 / 内容直达 / 设置。 */
     data object Main : Route
 
     /**
@@ -70,7 +70,7 @@ sealed interface Route : NavKey {
     /**
      * 单个宝箱的概率公示详情页。
      *
-     * Java 版用 Intent 传整个 Parcelable 数组，这里只存两个下标：内容从静态的
+     * 只存两个下标：内容从静态的
      * [com.careful.hyperfvm.compose.data.oddsDisclosure.OddsDataRepository] 里取，
      * 返回栈恢复时只要有下标就能拿到同一份数据。
      */
@@ -189,7 +189,7 @@ sealed interface Route : NavKey {
     data object CookeryIndex : Route
 
     /**
-     * 查黑系统的骗子详情页，对应 Java 版 `IcuFraudActivity`。
+     * 查黑系统的骗子详情页。
      *
      * 只存 QQ 号：内容优先从 [com.careful.hyperfvm.compose.data.fraud.FraudRepository]
      * 的查询缓存取，进程回收后缓存为空时详情页会按这个号重查。
@@ -215,7 +215,7 @@ sealed interface Route : NavKey {
 
     /**
      * 通用内置浏览器页：在页内 WebView 里打开任意网页（公会资源站各入口等），
-     * 点击入口直接进入，不再弹二次确认。
+     * 点击入口直接进入，不弹二次确认。
      *
      * 只存初始地址 [url]；页内跳转都在同一个 WebView 里完成，不另开浏览页。
      * 横滑返回在注册处关掉，横向手势留给网页。桌面端没有可用的 WebView，
@@ -227,21 +227,16 @@ sealed interface Route : NavKey {
      * 单个排行榜页：平台 / 区服筛选与搜索都在页面内完成。
      *
      * 只存榜单 id（[com.careful.hyperfvm.compose.data.honorHall.HonorRankKind.id]）：
-     * 榜单数据由「内容直达」二级页预取（按 08:00 换榜周期判定，本期还没刷过才联网），
+     * 榜单数据在打开 App 进入仪表盘时由主界面后台预取（按 08:00 换榜周期判定，本期还没刷过才联网），
      * 这里进入时直接读结果；返回栈恢复后按 id 就能找回同一个榜单。
      */
     data class HonorRank(val kindId: String) : Route
 
     /**
-     * 内容直达的目录页（仪表盘入口原叫「假期特惠」）：假期特惠、荣誉殿堂、游戏小百科、
-     * 数据图合集、圈钱专区五组入口。
+     * 数据图合集更新通知的跳转信号（占位路由，不压入返回栈）。
      *
-     * 不带参数：五组入口的卡片直接由榜单枚举、固定列表与数据图目录生成。
-     * 每次进入都会按需刷新假期特惠配置与六个榜单（充值配置看缓存过期、榜单看
-     * 08:00 换榜周期），三个充值页与六个榜单页都只读这里预取好的结果；它们不再各自刷新。
-     * 数据图合集大卡进页时也会拉一次云端清单，用它的结果算「多少张图需要更新」；
-     * 累充大卡只在缓存过期（3 小时）时才下载 25 KB 的 `pay_award.xml`。
-     * id 保留 `holidayDeals`：改名会让用户存过的返回栈失效。
+     * 主框架收到本路由时退回主界面并切到「内容直达」页签，由主界面 / 内容直达页的预取与刷新逻辑接管；
+     * 本路由没有对应界面，也不参与返回栈恢复。
      */
     data object HolidayDeals : Route
 
@@ -361,13 +356,13 @@ sealed interface Route : NavKey {
     /**
      * 官方动态页：官方账号「美食大战老鼠官方」的图文动态与投稿视频（双页签）。
      *
-     * 路由名沿用旧公告合集页（`announcementArchive`），旧存档恢复回来也是这一页；
+     * 序列化 id 为 `announcementArchive`，返回栈恢复后仍对应本页；
      * 列表与正文都由页面自己拉，首页列表与视频详情有磁盘缓存。
      */
     data object AnnouncementArchive : Route
 
     /**
-     * 合集里的某一期公告，对应 Java 版的 cv 专栏。
+     * 合集里的某一期公告。
      *
      * 只存 cv 号：标题与正文由页面自己拉，进程回收后重新打开也能照常加载。
      */
@@ -506,13 +501,13 @@ sealed interface Route : NavKey {
         private const val CookeryDetailIdPrefix = "cookeryDetail/"
 
         /**
-         * 可重复路由的存档标识：实例号 0 只出现在老存档里，不带后缀；
+         * 可重复路由的存档标识：实例号为 0 时不带后缀，
          * 真实入栈的实例号都大于 0，拼在 `#` 后面。
          */
         private fun repeatableId(pageId: String, instance: Long): String =
             if (instance == 0L) pageId else "$pageId#$instance"
 
-        /** 从 `pageId#instance` 里拆出实例号；老存档没有 `#`，按 0 处理。 */
+        /** 从 `pageId#instance` 里拆出实例号；没有 `#` 时按 0 处理。 */
         private fun splitInstance(rest: String): Pair<String, Long> {
             val args = rest.split('#', limit = 2)
             return args[0] to (args.getOrNull(1)?.toLongOrNull() ?: 0L)
@@ -596,8 +591,6 @@ sealed interface Route : NavKey {
                 "resourceCalculator" -> ResourceCalculator
                 "cardOddsCalculator" -> CardOddsCalculator
                 "oddsDisclosure" -> OddsDisclosure
-                // 数据图合集整页已拆成内容直达的入口：旧存档里的这一页落到内容直达。
-                "dataImages" -> HolidayDeals
                 "luckyEggRewards" -> LuckyEggRewards
                 "luckyEggAwards" -> LuckyEggAwards
                 "dataPackUpdate" -> DataPackUpdate
@@ -610,7 +603,6 @@ sealed interface Route : NavKey {
                 "cookeryIndex" -> CookeryIndex
                 "fraudList" -> FraudList
                 "dataStation" -> DataStation
-                "holidayDeals" -> HolidayDeals
                 "weeklyRecharge" -> WeeklyRecharge
                 "singleRecharge" -> SingleRecharge
                 "dailyRecharge" -> DailyRecharge

@@ -267,7 +267,7 @@ fun CatalogCollectionScreen(
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
         scrollBehavior = scrollBehavior,
-        // 模糊带与按钮浮起改按列表真实位置现算，不再依赖 miuix 被手势改写的 contentOffset。
+        // 模糊带与按钮浮起按列表真实位置现算，不依赖 miuix 被手势改写的 contentOffset。
         contentScroll = topBarSync,
         // 本页没有下拉刷新，滚动连接照旧由脚手架统一挂。
         actions = {
@@ -298,7 +298,7 @@ fun CatalogCollectionScreen(
             null
         },
         floatingActionButton = {
-            // 显隐只做缩放、不叠淡入淡出（参照 InstallerX 的写法）：透明度小于 1 会
+            // 显隐只做缩放、不叠淡入淡出：透明度小于 1 会
             // 给按钮建一个尺寸等于矩形 bounds 的离屏合成层，把落在 bounds 外的阴影
             // 沿矩形裁掉、海拔也不吃透明度，按钮完全出现后才「跳」回圆形；缩放是
             // 纯几何变换，不建离屏层，阴影随按钮一起收放，形状始终跟着圆角走。

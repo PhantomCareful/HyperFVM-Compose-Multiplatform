@@ -42,7 +42,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * [FusionEffect.DeepSingleAttack] / [FusionEffect.SoulSingleAttack]）都是额外的物理伤害，
  * 按三个开关与滑杆叠加成单行附加攻击力（[CardFusion.singleAttackAt]），再按攻击力公式算在
  * 「物理伤害」行上（食神谱 / 真爱结晶 / 图鉴 → 金卡援护 → 战旗马全能增幅）；没有攻击路线，
- * 不出「增幅攻击力」列；「两个附加总和 / 三个附加总和」不迁移，界面按开关现算。
+ * 不出「增幅攻击力」列；「两个附加总和 / 三个附加总和」界面按开关现算。
  * 品阶小节下方挂一张提示卡（[CardFusion.tips]）说明附加攻击力是额外的物理伤害、击杀灰烬。
  * 技能 Lv0~Lv8 共 9 级，技能书沿用巧克力大炮那一套。食神谱「巧克力雪球」；融合卡没有
  * 转职凭证、分解兑换数据与图鉴。附加说明记进 [notes]。
@@ -124,7 +124,7 @@ internal object CrispyHeartDeathCannonCard : DefenseCard {
     )
 
     // 三段附加攻击力各一行、逐级数值相同，都是额外的物理伤害，直接加在「物理伤害」行上；
-    // 「两个附加总和 / 三个附加总和」是手动相加的结果，不迁移，界面按开关现算。
+    // 「两个附加总和 / 三个附加总和」是手动相加的结果，界面按开关现算。
     override val fusion: CardFusion = CardFusion(
         listOf(
             FusionSeries(
@@ -215,7 +215,7 @@ internal object CrispyHeartDeathCannonCard : DefenseCard {
         values = CrystalValues.Attack,
     )
 
-    // 附加说明照录；食神谱已记在 [cookeries]。
+    // 附加说明记在 [notes]；食神谱已记在 [cookeries]。
     override val notes: String = """
         ## 附加说明
         - 无目标也会攻击，子弹落在所在行第8列

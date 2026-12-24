@@ -25,10 +25,8 @@ internal object HonorRankCache {
     /**
      * 序列化格式版本：字段增删或解析规则变化时 +1，旧缓存自动作废。
      *
-     * 版本 5：新增 QQ游戏大厅与 7K7K 两个平台，旧缓存里没有它们的数据，
-     * 作废后重抓一次，升级当期就能看到完整榜单，不用等到下一个 08:00。
-     * 版本 6：图鉴榜改按 XML 的 `plat` / `serverID` 落真实平台与区服（旧缓存
-     * 统一挂在 4399·0 服下，标签会全部错乱），同样作废重抓。
+     * 当前版本包含 QQ游戏大厅与 7K7K 两个平台，图鉴榜按 XML 的 `plat` / `serverID`
+     * 落真实平台与区服。
      */
     private const val FormatVersion = 6
 
@@ -176,7 +174,7 @@ internal object HonorRankCache {
             Meta(
                 periodKey = periodKey,
                 maxServer4399 = maxServer,
-                // 第三行是老版本没有的：读不到就是 0（从未记录），不用整份作废。
+                // 第三行读不到就是 0（从未记录），不用整份作废。
                 updatedAtEpochSecond = lines.getOrNull(2)?.toLongOrNull()?.takeIf { it > 0L } ?: 0L,
             )
         }.getOrNull()

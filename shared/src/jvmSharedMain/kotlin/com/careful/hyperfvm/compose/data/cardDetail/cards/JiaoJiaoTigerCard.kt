@@ -25,7 +25,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 形态：娇娇虎 → 贵族娇娇虎（自爆后产生 1 格毒气）→ 皇室娇娇虎（自爆范围扩大）。
  * 星级曲线（0~16 星），只有一条「冷却时间」曲线；M / U 没有数据。这张卡不支持技能，没有
  * 转职凭证。分解兑换的货币是「生肖宝珠」（本体 3 形态 + 4 本技能书占位图 `card_data_x` +
- * 一转 / 二转凭证 5 张；本体与凭证有分解数、兑换列有数，技能书全 0，照录）。没有食神谱、
+ * 一转 / 二转凭证 5 张；本体与凭证有分解数、兑换列有数，技能书全 0）。没有食神谱、
  * 图鉴与真爱结晶；魅惑老鼠拆进 [traits]，附加说明保存在 [notes]。
  *
  * 售后服务：没有攻击力星级表，不挂拐卡槽位、不做攻击力计算。
@@ -89,7 +89,7 @@ internal object JiaoJiaoTigerCard : DefenseCard {
     // 该防御卡不支持技能。
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 分解兑换：货币是「生肖宝珠」；技能书是占位图 `card_data_x`，数值全 0，照录。
+    // 分解兑换：货币是「生肖宝珠」；技能书是占位图 `card_data_x`，数值全 0。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

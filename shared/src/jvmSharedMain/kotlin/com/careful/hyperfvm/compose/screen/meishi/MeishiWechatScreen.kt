@@ -63,7 +63,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
-/** 礼包清单里的一项，文案与图标都取自 Java 版的 `activity_meishi_wechat`。 */
+/** 礼包清单里的一项。 */
 private class GiftItem(
     val title: String,
     val description: String,
@@ -81,10 +81,9 @@ private val GiftItems = listOf(
     GiftItem("3级四叶草×1", "提高强化成功率1.7倍", "x12320070"),
 )
 
-/** 使用说明，前两条同 Java 版 `content_meishi_wechat_rules_*`。
+/** 使用说明。
  *
- * 第三条按新交互重写：长按不再是删除入口（现在用于拖动排序），
- * 改角色 ID 与删除账号都收到点开的账号弹层里。
+ * 长按用于拖动排序；改角色 ID 与删除账号都收在点开的账号弹层里。
  */
 private val UsageRules = listOf(
     "点击右上角的添加按钮，输入您从微信公众号-美食中心复制过来的链接。",
@@ -93,7 +92,7 @@ private val UsageRules = listOf(
     "您每次刷新仪表盘信息时都会自动执行一次领取操作。",
 )
 
-/** 两条提示卡，分别对应 Java 版的 强调Card与 errorContainer 卡。
+/** 两条提示卡，分别使用 强调Card与 errorContainer 卡。
  *
  * 第一条只讲「打开受支持的链接」这一套流程，桌面端没有这个功能，那张卡整张不显示。
  */
@@ -108,7 +107,7 @@ private const val OpenIdWarning = "请妥善保管好您的openid，不要泄露
  * 温馨礼包链接管理页：账号列表、添加链接、礼包清单与使用说明。
  *
  * 身份验证在进入本页之前就已经做过（见仪表盘的入口）；页内只有「删除账号」
- * 会再验一次：删掉一个账号就少一份自动领取，算不可逆操作。备份与还原暂未迁移。
+ * 会再验一次：删掉一个账号就少一份自动领取，算不可逆操作。
  */
 @Composable
 fun MeishiWechatScreen(onBack: () -> Unit) {
@@ -259,7 +258,7 @@ fun MeishiWechatScreen(onBack: () -> Unit) {
                 }
             }
 
-            // 两组说明各自合并成一张卡，都挂在「使用说明」下面，不再单独给领取时机开分组标题。
+            // 两组说明各自合并成一张卡，都挂在「使用说明」下面，不单独给领取时机开分组标题。
             item(key = "rules-title") { SmallTitle(text = "使用说明") }
             item(key = "rules") { RuleCard(text = UsageRules.joinToString("\n")) }
 
@@ -279,7 +278,7 @@ fun MeishiWechatScreen(onBack: () -> Unit) {
 }
 
 /**
- * 顶部的「允许打开受支持的链接」入口卡：图标、标题、说明、右箭头，同 Java 版那一张。
+ * 顶部的「允许打开受支持的链接」入口卡：图标、标题、说明、右箭头。
  */
 @Composable
 private fun LinksPermissionCard(onClick: () -> Unit) {

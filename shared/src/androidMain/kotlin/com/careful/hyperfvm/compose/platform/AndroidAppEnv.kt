@@ -23,11 +23,10 @@ import java.io.File
 /**
  * Android 侧的 [KeyValueStore]：直接包一层 SharedPreferences。
  *
- * 读取一律容错：SharedPreferences 的 getXxx 遇到类型不符会抛 ClassCastException，
- * 而升级安装时历史数据一定存在——旧版本用了 putStringSet 的键（例如仪表盘把卡片集合
- * 直接存成 StringSet），迁移后改成逗号拼接的字符串，不清数据就会在读取处崩。
- * 所以类型对不上时降级成默认值；[getString] 额外把历史 StringSet 就地拼成字符串，
- * 用户的排序与隐藏记录不会丢，下次写入就整体换成新类型。
+ * 读取一律容错：SharedPreferences 的 getXxx 遇到类型不符会抛 ClassCastException
+ * （例如有的键历史上存成过 StringSet，而当前按逗号拼接的字符串读），
+ * 不清数据就会在读取处崩。所以类型对不上时降级成默认值；[getString] 额外把
+ * StringSet 就地拼成逗号分隔的字符串，用户的排序与隐藏记录不会丢，下次写入就整体换成字符串。
  */
 class AndroidKeyValueStore(private val prefs: SharedPreferences) : KeyValueStore {
 
@@ -93,7 +92,7 @@ class AndroidAppEnv(context: Context) : AppEnv {
     override val filesDir get() = appContext.filesDir
     override val cacheDir get() = appContext.cacheDir
 
-    // Android 侧拥有全部系统能力，提示仍走 Toast（与改造前一致）。
+    // Android 侧拥有全部系统能力，提示走 Toast。
     override val capabilities = PlatformCapabilities()
 
     override val platformName: String =

@@ -142,7 +142,7 @@ private const val QrTips =
 private const val LoggedInTips =
     "登录信息只保存在本地，HyperFVM不会收集您的个人隐私。您可以随时点击上方的「退出登录」清除本地登录信息。"
 
-/** 登录方式页签：扫码走网页接口，短信走 App 签名接口（参考 PiliPlus）。 */
+/** 登录方式页签：扫码走网页接口，短信走 App 签名接口。 */
 private val LoginTabs = listOf("扫码登录", "短信登录")
 
 /** 短信登录页签下方的提示：说明手机号只用于官方发码与登录，本地不留存。 */
@@ -1014,7 +1014,7 @@ private fun AccountCard(
                     contentScale = ContentScale.Crop,
                 )
             } else {
-                // 头像没拿到（旧版本登录 / 下载失败）时回退到默认联系人图标。
+                // 头像没拿到（登录信息缺头像 / 下载失败）时回退到默认联系人图标。
                 Icon(
                     imageVector = AppIcons.ContactsCircle,
                     contentDescription = null,

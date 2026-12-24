@@ -26,7 +26,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 破冰附加伤害效果）→ 发条碎冰喵（二转，范围提升至5×5）。星级曲线（0~16 星），
  * 只有一条「冷却时间」曲线（[StatKind.Cooldown]）；M / U 没有数据。这张卡不支持技能，
  * 没有转职凭证；分解兑换用生肖卡模板，货币是「生肖宝珠」（本体 2/6/15、一转凭证分解 2、
- * 二转凭证分解 3，4 本技能书是占位图 `card_data_x`，兑换列全 0 照录）。
+ * 二转凭证分解 3，4 本技能书是占位图 `card_data_x`，兑换列全 0）。
  * 没有食神谱、图鉴与真爱结晶；转职变化拆进 [traits]，附加说明与吐槽保存在 [notes]。
  *
  * 售后服务：没有攻击力星级表，不挂拐卡槽位、不做攻击力计算。
@@ -90,7 +90,7 @@ internal object IceCrushCatCard : DefenseCard {
     // 该防御卡不支持技能。
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 分解兑换：货币是「生肖宝珠」；技能书是占位图 `card_data_x`，兑换列全 0 照录。
+    // 分解兑换：货币是「生肖宝珠」；技能书是占位图 `card_data_x`，兑换列全 0。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

@@ -1,16 +1,15 @@
 package com.careful.hyperfvm.compose.data.cookery
 
 /**
- * 食神谱的一张卡片，对应 Java 版一个 `fragment_bottom_sheet_cookery_X_Y` 布局与
- * `CookeryBottomSheetFragment_X_Y` 的绑定结果。
+ * 食神谱的一张卡片。
  *
  * [image] 是数据包内的图片 id（不含扩展名），界面通过 PackImage 按 id 加载。
  */
 internal class CookeryCard(
     val name: String,
-    /** 分组名（上等佳肴 / 秘制佳肴 / 极品佳肴），即 Java 版 `category_card_data_cookery_*`。 */
+    /** 分组名（上等佳肴 / 秘制佳肴 / 极品佳肴）。 */
     val category: String,
-    /** 奖励文案，如「奖励40食神点」，即 Java 版 `reward_card_data_cookery_*`。 */
+    /** 奖励文案，如「奖励40食神点」。 */
     val reward: String,
     val image: String,
     /** 一句话描述，显示在目录行与详情页的描述卡里。 */
@@ -22,7 +21,7 @@ internal class CookeryCard(
     /** 开启后的辅助卡组：可能多组，每组带标题、若干提示卡与一个卡表。 */
     val auxiliaryGroups: List<CookeryAuxiliaryGroup>,
 ) {
-    /** 基础信息卡第二行的「分类·奖励」，Java 版 binder 里拼出的同款文本。 */
+    /** 基础信息卡第二行的「分类·奖励」。 */
     val subtitle: String get() = "$category·$reward"
 }
 
@@ -51,7 +50,7 @@ internal class CookeryAuxiliaryGroup(
 /**
  * 辅助组里的提示卡。
  *
- * [isWarning] 为 true 时用勘误的红色样式（Java 版 `colorErrorContainer`），
+ * [isWarning] 为 true 时用勘误的红色样式（`errorContainer`），
  * 否则用 Important 样式（`accentCardColors`）。
  */
 internal class CookeryTip(
@@ -65,7 +64,7 @@ internal class CookeryAuxiliaryCard(
     val image: String,
 )
 
-/** 目录页的一个分组（上等佳肴 / 秘制佳肴 / 极品佳肴），对应 Java 版索引页的三个分节。 */
+/** 目录页的一个分组（上等佳肴 / 秘制佳肴 / 极品佳肴）。 */
 internal class CookerySection(
     val title: String,
     val cards: List<CookeryCard>,

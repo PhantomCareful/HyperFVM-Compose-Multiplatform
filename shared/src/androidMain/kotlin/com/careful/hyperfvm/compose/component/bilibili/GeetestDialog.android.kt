@@ -50,7 +50,7 @@ private const val BridgeName = "HyperFVMBridge"
  * Android 侧的极验验证弹窗：全屏 [Dialog] + 系统 [WebView]。
  *
  * 页面与原生之间只走一个 JS 桥（[GeetestBridge]）：极验页面白底、关闭缓存与
- * DOM 存储，和 PiliPlus 的 WebView 设置保持一致；页面内的链接跳转留在 WebView 里，
+ * DOM 存储；页面内的链接跳转留在 WebView 里，
  * 不拉起外部浏览器。验证界面由极验自己提供，左上角的关闭按钮由原生层兜底。
  *
  * 生命周期：Dialog 关闭时 [WebView] 从视图树摘出并销毁，避免渲染进程常驻内存；

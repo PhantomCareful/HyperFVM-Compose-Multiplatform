@@ -26,7 +26,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 紫鳞祥龙环（铲除即爆炸且范围扩大）。星级曲线（0~16 星）只有一条体力曲线（850 → 3000）；
  * M / U 没有数据。技能 Lv0~Lv8 共 9 级，标题与副标题都写「冷却时间」（25 → 9），
  * 技能书 x12263710..x12263740。没有转职凭证（生肖卡）；分解兑换的货币是「生肖宝珠」
- * （12 行：本体 5 / 15 / 39，技能书 0，一转凭证分解 5、二转凭证分解 8，兑换列全 0 照录）。
+ * （12 行：本体 5 / 15 / 39，技能书 0，一转凭证分解 5、二转凭证分解 8，兑换列全 0）。
  * 食神谱「椰子西米露」体力提升 18%，记在 [cookeries]；没有图鉴与真爱结晶；
  * 转职变化拆进 [traits]，附加说明保存在 [notes]。
  *
@@ -99,7 +99,7 @@ internal object DragonRingCard : DefenseCard {
         costImages = listOf("x12263710", "x12263720", "x12263730", "x12263740"),
     )
 
-    // 分解兑换：货币是「生肖宝珠」；兑换列（get_*）全 0 照录。
+    // 分解兑换：货币是「生肖宝珠」；兑换列（get_*）全 0。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

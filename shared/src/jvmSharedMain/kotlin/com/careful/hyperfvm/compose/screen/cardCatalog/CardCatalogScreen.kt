@@ -88,11 +88,11 @@ private val ResultSidePadding = 12.dp
 /** 列表内文字的左侧缩进：叠在列表 12dp 上后与卡片内文字（12 + 16dp）对齐。 */
 private val SectionHeaderIndent = 16.dp
 
-/** 点击还没重制完的卡时弹出的提示。 */
+/** 点击未登记详情页的卡时弹出的提示。 */
 private const val CardDetailComingSoonHint = "开发中，敬请期待"
 
 /**
- * 这张卡详情页的目标路由；还没重制的卡返回 null（点击只弹「开发中」）。
+ * 这张卡详情页的目标路由；未登记在 [CardLibrary] 的卡返回 null（点击只弹「开发中」）。
  *
  * 目录列表与搜索结果都靠它决定挂不挂「一镜到底」的起点：
  * 没有详情页的卡不跳转，挂了源反而会在提示弹出时多折一层空转场。
@@ -103,16 +103,16 @@ private fun DefenseCard.detailRoute(): Route.CardDetail? {
 }
 
 /**
- * 「防御卡」Tab 的目录页，对应 Java 版 `CardDataIndexActivity`。
+ * 「防御卡」Tab 的目录页。
  *
  * 顶部的版本 / 收录数量概览区由 [CatalogOverview] 提供。顶栏右上角的筛选按钮可以只看某几类卡
  * （全部 / 普通 / 融合 / 金 / 生肖 / 星座，可多选），列表与搜索都跟着筛选走，右侧字母索引条按
- * 筛选后的分节重排。点击已重制完的卡进详情页，其余卡片仍然只弹「开发中」提示。
+ * 筛选后的分节重排。点击已登记的卡进详情页，未登记的卡片只弹「开发中」提示。
  *
  * 布局要点：
  * - 搜索框作为顶栏的 `bottomContent` 挂在标题下方，属于顶栏的一部分：内容从它
  *   底下穿过，柔光玻璃下渐进模糊带盖住它的上半截。
- * - 搜索交互与动画照搬 miuix 官方 `SearchBar`：取消按钮用
+ * - 搜索交互与动画沿用 miuix 官方 `SearchBar` 的写法：取消按钮用
  *   `expandHorizontally + slideInHorizontally` 从右侧滑出、结果区用
  *   `AnimatedVisibility` 从搜索框下方展开。
  * - 右侧索引条是悬浮层：顶部钉在「大标题展开时」的顶栏底部（取观察到的
@@ -130,7 +130,7 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
     val toaster = LocalToaster.current
     val navigator = LocalNavigator.current
 
-    // 已重制的卡进详情页；还没重制的继续弹「开发中」。
+    // 已登记的卡进详情页；未登记的继续弹「开发中」。
     val openCard: (DefenseCard) -> Unit = { card ->
         val route = card.detailRoute()
         if (route != null) {
@@ -241,7 +241,7 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
         title = "防御卡全能数据库",
         outerPadding = outerPadding,
         scrollBehavior = scrollBehavior,
-        // 模糊带与按钮浮起改按列表真实位置现算，不再依赖 miuix 被手势改写的 contentOffset。
+        // 模糊带与按钮浮起按列表真实位置现算，不依赖 miuix 被手势改写的 contentOffset。
         contentScroll = topBarSync,
         actions = {
             // 类型可多选，点某项不收起菜单；点空白处或再点图标才收起。
@@ -475,8 +475,7 @@ private sealed interface SearchResultState {
 }
 
 /**
- * 搜索结果列表：空态与结果之间淡入淡出，结果项自身带出现动画
- * （对齐 miuix SearchBar demo 的内容展开效果）。
+ * 搜索结果列表：空态与结果之间淡入淡出，结果项自身带出现动画。
  */
 @Composable
 private fun SearchResultList(

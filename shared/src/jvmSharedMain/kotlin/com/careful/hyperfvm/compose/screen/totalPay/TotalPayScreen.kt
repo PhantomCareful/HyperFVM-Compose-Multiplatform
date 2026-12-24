@@ -346,7 +346,7 @@ fun TotalPayScreen(onBack: () -> Unit) {
  *
  * 用 [LazyColumn] 而不是网格：画廊要像增幅卡 chip 行那样整条铺到屏幕两侧，它得是
  * 列表里一个自然的整宽条目，不能再被网格的内边距缩窄；档位内部再由 [PortraitItemRows]
- * 自己排四列，卡片宽度与原来的四列网格一致。
+ * 自己排四列，卡片宽度与网格列宽一致。
  *
  * 道具卡的排法与假期特惠一致：手机竖屏固定四列；手机横屏与宽屏改为每档一个
  * 居中的换行块，卡片按原始尺寸 [RewardCardNaturalWidth] 定宽，档位标题的横线
@@ -372,7 +372,7 @@ private fun TotalPayList(
             // 铺满内容区：内容不满一屏时，空白处的手势也要能进列表，顶栏折叠才会响应。
             modifier = Modifier.fillMaxSize(),
             state = listState,
-            // 左右不再统一缩进：画廊自己铺到屏幕两侧，档位标题与道具卡在各自的条目里让出留白。
+            // 左右不统一缩进：画廊自己铺到屏幕两侧，档位标题与道具卡在各自的条目里让出留白。
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + GridSpacing,
                 bottom = padding.calculateBottomPadding() + 24.dp,

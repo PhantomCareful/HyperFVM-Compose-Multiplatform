@@ -93,7 +93,7 @@ internal object AquariusElfCard : DefenseCard {
     // 该防御卡不支持技能。
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 分解兑换：货币是「星座碎片」；技能书是占位图 `card_data_x`，数值全 0，照录。
+    // 分解兑换：货币是「星座碎片」；技能书是占位图 `card_data_x`，数值全 0。
     override val decompose: CardDecompose = constellationDecompose(
         currency = "星座碎片",
         forms = forms,

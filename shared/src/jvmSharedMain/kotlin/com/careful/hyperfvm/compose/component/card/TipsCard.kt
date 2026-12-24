@@ -17,7 +17,7 @@ val TipsCardOuterPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12
 
 /** 页面顶部的 tips 卡：一行说明文字，配色与文字走 [tipsCardColors]（Mishka 式弱化提示）。
  *
- * 卡片本身不跳转，只保留 Sink 按压反馈，与 Java 版的统一手感一致；
+ * 卡片本身不跳转，只保留 Sink 按压反馈；
  * 外链统一走各页面顶栏的入口（如概率公示合集的「官方公示合集」弹层）。
  * [outerPadding] 按调用方的版心调整：已经自带内容边距的容器（如瀑布流）传
  * `PaddingValues(0.dp)` 即可，避免双重缩进。

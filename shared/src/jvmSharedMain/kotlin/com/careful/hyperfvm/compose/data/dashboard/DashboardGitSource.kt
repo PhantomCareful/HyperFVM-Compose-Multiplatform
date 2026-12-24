@@ -6,7 +6,7 @@ import org.json.JSONObject
 import java.time.LocalDate
 
 /**
- * Git 配置源，移植自 Java 版 `DashboardGitCatcher`。
+ * Git 配置源，从仪表盘远程 JSON 读取活动配置。
  *
  * [GitUrl] 是一个 JSON 数组，每项形如
  * `{"name": "三岛", "startDate": "2026-01-30", "endDate": "2026-02-05"}`，
@@ -19,10 +19,10 @@ import java.time.LocalDate
  */
 internal object DashboardGitSource {
 
-    /** 与 Java 版 `DashboardGitCatcher.GIT_URL` 相同。 */
+    /** 仪表盘活动配置的远程地址。 */
     private const val GitUrl = "https://gitee.com/phantom-careful/hyper-fvm-updater/raw/main/dashboard.m3u"
 
-    /** 整个数据源拿不到时，这些卡统一显示「网络异常」，同 Java 版 `buildFailResult()`。 */
+    /** 整个数据源拿不到时，这些卡统一显示「网络异常」。 */
     private const val NetworkError = "网络异常"
 
     /** 带卡表的活动统一用这个分组标题。 */
@@ -52,7 +52,7 @@ internal object DashboardGitSource {
         return result
     }
 
-    /** 按 `name` 分发；返回 null 表示本轮不展示的条目（如 App 通知）。 */
+    /** 按 `name` 分发；返回 null 表示不展示的条目（如 App 通知）。 */
     private fun parseItem(item: JSONObject): Pair<DashboardCardId, DashboardEntry>? =
         when (item.optString("name")) {
             "三岛" -> DashboardCardId.ThreeIslands to cardListRatio(
@@ -64,14 +64,14 @@ internal object DashboardGitSource {
             "助人为乐" -> DashboardCardId.CrossServerTeamUp to generic(DashboardCardId.CrossServerTeamUp, item)
             "营地任务" -> DashboardCardId.CampTask to campTask(item)
             "世界BOSS" -> DashboardCardId.WorldBoss to worldBoss(item)
-            // App 通知及其它本轮不迁移的条目。
+            // App 通知及其它不在这里展示的条目。
             else -> null
         }
 
     /**
      * 通用活动：助人为乐。
      *
-     * 结束当天过了 10 点就当活动结束 —— Java 版这条规则对日氪和世界BOSS 也不适用，
+     * 结束当天过了 10 点就当活动结束；日氪和世界BOSS 不适用这条规则，
      * 所以这两张卡各自单独实现。
      */
     private fun generic(
@@ -121,7 +121,7 @@ internal object DashboardGitSource {
      *
      * 预热期一定只有一天；挑战期与结算期都按天数画进度，最后一天是领奖。
      *
-     * 弹层底部是 Java 版那两个按钮：「赛季规则」「赛季奖励」，各对应一条 B 站
+     * 弹层底部两个按钮：「赛季规则」「赛季奖励」，各对应一条 B 站
      * 图文动态（云端 `urlRule` / `urlReward`）。链接为空时就不放那个按钮。
      */
     private fun worldBoss(item: JSONObject): DashboardEntry {
@@ -161,8 +161,6 @@ internal object DashboardGitSource {
 
     /**
      * 三岛：带卡表、进度天数要减 1 的那一类。
-     *
-     * 「尚未开始」与通用活动的「即将开始」不同，是 Java 版原文如此。
      */
     private fun cardListRatio(
         id: DashboardCardId,
@@ -192,7 +190,7 @@ internal object DashboardGitSource {
      * 所以它的结束判断看 `closeDate` 而不是 `endDate`。
      *
      * 本期新卡要核对本地卡片目录的版本：版本够就展示卡 Card，不够就换成
-     * Java 版同款文案的提示卡。
+     * 提示卡。
      */
     private fun birthdayActivity(item: JSONObject): DashboardEntry {
         val (today, start, end) = range(item)
@@ -204,15 +202,14 @@ internal object DashboardGitSource {
             // 结束当天 10 点后进入领奖期；这条要排在关闭判断前面，
             // 否则 closeDate 与 endDate 同一天时会被当成已关闭。
             today == end && DashboardDates.hour() >= 10 -> "领奖期"
-            // Java 版在页面关闭当天会落进进度分支，算出一个超过总天数的比值；
-            // 这里把关闭当天也算作结束，避免出现「16/15」这种文案。
+            // 关闭当天也算作结束，避免落进进度分支算出一个超过总天数的比值（如「16/15」）。
             !today.isBefore(close) -> DashboardStatus.None
             else -> "${DashboardDates.daysBetween(start, today)}/$length"
         }
         val times = timesOf(start, end) + DashboardTimeLine("活动关闭", close.toString())
         val newCard = item.optString("newCardName").trim()
         val requiredText = item.optString("requiredDatabaseVersion").trim()
-        // 云端版本号可能非数字；解析失败按 0 处理，同 Java 版（0 不会触发版本不足提示）。
+        // 云端版本号可能非数字；解析失败按 0 处理（0 不会触发版本不足提示）。
         val required = requiredText.toIntOrNull() ?: 0
         val satisfied = (CardCatalogDataVersion.toIntOrNull() ?: 0) >= required
         return dashboardEntryWithSheet(
@@ -254,11 +251,10 @@ internal object DashboardGitSource {
     private fun networkError(): Map<DashboardCardId, DashboardEntry> = listOf(
         DashboardCardId.CrossServerTeamUp,
         DashboardCardId.ThreeIslands,
-        // 美食大赛已经改为读游戏配置，Git 源失败不影响它。
+        // 美食大赛读游戏配置，Git 源失败不影响它。
         DashboardCardId.CampTask,
         DashboardCardId.BirthdayActivity,
-        // Java 版网络失败时直接隐藏世界BOSS，这里保留它并给出同样的提示，
-        // 因为 Compose 版的卡片显隐已经交给用户自己控制。
+        // 网络失败时世界BOSS 也保留并给出同样的提示：卡片显隐已经交给用户自己控制。
         DashboardCardId.WorldBoss,
     ).associateWith { DashboardEntry(NetworkError) }
 }

@@ -73,9 +73,9 @@ class DashboardPreferences(env: AppEnv) {
 
     /**
      * 存过的顺序在前，新版新增的卡片按 [DashboardSlot.defaults] 接在末尾，
-     * 关掉的统一沉到列表末尾。旧版本把成对的两张卡分别存成两行，读出来会归成同一行。
+     * 关掉的统一沉到列表末尾。成对的两张卡若分别存成两行，读出来会归成同一行。
      *
-     * 月末提醒是重要通知，不管有没有被关掉都置顶；旧版本存下的顺序里它可能在别处。
+     * 月末提醒是重要通知，不管有没有被关掉都置顶；存量顺序里它可能在别处。
      */
     private fun readOrder(): List<DashboardSlot> {
         val saved = prefs.getString(KeyOrder, null)
@@ -84,7 +84,7 @@ class DashboardPreferences(env: AppEnv) {
             .mapNotNull { DashboardSlot.fromToken(it) }
             .distinct()
         val all = saved + DashboardSlot.defaults.filterNot { it in saved }
-        // 旧版本关掉的卡片可能夹在中间，读出来先稳定分区。
+        // 关掉的卡片可能夹在中间，读出来先稳定分区。
         val off = readHidden()
         val monthEnd = DashboardSlot.Single(DashboardCardId.MonthEnd)
         // 稳定分区：月末提醒（不管开关）-> 其余启用的（保持原顺序）-> 关掉的。
@@ -93,7 +93,7 @@ class DashboardPreferences(env: AppEnv) {
             all.filter { it != monthEnd && !it.isVisible(off) }
     }
 
-    /** 忽略已经删掉的卡片名；成对的卡不允许隐藏，旧版本存下的残留一并丢掉。 */
+    /** 忽略已经删掉的卡片名；成对的卡不允许隐藏，存量残留一并丢掉。 */
     private fun readHidden(): Set<DashboardCardId> {
         val saved = prefs.getString(KeyHidden, null)
             .orEmpty()

@@ -97,7 +97,7 @@ fun AppTopBarImage(
 /**
  * 顶栏搜索框展开时右侧的取消动作。
  *
- * 柔光玻璃下是 demo 同款的实色圆钮：44dp 圆底取 surfaceContainerHigh——
+ * 柔光玻璃下是实色圆钮：44dp 圆底取 surfaceContainerHigh——
  * 与输入框（`InputField` 默认底色）同一种材质，× 图标用正文色。
  * 这里不能用 [GlassIconButton]：它继承顶栏材质，而页面停在顶部时顶栏的材质进度是 0，
  * 按钮整个透明，看起来就像没有背景。

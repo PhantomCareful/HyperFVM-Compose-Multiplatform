@@ -31,10 +31,10 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 不转召唤固定轨迹阵法持续伤害老鼠，卡片数量可以升级阵型。星级曲线（0~16 星），
  * 「不转 / 一转」两条攻击力行分别对应不转与一转形态；M / U 没有数据。技能 Lv0~Lv8 共 9 级，
  * 标题与副标题都写「冷却时间」。凭证一栏留空。分解兑换的货币是「生肖宝珠」，两组数量全是 0
- * （游戏里还没上架），照录 12 行。没有食神谱、图鉴与真爱结晶。「攻击范围」「攻击间隔」
+ * （游戏里还没上架），共 12 行。没有食神谱、图鉴与真爱结晶。「攻击范围」「攻击间隔」
  * 「二转」取自转职说明（攻击间隔 1.5秒/1秒/1秒，二转后击杀灰烬），记进 [traits]。
  * 附加说明从第一个 🤔 小节起原样记进 [notes]：阵法说明带四张 9×7 布阵表格，攻击目标带
- * 「在场类型 / 老鼠类型」两张表格与正文 emoji（深渊幽灵的 🏮 原文加粗，照录）。
+ * 「在场类型 / 老鼠类型」两张表格与正文 emoji（深渊幽灵的 🏮 原文加粗）。
  *
  * 售后服务：阵法固定在轨迹格上持续伤害（附加说明的常驻型·固定间隔攻击，
  * [AttackRoutes.FixedPath]），没有子弹飞行过程；拐卡名单是「固定轨迹增幅卡」，
@@ -118,7 +118,7 @@ internal object QimenHorseCard : DefenseCard {
         costImages = listOf("x12297210", "x12297220", "x12297230", "x12297240"),
     )
 
-    // 分解兑换：货币是「生肖宝珠」；两组数量全是 0，照录 12 行。
+    // 分解兑换：货币是「生肖宝珠」；两组数量全是 0，共 12 行。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,
@@ -152,7 +152,7 @@ internal object QimenHorseCard : DefenseCard {
 
     // 附加说明从第一个 🤔 小节起原样保存：「阵法说明」带四张 9×7 布阵表格，「攻击目标」里带
     // 「在场类型 / 老鼠类型」两张 Markdown 表格，表内 emoji 与图例照旧（深渊幽灵的 🏮 原文
-    // 加粗，照录），小贴士弹层的 MarkdownText 按表格渲染。
+    // 加粗），小贴士弹层的 MarkdownText 按表格渲染。
     override val notes: String = """
         ## 阵法说明
         - 在场1-7个时：布阵第1、5、9列的中间3格

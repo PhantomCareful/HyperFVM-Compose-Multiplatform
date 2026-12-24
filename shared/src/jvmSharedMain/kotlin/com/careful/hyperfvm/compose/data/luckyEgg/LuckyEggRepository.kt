@@ -17,7 +17,7 @@ import org.w3c.dom.Element
  * 欢乐扭蛋的数据源：`active_egg.xml`。
  *
  * 配置只读官方包 `config.data`（与 card_desc.xml 同一来源、同一更新时间），
- * 不再打进 App 数据包；包不可用（首次启动没网、包还没下好）时返回
+ * 不打进 App 数据包；包不可用（首次启动没网、包还没下好）时返回
  * [LuckyEggState.Missing]，界面提示「暂无配置」。
  *
  * 解析结果按来源标记落盘（[LuckyEggCache]）：后续启动读盘命中，不再重新解析；

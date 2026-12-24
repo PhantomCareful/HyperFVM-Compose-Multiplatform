@@ -19,7 +19,7 @@ import java.io.DataOutputStream
 internal object VipCache {
 
     private const val Name = "vip_award"
-    // 福利条目从纯文本换成了「说明 / 加成」两类（见 VipBenefit），旧缓存作废。
+    // 福利条目按「说明 / 加成」两类编码（见 VipBenefit）；版本对不上的旧缓存直接失效。
     private const val Version = 2
     private const val MaxLevels = 200
     private const val MaxBenefits = 200

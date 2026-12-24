@@ -37,7 +37,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * → 如意香烤栗子。四张材料卡通过「相关卡片」互跳。
  *
  * 星级曲线（0~16 星），只保留二转那一条攻击力曲线，大标题与行标签都写「攻击力」、不写「二转」，
- * 「各种数据」里的攻击力计算只命中这一行；不转那条曲线不迁移。星级表原来的特别提示
+ * 「各种数据」里的攻击力计算只命中这一行。星级表的特别提示
  * 「二转仅增加3×3十字范围的伤害」收进 [traits] 的「二转」。品阶数据：初级 / 灵魂两段附加攻击力
  * （[FusionEffect.PrimarySingleAttack] / [FusionEffect.SoulSingleAttack]）按开关与滑杆叠加，
  * 直接加在唯一的「攻击力」行上；深度融合的爆炸伤害 / 爆炸周期只展示、不参与计算。
@@ -83,7 +83,7 @@ internal object SaucePotRoastedChestnutCard : DefenseCard {
     )
 
     // 星级：0~16 星，只保留二转那一条攻击力曲线，大标题与行标签都写「攻击力」；
-    // 「各种数据」里只针对这一行做攻击力计算，不转那条曲线不迁移。
+    // 「各种数据」里只针对这一行做攻击力计算。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "攻击力",

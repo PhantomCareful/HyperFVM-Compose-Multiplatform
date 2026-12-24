@@ -77,9 +77,9 @@ private const val RefreshFailedTips = "刷新失败，当前为上次加载的�
 private const val DefaultErrorTips = "榜单加载失败，请检查网络后重试。"
 
 /**
- * 单个榜单页：数据由「内容直达」二级页进入时统一预取（按 08:00 换榜周期判定，
- * 本期还没刷过就沿用缓存，过了 08:00 才重新抓全部平台区服）。这里进入时直接读预取结果：
- * 内存里有就立即渲染，没有（首次或预取还没轮到这个榜）才等本榜抓完。
+ * 单个榜单页：数据由主界面启动（打开 App 进入仪表盘）时的后台预取提供
+ * （按 08:00 换榜周期判定，本期还没刷过就沿用缓存，过了 08:00 才重新抓全部平台区服）。
+ * 这里进入时直接读预取结果：内存里有就立即渲染，没有（首次或预取还没轮到这个榜）才等本榜抓完。
  * 平台 / 区服筛选与搜索都是即时生效的本地计算，不重新联网。
  *
  * 默认不选平台，展示大总榜（五个平台的全部区服一起排）；右上角的筛选按钮打开
@@ -94,7 +94,7 @@ private const val DefaultErrorTips = "榜单加载失败，请检查网络后重
  * 平台 / 区服选择按榜单分别存在本地，六个榜单各记一套；抓取时仍然是全部平台区服。
  *
  * 列表每次最多 100 条，滑到接近底部自动追加；第一名（当前视图的第一）
- * 用 Important 强调色。页面不提供手动刷新：刷新与版本核对都在二级页，
+ * 用 Important 强调色。页面不提供手动刷新：刷新与版本核对都在主界面 / 内容直达页，
  * 这里只在失败页提供一次跳过缓存的重新抓取。
  */
 @Composable
@@ -135,7 +135,7 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
         )
     }
 
-    // 数据由二级页预取：内存里有就立即渲染；没有（首次或还没轮到这个榜）才等本榜抓完。
+    // 数据由主界面启动时的后台预取：内存里有就立即渲染；没有（首次或还没轮到这个榜）才等本榜抓完。
     var board by remember(kind) { mutableStateOf(HonorRankRepository.cachedBoard(kind)) }
     var loading by remember(kind) { mutableStateOf(board == null) }
     var progress by remember(kind) { mutableStateOf<HonorRankRepository.Progress?>(null) }
@@ -143,7 +143,7 @@ fun HonorRankScreen(kind: HonorRankKind, onBack: () -> Unit) {
     var reloadToken by remember(kind) { mutableIntStateOf(0) }
     var forceRefresh by remember(kind) { mutableStateOf(false) }
 
-    // 失败页的「重新加载」不是刷新，但同样要跳过缓存与版本比对，重新抓一份。
+    // 失败页的「重新加载」不是刷新，但同样要跳过缓存，重新抓一份。
     val retry: () -> Unit = {
         if (!loading) {
             loading = true

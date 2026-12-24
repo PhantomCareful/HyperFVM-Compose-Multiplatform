@@ -69,7 +69,7 @@ sealed interface DataPackState {
 }
 
 /**
- * 数据包仓储：所有随包分发的图片与概率公示都不再打进安装包，而是从 Gitee 仓库
+ * 数据包仓储：所有随包分发的图片与概率公示都不打进安装包，而是从 Gitee 仓库
  * 下载一个 zip。
  *
  * 目录布局（zip 内与本地一致）：
@@ -81,7 +81,7 @@ sealed interface DataPackState {
  * images/{id}.webp|png            全部图片，id 即原来的资源名
  * ```
  *
- * 数据包不再携带任何 XML 配置文件：道具表 / 续费表 / 扭蛋活动等一律读官方包
+ * 数据包不携带任何 XML 配置文件：道具表 / 续费表 / 扭蛋活动等一律读官方包
  * `config.data`（见 [com.careful.hyperfvm.compose.data.configPackage.GameConfigSource]），
  * 数据包只随 App 版本补充图片与概率公示这类静态资料，官方配置更新也不必重发数据包。
  *
@@ -309,7 +309,7 @@ object DataPackRepository {
     /**
      * 建立「图片 id → 文件」索引并清空内存缓存；顺带重新解析数据包内的概率公示表。
      *
-     * 道具表与合集条目不再从数据包读取（来源是 config.data 配置包），
+     * 道具表与合集条目不从数据包读取（来源是 config.data 配置包），
      * 换数据包不影响它们的缓存，这里只处理随包分发的图片与 JSON。
      * 磁盘上的道具索引不动：它由文件头的包时间校验自动失效。
      */

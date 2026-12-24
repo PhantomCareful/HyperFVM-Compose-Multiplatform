@@ -34,7 +34,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
- * 宝箱概率公示详情页，对应 Java 版 `OddsDisclosureInfoActivity`：
+ * 宝箱概率公示详情页：
  * 宝箱说明（强调Card）+ 勘误提醒 + 逐条掉落物概率。
  *
  * 数据不随导航参数传递，而是用类别下标 / 宝箱下标从 [OddsDataRepository]
@@ -74,7 +74,7 @@ fun OddsDisclosureInfoScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 12.dp,
-                // 底部与 Java 版一致留 150dp。
+                // 底部留 150dp。
                 bottom = padding.calculateBottomPadding() + 150.dp,
             ),
         ) {
@@ -102,10 +102,9 @@ fun OddsDisclosureInfoScreen(
  * 单条掉落物：左边 44dp 图标，中间「名称×数量」，右边概率。
  *
  * [OddsItem.image] 与 [OddsItem.remoteId] 都是道具 id，统一由 [RemoteItemImage] 从图床取图，
- * 不再读数据包；两者都为空时（如幸运转转）左侧图标位整个省掉，文字直接顶到卡片内边距。
+ * 不读数据包；两者都为空时（如幸运转转）左侧图标位整个省掉，文字直接顶到卡片内边距。
  * 下载中或失败时留 44dp 空位，卡片高度不会因图片晚到而抖动。
- * 重点关注项（转职凭证 / 武器等）用 强调Card突出，与 Java 版的
- * `item_odds_item_expected` 一致；其余用普通内容卡。
+ * 重点关注项（转职凭证 / 武器等）用 强调Card突出；其余用普通内容卡。
  *
  * 抽奖详情页（[LotteryOddsInfoScreen]）的奖品列表复用同一张卡，保证两页排版一致。
  */
@@ -153,7 +152,7 @@ internal fun OddsItemCard(item: OddsItem, precision: Int) {
             )
             Text(
                 text = item.oddsText(precision),
-                // 普通卡的概率用 Java 版 colorOnSurfaceVariant 对应的次级文字色；
+                // 普通卡的概率用次级文字色 onSurfaceVariantSummary；
                 // 强调Card底色不是 surface，改用配套的 on*Container 才不糊。
                 color = if (item.expected) {
                     colors.contentColor

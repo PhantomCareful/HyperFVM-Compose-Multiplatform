@@ -43,7 +43,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * （[FusionEffect.PrimaryGroundAttack] /[FusionEffect.PrimaryAirAttack] /
  * [FusionEffect.DeepGroundAttack] /[FusionEffect.SoulAirAttack]），
  * 按品阶滑杆与三个开关分到对应行；「对地 / 对空附加总和」是初级 + 深度 / 灵魂手动相加的结果，
- * 不迁移，界面按当前开关现算。技能 Lv0~Lv8 共 9 级。融合卡没有转职凭证；没有结晶。食神谱
+ * 界面按当前开关现算。技能 Lv0~Lv8 共 9 级。融合卡没有转职凭证；没有结晶。食神谱
  * 「奇境下午茶」攻击力 +15%。穿透记在人话解释的深度融合条目里；🤔 / 💡 小节记进 [notes]。
  *
  * 售后服务：对地子弹来自耗油双菇——直线飞行、能过火，吃平射增幅；对空子弹来自热狗大炮
@@ -114,7 +114,7 @@ internal object HotdogMushroomCard : DefenseCard {
     )
 
     // 四行共用一张表：大标题统一「附加攻击力」，行标签写「形态·对地 / 对空」；
-    // 「对地 / 对空附加总和」是手动相加的结果，不迁，界面按开关现算。
+    // 「对地 / 对空附加总和」是手动相加的结果，界面按开关现算。
     override val fusion: CardFusion = CardFusion(
         listOf(
             FusionSeries(

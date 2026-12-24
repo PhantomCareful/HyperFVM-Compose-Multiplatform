@@ -9,8 +9,8 @@ import javax.xml.parsers.DocumentBuilderFactory
 /**
  * 极简 DOM 封装。
  *
- * 原先用 `android.util.Xml.newPullParser()`（org.xmlpull.v1 只在 Android 上提供），
- * 换成 `javax.xml` 后两端同一套代码，代价是解析一次性读完而不是流式——
+ * 用 `javax.xml` 解析，两端同一套代码；`android.util.Xml.newPullParser()` 依赖的
+ * org.xmlpull.v1 只在 Android 上提供。代价是解析一次性读完而不是流式——
  * 这些配置文件只有几十 KB，无所谓。
  */
 internal object XmlDom {

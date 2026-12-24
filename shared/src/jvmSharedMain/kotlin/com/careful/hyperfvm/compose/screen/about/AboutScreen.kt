@@ -82,7 +82,7 @@ import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 
-/** 顶部 logo 方块边长与圆角，对齐 demo 的 About。 */
+/** 顶部 logo 方块边长与圆角。 */
 private val LogoSize = 100.dp
 private val LogoCornerRadius = 24.dp
 
@@ -103,7 +103,7 @@ private val CardBlendDark = listOf(
 )
 
 /**
- * 关于页。结构照搬 miuix demo 的 AboutPage：
+ * 关于页：
  *
  * - 整页铺一层背景效果（OS3 变体、全屏、色块与颜色动画都跟「高级材质」开关）；滚动时按进度淡出，但**不跟着滚动位移**；
  * - logo 区（图标 / 标题 / 版本号）是固定层，随滚动渐隐缩小，不参与列表滚动；
@@ -122,7 +122,7 @@ fun AboutScreen(onBack: () -> Unit) {
     val scrollBehavior = MiuixScrollBehavior()
     val lazyListState = rememberLazyListState()
     // 内容是否压在顶栏下：玻璃顶栏没有大标题，模糊带与按钮浮起全靠这个开关。
-    // 与 demo 一致取 canScrollBackward，不读 contentOffset——后者会被 miuix 在回滚
+    // 取 canScrollBackward，不读 contentOffset——后者会被 miuix 在回滚
     // 手势结束时清零，列表仍压着顶栏时带会提前熄掉。
     val contentUnderTopBar by remember(lazyListState) {
         derivedStateOf { lazyListState.canScrollBackward }
@@ -208,10 +208,10 @@ fun AboutScreen(onBack: () -> Unit) {
 
 /**
  * 顶栏：轻透磨砂初始整条透明，只留返回键；滚到底才有底色与模糊，标题同时淡入。
- * 柔光玻璃换成 OS4 的 [GlassTopAppBar]：返回键是玻璃圆钮，滚动后浮起，
+ * 柔光玻璃用 OS4 的 [GlassTopAppBar]：返回键是玻璃圆钮，滚动后浮起，
  * 渐进模糊带随「内容压住顶栏」出现、标题跟着滚动进度渐显。
  *
- * 玻璃分支的开关与 demo 一致，直接取 `canScrollBackward`：顶栏没有可折叠的大标题，
+ * 玻璃分支的开关直接取 `canScrollBackward`：顶栏没有可折叠的大标题，
  * 模糊带由 100ms 的 mask 过渡驱动；若退回读 `contentOffset`，miuix 在回滚手势结束时
  * 会把它清零，列表还压在顶栏下时带会提前熄掉。
  *
@@ -245,7 +245,7 @@ private fun AboutTopBar(
             navigationIcon = {
                 GlassIconButton(onClick = onBack) {
                     Icon(
-                        // 与 ScreenScaffold 的玻璃返回键一致：demo 只用尖角，不画扭。
+                        // 与 ScreenScaffold 的玻璃返回键一致：只用尖角，不画扭。
                         imageVector = AppIcons.GlassChevronBackward,
                         contentDescription = "返回",
                     )
@@ -343,7 +343,7 @@ private fun AboutContent(
         isFullSize = true,
         modifier = Modifier.fillMaxSize(),
         bgModifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier,
-        // 与 demo 一致：滚得越深背景越淡，最后只剩 Scaffold 的底色。
+        // 滚得越深背景越淡，最后只剩 Scaffold 的底色。
         alpha = { (1f - scrollProgressProvider()).coerceIn(0f, 1f) },
     ) {
         AboutLogo(
@@ -360,7 +360,7 @@ private fun AboutContent(
             state = lazyListState,
             modifier = Modifier
                 .fillMaxSize()
-                // 顺序对齐 demo 的 pageScrollModifiers：震动 → 越界回弹 → 顶栏折叠。
+                // 顺序：震动 → 越界回弹 → 顶栏折叠。
                 // 这些连接点挂在列表上而不是页面容器上，背景效果才不会跟着一起位移。
                 .then(if (settings.scrollEndHaptic) Modifier.scrollEndHaptic(HapticFeedbackType.TextHandleMove) else Modifier)
                 .overScrollVertical(onOffsetChanged = onOverscroll)
@@ -368,7 +368,7 @@ private fun AboutContent(
             contentPadding = PaddingValues(top = topInset, bottom = bottomInset),
         ) {
             // 与 logo 区等高的透明占位：让卡片从 logo 下方滑上来。
-            // demo 的公式：logo 高度 + 52（图标上方留白）+ 40（额外顶部）+ 126（标题下留白）。
+            // 占位高度公式：logo 高度 + 52（图标上方留白）+ 40（额外顶部）+ 126（标题下留白）。
             item(key = LogoSpacerKey) {
                 Spacer(
                     modifier = Modifier
@@ -623,7 +623,7 @@ private fun AboutLogo(
                 .graphicsLayer { applyLogoFade(scrollProgressProvider, startAt = 0.20f) }
                 .then(
                     if (backdrop != null) {
-                        // 与 demo 的标题一致：先模糊背景效果，再用文字 alpha 当遮罩（DstIn），
+                        // 先模糊背景效果，再用文字 alpha 当遮罩（DstIn），
                         // 于是字身是玻璃、字外保持透明。
                         // shape 用矩形：它同时是节点自身的裁剪轮廓，圆角会切掉首尾字形的四角。
                         Modifier.textureBlur(
@@ -654,7 +654,7 @@ private fun AboutLogo(
 }
 
 /**
- * demo 的渐隐曲线：进度到 [startAt] 开始，在 0.15 的区间内淡到透明并缩到 95%。
+ * 渐隐曲线：进度到 [startAt] 开始，在 0.15 的区间内淡到透明并缩到 95%。
  * 写在 graphicsLayer 里逐帧读进度，不触发重组。
  */
 private fun GraphicsLayerScope.applyLogoFade(scrollProgress: () -> Float, startAt: Float) {

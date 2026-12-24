@@ -65,12 +65,12 @@ private sealed interface IcuFraudState {
 }
 
 /**
- * 查黑系统的骗子详情页，对应 Java 版 `IcuFraudActivity`。
+ * 查黑系统的骗子详情页。
  *
  * 标题用「骗子详情」，下面拆成两个板块：
- * - 骗子信息：QQ 号用一张 强调Card承载六个字段（与 Java 版同配色）；
+ * - 骗子信息：QQ 号用一张 强调Card承载六个字段；
  * - 行骗记录：每条记录一张卡，受害者、金额、区服、行骗类型、日期与备注分层排布；
- *   没有记录时整个板块隐藏，与 Java 版一致。
+ *   没有记录时整个板块隐藏。
  *
  * 路由只带 QQ 号：优先读查询缓存，进程重建后缓存为空则自己重查。
  * 请求在转场期间就发出（IO 线程，不占主线程），但整页内容要等转场结束后的下一帧
@@ -163,7 +163,7 @@ private fun FraudLoading(padding: PaddingValues) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        // 样式同 miuix demo 里圆形指示器的最后一个：全部用默认值（20dp 细环 + 轨道点）。
+        // 圆形指示器全部用默认值（20dp 细环 + 轨道点）。
         InfiniteProgressIndicator()
         Text(
             text = "查询中",
@@ -243,7 +243,7 @@ private fun FraudDetail(padding: PaddingValues, account: FraudAccount) {
 }
 
 /**
- * 骗子信息卡：强调Card 配色与 Java 版一致。
+ * 骗子信息卡：强调Card 配色。
  *
  * 第一行用大字展示 QQ 号与行骗总金额；两个时间在平板上一行两列，
  * 手机上拆成上下两行（标题都在内容上方），保证精确到秒的时间串不被截断；
@@ -263,7 +263,7 @@ private fun FraudInfoCard(account: FraudAccount) {
         cornerRadius = 20.dp,
         colors = colors,
         showIndication = true,
-        // 与 Java 版一致：卡片可点但没有业务动作，只负责按压阴影。
+        // 卡片可点但没有业务动作，只负责按压阴影。
         onClick = {},
     ) {
         Row(
@@ -427,7 +427,7 @@ private fun FraudAccount.toCopyText(): String = listOf(
 
 /**
  * 一条行骗记录：受害者与金额做头部强调，区服（平台+区服拼接）/ 行骗类型 / 日期是次级信息，
- * 备注非空时再单独一块（Java 版空白备注也会占一行，这里直接隐藏）。
+ * 备注非空时再单独一块，空白备注不占行。
  */
 @Composable
 private fun VictimCard(victim: FraudVictim) {

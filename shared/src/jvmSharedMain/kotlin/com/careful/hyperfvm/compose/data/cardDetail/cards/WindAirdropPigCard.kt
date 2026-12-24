@@ -25,7 +25,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 形态：风力空投猪 → 导弹空投猪（空投兵数量增加 1 个）→ 涡轮空投猪（召唤 4 批空投兵）；
  * 召唤空投兵后消失。星级曲线（0~16 星），只有一条「冷却时间」曲线；这张卡不支持技能
  * （[CardSkill.Unsupported]），也不发攻击力，不走攻击路线、拐槽留空。分解兑换的货币是
- * 「生肖宝珠」；技能书图是占位符 `card_data_x`，照录。凭证一栏留空。分类括号里的补充说明拆成
+ * 「生肖宝珠」；技能书图是占位符 `card_data_x`。凭证一栏留空。分类括号里的补充说明拆成
  * 「索敌方式」的人话解释，附加说明里的「攻击间隔」也并进人话解释。没有食神谱、图鉴与真爱结晶。
  */
 internal object WindAirdropPigCard : DefenseCard {
@@ -85,7 +85,7 @@ internal object WindAirdropPigCard : DefenseCard {
 
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 分解兑换：货币是「生肖宝珠」；技能书图是占位符照录。
+    // 分解兑换：货币是「生肖宝珠」；技能书图是占位符。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

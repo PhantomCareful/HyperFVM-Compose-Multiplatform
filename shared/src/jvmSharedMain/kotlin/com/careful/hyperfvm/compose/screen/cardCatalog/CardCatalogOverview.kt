@@ -43,10 +43,9 @@ private val OverviewTextPadding = 16.dp
 
 /**
  * 目录顶部的概览卡：左上「数据库版本：版本号」，下面一行「已收录 XX 张卡片」，
- * 右下角放一张卡片堆叠图标当水印，即特别StatusCard 样式（同 KernelSU 的运行状态卡）。
+ * 右下角放一张卡片堆叠图标当水印，即特别StatusCard 样式。
  *
- * 原先右侧四张分表小卡（普通 / 金 / 融合 / 生肖）已经撤掉，各类型的作用与计数
- * 改由顶栏的筛选菜单承担，概览卡因此占满一行，只保留整卡汇总。
+ * 各类型的作用与计数由顶栏的筛选菜单承担，概览卡占满一行，只保留整卡汇总。
  *
  * 文字区用 [OverviewTextPadding] 缩进（与目录里的防御卡同一档 16dp），水印图标
  * 不参与排版、直接贴住卡片右下角。
@@ -56,7 +55,7 @@ private val OverviewTextPadding = 16.dp
 @Composable
 internal fun CatalogOverview(modifier: Modifier = Modifier) {
     val colors = statusCardColors()
-    // 同 KernelSU：Monet 下图标取主题色 0.8 透明度，静态色板下用固定的状态绿。
+    // Monet 下图标取主题色 0.8 透明度，静态色板下用固定的状态绿。
     val iconTint = statusCardAccentColor()
     AppCard(
         modifier = modifier.fillMaxWidth(),
@@ -66,7 +65,7 @@ internal fun CatalogOverview(modifier: Modifier = Modifier) {
         colors = colors,
         pressFeedbackType = PressFeedbackType.Tilt,
         showIndication = true,
-        // 只有按压反馈，没有跳转动作（同 Java 版概览卡）。
+        // 只有按压反馈，没有跳转动作。
         onClick = {},
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -85,7 +84,7 @@ internal fun CatalogOverview(modifier: Modifier = Modifier) {
                 )
             }
             Column(modifier = Modifier.padding(OverviewTextPadding)) {
-                // 只留一行「数据库版本：版本号」，不再另起一行小标题。
+                // 只留一行「数据库版本：版本号」，不另起一行小标题。
                 Text(
                     text = "数据库版本：$CardCatalogDataVersion",
                     style = MiuixTheme.textStyles.title3,

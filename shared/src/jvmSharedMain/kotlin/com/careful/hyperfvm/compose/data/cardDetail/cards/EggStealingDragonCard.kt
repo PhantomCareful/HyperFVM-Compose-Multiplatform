@@ -154,7 +154,7 @@ internal object EggStealingDragonCard : DefenseCard {
         - 老鼠可同时吃多路溅射
     """.trimIndent()
 
-    // 相关卡片：这张卡是金卡「尤弥尔神使」的原材料之一（另一张花椒蜥蜴投手还没建详情页）；
+    // 相关卡片：这张卡是金卡「尤弥尔神使」的原材料之一（另一张花椒蜥蜴投手暂无详情页）；
     // 写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedGoldenCard(YmirEnvoyCard)

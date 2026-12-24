@@ -285,7 +285,7 @@ object ConfigPackageRepository {
      * 读磁盘缓存；文件缺失、不是合法 zip 都当作没有缓存。
      *
      * 超过 [CacheMaxAgeMs] 仍然可用，只是标记为 stale。包时间取自 meta；
-     * 旧版本没有 meta 时退回文件修改时间。
+     * 没有 meta 时退回文件修改时间。
      */
     private fun readDisk(env: AppEnv): ConfigPackageState.Ready? {
         val file = cacheFile(env)

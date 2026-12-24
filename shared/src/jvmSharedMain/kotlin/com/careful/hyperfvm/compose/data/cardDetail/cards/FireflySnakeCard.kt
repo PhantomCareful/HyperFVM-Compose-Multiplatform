@@ -30,7 +30,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * （300→900，技能书 x12266110..x12266140；card_data_4.csv 没有 skill_image_id 列，
  * 技能书图取自分解表的 x12266110..x12266140）。没有转职凭证（生肖卡）；分解兑换的货币是
  * 「生肖宝珠」（12 行：本体 5/15/39、技能书 0、一转凭证分解 5、二转凭证分解 8，
- * 兑换列全 0 照录）。没有食神谱、图鉴与真爱结晶；转职变化拆进 [traits]，
+ * 兑换列全 0）。没有食神谱、图鉴与真爱结晶；转职变化拆进 [traits]，
  * 附加说明保存在 [notes]。
  *
  * 售后服务：火苗单值星级表只作展示，不参与增幅计算；固定每 15 秒产 1/2/2 朵火，
@@ -121,7 +121,7 @@ internal object FireflySnakeCard : DefenseCard {
         costImages = listOf("x12266110", "x12266120", "x12266130", "x12266140"),
     )
 
-    // 分解兑换：货币是「生肖宝珠」；兑换列（get_*）全 0 照录。
+    // 分解兑换：货币是「生肖宝珠」；兑换列（get_*）全 0。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

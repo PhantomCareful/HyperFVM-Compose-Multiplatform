@@ -21,7 +21,7 @@ import java.util.Base64
 import javax.crypto.Cipher
 
 /**
- * 哔哩哔哩 App 端的手机短信验证码登录（参考 PiliPlus 的实现）。
+ * 哔哩哔哩 App 端的手机短信验证码登录。
  *
  * 走 passport 的短信接口：`sms/send` 发验证码、`login/sms` 提交验证码登录。
  * 与网页扫码不同，短信接口要求 App 请求签名（appkey + 参数按 key 排序后拼 appsec 取 md5）
@@ -61,7 +61,7 @@ internal object BiliSmsLoginApi {
     private const val WebKeyUrl = "https://passport.bilibili.com/x/passport-login/web/key"
     private const val PreCaptureUrl = "https://passport.bilibili.com/x/safecenter/captcha/pre"
 
-    /** App 接口的固定签名参数与请求头（Android HD 版），与 PiliPlus 保持一致；设备名取本机实际设备。 */
+    /** App 接口的固定签名参数与请求头（Android HD 版）；设备名取本机实际设备。 */
     private const val AppKey = "dfca71928277209b"
     private const val AppSec = "b5475a8825547a4fc26c7d518eaaa02e"
     private const val Statistics = "{\"appId\":5,\"platform\":3,\"version\":\"2.0.1\",\"abtest\":\"\"}"
@@ -79,7 +79,7 @@ internal object BiliSmsLoginApi {
 
     private val random = SecureRandom()
 
-    /** 设备标识：进程内生成一次即可，与 PiliPlus 的静态 `deviceId` 同语义。 */
+    /** 设备标识：进程内生成一次即可。 */
     private val deviceId: String by lazy { generateDeviceId() }
 
     /**
@@ -100,7 +100,7 @@ internal object BiliSmsLoginApi {
                     "channel" to "master",
                     "cid" to cid.toString(),
                     "disable_rcmd" to "0",
-                    // 会话标识：buvid + 毫秒时间戳的 md5，与 PiliPlus 同算法。
+                    // 会话标识：buvid + 毫秒时间戳的 md5。
                     "login_session_id" to md5Hex(buvid + nowMillis.toString()),
                     "local_id" to buvid,
                     "mobi_app" to AppKeyHeader,
@@ -174,7 +174,7 @@ internal object BiliSmsLoginApi {
                     "device_name" to loginDeviceName,
                     "device_platform" to loginDevicePlatform,
                     "disable_rcmd" to "0",
-                    // dt 是 RSA 加密后的 base64；与 PiliPlus 一样先 encodeComponent 再进表单，
+                    // dt 是 RSA 加密后的 base64；先 encodeComponent 再进表单，
                     // 表单编解码往返后服务端拿到的仍是 base64 原文。
                     "dt" to encodeComponent(rsaEncrypt(publicKey)),
                     "from_pv" to FromPv,
@@ -310,7 +310,7 @@ internal object BiliSmsLoginApi {
         return Base64.getEncoder().encodeToString(cipher.doFinal(plain.toByteArray(Charsets.UTF_8)))
     }
 
-    /** 16 位随机字母数字串（PiliPlus 的 `generateRandomString(16)`）。 */
+    /** 16 位随机字母数字串。 */
     private fun randomString(length: Int): String {
         val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
         return buildString(length) {
@@ -319,7 +319,7 @@ internal object BiliSmsLoginApi {
     }
 
     /**
-     * 生成 34 位设备标识（PiliPlus 的 `genDeviceId`）：
+     * 生成 34 位设备标识：
      * 16 随机字节 + 7 个时间 BCD 字节（年/100、年%100、月、日、时、分、秒）+ 8 随机字节，
      * 再把 31 字节的 md5 与两字节校验和（各字节之和的低 8 位）拼在一起。
      */
@@ -372,7 +372,7 @@ internal object BiliSmsLoginApi {
     /**
      * safecenter 的兜底接口：发码接口没给出有效的极验参数时，再要一次。
      *
-     * 这是网页侧接口（PiliPlus 用默认的网页请求调它），所以走 [BiliLoginApi.request]
+     * 这是网页侧接口，所以走 [BiliLoginApi.request]
      * 带着浏览器 UA 与本地 Cookie；失败返回 null，由调用方给出统一提示。
      */
     private fun preCapture(): GeetestChallenge? = try {

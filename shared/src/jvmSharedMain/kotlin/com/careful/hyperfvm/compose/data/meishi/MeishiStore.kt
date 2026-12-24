@@ -12,7 +12,7 @@ import org.json.JSONObject
  * 温馨礼包的账号表。
  *
  * 列表顺序就是界面顺序：长按拖动排序后整表落盘，下次启动照旧。
- * 整表存成一段 JSON 字符串，字段名与 Java 版备份文件一致（openid / serverName / playerName），
+ * 整表存成一段 JSON 字符串（openid / serverName / playerName），
  * 后续接设备份还原时可以直接复用这套编解码。
  *
  * openid 是账号的唯一标识：同一条链接不会存成两张卡，改名与删除也都按它定位。

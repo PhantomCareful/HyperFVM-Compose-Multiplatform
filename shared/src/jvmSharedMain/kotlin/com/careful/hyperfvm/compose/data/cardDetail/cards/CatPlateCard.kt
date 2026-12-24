@@ -25,7 +25,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  *
  * 形态：猫猫盘 → 光能猫猫盘（不再消耗能量）→ 无敌猫猫盘（消失后产生3×3十字爆炸）。
  * 星级表只有一条体力曲线，与木盘子同档。这张卡不支持技能。分解兑换：两组数量全是 0
- * （游戏里还没上架），技能书图是占位符 `card_data_x`，照录。没有食神谱、图鉴与附加说明。二转
+ * （游戏里还没上架），技能书图是占位符 `card_data_x`。没有食神谱、图鉴与附加说明。二转
  * 「无敌猫猫盘」是融合卡「葡萄味软糖」灵魂融合的材料（[relatedFusionCard]）。
  *
  * 承载卡不发子弹、也不参与攻击力计算，拐槽留空。
@@ -89,7 +89,7 @@ internal object CatPlateCard : DefenseCard {
 
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 分解兑换：两组数量全是 0，图照录。
+    // 分解兑换：两组数量全是 0，图为占位图。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

@@ -134,7 +134,7 @@ internal object BoboPoppingCandyCard : DefenseCard {
 
     // 附加说明从第一个 🤔 小节起原样保存：「阵法说明」带四张 9×7 布阵表格，「攻击目标」里带
     // 「在场类型 / 老鼠类型」两张 Markdown 表格，表内 emoji 与图例照旧，小贴士弹层的
-    // MarkdownText 按表格渲染。第四张阵型表第 3 行第 5 列原数据的字节不是合法 UTF-8，按阵型补 🍬。
+    // MarkdownText 按表格渲染。第四张阵型表第 3 行第 5 列卡片数据的字节不是合法 UTF-8，按阵型补 🍬。
     override val notes: String = """
         ## 阵法说明
         - 在场1-7个时：布阵第5列的中间3格和第9列的2、3、5、6格

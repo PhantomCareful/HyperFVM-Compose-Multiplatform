@@ -63,21 +63,21 @@ private val CardVerticalPadding = 14.dp
 /** 标题与状态之间的最小距离，状态文案长时靠它兜底。 */
 private val TitleStatusGap = 12.dp
 
-/** 顶部四张入口卡之间的缝：2×2 里横竖都是 8dp。 */
+/** 顶部两张入口卡之间的缝。 */
 private val EntryCardGap = 8.dp
 
 /**
- * 入口卡共用的尺寸与图标位置，照搬添加内容直达之前那对半宽卡。
+ * 入口卡共用的尺寸与图标位置：半宽卡右下角是一枚压出边界的水印。
  *
- * 右下角图标差不多和卡片一样高，从右下角越出边界、被卡片自己裁掉外面那截（KernelSU 的
- * 状态卡就是这么画的）。白底卡上它是水印，盖在文字上也不硌眼。
+ * 右下角图标差不多和卡片一样高，从右下角越出边界、被卡片自己裁掉外面那截。
+ * 白底卡上它是水印，盖在文字上也不硌眼。
  */
 private val EntryCardHeight = 96.dp
 private val EntryIconSize = 90.dp
 private val EntryIconOffsetX = 20.dp
 private val EntryIconOffsetY = 23.dp
 
-/** 白底卡右下角 Notes 水印在通用位置基础上再向右微调：升级 miuix 后符号版字形比旧版略小，视觉上偏左。 */
+/** 白底卡右下角 Notes 水印在通用位置基础上再向右微调：符号版字形略小，视觉上偏左。 */
 private val NotesWatermarkOffsetX = 4.dp
 
 /** 入口卡的文字内边距：左右 14dp，标题上 14dp、摘要下 10dp。 */
@@ -85,23 +85,17 @@ private val EntryCardHorizontalPadding = 14.dp
 private val EntryCardTitleVerticalPadding = 14.dp
 private val EntryCardSummaryVerticalPadding = 10.dp
 
-/** 白底卡右下角图标的水印透明度，与原更新公告卡一致。 */
+/** 白底卡右下角图标的水印透明度。 */
 private const val WatermarkIconAlpha = 0.16f
 
 /** 摘要文字的透明度：对“当前版本”那一档，取内容色的 70%。 */
 private const val SummaryAlpha = 0.7f
 
-/** 数据图更新提示卡的文案。 */
-private const val DataImageUpdateTitle = "数据图资源有新版本啦"
-private const val DataImageUpdateSummary = "点击立即前往数据图合集更新图片"
-
 /** 数据包更新提示卡的文案。 */
 private const val DataPackUpdateTitle = "数据包有新版本啦"
 private const val DataPackUpdateSummary = "点击更新，获取最新的道具图片、防御卡图片、概率公示等数据"
 
-/**
- * 月末提醒卡的文案，同 Java 版 `text_dashboard_last_day_of_month`。
- */
+/** 月末提醒卡的文案。 */
 private const val MonthEndText = "月末了，请注意清空积分和金券"
 
 /** 数据索引重建卡的文案。 */
@@ -118,23 +112,13 @@ private const val IndexBuildingTrackAlpha = 0.15f
 private const val SimulatedDataWarningText =
     "数据刷新失败，已通过上一次获取到的数据进行本地模拟。数据可能不准确，请尽快刷新。"
 
-/** 内容直达卡的标题与摘要：假期特惠、荣誉殿堂、游戏小百科都收在它的目录页里。 */
-private const val ContentDirectTitle = "内容直达"
-private const val ContentDirectSummary = "获取一手游戏数据"
-
-/** 道具查询卡：从数据中心的「特色功能」搬过来，点一下在仪表盘里弹查询弹层。 */
-private const val ItemQueryTitle = "道具查询"
-private const val ItemQuerySummary = "查询游戏内的道具"
-
 /**
- * 仪表盘顶部四张入口卡，2×2 排布：左上温馨礼包、右上更新公告，
- * 左下道具查询、右下内容直达。
+ * 仪表盘顶部两张入口卡：左上温馨礼包、右上官方动态（更新公告）。
  *
- * 四张卡共用同一套排版（[DashboardEntryCard]）：左上标题、左下摘要、右下角一张压出边界的
- * 图标。它们作为整体参与拖动排序与卡片管理，所以这里只负责把四张卡排好。
+ * 两张卡共用同一套排版（[DashboardEntryCard]）：左上标题、左下摘要、右下角一张压出边界的
+ * 图标。它们作为整体参与拖动排序与卡片管理，所以这里只负责把两张卡排好。
  *
- * @param noticeModifier 只作用于更新公告卡：它是常驻的跳转入口，「一镜到底」的起点挂在它身上。
- * @param contentDirectModifier 只作用于内容直达卡，同样用来挂转场起点。
+ * @param noticeModifier 只作用于官方动态卡：它是常驻的跳转入口，「一镜到底」的起点挂在它身上。
  * @param giftModifier 只作用于温馨礼包卡：保护锁关闭（或设备没有验证手段）时
  *   由调用方挂上「一镜到底」起点；开着保护锁时没挂源，入栈自动回退默认转场。
  */
@@ -143,44 +127,26 @@ internal fun DashboardEntryCards(
     giftStatus: String,
     giftFailed: Boolean,
     onGiftClick: () -> Unit,
-    onItemQueryClick: () -> Unit,
     noticeStatus: String,
     onNoticeClick: () -> Unit,
-    onContentDirectClick: () -> Unit,
     modifier: Modifier = Modifier,
     noticeModifier: Modifier = Modifier,
-    contentDirectModifier: Modifier = Modifier,
     giftModifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.fillMaxWidth()) {
-            DashboardGiftCard(
-                title = DashboardCardId.SweetGift.title,
-                status = giftStatus,
-                failed = giftFailed,
-                onClick = onGiftClick,
-                modifier = giftModifier.weight(1f),
-            )
-            Spacer(modifier = Modifier.width(EntryCardGap))
-            DashboardNoticeCard(
-                status = noticeStatus,
-                onClick = onNoticeClick,
-                modifier = noticeModifier.weight(1f),
-            )
-        }
-        Spacer(modifier = Modifier.height(EntryCardGap))
-        Row(modifier = Modifier.fillMaxWidth()) {
-            // 道具查询就在温馨礼包底下：两张入口卡并排，不用再为高度互相迁就。
-            DashboardItemQueryCard(
-                onClick = onItemQueryClick,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(modifier = Modifier.width(EntryCardGap))
-            DashboardContentDirectCard(
-                onClick = onContentDirectClick,
-                modifier = contentDirectModifier.weight(1f),
-            )
-        }
+    Row(modifier = modifier.fillMaxWidth()) {
+        DashboardGiftCard(
+            title = DashboardCardId.SweetGift.title,
+            status = giftStatus,
+            failed = giftFailed,
+            onClick = onGiftClick,
+            modifier = giftModifier.weight(1f),
+        )
+        Spacer(modifier = Modifier.width(EntryCardGap))
+        DashboardNoticeCard(
+            status = noticeStatus,
+            onClick = onNoticeClick,
+            modifier = noticeModifier.weight(1f),
+        )
     }
 }
 
@@ -347,15 +313,15 @@ private fun DashboardStatusCardBody(
 }
 
 /**
- * 温馨礼包卡：照搬 KernelSU 的 miuix 运行状态卡。
+ * 温馨礼包卡：运行状态卡样式。
  *
- * 排版与另三张入口卡共用 [DashboardEntryCard]：左上标题、左下状态、右下角一张压出边界的
- * 大对勾（Material 的 Rounded CheckCircleOutline，与 KernelSU 同款），只是换了一套状态卡底色。
+ * 排版与另一张入口卡（官方动态）共用 [DashboardEntryCard]：左上标题、左下状态、右下角一张压出边界的
+ * 大对勾（Material 的 Rounded CheckCircleOutline），只是换了一套状态卡底色。
  *
  * 文字配色对齐防御卡目录的版本卡：标题取卡片内容色（同版本号），
  * 左下那句状态取它的 70% 透明度（同「当前版本」）。
  *
- * [PressFeedbackType.Tilt] 也是 KernelSU 原样的按压倾斜反馈：`pressable` 自己解析按压手势，
+ * [PressFeedbackType.Tilt] 是按压倾斜反馈：`pressable` 自己解析按压手势，
  * 不依赖 `onClick`，点击与长按拖动的分工互不干扰。
  *
  * [failed] 为 true 时（这一轮领取出错）整卡换成 WarningCard 那套配色（淡粉底 + 亮红字），
@@ -394,26 +360,6 @@ internal fun DashboardGiftCard(
     )
 }
 
-/**
- * 道具查询卡：点一下在仪表盘里弹道具查询弹层。
- *
- * 图标与更新公告、内容直达同款（[AppIcons.Notes]）且同样是右下角水印：三张白底卡共用一套
- * 视觉，只有标题与摘要不同。
- */
-@Composable
-internal fun DashboardItemQueryCard(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    DashboardPlainEntryCard(
-        title = ItemQueryTitle,
-        summary = ItemQuerySummary,
-        onClick = onClick,
-        icon = AppIcons.Notes,
-        modifier = modifier,
-    )
-}
-
 /** 官方动态卡：点一下进 App 内的官方动态页（图文动态与投稿视频）。 */
 @Composable
 internal fun DashboardNoticeCard(
@@ -431,31 +377,11 @@ internal fun DashboardNoticeCard(
 }
 
 /**
- * 内容直达卡：点一下进假期特惠 / 荣誉殿堂 / 游戏小百科的目录页。
- *
- * 图标与更新公告卡同款（[AppIcons.Notes]）且同样是右下角的水印：两张卡都是「去看一样
- * 东西」的入口，认出其中一张就知道另一张怎么点。
- */
-@Composable
-internal fun DashboardContentDirectCard(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    DashboardPlainEntryCard(
-        title = ContentDirectTitle,
-        summary = ContentDirectSummary,
-        onClick = onClick,
-        icon = AppIcons.Notes,
-        modifier = modifier,
-    )
-}
-
-/**
- * 白底入口卡：更新公告原来那套画法——标题取 `onBackground`、摘要取 `onBackgroundVariant`，
+ * 白底入口卡：标题取 `onBackground`、摘要取 `onBackgroundVariant`，
  * 右下角一枚 90dp 图标压出边界、只留 16% 透明度当水印。
  *
  * 这就是「常规StatusCard」样式：配色与常规Card 完全相同，只有这套版式。
- * 水印不挡字，所以半宽卡上也照原样排：图标比卡片还高，越出去的部分被卡片自己裁掉。
+ * 水印不挡字，半宽卡上也可以这样排：图标比卡片还高，越出去的部分被卡片自己裁掉。
  */
 @Composable
 private fun DashboardPlainEntryCard(
@@ -484,9 +410,9 @@ private fun DashboardPlainEntryCard(
 }
 
 /**
- * 顶部四张入口卡共用的排版：左上标题、左下摘要、右下角一张压出边界的大图标。
+ * 顶部两张入口卡共用的排版：左上标题、左下摘要、右下角一张压出边界的大图标。
  *
- * 几何与添加假期特惠之前的半宽卡完全一致（卡高 96dp、图标 90dp、溢出 20/23dp）：图标故意
+ * 几何：卡高 96dp、图标 90dp、溢出 20/23dp。图标故意
  * 压在卡片边界上，越出去的那截被裁掉；白底卡上它只是水印刷淡，压到摘要上也看不出来。
  *
  * @param titleColor 标题颜色，默认取卡片内容色。
@@ -508,7 +434,7 @@ private fun DashboardEntryCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = CardCornerRadius,
         colors = colors,
-        // KernelSU 原样的按压倾斜反馈：四张卡统一，不因白底/绿底而手感不同。
+        // 两张卡统一的按压倾斜反馈，不因白底/绿底而手感不同。
         pressFeedbackType = PressFeedbackType.Tilt,
         showIndication = true,
         onClick = onClick,
@@ -565,26 +491,7 @@ private fun DashboardEntryCard(
 }
 
 /**
- * 「数据图资源有新版本」提示卡：左边两句文案、右边一个更新图标，点整卡进数据图合集。
- *
- * 只在云端版本比本地新时由仪表盘显示，显隐与展开动画都在那边控制；
- * 配色跟温馨礼包卡同族，出现时不会像另一套视觉。
- */
-@Composable
-internal fun DashboardDataImageUpdateCard(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    DashboardUpdateCard(
-        title = DataImageUpdateTitle,
-        summary = DataImageUpdateSummary,
-        onClick = onClick,
-        modifier = modifier,
-    )
-}
-
-/**
- * 「数据包有新版本」提示卡：与数据图那张同款，点整卡直接进更新页（首次更新那套界面）。
+ * 「数据包有新版本」提示卡：点整卡直接进更新页（首次更新那套界面）。
  *
  * 只在云端数据包版本比本地新时出现；进页后下载完成回到本页，卡会随下一轮检查自行收起。
  */
@@ -601,7 +508,7 @@ internal fun DashboardDataPackUpdateCard(
     )
 }
 
-/** 两张「有新版本」提示卡共用的排版：左边标题与摘要，右边一个更新图标。 */
+/** 更新提示卡共用的排版：左边标题与摘要，右边一个更新图标。 */
 @Composable
 private fun DashboardUpdateCard(
     title: String,
@@ -649,7 +556,7 @@ private fun DashboardUpdateCard(
 }
 
 /**
- * 「正在构建数据索引」进度卡：沿用两张更新提示卡的底色与文字排版，摘要下面多一条线性进度条。
+ * 「正在构建数据索引」进度卡：沿用更新提示卡的底色与文字排版，摘要下面多一条线性进度条。
  *
  * 只在配置包更新后首次解析游戏配置时出现（见 DataIndexBuilding）：道具表、四个合集、
  * 假期特惠、累计充值、年活动、兑换商店、欢乐扭蛋、婚礼与美食大赛都会把解析进度
@@ -704,11 +611,10 @@ internal fun DashboardIndexBuildingCard(
 }
 
 /**
- * 月末提醒卡：整卡一句提醒，配色同WarningCard（Java 版用的是 `colorErrorContainer`）。
+ * 月末提醒卡：整卡一句提醒，配色同 WarningCard 的淡粉底 + 亮红字。
  *
- * 对应 Java 版 `card_dashboard_last_day_of_month`：没有标题与状态之分，
- * 整段 20sp 粗体红字，这里用 headline2 那档字号还原。
- * 文案是固定的，不随任何数据源变化，也不再落到「获取失败」。
+ * 没有标题与状态之分，整段 20sp 粗体红字用 headline2 那档字号展示。
+ * 文案固定，不随任何数据源变化。
  */
 @Composable
 internal fun DashboardMonthEndCard(modifier: Modifier = Modifier) {

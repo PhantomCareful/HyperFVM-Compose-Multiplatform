@@ -18,10 +18,9 @@ import top.yukonga.miuix.kmp.basic.ScrollBehavior
 /**
  * 按钮浮起的重叠阈值：首项滚出这么多像素就认为内容压住了顶栏。
  *
- * 0.9.5-beta03 起模糊带不再按距离渐入：可折叠顶栏跟 `collapsedFraction`，固定小标题
- * 走 100ms 的 `GlassMotion.headerBandFade()` 过渡（旧的 `ProgressiveBlurRampDistance`
- * 已在 0.9.5-rc05 删除，顶栏里也从未使用）。
- * 这里只保留按钮浮起所需的那点提前量，对齐 demo 用 `canScrollBackward` 的判定时机。
+ * 模糊带不按距离渐入：可折叠顶栏跟 `collapsedFraction`，固定小标题
+ * 走 100ms 的 `GlassMotion.headerBandFade()` 过渡。
+ * 这里只保留按钮浮起所需的那点提前量。
  */
 private val GlassRampDistance = 48.dp
 
@@ -65,8 +64,7 @@ private fun TopItemPosition.overlapPx(rampDistancePx: Float): Float = if (index 
  * - `heightOffset`：大标题折叠、顶栏高度；
  * - `contentOffset`：柔光玻璃的按钮浮起与材质
  *   （miuix 内部按 `visualContentOffset = contentOffset + overscrollOffset` 判定）。
- *   0.9.5-beta03 起顶栏的模糊带改由 `collapsedFraction` 驱动，不再接受外部注入的
- *   `visualContentOffset` 参数。
+ *   顶栏的模糊带由 `collapsedFraction` 驱动。
  *
  * 索引条 / 目录跳转这类程序化滚动，要在滚动前调用 [syncCollapsed]，按下瞬间就把顶栏
  * 同步到位；回顶按钮在滚动期间逐帧调 [syncToTopItem]、筛选排序重置用 [syncExpanded]。
@@ -124,8 +122,7 @@ class TopBarScrollSync internal constructor(
     /**
      * 组合阶段可读的内容位移（px ≤ 0）：按钮浮起与材质判定的依据。
      *
-     * 0.9.5-beta03 起 [GlassTopAppBar] 移除了 `visualContentOffset` 参数，模糊带改由
-     * `collapsedFraction` 驱动；这里仍按列表真实位置现算，供 [isContentScrolled]
+     * 模糊带由 `collapsedFraction` 驱动；这里按列表真实位置现算，供 [isContentScrolled]
      * 绕开 miuix 在 fling 中途改写 `contentOffset` 的时序窗口。
      */
     fun visualOffsetPx(): Float {
@@ -212,7 +209,7 @@ fun rememberTopBarScrollSync(
                     }
                 }
                 // state 这一侧保持与真实位置一致：miuix 的内部判定（小标题恢复等）
-                // 会读 contentOffset。按钮浮起已改走 [isContentScrolled]，不受这里下一帧才生效的影响。
+                // 会读 contentOffset。按钮浮起走 [isContentScrolled]，不受这里下一帧才生效的影响。
                 if (state.contentOffset != -overlap) state.contentOffset = -overlap
             } else {
                 // 回到顶部：模糊带收掉。大标题不在这里展开——手势回顶由 nested scroll

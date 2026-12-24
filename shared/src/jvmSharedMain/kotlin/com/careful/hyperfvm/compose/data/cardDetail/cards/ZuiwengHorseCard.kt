@@ -27,7 +27,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 星级曲线（0~16 星）分四条「易伤倍率」：不转 / 一转 / BOSS·不转 / BOSS·一转，行标签自带
  * 换行（「易伤倍率\n不转」），详情页按换行拆成上下两行表头；M / U 没有数据。技能 Lv0~Lv8
  * 共 9 级，标题与副标题都写「持续时间」。没有转职凭证。分解兑换的货币是「生肖宝珠」
- * （本体 3 形态 + 4 本技能书 + 一转 / 二转凭证 5 张，数值全 0，照录）。没有食神谱、图鉴与
+ * （本体 3 形态 + 4 本技能书 + 一转 / 二转凭证 5 张，数值全 0）。没有食神谱、图鉴与
  * 真爱结晶；转职变化与附加说明全部拆进 [traits]，[notes] 留空。
  *
  * 售后服务：星级表是易伤倍率、没有攻击力曲线，不做攻击力计算、不挂拐卡槽位。
@@ -128,7 +128,7 @@ internal object ZuiwengHorseCard : DefenseCard {
         costImages = listOf("x122a0a10", "x122a0a20", "x122a0a30", "x122a0a40"),
     )
 
-    // 分解兑换：货币是「生肖宝珠」；分解与兑换数值全 0，照录。
+    // 分解兑换：货币是「生肖宝珠」；分解与兑换数值全 0。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

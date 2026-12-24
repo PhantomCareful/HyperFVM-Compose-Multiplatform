@@ -380,7 +380,7 @@ private fun EmptyGroupState() {
  * 一条商品行：左边道具图标，中间名称与所需积分（右侧不放任何图片）。
  *
  * 名称直接用配置里的名字（已带「(30天)」这类有效期后缀）；积分按
- * `num * discount / 10` 算，价格行只写实付积分，原价不再展示。
+ * `num * discount / 10` 算，价格行只写实付积分，原价不展示。
  * 打折商品在卡片右上角挂 [TagLabel] 气泡「X折」，位置与游戏列表的折扣角标一致。
  * 图标取图策略由仓储层统一：0x14 道具先取 0x24 高清版，缺图再退低清。
  */
@@ -444,5 +444,5 @@ private fun ScoreShopCard(
     }
 }
 
-/** 「需要 XX 积分」：折扣只体现在右上角的角标里，不再重复原价。 */
+/** 「需要 XX 积分」：折扣只体现在右上角的角标里，不重复原价。 */
 private fun priceText(item: ScoreShopItem): String = "需要 ${item.actualPrice} 积分"

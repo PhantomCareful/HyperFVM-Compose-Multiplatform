@@ -325,9 +325,8 @@ private val CrossActivityPredictive: NavTransition = navGraphicsTransition(
 }
 
 /**
- * Platform cross-activity feel, transcribed from the reference implementation (AOSP WM Shell)
- * as a directional composition — the platform keeps two separate effect systems and so does this
- * preset:
+ * Platform cross-activity feel modeled on AOSP WM Shell as a directional composition —
+ * the platform keeps two separate effect systems and so does this preset:
  *
  * - **Programmatic push/pop** ([ClassicActivityOpen] / [ClassicActivityClose]): the classic
  *   window animations — BOTH layers slide 96dp on a fixed 450ms eased timeline, the top fading
@@ -338,12 +337,12 @@ private val CrossActivityPredictive: NavTransition = navGraphicsTransition(
  *   overlay), wall-clock card/scrim fades, gesture-progress shaping, and the stiff reference
  *   cancel spring.
  *
- * Lives in the example app — NOT in miuix-nav — as a demonstration that the public customization
- * surface (`navDirectionalTransition` + `navGraphicsTransition` + `NavMotion` + `NavSettle` +
- * [top.yukonga.miuix.kmp.nav.transition.NavTransitionScope]) is sufficient to express the
- * complete platform transition pair, both channels included, entirely outside the library.
+ * Implemented outside miuix-nav entirely on the public customization surface
+ * (`navDirectionalTransition` + `navGraphicsTransition` + `NavMotion` + `NavSettle` +
+ * [top.yukonga.miuix.kmp.nav.transition.NavTransitionScope]), it expresses the complete
+ * platform transition pair, both channels included.
  *
- * Values sourced from the reference: `MAX_SCALE = 0.9`, the 96dp entering start offset, the 8dp
+ * Key values: `MAX_SCALE = 0.9`, the 96dp entering start offset, the 8dp
  * display-bounds margin, the fling-bounce spring constants, and the vertical-follow formula
  * (`getYOffset`).
  */

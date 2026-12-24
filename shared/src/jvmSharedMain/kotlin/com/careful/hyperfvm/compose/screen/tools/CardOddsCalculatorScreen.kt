@@ -80,10 +80,10 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import java.math.BigDecimal
 import java.math.RoundingMode
 
-/** 各组选中值持久化用的文件名，对应 Java 版 activity 私有的 SharedPreferences。 */
+/** 各组选中值持久化用的文件名。 */
 private const val CardOddsPrefsName = "card_odds_calculator"
 
-// 各组选中状态的保存键，键名与 Java 版完全一致
+// 各组选中状态的保存键。
 private const val KeyMain = "state_selected_main_card"
 private const val KeySub1 = "state_selected_sub_1"
 private const val KeySub1Category = "state_selected_sub_1_category"
@@ -112,8 +112,7 @@ private const val GuaranteeTips =
     "启用保险金进行强化时会激活保底机制，当强化失败的累积概率（等号右边的值）超过120%后，下一次强化（无论是否启用保险金）必成。\n利用保底机制，您可以在强化高星级卡片时节省一次保险金费用。"
 
 /**
- * 数值展示的缩字策略：Java 版每次 setText 后按可用宽度等比缩小字号让文案单行放下，
- * 这里交给 miuix Text 的 StepBased 自动适配（10sp 下限，20sp 原始字号）。
+ * 数值展示的缩字策略：交给 miuix Text 的 StepBased 自动适配（10sp 下限，20sp 原始字号）。
  */
 private val ValueAutoSize = TextAutoSize.StepBased(
     minFontSize = 10.sp,
@@ -133,9 +132,8 @@ private val ResultHideSize = folmeSpring<IntSize>(damping = 0.95f, response = 0.
 /**
  * 计算器的 10 组选中值 + 生效预设下标。
  *
- * 逻辑值语义与 Java 版 `DropdownGroup` 一致：图标组 -1=不选，副卡类型 0=差卡 / 1=中卡 / 2=好卡。
- * 状态直接挂在类上（mutableIntStateOf），任意一组变化都会驱动读取它的界面重组，
- * 不再需要 Java 版那样手动调用 recalculate。
+ * 逻辑值语义：图标组 -1=不选，副卡类型 0=差卡 / 1=中卡 / 2=好卡。
+ * 状态直接挂在类上（mutableIntStateOf），任意一组变化都会驱动读取它的界面重组并自动重算。
  */
 @Stable
 private class CardOddsSelection(
@@ -196,7 +194,7 @@ private class CardOddsSelection(
 
     fun selectConsortia(value: Int) = markCustom { consortia = value }
 
-    /** 手动改动任意一组后组合已偏离预设，清除预设命中标记（与 Java 版 selectByMenuIndex 一致）。 */
+    /** 手动改动任意一组后组合已偏离预设，清除预设命中标记。 */
     private fun markCustom(block: () -> Unit) {
         block()
         appliedPreset = -1
@@ -204,7 +202,7 @@ private class CardOddsSelection(
 
     /**
      * 套用预设：只写 8 个预设字段，VIP 与公会合成屋保持现状；
-     * 类型字段越界时回退「好卡」（对应 Java 版 setLogic 的默认值兜底）。
+     * 类型字段越界时回退「好卡」。
      */
     fun applyPreset(index: Int) {
         val preset = CardOddsData.Presets.getOrNull(index) ?: return
@@ -258,11 +256,10 @@ private data class CardOddsResult(
 )
 
 /**
- * 强卡成功率计算器：复刻 Java 版 `CardOddsCalculatorActivity`。
+ * 强卡成功率计算器。
  *
- * 与 Java 版相比有两处不同：10 组选中值是 Compose 状态，任意一组变化都会自动重算，
- * 不再手动调用 recalculate；预设组合与各组选择器都改用 miuix 的 BottomSheet 承载，
- * 选择器弹层每行展示该选项带来的消耗或成功率变化。
+ * 10 组选中值是 Compose 状态，任意一组变化都会自动重算；预设组合与各组选择器
+ * 都用 miuix 的 BottomSheet 承载，选择器弹层每行展示该选项带来的消耗或成功率变化。
  */
 @Composable
 fun CardOddsCalculatorScreen(onBack: () -> Unit) {
@@ -521,9 +518,9 @@ private fun SelectorSection(
 }
 
 /**
- * 图标展示位 + 标题：整列是选择弹层的点击区，对应 Java 版的“标题+图片”整列。
+ * 图标展示位 + 标题：整列是选择弹层的点击区。
  *
- * 点击本身不带视觉反馈（Java 版也没有），所以不用 IconButton 包裹：
+ * 点击本身不带视觉反馈，所以不用 IconButton 包裹：
  * 它的 indication 会出按压效果、圆角还会裁掉 55dp 展示图的四角，
  * 这里只保留无 indication 的 clickable。
  */
@@ -706,7 +703,7 @@ private fun mainCardOptions(): List<SelectorOption> =
  * 副卡选项：星级图 + 换上本张卡后的成功率。
  *
  * 手机只列加数（基础成功率 + 加成），求和结果留给结果区；
- * PAD 直接显示完整等式。两端都走 title 样式，不再用 summary 小字。
+ * PAD 直接显示完整等式。两端都走 title 样式，不用 summary 小字。
  */
 private fun subCardOptions(values: CardOddsValues, slot: Int, tablet: Boolean): List<SelectorOption> =
     List(SubCardMaxStar + 2) { index ->
@@ -947,7 +944,7 @@ private fun formatBonusPercent(value: Double): String =
         .stripTrailingZeros()
         .toPlainString()
 
-/** 四叶草倍率文字：去掉小数末尾的 0（2.0 → “2倍”，1.2 → “1.2倍”），与 Java 版一致。 */
+/** 四叶草倍率文字：去掉小数末尾的 0（2.0 → “2倍”，1.2 → “1.2倍”）。 */
 private fun cloverLabel(logic: Int): String =
     BigDecimal.valueOf(CardOddsData.FourLeafClover[logic])
         .stripTrailingZeros()
@@ -1018,7 +1015,7 @@ private fun ResultCard(result: CardOddsResult) {
     }
 }
 
-/** 结果卡第二行的保底文案：“保底X次”；已必成时只写“本次必成”，不再叠加前缀。 */
+/** 结果卡第二行的保底文案：“保底X次”；已必成时只写“本次必成”，不叠加前缀。 */
 private val CardOddsResult.guaranteeLabel: String
     get() = if (guarantee == "本次必成") guarantee else "保底 $guarantee"
 
@@ -1214,7 +1211,7 @@ private fun CardOddsSelection.values(): CardOddsValues = CardOddsValues(
 )
 
 /**
- * 按 Java 版的 recalculate 逐行移植：MAIN 定行、SUB 定列、副卡类型定表取出三路概率，
+ * 计算强卡成功率：MAIN 定行、SUB 定列、副卡类型定表取出三路概率，
  * 合并成结果1（超过 100% 直接取 100%）→ 乘四叶草倍率并再次钳制 → 叠加 VIP 与公会加成得到结果2；
  * 三段显示值按字符串相加保证画面上的 A+B=C，保底按 120% 规则换算成次数。
  */
@@ -1324,5 +1321,5 @@ private fun guaranteeText(percentA: String, percentC: String): String {
     return "${multiplier + 1} 次"
 }
 
-/** 预设里的类型字段越界（含缺失的 -1）时回退“好卡”，与 Java 版 setLogic 的默认值一致。 */
+/** 预设里的类型字段越界（含缺失的 -1）时回退“好卡”。 */
 private fun sanitizeCategory(value: Int): Int = if (value in 0..2) value else 2

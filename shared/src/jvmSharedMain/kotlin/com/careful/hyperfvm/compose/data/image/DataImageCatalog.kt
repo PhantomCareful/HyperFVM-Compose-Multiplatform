@@ -4,8 +4,7 @@ package com.careful.hyperfvm.compose.data.image
  * 一张数据图的静态元数据。
  *
  * [name] 是本地文件的基础名（不含目录，也不含 `_dark` / `_light` 深浅色变体后缀）。
- * Java 版每个分类是一个 Activity、每张图是一个 ArrowPreference；Compose 版把它们拍平成
- * 一个瀑布流，靠 [group] 在流里插分组标题。
+ * 所有分类的图片拍平在一个瀑布流里，靠 [group] 在流里插分组标题。
  */
 data class DataImageEntry(
     val name: String,
@@ -16,7 +15,7 @@ data class DataImageEntry(
     val group: String? = null,
 )
 
-/** 数据图的一个分类，对应 Java 版的一个 `DataImage*Activity`。 */
+/** 数据图的一个分类。 */
 data class DataImageCategory(
     /** 稳定标识，用作列表 key。 */
     val id: String,
@@ -120,11 +119,11 @@ val DashboardDataImages: List<DataImageEntry> = listOf(
 )
 
 /**
- * 数据图全目录，顺序与 Java 版 `activity_data_image_index.xml` 的卡片顺序一致。
+ * 数据图全目录。
  *
- * 云端清单（`DataImagesUrl.m3u`）与 Java 版共用，凡是在这里登记过的图都参与整包更新；
- * 只给 Java 版旧入口的几张（如大赛任务图 2–4 号）、已下架的米鼠图，以及
- * [DashboardDataImages] 里单独维护的两张图都不在目录里，拉取清单时会被过滤掉。
+ * 云端清单（`DataImagesUrl.m3u`）里凡是在这里登记过的图都参与整包更新；
+ * 不在目录里的几张（如大赛任务图 2–4 号、已下架的米鼠图，以及
+ * [DashboardDataImages] 里单独维护的两张图），拉取清单时会被过滤掉。
  */
 val DataImageCategories: List<DataImageCategory> = listOf(
     DataImageCategory(

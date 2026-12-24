@@ -49,7 +49,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /** 悬浮导航栏「玻璃」样式使用的圆角，比默认胶囊更圆润。 */
 private val GlassBarCornerRadius = 32.dp
 
-/** 柔光玻璃底栏的左右边距：胶囊不贴屏幕边，与 demo 一致。 */
+/** 柔光玻璃底栏的左右边距：胶囊不贴屏幕边。 */
 private val GlassBottomBarSidePadding = 24.dp
 
 /**
@@ -86,7 +86,7 @@ class AppBottomBarItem(
 
 /**
  * 导航项的数字角标：primaryContainer 实心底 + onPrimaryContainer 文字，
- * 对齐 KernelSU 悬浮底栏的 Accent 角标（比 primary 浅一点），不沿用 [Badge] 默认的 error 红。
+ * 角标比 primary 浅一点，不沿用 [Badge] 默认的 error 红。
  */
 @Composable
 internal fun AppNavBadge(count: Int) {
@@ -124,7 +124,7 @@ fun AppBottomBar(
     backdrop: LayerBackdrop?,
 ) {
     val settings = LocalAppSettings.current
-    // 柔光玻璃固定使用悬浮底栏（设置页那行开关只展示状态），所以玻璃下不再看
+    // 柔光玻璃固定使用悬浮底栏（设置页那行开关只展示状态），不看
     // useFloatingNavigationBar；选择结果只决定胶囊用哪套外观。
     val floating = settings.isGlassStyle || settings.useFloatingNavigationBar
     val kind = when {
@@ -177,7 +177,7 @@ private fun GlassCapsuleBottomBar(
         selectedIndex = selectedIndex,
         onSelect = onSelect,
         backdrop = backdrop,
-        // 玻璃胶囊不贴边：与 demo 一致，左右各留 24dp；两项时再按内容收窄。
+        // 玻璃胶囊不贴边，左右各留 24dp；两项时再按内容收窄。
         modifier = if (compactWidth != null) {
             Modifier.width(compactWidth).padding(horizontal = GlassBottomBarSidePadding)
         } else {
@@ -227,7 +227,7 @@ private fun FloatingBottomBar(
     val cornerRadius = if (blurActive) GlassBarCornerRadius else FloatingToolbarDefaults.CornerRadius
     val shape = RoundedCornerShape(cornerRadius)
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surfaceContainer
-    // 模糊开启时固定用玻璃材质的高光描边，等价于旧版 Highlight.GlassStrokeMiddle*。
+    // 模糊开启时固定用玻璃材质的高光描边。
     val stroke = if (isInDarkTheme()) GlassEdgeStrokes.MiddleDark else GlassEdgeStrokes.MiddleLight
 
     Box(modifier = Modifier.fillMaxWidth()) {
@@ -252,7 +252,7 @@ private fun FloatingBottomBar(
             },
             color = barColor,
             cornerRadius = cornerRadius,
-            // 悬浮位置固定居中，不再提供菜单。
+            // 悬浮位置固定居中，不提供菜单。
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             items.forEachIndexed { index, item ->

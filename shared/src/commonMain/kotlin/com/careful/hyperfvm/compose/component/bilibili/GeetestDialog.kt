@@ -7,7 +7,7 @@ import com.careful.hyperfvm.compose.data.bilibili.GeetestProof
 /**
  * 极验（Geetest）验证弹窗：短信发码被风控拦下要求人机验证时弹出。
  *
- * 参考 PiliPlus 的做法：在 WebView 里加载极验的 fullpage 脚本，验证通过后把
+ * 在 WebView 里加载极验的 fullpage 脚本，验证通过后把
  * `geetest_challenge` / `geetest_validate` / `geetest_seccode` 回传出来。
  * Android 用系统 WebView 承载，桌面没有 WebView，只弹一个提示让用户改用扫码登录。
  */
@@ -19,7 +19,7 @@ expect fun GeetestDialog(
     onDismissRequest: () -> Unit,
 )
 
-/** 极验的 fullpage 脚本地址；PiliPlus 用同一份脚本。 */
+/** 极验的 fullpage 脚本地址。 */
 private const val GeetestScriptUrl = "https://static.geetest.com/static/js/fullpage.0.0.0.js"
 
 /** 极验的初始化配置接口：用 JSONP 回调把 gt 对应的验证形态交回来。 */
@@ -28,7 +28,7 @@ private const val GeetestConfigUrl = "https://api.geetest.com/gettype.php"
 /**
  * 拼出极验验证页的 HTML。
  *
- * 流程照搬 PiliPlus 的极验 WebView：先调 `gettype.php`（JSONP 回调里合并配置），
+ * 极验验证流程：先调 `gettype.php`（JSONP 回调里合并配置），
  * 等 `fullpage` 脚本也加载完，再 `new Geetest(config)` 绑定回调并 `verify()`；
  * 两个信号谁先到都行（`createGeetest` 等两个都就绪才创建实例）。
  *

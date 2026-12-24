@@ -30,7 +30,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  *
  * 形态：炎凰马 → 白炽炎凰马 → 焚天炎凰马。星级曲线（0~16 星），「不转」「二转」
  * 两条攻击力行分别对应不转与二转形态（一转没有单独的曲线）。技能 Lv0~Lv8 共 9 级。
- * 凭证一栏留空。分解兑换：两组数量全是 0（游戏里还没上架），照录 12 行。食神谱「米其林雀烧」
+ * 凭证一栏留空。分解兑换：两组数量全是 0（游戏里还没上架），共 12 行。食神谱「米其林雀烧」
  * 记在 [cookeries]。真爱结晶留空：没有这张卡的结晶道具。
  *
  * 售后服务：火凤凰沿固定轨迹飞行（[AttackRoutes.FixedPath]），拐卡名单是「固定轨迹增幅卡」，
@@ -114,7 +114,7 @@ internal object FlamePhoenixHorseCard : DefenseCard {
         costImages = listOf("x12291210", "x12291220", "x12291230", "x12291240"),
     )
 
-    // 分解兑换：两组数量全是 0，照录 12 行。
+    // 分解兑换：两组数量全是 0，共 12 行。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

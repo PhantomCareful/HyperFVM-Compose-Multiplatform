@@ -73,7 +73,7 @@ fun LotteryOddsInfoScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 12.dp,
-                // 底部与 Java 版一致留 150dp。
+                // 底部留 150dp。
                 bottom = padding.calculateBottomPadding() + 150.dp,
             ),
         ) {

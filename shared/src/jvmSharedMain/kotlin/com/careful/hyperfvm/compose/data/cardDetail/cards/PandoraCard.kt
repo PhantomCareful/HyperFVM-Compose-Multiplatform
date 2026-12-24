@@ -96,7 +96,7 @@ internal object PandoraCard : DefenseCard {
     // 该防御卡不支持技能。
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 分解兑换：货币是「神谕之石」；技能书与进化凭证是占位图 `card_data_x`，照录。
+    // 分解兑换：货币是「神谕之石」；技能书与进化凭证是占位图 `card_data_x`。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,
@@ -118,7 +118,7 @@ internal object PandoraCard : DefenseCard {
             DecomposeEntry(image = "x13651096", decompose = 28, exchange = 0),
             DecomposeEntry(image = "x13652096", decompose = 28, exchange = 92),
             DecomposeEntry(image = "x13653096", decompose = 28, exchange = 92),
-            // 进化凭证：图是占位符 `card_data_x`，照录。
+            // 进化凭证：图是占位符 `card_data_x`。
             DecomposeEntry(image = "card_data_x", decompose = 0, exchange = 0),
         ),
     )

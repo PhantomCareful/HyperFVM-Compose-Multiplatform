@@ -27,7 +27,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  *
  * 形态：音盒马 → 叮咚音盒马 → 玲珑音盒马。凭证一栏留空。星级曲线（0~16 星），M / U 没有数据，
  * 页面上自动隐藏。这张卡没有品阶数据。技能 Lv0~Lv8 共 9 级。分解兑换：数据里 12 件物品全是 0，
- * 按 Java 版口径照列不隐藏。
+ * 照常列出不隐藏。
  */
 internal object MusicBoxHorseCard : DefenseCard {
 

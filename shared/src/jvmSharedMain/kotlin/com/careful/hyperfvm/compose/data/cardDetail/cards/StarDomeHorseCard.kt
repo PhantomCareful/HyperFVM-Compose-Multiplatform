@@ -28,7 +28,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 形态：星穹马（复活 1 个范围内最后啃咬死亡的美食，复制类卡片不能复活）→ 璀璨星穹马（一转，为周围卡片增加一次减伤 BUFF）→
  * 浩瀚星穹马（二转，复活数量 +2）。星级曲线（0~16 星），只有一条「冷却时间」曲线
  * （[StatKind.Cooldown]）；M / U 没有数据。技能表按「减伤时间 / 减伤次数」拆成两列（[SkillSeries]），
- * Lv0~Lv8 共 9 级。没有转职凭证；分解兑换用生肖卡模板，货币是「生肖宝珠」，本体与凭证的兑换列照录，
+ * Lv0~Lv8 共 9 级。没有转职凭证；分解兑换用生肖卡模板，货币是「生肖宝珠」，本体与凭证的兑换列有数值，
  * 技能书是 x12273210..x12273240。没有食神谱、图鉴与真爱结晶；转职变化拆进 [traits]，
  * 「附加说明」保存在 [notes]。
  *
@@ -118,7 +118,7 @@ internal object StarDomeHorseCard : DefenseCard {
         ),
     )
 
-    // 分解兑换：货币是「生肖宝珠」；技能书 x12273210..x12273240，本体与凭证的兑换列照录。
+    // 分解兑换：货币是「生肖宝珠」；技能书 x12273210..x12273240，本体与凭证的兑换列有数值。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

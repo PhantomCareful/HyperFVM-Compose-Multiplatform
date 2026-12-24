@@ -75,7 +75,7 @@ private const val HideDurationMillis = 160
 /** 「正在解析」的固定显示时长：网络再快也让这一屏留满，免得弹层一闪而过。 */
 private const val ParsingRevealMillis = 1000L
 
-/** 链接输入框的提示文案，同 Java 版 `dialog_tips_meishi_wechat_add_url`，作为输入框的内嵌占位文字。 */
+/** 链接输入框的提示文案，作为输入框的内嵌占位文字。 */
 private const val AddLinkHint = "请输入链接，形如：\nhttp://meishi.wechat.123u.com/meishi/index?openid=XXXXX"
 
 /** 从相册 / 微信跳进来但解析失败时的统一说法。 */
@@ -95,7 +95,7 @@ private fun MeishiStore.saveAccount(openId: String, info: MeishiFetchResult.Succ
  * 添加链接弹层：链接输入框 + 测试 / 添加 / 关闭三个按钮。
  *
  * 测试成功后在输入框下方展开两张卡（角色 ID、所在区服），失败则收起。
- * 与 Java 版一致：只有点「添加链接」才会入库，点「测试链接」只做展示。
+ * 只有点「添加链接」才会入库，点「测试链接」只做展示。
  */
 @Composable
 internal fun MeishiAddLinkSheet(
@@ -192,7 +192,7 @@ internal fun MeishiAddLinkSheet(
                 .padding(bottom = SheetBottomPadding + navigationBarBottom),
         ) {
             // 提示直接当输入框里的占位文字：一有输入就让位，不再单独占一行高度。
-            // 占位色跟之前贴在框外时一样是变体色，免得看起来像已经填好了内容。
+            // 占位色用变体色，免得看起来像已经填好了内容。
             // 请求期间用 readOnly 而不是 enabled=false：两个都会拦住输入，但后者会让输入框
             // 掉焦点、收起键盘，结果回来再重新点回去。
             TextField(

@@ -1,7 +1,7 @@
 package com.careful.hyperfvm.compose.data.fraud
 
 /**
- * 一条行骗记录，对应 Java 版 `IcuHelper.VictimInfo`。
+ * 一条行骗记录。
  *
  * 字段都已在数据层转成可直接展示的字符串：QQ / 区服空值换成「未知」，
  * 时间换成设备本地日期，金额换成「x元」或「未知」；platform 与 victimServer
@@ -30,7 +30,7 @@ data class FraudAccountBrief(
 )
 
 /**
- * 一条骗子账号，对应 Java 版 `IcuHelper.FraudResult`。
+ * 一条骗子账号。
  *
  * 只表示「接口确认有行骗记录」的情况；没有记录由查询层返回 null。
  */

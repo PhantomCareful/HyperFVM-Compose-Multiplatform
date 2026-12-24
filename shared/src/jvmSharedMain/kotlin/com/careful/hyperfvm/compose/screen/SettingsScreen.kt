@@ -124,7 +124,7 @@ fun SettingsScreen(outerPadding: PaddingValues) {
     }
     val scrollBehavior = MiuixScrollBehavior()
     val listState = rememberLazyListState()
-    // 模糊带与按钮浮起按列表真实位置现算：宽屏没有大标题、带改由「内容压住顶栏」
+    // 模糊带与按钮浮起按列表真实位置现算：宽屏没有大标题、带由「内容压住顶栏」
     // 开关驱动，必须绕开 miuix 在回滚手势结束时清零的 contentOffset。
     val topBarSync = rememberTopBarScrollSync(
         scrollBehavior = scrollBehavior,
@@ -320,7 +320,7 @@ fun SettingsScreen(outerPadding: PaddingValues) {
                     AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         SwitchPreference(
                             title = "保护锁",
-                            // 文案参考 Java 版；两端的验证手段叫法不同（Android 是指纹或锁屏密码，
+                            // 两端的验证手段叫法不同（Android 是指纹或锁屏密码，
                             // Windows 是 Hello），让实现自己报名字，界面不按平台分支。
                             summary = if (biometricGate.available) {
                                 "管理温馨礼包链接时将通过${biometricGate.credentialName}验证您的身份"

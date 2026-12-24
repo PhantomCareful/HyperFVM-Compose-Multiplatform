@@ -60,7 +60,7 @@ fun MarkdownText(
             when (block) {
                 is MarkdownBlock.Heading -> Text(
                     text = inlineMarkdown(block.text, accent, onLinkClick),
-                    // 首块的标题顶上不再额外留白，卡片上下边距才对称。
+                    // 首块的标题顶上不额外留白，卡片上下边距才对称。
                     modifier = Modifier.padding(
                         top = when {
                             index == 0 -> 0.dp

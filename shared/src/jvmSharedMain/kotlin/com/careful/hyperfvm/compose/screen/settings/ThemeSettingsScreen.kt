@@ -72,7 +72,7 @@ private val ColorSpecOptions = ThemeColorSpec.entries.map { it.name }
 private val ThemeStyleOptions = listOf("轻透磨砂", "柔光玻璃")
 private val NavigationBarModeOptions = listOf("图标与文字", "仅图标", "选中项显示文字")
 
-/** 高级材质关时两档：Q弹 也会退成滑块，所以不再单列。 */
+/** 高级材质关时两档：Q弹 也会退成滑块，所以不单列。 */
 private val FloatingBarStyleNamesOpaque = listOf("默认", "滑块")
 private val FloatingBarStyleValuesOpaque = listOf(FloatingBarStyle.Default, FloatingBarStyle.LiquidGlass)
 
@@ -118,8 +118,8 @@ internal fun colorModeOf(followSystem: Boolean, dark: Boolean, monet: Boolean): 
 /**
  * 主题设置页：配色、主题风格与底栏外观。
  *
- * 配色沿用 miuix demo 的新架构：顶部两张浅色 / 深色预览图直接选明暗，
- * 下面用「跟随系统」「Monet 动态取色」两个开关组合出原来那个六档下拉的全部取值。
+ * 配色设置：顶部两张浅色 / 深色预览图直接选明暗，
+ * 下面用「跟随系统」「Monet 动态取色」两个开关组合出六档配色取值。
  * 点预览图等于放弃「跟随系统」；跟随系统时选中框不消失，按系统实际明暗落在对应的一张上。
  */
 @Composable
@@ -158,7 +158,7 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
         ) {
             item(key = "preview") {
                 ThemePreviewPair(
-                    // 和 demo 一致：永远按实际明暗点亮一张。跟随系统时取系统当前明暗，
+                    // 永远按实际明暗点亮一张。跟随系统时取系统当前明暗，
                     // 所以开关打开后选中框不会消失，只是跟着系统走。
                     selectedLight = !dark,
                     selectedDark = dark,
@@ -298,7 +298,7 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
 /** 关闭 Monet 时的预览壁纸渐变：两张卡共用同一屏底色，浅深只差蒙版黑白。 */
 private val PreviewWallpaper = listOf(Color(0xFF406EFF), Color(0xFF55B9FA))
 
-/** 预览插图在 680 逻辑见方里的排版常量，与 miuix demo 保持一致。 */
+/** 预览插图在 680 逻辑见方里的排版常量。 */
 private val PreviewRowTops = floatArrayOf(148f, 356f)
 private val PreviewLineOffsets = floatArrayOf(52f, 100f)
 private val PreviewLineWidths = floatArrayOf(460f, 312f)
@@ -306,7 +306,7 @@ private val PreviewLineWidths = floatArrayOf(460f, 312f)
 /**
  * 浅色 / 深色两张预览卡并排，各自是一张迷你主题快照。
  *
- * 画法与 miuix demo 对齐：关闭 Monet 时在蓝紫渐变壁纸上压两块半透明面板（浅色卡用白蒙版、
+ * 关闭 Monet 时在蓝紫渐变壁纸上压两块半透明面板（浅色卡用白蒙版、
  * 深色卡用黑蒙版、文字条随之反色）；开启 Monet 时改用当前种子色 / 调色板风格 / 色彩规范
  * 生成的真实 Monet 配色，两张卡分别按 MonetLight / MonetDark 取色，与当前实际明暗无关，
  * 保持同屏对照。
@@ -367,7 +367,7 @@ private fun ThemePreviewPair(
 /**
  * 单张预览卡。
  *
- * 结构照抄 miuix demo：透明 [Card] 自带点击与圆角，且默认不带按压反馈；
+ * 透明 [Card] 自带点击与圆角，且默认不带按压反馈；
  * 内部先留 6dp 空位画选中描边，再缩进 6dp 才是插图。
  * 有没有描边都不改变插图尺寸，两张卡对齐不会跑。
  */
@@ -418,9 +418,9 @@ private fun ThemePreviewCard(
  * 卡片里的迷你画面：背景（关闭 Monet 时壁纸渐变，开启时 Monet 背景色）上两块面板，
  * 各两根左对齐文字条。
  *
- * 画法照抄 miuix demo 的 Canvas：整张图按 680 见方的逻辑坐标系定位，
+ * Canvas 画法：整张图按 680 见方的逻辑坐标系定位，
  * 换设备或列表宽度变化时观感不走样；宽屏下换成宽幅矩形，插图按 70% 宽居中，
- * 面板不再横向拉伸。
+ * 面板不横向拉伸。
  */
 @Composable
 private fun ThemePreviewIllustration(

@@ -45,7 +45,7 @@ private const val OP_WRITE_CLIPBOARD = "android:write_clipboard"
 /**
  * 三项有系统状态可查的授权的当前授予情况。
  *
- * 「打开受支持的链接」没有可靠的公开查询接口（域名验证状态不可读），像 Java 版一样
+ * 「打开受支持的链接」没有可靠的公开查询接口（域名验证状态不可读），
  * 只作为跳转入口，不参与状态判定，所以不在这里。
  */
 private data class PermissionStates(
@@ -57,7 +57,7 @@ private data class PermissionStates(
 /**
  * 授权检查页：四项系统授权的跳转入口。
  *
- * 文案与跳转目标对齐 Java 版 SettingsActivity：
+ * 文案与跳转目标：
  * 通知走系统的应用通知页，安装走未知来源安装页，链接走「默认打开」页，
  * 剪贴板在米系设备上走安全中心的权限管理页、其余设备退到应用详情页。
  * 已授予的项在行尾显示对勾，未授予显示箭头。
@@ -102,7 +102,7 @@ actual fun PermissionScreen(onBack: () -> Unit) {
                     summary = "授予通知权限后，您可在设备的控制中心添加HyperFVM磁贴，点击磁贴即可领取温馨礼包，" +
                             "并向您推送部分重要的仪表盘数据",
                     granted = states.notification,
-                    // Android 12 及以下没有通知运行时权限，状态恒为已授予，也没有可跳转的通知页（对齐 Java 版）。
+                    // Android 12 及以下没有通知运行时权限，状态恒为已授予，也没有可跳转的通知页。
                     onClick = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         {
                             openSystemSettings(
@@ -136,7 +136,7 @@ actual fun PermissionScreen(onBack: () -> Unit) {
             }
 
             item(key = "links") {
-                // 域名验证状态没有公开接口，这张卡固定显示箭头，与 Java 版一致。
+                // 域名验证状态没有公开接口，这张卡固定显示箭头。
                 PermissionCard(
                     title = "允许打开受支持的链接",
                     summary = "允许App打开受支持的链接后，您在微信公众号-美食中心内选择“在浏览器中打开”，" +
@@ -229,7 +229,7 @@ private fun PermissionCard(
 }
 
 /**
- * 跳转系统设置页；目标页解析不到时退到本应用详情页（对齐 Java 版对安装/链接两项的处理）。
+ * 跳转系统设置页；目标页解析不到时退到本应用详情页。
  */
 @SuppressLint("QueryPermissionsNeeded")
 private fun openSystemSettings(context: Context, intent: Intent) {

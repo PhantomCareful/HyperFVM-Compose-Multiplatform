@@ -25,7 +25,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 形态：天使猪（复活上一张死亡的卡片）→ 魔法天使猪（一转，减低耗能）→ 神力天使猪（二转，放置后产生 3×3 爆炸）。
  * 星级曲线（0~16 星），只有一条「冷却时间」曲线（[StatKind.Cooldown]）；M / U 没有数据。
  * 这张卡不支持技能，没有转职凭证；分解兑换用生肖卡模板，货币是「生肖宝珠」，
- * 本体与凭证的兑换列照录（本体行兑换 24），4 本技能书是占位图 `card_data_x`。
+ * 本体与凭证的兑换列有数值（本体行兑换 24），4 本技能书是占位图 `card_data_x`。
  * 没有食神谱、图鉴与真爱结晶；转职变化拆进 [traits]，[notes] 留空。
  *
  * 售后服务：没有攻击力星级表，不挂拐卡槽位、不做攻击力计算。
@@ -89,7 +89,7 @@ internal object AngelPigCard : DefenseCard {
     // 该防御卡不支持技能。
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 分解兑换：货币是「生肖宝珠」；本体与凭证的兑换列照录，技能书是占位图 `card_data_x`。
+    // 分解兑换：货币是「生肖宝珠」；本体与凭证的兑换列有数值，技能书是占位图 `card_data_x`。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

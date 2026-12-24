@@ -22,7 +22,7 @@ class AnnouncementException(message: String, val url: String? = null) : Exceptio
  * 公告的两级来源：云端仓库的 m3u 只存一个 opus 链接，正文要靠 B 站接口解析。
  *
  * 为什么不用 `/x/polymer/web-dynamic/v1/detail`：文章型动态在那里只返回封面和
- * 一串 `[图片]` 占位，正文拿不到。PiliPlus 的图文详情页走的是
+ * 一串 `[图片]` 占位，正文拿不到。图文详情页走的是
  * `/x/polymer/web-dynamic/v1/opus/detail`，无需登录、无需 Wbi 签名，
  * 只要求一个浏览器 UA（缺失时 B 站直接回 412），实测能拿到完整段落。
  *
@@ -36,7 +36,7 @@ class AnnouncementException(message: String, val url: String? = null) : Exceptio
  */
 internal object AnnouncementSource {
 
-    /** Java 版 `BilibiliFVMUtil.ANNOUNCEMENT_URL`，内容就是一条 opus 链接。 */
+    /** 公告链接源，内容就是一条 opus 链接。 */
     private const val LinkUrl =
         "https://gitee.com/phantom-careful/hyper-fvm-updater/raw/main/LatestBilibiliFVMAnnouncement.m3u"
 

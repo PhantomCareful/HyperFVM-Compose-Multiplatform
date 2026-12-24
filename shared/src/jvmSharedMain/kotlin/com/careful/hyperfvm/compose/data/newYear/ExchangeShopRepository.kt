@@ -97,8 +97,8 @@ object ExchangeShopRepository {
     /**
      * 主界面刷新带回的配置包：手里解析过这份配置时跟着换新。
      *
-     * 内容直达目录不再有自己的刷新按钮，包的下载与换包判断统一交给主界面；
-     * 这里只按已下好的包重新解析，不再发网络请求。还没解析过时直接跳过，
+     * 内容直达目录不设自己的刷新按钮，包的下载与换包判断统一交给主界面；
+     * 这里只按已下好的包重新解析，不发网络请求。还没解析过时直接跳过，
      * 等页面自己 [load]；解析失败时保留手里的旧数据。
      */
     suspend fun syncPackage(
@@ -115,7 +115,7 @@ object ExchangeShopRepository {
      * 启动预热：进程里还没解析过时，按已缓存的包先解析好，进页面直接读内存。
      *
      * 数据索引构建（[com.careful.hyperfvm.compose.data.datapack.DataPackRepository]）
-     * 完成前会带上这一步，商店页进来就不再转「正在获取配置」的圈。
+     * 完成前会带上这一步，商店页进来就不转「正在获取配置」的圈。
      * 只读已下好的包，不联网；包里没有这条配置时保留空态，等页面自己 [load]。
      */
     suspend fun warmUp(env: AppEnv, packageState: ConfigPackageState.Ready) =

@@ -50,7 +50,7 @@ data class PlatformCapabilities(
 /**
  * 平台环境。
  *
- * 所有原本散在各处的 `Context` 用法收敛到这里：目录、键值存储、打开链接、剪贴板、提示、日志。
+ * 所有 `Context` 用法收敛在这里：目录、键值存储、打开链接、剪贴板、提示、日志。
  * 界面层通过 [LocalAppEnv] 取用，数据层通过参数传入。
  */
 interface AppEnv {

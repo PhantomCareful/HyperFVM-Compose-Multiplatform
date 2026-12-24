@@ -60,7 +60,7 @@ fun rememberAppBlurBackdrop(): LayerBackdrop? {
  * 铺黑底再录「黑底 + 图片 + 页码」，面板取样到的就是查看器此刻的样子。
  *
  * 与 [rememberAppBlurBackdrop] 的唯一区别是垫的是黑底——查看器是黑底场景。
- * 黑底不能走 `backgroundColor`：rc06 会把 `backgroundColor` 先画进录制层再整层上屏，
+ * 黑底不能走 `backgroundColor`：miuix 会把 `backgroundColor` 先画进录制层再整层上屏，
  * 等于在查看器根层铺不透明黑，转场开始时背景会瞬间变黑、没有淡入；改用只在采样层
  * 生效的 `onDrawUnderlay`，屏幕上的渐变仍由查看器自己的黑色遮罩按进度绘制。
  */

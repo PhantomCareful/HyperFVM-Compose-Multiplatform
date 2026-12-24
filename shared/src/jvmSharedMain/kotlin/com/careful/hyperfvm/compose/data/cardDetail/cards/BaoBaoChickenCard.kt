@@ -29,9 +29,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 酷炫爆爆鸡（二转，清除范围扩大到5×5）。星级曲线（0~16 星），只有一条「冷却时间」曲线
  * （[StatKind.Cooldown]）；M / U 没有数据。这张卡不支持技能，没有转职凭证；分解兑换用生肖卡模板，
  * 货币是「生肖宝珠」（本体 1/3/9、一转凭证分解 1、二转凭证分解 2，4 本技能书是占位图
- * `card_data_x`，兑换列全 0 照录）。没有食神谱与图鉴；转职变化拆进 [traits]，[notes] 留空。
+ * `card_data_x`，兑换列全 0）。没有食神谱与图鉴；转职变化拆进 [traits]，[notes] 留空。
  *
- * 售后服务：没有攻击力星级表，不挂拐卡槽位、不做攻击力计算。真爱结晶「爆爆鸡结晶」照录
+ * 售后服务：没有攻击力星级表，不挂拐卡槽位、不做攻击力计算。真爱结晶「爆爆鸡结晶」
  * （攻击型），但卡片无伤害、没有攻击力星级表，结晶落不到计算上，参考蛋蛋兔结晶的不可用样式
  * 固定禁用（`enabled = false`）：开关标题与摘要换成不参与计算的提示，滑杆收起，也不参与任何计算。
  */
@@ -94,7 +94,7 @@ internal object BaoBaoChickenCard : DefenseCard {
     // 该防御卡不支持技能。
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 分解兑换：货币是「生肖宝珠」；技能书是占位图 `card_data_x`，兑换列全 0 照录。
+    // 分解兑换：货币是「生肖宝珠」；技能书是占位图 `card_data_x`，兑换列全 0。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

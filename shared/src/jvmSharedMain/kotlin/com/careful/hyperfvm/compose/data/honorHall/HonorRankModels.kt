@@ -52,7 +52,7 @@ enum class HonorRankKind(
     val blockTag: String? = null,
     /**
      * 整份榜单的完整地址：图鉴榜只有一份全服大总榜，抓取时直接走这里，
-     * 不再拼「平台根地址 / 区服号 / 文件名」。
+     * 不拼「平台根地址 / 区服号 / 文件名」。
      */
     val directUrl: String? = null,
 ) {
@@ -234,7 +234,7 @@ data class HonorRankBoard(
     /** 合服分组：同一平台下共用一份榜单的区服；没有合服时为空。 */
     val mergedServerGroups: List<MergedServerGroup> = emptyList(),
     /**
-     * 旧版本按文件响应头记录的版本串；刷新改由换榜时间判定后不再写入，恒为 null。
+     * 按文件响应头记录的版本串；刷新按换榜时间判定，该字段不写入，恒为 null。
      * 字段与缓存格式保留，避免老缓存整份作废。
      */
     val version: String? = null,

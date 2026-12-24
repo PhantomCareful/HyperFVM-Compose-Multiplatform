@@ -115,18 +115,10 @@ internal object CardAnimations {
 
     private const val StateMagic = 0x48464131
     /**
-     * 7：支持 DefineBitsLossless2 的 format 3（8-bit 调色板）位图；state 增加 SWF 渲染修复位
-     *    （features / appliedFixes），升级后仅涉及 format 3 的形态（[LegacyPaletteHexIds]）
-     *    需要重建，schema 6 的其余缓存读取时直接迁移沿用；同一 schema 下新增
-     *    `ReplaceEffectMovie` 效果精灵合成修复位，旧的百变蛇三形态缓存（[LegacyEffectMovieHexIds]）
-     *    读取时按位失效重建；同一 schema 下再新增 `BacksideMovie` 背层精灵合成修复位，旧的护罩类
-     *    九张卡除处女座精灵不转形态外的全部形态缓存（[LegacyBacksideMovieHexIds]）读取时按位失效重建；
-     *    同一 schema 下再新增去掉背层修复位（处女座精灵不转形态背层与主体无法对齐，改为只画主体），
-     *    旧的该形态缓存（[LegacyDropBacksideHexIds]）读取时按位失效重建；
-     * 6：头部精灵统一沿用身体精灵的舞台矩阵（盘盘鸡主时间轴把头部摆在身体右侧，schema 5 渲染出的帧头身分离），
-     *    旧缓存要重新生成；
-     * 5：身体 / 头拆分的卡片（盘盘鸡、猫猫盘及其进化形态）把头部精灵合成进根精灵；
-     * 4：帧图由无滤波 PNG 改为有损 WebP（扩展名 .webp）。
+     * 缓存格式版本。
+     *
+     * 支持 DefineBitsLossless2 的 format 3（8-bit 调色板）位图；state 记录 SWF 渲染修复位
+     * （features / appliedFixes），读取时按位判断是否需要重建；帧图为有损 WebP（扩展名 .webp）。
      */
     private const val StateSchema = 7
 
@@ -413,7 +405,7 @@ internal object CardAnimations {
         val current = flow.value
         if (current is CardAnimState.Ready) {
             if (current.animation.versionKey == animation.versionKey) return
-            // 版本更新：旧版本的帧不再使用，连同在途解码一起作废，避免继续占内存缓存
+            // 帧版本更新：原版本的帧不再使用，连同在途解码一起作废，避免继续占内存缓存
             releaseFrames(animation.formId)
         }
         flow.value = CardAnimState.Ready(animation)
@@ -429,7 +421,7 @@ internal object CardAnimations {
         }
         if (disk != null) {
             if (disk.legacySchema) {
-                // 旧 schema 的缓存已确认不受新修复影响：顺手升级成当前格式，避免每次重复查迁移清单
+                // schema 6 的缓存已确认不受新修复影响：顺手升级成当前格式，避免每次重复查清单
                 withContext(Dispatchers.IO) {
                     runCatching { writeDiskState(rootDir, disk.copy(legacySchema = false)) }
                 }
@@ -739,7 +731,7 @@ internal object CardAnimations {
                 cropWidth,
             )
         }
-        // 帧图用有损 WebP 存盘：体积约为原先无滤波 PNG 的 1/6；编码失败时回退 PNG 字节
+        // 帧图用有损 WebP 存盘：体积约为无滤波 PNG 的 1/6；编码失败时回退 PNG 字节
         // （解码器按内容识别格式，与扩展名无关）。
         val encoded = encoder.encodeWebpArgb(cropWidth, cropHeight, cropped, FrameWebpQuality)
             ?: PngEncoder.encodeArgb(cropWidth, cropHeight, cropped)
@@ -794,7 +786,7 @@ internal object CardAnimations {
         val features: Int,
         /** 生成这份缓存时渲染器已包含的修复位。 */
         val appliedFixes: Int,
-        /** 读自 schema 6 的旧缓存：确认不受新修复影响后可迁移成当前格式。 */
+        /** 读自 schema 6 的旧缓存：确认不受新修复影响后可升级成当前格式。 */
         val legacySchema: Boolean = false,
         val boxes: List<FrameBox>,
     ) {
@@ -825,7 +817,7 @@ internal object CardAnimations {
     private fun formDir(env: AppEnv, formId: String): File =
         File(File(env.cacheDir, CacheDirName), formDirName(formId))
 
-    /** 删除 [rootDir] 下当前格式读不出来的旧版本目录与 state（格式升级或缓存损坏时）。 */
+    /** 删除 [rootDir] 下当前格式读不出来的旧格式目录与 state（格式升级或缓存损坏时）。 */
     private fun clearUnreadableCache(rootDir: File) {
         rootDir.listFiles { f -> f.isDirectory && f.name.startsWith(VersionDirPrefix) }
             ?.forEach { it.deleteRecursively() }
@@ -975,7 +967,7 @@ internal object CardAnimations {
     private fun isSafeDirName(name: String): Boolean =
         name.isNotEmpty() && name != "." && name != ".." && SafeDirName.matches(name)
 
-    /** 延迟清理旧版本目录：等界面切到新版本后再删，避免正在显示的帧文件被提前删掉。 */
+    /** 延迟清理残留版本目录：等界面切到新版本后再删，避免正在显示的帧文件被提前删掉。 */
     private fun schedulePrune(env: AppEnv, formId: String, rootDir: File) {
         scope.launch {
             delay(OldVersionDeleteDelayMs)
@@ -994,7 +986,7 @@ internal object CardAnimations {
     }
 
     /**
-     * 首次使用动图时清理升级前留下的旧格式缓存：格式或 [StateSchema] 变化后旧缓存读不出来，
+     * 首次使用动图时清理无法读取的旧格式缓存：格式或 [StateSchema] 变化后旧缓存读不出来，
      * 若等各自重新打开再删，未访问的形态会一直占着磁盘。这里统一扫一遍；本次 ensure 的形态
      * 除外（它会在 syncForm 里自行清掉旧文件并重新生成），正在加载中的形态目录也跳过。
      */

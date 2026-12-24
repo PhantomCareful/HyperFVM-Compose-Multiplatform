@@ -7,8 +7,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * 游戏配置源，移植自 Java 版 `ActivityCatcher` / `FertilizationTaskCatcher` /
- * `NewYearCatcher` / `SweetIslandCatcher`。
+ * 游戏配置源，读取活动、施肥任务、新年活动与甜蜜岛等配置。
  *
  * 同一份字段现在既算卡片状态，也拼出点击卡片后的详情弹层：
  * 双爆时段、活动起止时间、抢红包与甜蜜岛的开放场次。
@@ -26,7 +25,7 @@ internal object DashboardGameSources {
     /** 场次时段只显示时分，日期单独成段（场次卡的标题与摘要分工）。 */
     private val SessionClockFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
-    /** 弹层里场次卡下方的提示，与 Java 版弹窗同义。 */
+    /** 弹层里场次卡下方的提示。 */
     private const val CalendarNote = "长按场次可添加到系统日历"
 
     /** 双爆最多预告三段，再多弹层就太长了。 */
@@ -45,7 +44,7 @@ internal object DashboardGameSources {
      *
      * 弹层里从今天起至多给三个双爆时段，每个时段一整行的「标题 + 摘要」卡：
      * 标题是全/限时，摘要是整段的「开始日期 至 结束日期，共 XX 天」；
-     * 全天双爆且整段超过 2 天的那一行转绿底（文字改走版本卡配色）。
+     * 全天双爆且整段超过 2 天的那一行转绿底（文字用版本卡配色）。
      * 今天完全不在双爆段里（多是跨年时数据提供方还没更新次年配置）就写「暂无」。
      */
     fun doubleExplosion(body: String?): Map<DashboardCardId, DashboardEntry> {
@@ -133,7 +132,7 @@ internal object DashboardGameSources {
 
     /** 当天内容是双爆就返回它的形式；不是双爆或没有配置返回 null。 */
     private fun doubleKind(content: String?): DoubleKind? {
-        // 同 Java 版：只看按 <br> 分开的第二段。
+        // 只看按 <br> 分开的第二段。
         val second = content?.split("<br>")?.getOrNull(1)?.trim().orEmpty()
         if (!second.contains("双爆")) return null
         return if (second.contains("00:00-23:59开启双倍双爆")) DoubleKind.Full else DoubleKind.Timed
@@ -202,7 +201,7 @@ internal object DashboardGameSources {
     private val AwardId = Regex("""\baward_id="([^"]*)""")
 
     /**
-     * 欢乐假期：活动时间读入口图标，本期道具读 68 号奖励，彻底不再依赖 Git 报文。
+     * 欢乐假期：活动时间读入口图标，本期道具读 68 号奖励，不依赖 Git 报文。
      *
      * 奖励的道具（兑换货币、宝箱、四叶草）随弹层一起带走，弹层再按欢乐假期的
      * 兑换分页锚点（[HappyHolidayExchangeTab]）认本期货币，整期兑换被官方下掉后改看
@@ -252,7 +251,7 @@ internal object DashboardGameSources {
 
     /**
      * 美食大赛：起止时间与欢乐假期一样读 `NewActivityConfigXml.xml` 的入口图标
-     * （`menuMeiShiMatchdBtn`），不再依赖 Git 报文。
+     * （`menuMeiShiMatchdBtn`），不依赖 Git 报文。
      *
      * 配置里可能同时留着上一轮与这一轮的入口（`icon_list` 与 `icon_list_qqgame` 两块也
      * 各写一份）：今天落在哪一段就用哪段，都不在就取最近开始的那段（已结束的写「暂无」）。
@@ -292,8 +291,7 @@ internal object DashboardGameSources {
     }
 
     /**
-     * 带卡表活动的卡片状态：进度天数要减 1，结束当天过了 10 点就算结束
-     * （与 Java 版三岛 / 美食大赛的规则一致）。
+     * 带卡表活动的卡片状态：进度天数要减 1，结束当天过了 10 点就算结束。
      */
     private fun cardListStatus(start: LocalDate, end: LocalDate): String {
         val today = DashboardDates.today()
@@ -308,7 +306,7 @@ internal object DashboardGameSources {
     /**
      * 二转打折 / 结晶强化打折的报文：一份是二转卡表 `compose.xml`（`<Translate>`），
      * 另一份是结晶强化的 `crystone.xml`（`<crystone_upgrade>`）。两项都只按保额 / 保费判断，
-     * 不再依赖 Git 报文里的活动起止时间。
+     * 不依赖 Git 报文里的活动起止时间。
      */
     private val TranslateTag = Regex("""<Translate\b[^>]*>""")
     private val InsuranceAttr = Regex("""\binsurance="([^"]*)""")
@@ -366,7 +364,7 @@ internal object DashboardGameSources {
                 id = DashboardCardId.TransferDiscount,
                 status = "${names.size}张",
                 tips = "以下卡片二转保险金为${insurances.joinToString("、")}点券",
-                // 标题就在 TipsCard 里，名单上方不再单独放一行「返场卡片名单」。
+                // 标题就在 TipsCard 里，名单上方不单独放一行「返场卡片名单」。
                 cards = names,
             )
             mapOf(DashboardCardId.TransferDiscount to entry)
@@ -439,7 +437,7 @@ internal object DashboardGameSources {
     /**
      * 美食悬赏 / 百万消费 / 抢红包：三张卡共用一个 `new_year.xml`。
      *
-     * 声望翻倍不再单独成卡，它的状态挂在美食悬赏的副标题上，开启时整张卡转绿底。
+     * 声望翻倍不单独成卡，它的状态挂在美食悬赏的副标题上，开启时整张卡转绿底。
      * 各卡各自 try 一次，某一段格式变了不影响另外两张。
      */
     fun newYear(body: String?): Map<DashboardCardId, DashboardEntry> {
@@ -486,7 +484,7 @@ internal object DashboardGameSources {
     // ---- 声望翻倍 ----
 
     /**
-     * `dayMax` 超过 220 就是开了翻倍。这一段不再单独成卡：
+     * `dayMax` 超过 220 就是开了翻倍。这一段不单独成卡：
      * [text] 作为美食悬赏的副标题，[enabled] 决定它的卡面要不要转绿。
      */
     private data class DoubleSummary(val enabled: Boolean, val text: String)
@@ -533,8 +531,7 @@ internal object DashboardGameSources {
     /**
      * 百万消费：只留卡片状态与进度，点卡片直接进内容直达的百万消费页。
      *
-     * 原先弹层里的「适度游戏，理性消费」与开始 / 结束时间都已搬进那一页，
-     * 弹层整个不用了，这里只把路由交给 [DashboardEntry.routeId]。
+     * 「适度游戏，理性消费」与开始 / 结束时间都在那一页，这里只把路由交给 [DashboardEntry.routeId]。
      */
     private fun millionConsumption(body: String): DashboardEntry? {
         val match = MillionConsumptionTime.find(body) ?: return null
@@ -547,7 +544,7 @@ internal object DashboardGameSources {
 
     /**
      * 配置里的日期只有「X月X日」，需要按当前月份补年份。
-     * 跨年活动（开始月大于结束月）分两种情况，规则与 Java 版一致：
+     * 跨年活动（开始月大于结束月）分两种情况：
      * 现在是开始月 → 结束在明年；现在是结束月 → 开始在去年；都不是就判失败。
      */
     private fun resolveMonths(match: MatchResult): Pair<LocalDate, LocalDate>? {
@@ -600,7 +597,7 @@ internal object DashboardGameSources {
 
     /**
      * 悬赏这类起止活动的进行中状态：进度天数没有结束当天 10 点的截断。
-     * 百万消费的卡片状态也用它：详情虽然搬进了内容直达，卡片上的进度照旧显示。
+     * 百万消费的卡片状态也用它：详情在内容直达页，卡片上的进度照旧显示。
      */
     private fun rangeStatus(start: LocalDate, end: LocalDate): String {
         val today = DashboardDates.today()
@@ -629,7 +626,7 @@ internal object DashboardGameSources {
      * 今天有场次就是「今日开启」（WarningCard同款的醒目红），点卡片先弹提示、
      * 说明今天的场次时段；今天没有则显示下一场的日期，未来一场都没有就写「暂无」。
      *
-     * 场次卡跟随 Java 版：整行大卡，除日期时段外还带红包总金额、个数与单个金额区间。
+     * 场次卡为整行大卡，除日期时段外还带红包总金额、个数与单个金额区间。
      */
     private fun luckyMoney(body: String): DashboardEntry? {
         val block = LuckyMoneyBlock.find(body)?.value ?: return null
@@ -786,7 +783,7 @@ internal object DashboardGameSources {
     private fun beijingDateTime(epochSeconds: Long) =
         Instant.ofEpochSecond(epochSeconds).atZone(BeiJing)
 
-    /** 场次时段：只取 `HH:mm`，日期由 [beijingDate] 单独给，与 Java 版场次类一致。 */
+    /** 场次时段：只取 `HH:mm`，日期由 [beijingDate] 单独给。 */
     private fun beijingClock(epochSeconds: Long): String =
         beijingDateTime(epochSeconds).format(SessionClockFormatter)
 
@@ -798,7 +795,7 @@ internal object DashboardGameSources {
         DashboardTimeLine("结束时间", end.toString()),
     )
 
-    /** 秒级时间戳 → 设备本地时区的自然日，同 Java 版 `convertTimeStampToDate`。 */
+    /** 秒级时间戳 → 设备本地时区的自然日。 */
     private fun timestampToDate(text: String): LocalDate? =
         text.toLongOrNull()?.let {
             Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).toLocalDate()

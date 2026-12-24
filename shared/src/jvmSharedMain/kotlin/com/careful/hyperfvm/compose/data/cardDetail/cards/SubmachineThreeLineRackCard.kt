@@ -34,7 +34,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 形态：子母三线酒架 → 仙人掌花酒架 → 烤灯笼鱼酒架（初级 / 深度 / 灵魂融合）。
  * 合成材料：终结者酒架（三线酒架二转）+ 子母酒瓶弹（酒瓶炸弹二转）→ 子母三线酒架；
  * 仙人掌花刺身（仙人掌刺身二转）→ 仙人掌花酒架；炙烤五香灯笼鱼（炙烤灯笼鱼二转）
- * → 烤灯笼鱼酒架。四张材料卡的详情页都已重制，相关卡片一栏双向互相跳转
+ * → 烤灯笼鱼酒架。四张材料卡均有详情页，相关卡片一栏双向互相跳转
  * （[relatedFusionMaterials]）。
  *
  * 融合卡没有转职凭证，凭证一栏不展示。星级曲线（0~16 星），一行攻击力；M / U 没有数据。
@@ -103,7 +103,7 @@ internal object SubmachineThreeLineRackCard : DefenseCard {
     )
 
     // 品阶数据：燃烧伤害与穿透数量只展示；只有深度融合的附加攻击力加在唯一一行「攻击力」上，
-    // 深度开关直接当闸门。「两个附加总和」不迁移，界面按开关现算。
+    // 深度开关直接当闸门。「两个附加总和」界面按开关现算。
     override val fusion: CardFusion = CardFusion(
         listOf(
             FusionSeries(
@@ -171,7 +171,7 @@ internal object SubmachineThreeLineRackCard : DefenseCard {
 
     override val notes: String = ""
 
-    // 相关卡片：四张材料卡的详情页都已建好，按合成顺序列出它们参与的融合阶段；写成 getter，
+    // 相关卡片：四张材料卡均已登记，按合成顺序列出它们参与的融合阶段；写成 getter，
     // 融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedFusionMaterials(

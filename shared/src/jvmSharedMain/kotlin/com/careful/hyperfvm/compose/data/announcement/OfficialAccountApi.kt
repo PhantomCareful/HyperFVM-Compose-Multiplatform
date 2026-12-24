@@ -20,7 +20,7 @@ internal object OfficialAccountApi {
     private const val BaseUrl = "https://api.bilibili.com"
     private const val DynamicsUrl = "$BaseUrl/x/polymer/web-dynamic/v1/feed/space"
 
-    /** 空间动态搜索：与 PiliPlus 的空间搜索一致，在账号全部动态里按关键词查找。 */
+    /** 空间动态搜索：在账号全部动态里按关键词查找。 */
     private const val DynamicsSearchUrl = "$BaseUrl/x/polymer/web-dynamic/v1/feed/space/search"
     private const val ArcSearchUrl = "$BaseUrl/x/space/wbi/arc/search"
     private const val ViewUrl = "$BaseUrl/x/web-interface/wbi/view"
@@ -85,7 +85,7 @@ internal object OfficialAccountApi {
     /**
      * 搜索官方号图文动态的一页原始 JSON：在账号发表的**全部**动态里搜 [keyword]（不是只搜已加载的列表）。
      *
-     * 接口与参数同 PiliPlus 的空间搜索（`feed/space/search`），返回结构与动态流完全一致，
+     * 走空间搜索接口 `feed/space/search`，返回结构与动态流完全一致，
      * 解析直接复用 [parseDynamics]。
      *
      * @param page 页码，首页传 1，翻页时递增。

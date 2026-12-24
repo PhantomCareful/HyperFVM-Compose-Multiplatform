@@ -34,10 +34,10 @@ import com.careful.hyperfvm.compose.ui.AppDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 外链跳转的确认框（彩色版）：复刻 Java 版 `DialogBuilderManager.showDialogAndVisitUrl`。
+ * 外链跳转的确认框（彩色版）。
  *
  * 与单色版 [UrlConfirmDialog] 的差异：大图原彩显示、不加 tint，
- * 并按 [UrlTarget.circleIcon] 决定是否裁成正圆（对应 Java 版的 imageRadius 参数）。
+ * 并按 [UrlTarget.circleIcon] 决定是否裁成正圆。
  * 用于数据中心等展示彩色插图的外链行；
  * 状态由调用方持有（[target] 为 null 即关闭），放在列表外防止列表项回收时弹窗一起销毁。
  */

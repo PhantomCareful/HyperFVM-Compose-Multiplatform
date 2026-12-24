@@ -5,8 +5,8 @@ import com.careful.hyperfvm.compose.shared.*
 
 /**
  * 一个道具输入行的展示信息：label 直接作为输入框标题（TextField 的 With title 样式），
- * [coinValue] 为该道具折算的储备币数，对应 Java 版 `denominations` 里的同下标项。
- * Java 版每行左右各有一个 60dp 图标，两图可以不同（月卡 / 豪华礼包行两侧就是不同图案）。
+ * [coinValue] 为该道具折算的储备币数。
+ * 每行左右各有一个 60dp 图标，两图可以不同（月卡 / 豪华礼包行两侧就是不同图案）。
  * 图标字段有两种取值：游戏道具 id（`x` 开头）由 RemoteItemImage 从图床加载；
  * 自制的数据包图片 id（如 `tools_image_prestige_calculator`）不是道具 id，
  * RemoteItemImage 会自动回退读数据包。为 null 时界面画 Miuix 的图片占位图标。
@@ -36,7 +36,7 @@ data class ResourceSection(
 internal object ResourceCalculatorData {
 
     /**
-     * 威望页的输入行表，顺序与 Java 版 `activity_prestige_calculator.xml` 一致。
+     * 威望页的输入行表。
      * 威望币没有独立的道具图标，行两侧统一用自制的储备图标（随数据包分发，不走图床）。
      */
     private val PrestigeFields = listOf(

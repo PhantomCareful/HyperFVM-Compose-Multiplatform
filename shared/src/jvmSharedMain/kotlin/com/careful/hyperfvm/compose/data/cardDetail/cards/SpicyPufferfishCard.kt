@@ -99,7 +99,7 @@ internal object SpicyPufferfishCard : DefenseCard {
 
     override val collections: List<String> = emptyList()
 
-    // 末行的「双人机制见B战视频」改成 Markdown 超链接；详情页识别 bilibili 视频链接后走站内播放。
+    // 末行的「双人机制见B战视频」是 Markdown 超链接；详情页识别 bilibili 视频链接后走站内播放。
     override val notes: String = """
         ## 机制说明
         - 当放置河豚的次数为3/3/2的倍数时对全屏老鼠造成900灰烬伤害，否则清除场上任意10/5/5格防御卡**（算损卡）**

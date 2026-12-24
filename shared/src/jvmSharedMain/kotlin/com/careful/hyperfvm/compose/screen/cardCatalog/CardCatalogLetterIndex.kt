@@ -34,10 +34,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-// —— 几何参数：以 Java 版 LetterIndexBarView 为基础，按实机观感调整 ——
+// —— 几何参数：按实机观感调整 ——
 private val BarWidth = 16.dp
 private val BubbleGap = 6.dp
-// 气泡比 Java 版的 40dp 再大一圈，拖拽时更易看清当前分节。
+// 气泡取 48dp，拖拽时更易看清当前分节。
 private val BubbleSize = 48.dp
 private val BubbleTextSize = 22.dp
 // 上下各留 48dp：字母间距收紧一些，索引条也不会贴到底栏边缘。
@@ -55,7 +55,7 @@ private const val BubbleHideDelayMs = 400L
 private const val BubbleFadeMs = 150
 
 /**
- * 右侧字母索引条，对应 Java 版 `LetterIndexBarView`。
+ * 右侧字母索引条。
  *
  * 竖排胶囊里逐格画分节标签（只画实际存在的 `0 / A-Z / #`），按住上下滑动时
  * 按触点所在格命中最接近的分节，格位变化才回调并给一次轻震动；命中期间在胶囊
@@ -88,7 +88,7 @@ internal fun CardCatalogLetterIndex(
     val bubbleAlpha = remember { Animatable(0f) }
     var bubbleJob by remember { mutableStateOf<Job?>(null) }
 
-    // 文字用 TextMeasurer 画：Android 与桌面同一套代码，不再直接操作平台 Canvas。
+    // 文字用 TextMeasurer 画：Android 与桌面同一套代码，不直接操作平台 Canvas。
     val measurer = rememberTextMeasurer()
 
     Box(
@@ -149,7 +149,7 @@ internal fun CardCatalogLetterIndex(
             val bubbleTop = (bubbleCenterY - bubbleHeight / 2f)
                 .coerceIn(0f, size.height - bubbleHeight)
 
-            // 投影：平台原生 setShadowLayer 不可移植，用一层半透明圆角矩形模拟。
+            // 投影：用一层半透明圆角矩形模拟。
             val bubbleShapeSize = Size(bubbleWidth, bubbleHeight)
             drawRoundRect(
                 color = bubbleColor.copy(alpha = 0.25f * alpha),

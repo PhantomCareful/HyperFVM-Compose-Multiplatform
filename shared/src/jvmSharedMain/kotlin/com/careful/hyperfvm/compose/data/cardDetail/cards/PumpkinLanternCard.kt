@@ -22,7 +22,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
  *
  * 形态：只有不转「南瓜灯」（在一个范围内让大雾退散）一个形态；一转 / 二转暂未开放，只记不转形态。
  * 星级曲线（0~16 星），只有一条「冷却时间」曲线（[StatKind.Cooldown]）；M / U 没有数据。
- * 其中 13~16 星在原表里是「∞」（代表永远也不能冷却完成，游戏本身如此设定），
+ * 其中 13~16 星在是「∞」（代表永远也不能冷却完成，游戏本身如此设定），
  * 用文本格放进 [StatValue.Text]，详情页与导出图都原样显示「∞」；前 12 格仍是数值格。
  * 这张卡不支持技能，没有转职凭证、分解兑换数据与转职变化；没有食神谱、图鉴与真爱结晶；
  * 附加说明原文没有列表前缀，与同小类的肉松清明粿统一写成列表项后保存在 [notes]。
@@ -52,7 +52,7 @@ internal object PumpkinLanternCard : DefenseCard {
         subCard = "差卡😡",
     )
 
-    // 星级：0~16 星，只有一条「冷却时间」曲线；13~16 星为「∞」（永远不能冷却完成），用文本格照录；M / U 没有数据。
+    // 星级：0~16 星，只有一条「冷却时间」曲线；13~16 星为「∞」（永远不能冷却完成），用文本格；M / U 没有数据。
     override val blocks: List<StatBlock> = listOf(
         StatBlock(
             title = "冷却时间",

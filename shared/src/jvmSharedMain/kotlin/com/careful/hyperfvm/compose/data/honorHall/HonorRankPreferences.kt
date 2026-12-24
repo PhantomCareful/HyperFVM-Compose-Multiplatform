@@ -21,9 +21,8 @@ data class HonorRankFilterSelection(
  * 只记选择，不记数据：榜单数据本身按 08:00 周期缓存在别处，
  * 打开页面时仍然抓取全部平台区服的数据，这里只决定进来后先看哪一段。
  *
- * 键都带榜单前缀（如 `experience.platformId`），六个榜单各记一套。
- * 旧版本存的是无前缀的共用键，升级后不再读取：各榜首次进入从大总榜开始，
- * 这正是「筛选互不影响」的预期行为。
+ * 键都带榜单前缀（如 `experience.platformId`），六个榜单各记一套，
+ * 互不覆盖：各榜首次进入从大总榜开始，符合「筛选互不影响」的预期。
  */
 class HonorRankPreferences(env: AppEnv) {
 
@@ -32,9 +31,8 @@ class HonorRankPreferences(env: AppEnv) {
     /** 该榜单上次的选择；没存过时返回默认值（大总榜）。 */
     fun readSelection(kind: HonorRankKind): HonorRankFilterSelection {
         val platformId = prefs.getString(key(kind, KeyPlatform), null)?.takeIf { it.isNotEmpty() }
-        // 旧版本用单独的「是否查询具体区服榜单」开关（serverMode）决定是否看区服，
-        // 开关关着时 serverInput 里可能还残留着上次选的号码；按新语义（号码非空即区服视图）
-        // 会误进区服榜单，所以旧开关为 false 时把残留号码当作没选，回到平台总榜。
+        // 是否看区服以号码非空为准；但存量数据里开关（serverMode）关着时，
+        // serverInput 可能还残留着上次选的号码，这种情况按没选处理，回到平台总榜。
         val serverInput = if (prefs.getBoolean(key(kind, KeyServerMode), false)) {
             prefs.getString(key(kind, KeyServerInput), null).orEmpty()
         } else {
@@ -46,7 +44,7 @@ class HonorRankPreferences(env: AppEnv) {
     /** 平台与区服一起写入，只落一次盘。 */
     fun saveSelection(kind: HonorRankKind, selection: HonorRankFilterSelection) {
         prefs.putString(key(kind, KeyPlatform), selection.platformId)
-        // 旧开关已取消，仍按新语义同步写一份（号码非空即区服视图），回退到旧版本时行为一致。
+        // 开关同步写成「号码非空即区服视图」，与读取口径一致。
         prefs.putBoolean(key(kind, KeyServerMode), selection.serverInput.isNotEmpty())
         prefs.putString(key(kind, KeyServerInput), selection.serverInput)
         prefs.commit()

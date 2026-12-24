@@ -34,7 +34,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 形态：雪芭煮蛋器 → 臭豆腐煮蛋器 → 终结者煮蛋器（初级 / 深度 / 灵魂融合）。
  * 合成材料：强袭煮蛋器（二转）+ 水果雪芭投手（二转）→ 雪芭煮蛋器；
  * 铁板臭豆腐投手（二转）→ 臭豆腐煮蛋器；终结者酒架（二转）→ 终结者煮蛋器。
- * 四张材料卡的详情页都已重制，相关卡片一栏双向互相跳转（[relatedFusionMaterials]）。
+ * 四张材料卡均有详情页，相关卡片一栏双向互相跳转（[relatedFusionMaterials]）。
  *
  * 融合卡没有转职凭证，凭证一栏不展示。星级曲线（0~16 星）；M / U 没有数据。品阶数据：
  * 定身概率与定身时间（初级融合）、毒气伤害（深度融合）只展示；灵魂融合的附加攻击力参与
@@ -180,7 +180,7 @@ internal object SorbetEggBoilerCard : DefenseCard {
 
     override val notes: String = ""
 
-    // 相关卡片：四张材料卡的详情页都已建好，按合成顺序列出它们参与的融合阶段；写成 getter，
+    // 相关卡片：四张材料卡均已登记，按合成顺序列出它们参与的融合阶段；写成 getter，
     // 融合卡与材料卡互相引用，初始化值会在 object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
         get() = relatedFusionMaterials(

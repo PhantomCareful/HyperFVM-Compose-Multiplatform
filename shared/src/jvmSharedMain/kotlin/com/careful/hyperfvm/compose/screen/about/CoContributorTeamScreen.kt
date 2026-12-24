@@ -15,7 +15,6 @@ import top.yukonga.miuix.kmp.utils.pressable
 /**
  * 共建团页：为 HyperFVM 提供过帮助的同学名单，按区服分四张卡。
  *
- * 文案与分组对齐 Java 版 `activity_co_contributor_team.xml`；
  * 统一用 [ContributorRow]（[BasicComponent] + [pressable] 补点按阴影）。
  */
 @Composable

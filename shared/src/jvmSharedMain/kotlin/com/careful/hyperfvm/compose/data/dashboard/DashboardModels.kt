@@ -10,15 +10,15 @@ import java.time.temporal.ChronoUnit
 /**
  * 仪表盘卡片的编号。
  *
- * 枚举顺序就是 Java 版 `fragment_dashboard.xml` 里卡片自上而下的顺序，
+ * 枚举顺序是卡片自上而下的默认顺序，
  * 首次进入时按这个顺序展示；用户拖动排序后以本地保存的顺序为准。
- * [title] 与 Java 版 `title_dashboard_*` 文案一致。
+ * [title] 是卡片标题文案。
  *
- * 顶部四张入口卡（温馨礼包、道具查询、更新公告、假期特惠）固定成一组，见
- * [DashboardSlot.GiftPair]，其余卡片各占一行。App 公告（`global_notification`）后续会换新实现，
- * 本轮不迁移；声望翻倍也不单独成卡，它的状态并进了美食悬赏的副标题。
+ * 顶部两张入口卡（温馨礼包、更新公告）固定成一组，见
+ * [DashboardSlot.GiftPair]，其余卡片各占一行。App 公告（`global_notification`）不单独成卡；
+ * 声望翻倍也不单独成卡，它的状态并进了美食悬赏的副标题。
  *
- * [LuckyEgg] 是 Compose 版新增的卡，不在 Java 版顺序里，首次出现在列表末尾；
+ * [LuckyEgg] 首次出现时排在列表末尾；
  * 它与其它卡一样参与拖动排序与卡片管理。
  */
 enum class DashboardCardId(val title: String) {
@@ -49,8 +49,8 @@ enum class DashboardCardId(val title: String) {
 /**
  * 固定展示、不能单独隐藏的卡片。
  *
- * 这两张卡连同道具查询与假期特惠一起，由卡片组件按固定顺序画在同一组里；
- * 后两张纯粹是入口，不需要数据源与开关，所以不占枚举。
+ * 这两张卡由卡片组件按固定顺序画在同一行里；它们纯粹是入口，
+ * 不需要数据源与开关，所以不占枚举。
  */
 val DashboardCardId.isPairedWithGift: Boolean
     get() = this == DashboardCardId.SweetGift || this == DashboardCardId.UpdateNotice
@@ -58,7 +58,7 @@ val DashboardCardId.isPairedWithGift: Boolean
 /**
  * 仪表盘上的一组卡片。
  *
- * 绝大多数卡独占一行；顶部四张入口卡固定成一组，作为整体参与排序，
+ * 绝大多数卡独占一行；顶部两张入口卡固定成一组，作为整体参与排序，
  * 所以在顺序、拖动和卡片管理里都只算一项。
  */
 sealed interface DashboardSlot {
@@ -66,7 +66,7 @@ sealed interface DashboardSlot {
     /** 独占一行的普通卡片。 */
     data class Single(val id: DashboardCardId) : DashboardSlot
 
-    /** 顶部四张入口卡（温馨礼包 / 道具查询 / 更新公告 / 假期特惠）：固定显示，不参与显隐。 */
+    /** 顶部两张入口卡（温馨礼包 / 更新公告）：固定显示，不参与显隐。 */
     data object GiftPair : DashboardSlot
 
     companion object {
@@ -82,7 +82,7 @@ sealed interface DashboardSlot {
         fun of(id: DashboardCardId): DashboardSlot =
             if (id.isPairedWithGift) GiftPair else Single(id)
 
-        /** 旧版本把温馨礼包与更新公告分别存成 `SweetGift` / `UpdateNotice`，这里一并归成 [GiftPair]。 */
+        /** 读取时兼容 `SweetGift` / `UpdateNotice` 两个旧键，统一归成 [GiftPair]。 */
         fun fromToken(token: String): DashboardSlot? {
             if (token == PairToken) return GiftPair
             val id = DashboardCardId.entries.firstOrNull { it.name == token } ?: return null
@@ -104,9 +104,9 @@ fun DashboardSlot.isVisible(hidden: Set<DashboardCardId>): Boolean = when (this)
     is DashboardSlot.Single -> id !in hidden
 }
 
-/** 卡片状态文案里的固定值，与 Java 版逐字一致。 */
+/** 卡片状态文案里的固定值。 */
 object DashboardStatus {
-    /** 首屏数据还没回来时的占位，同 Java 版刷新前的「请等待...」。 */
+    /** 首屏数据还没回来时的占位文案「请等待...」。 */
     const val Pending = "请等待…"
 
     /** 数据源返回缺失或格式对不上时的兜底。 */
@@ -176,7 +176,7 @@ data class DashboardSession(
     val description: String? = null,
 )
 
-/** 场次卡片的排布：两列网格（岛类活动）或整行大卡（抢红包，跟随 Java 版布局）。 */
+/** 场次卡片的排布：两列网格（岛类活动）或整行大卡（抢红包）。 */
 enum class DashboardSessionLayout { Grid, Full }
 
 /**
@@ -220,7 +220,7 @@ data class DashboardSheet(
     val cards: List<String> = emptyList(),
     /** 强化档位行（结晶强化打折）：每档一张卡，打折的档位换成强调色。 */
     val levels: List<DashboardLevelRow> = emptyList(),
-    /** 本地卡片目录版本不够时的提示卡文案，与 Java 版逐字一致。 */
+    /** 本地卡片目录版本不够时的提示卡文案。 */
     val tips: String? = null,
     /** 这张卡相关的「米鼠的图」，存数据图基础名（目录或仪表盘专用图），界面直接铺预览卡。 */
     val images: List<String> = emptyList(),
@@ -237,7 +237,7 @@ data class DashboardSheet(
     val itemIds: List<String> = emptyList(),
     /**
      * 弹层内容从兑换清单里推（欢乐假期）：本期道具只留兑换货币与奖励里的宝箱，
-     * 返场卡片名单也从奖励里消耗货币的那些兑换项里取，不再依赖 Git 报文里手写的名单。
+     * 返场卡片名单也从奖励里消耗货币的那些兑换项里取，不依赖 Git 报文里手写的名单。
      * 施肥这类只有一件道具、兑换清单固定按它筛的卡保持 false。
      */
     val fromExchanges: Boolean = false,
@@ -417,7 +417,7 @@ fun isMonthEnd(): Boolean {
 }
 
 /**
- * 日期计算，等价于 Java 版 `TimeUtil` 里仪表盘用到的几个方法。
+ * 仪表盘用到的日期计算。
  *
  * 全部按设备本地时区的自然日计算；只有 sweetisland / new_year 的场次时间戳
  * 因为数据源按北京时间生成，才单独走 GMT+8（见 [DashboardGameSources]）。
@@ -434,7 +434,7 @@ internal object DashboardDates {
     /** 当前小时（0-23）。活动结束当天的 10 点截断要用它。 */
     fun hour(): Int = LocalTime.now().hour
 
-    /** 含首尾的天数差，同一天返回 1，与 Java 版 `calculateDaysBetween` 一致。 */
+    /** 含首尾的天数差，同一天返回 1。 */
     fun daysBetween(start: LocalDate, end: LocalDate): Int =
         (ChronoUnit.DAYS.between(start, end) + 1).toInt()
 

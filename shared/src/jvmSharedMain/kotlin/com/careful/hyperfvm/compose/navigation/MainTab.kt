@@ -19,12 +19,12 @@ enum class MainTab(
 ) {
     Dashboard("主页", AppIcons.Home, AppIcons.GlassHome),
     DefenseCard("防御卡", AppIcons.Notes, AppIcons.GlassNotes),
-    Tools("实用工具", AppIcons.Tune, AppIcons.GlassTune),
+    Tools("内容直达", AppIcons.Tune, AppIcons.GlassTune),
     Settings("设置", AppIcons.Settings, AppIcons.GlassSettings),
 }
 
 /**
- * 可选一级版块（完整包里「防御卡」与「实用工具」之间的那一页）的挂载接口。
+ * 可选一级版块（完整包里「防御卡」与「内容直达」之间的那一页）的挂载接口。
  *
  * 实现放在 jvmSharedMain 的变体源集目录（shared/src/extraFull、shared/src/extraLite）里，
  * 由 shared/build.gradle.kts 按 Gradle 属性 hyperfvm.extraFeature 二选一参与编译：
@@ -61,7 +61,7 @@ internal sealed interface MainTabSlot {
 /**
  * 主界面一级导航的全部页签，顺序即 Pager 页序与底栏 / 侧栏的排列顺序。
  *
- * [OptionalMainTabEntry] 由变体源集二选一提供：含可选版块的包在防御卡与实用工具之间
+ * [OptionalMainTabEntry] 由变体源集二选一提供：含可选版块的包在防御卡与内容直达之间
  * 多出这一页；精简包里它为 null，也就没有这一页。
  */
 internal val MainTabSlots: List<MainTabSlot> = buildList {

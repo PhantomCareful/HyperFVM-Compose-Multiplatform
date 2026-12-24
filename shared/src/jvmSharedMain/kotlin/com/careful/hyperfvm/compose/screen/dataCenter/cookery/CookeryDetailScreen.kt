@@ -53,7 +53,7 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * 内容卡之间、卡与分节标题之间的标准间距。
- * Java 版里普通卡是 10dp、段末是 25dp，这里统一成 10dp，交给标题的上边距补段间距。
+ * 普通卡之间统一用 10dp，段间距交给标题的上边距。
  */
 private val CardBottomPadding = 10.dp
 
@@ -64,10 +64,10 @@ private val CardBottomPadding = 10.dp
 private val SidePadding = 12.dp
 
 /**
- * 单个食神谱的数据详情页，对应 Java 版 `fragment_bottom_sheet_cookery_X_Y` 的内容。
+ * 单个食神谱的数据详情页。
  *
- * 原来用底部弹层展示，但 miuix 弹层在开合动画期间会盖一层满屏的指针拦截层：
- * 收起后马上点页面上的卡会被吞掉一次（表现为「要点两次」），所以改成独立页面。
+ * 不用底部弹层展示，因为 miuix 弹层在开合动画期间会盖一层满屏的指针拦截层：
+ * 收起后马上点页面上的卡会被吞掉一次（表现为「要点两次」），所以用独立页面承载。
  * 标题固定在顶栏，下面依次是基础信息、描述、获取途径、合成材料与辅助卡组。
  *
  * 增幅名单里点中某张防御卡时，把那张卡的目标 key 交给 [Route.CardDetail] 入栈：
@@ -222,7 +222,7 @@ private fun BaseInfoCard(card: CookeryCard) {
     }
 }
 
-/** 描述卡：一句话介绍，Java 版是 Summary 色的 15sp 文本。 */
+/** 描述卡：一句话介绍，Summary 色的 15sp 文本。 */
 @Composable
 private fun DescriptionCard(description: String) {
     PageCard {
@@ -296,7 +296,7 @@ private fun RecipeRow(row: List<CookeryRecipe>) {
 /**
  * 配方的一格：卡图与星级图分列左右两端，中间留白；图高与增幅名单卡图一致。
  *
- * 内边距与 BasicComponent 保持一致（16dp）。点击暂不响应：防御卡详情页在 Compose 端尚未重制。
+ * 内边距与 BasicComponent 保持一致（16dp）。点击暂不响应。
  */
 @Composable
 private fun RecipeCell(recipe: CookeryRecipe, modifier: Modifier = Modifier) {
@@ -399,7 +399,7 @@ private fun AuxiliaryCardRow(card: CookeryAuxiliaryCard, onOpenCard: (Route.Card
     }
 }
 
-/** 回退行的卡图尺寸：Java 版是 wrap_content（随图自身像素），统一到 48dp 更整齐。 */
+/** 回退行的卡图尺寸统一到 48dp，比按图片自身像素更整齐。 */
 private val AuxiliaryCardImageSize: Dp = 48.dp
 
 /** 页面里通用内容卡的壳：20dp 圆角、卡片默认底色、底部 10dp 间距。 */

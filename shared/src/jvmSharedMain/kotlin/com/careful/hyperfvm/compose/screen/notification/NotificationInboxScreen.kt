@@ -83,7 +83,7 @@ private val CardCornerRadius = 20.dp
 private val CardSidePadding = 12.dp
 private val CardGap = 8.dp
 
-/** 未读通知标题前的标记：用文字代替圆点，行首不再留空白。 */
+/** 未读通知标题前的标记：用文字代替圆点，行首不留空白。 */
 private const val UnreadLabel = "【未读】"
 
 /** 多选槽位宽度：复选框 26dp + 与文字的 8dp 间距，伸缩时作为一个整体动画。 */
@@ -411,11 +411,11 @@ fun NotificationInboxScreen(onBack: () -> Unit) {
  *
  * 没有直接用 `ArrowPreference`：它的 summary 只收一个
  * String、按单行渲染，而需求要正文在卡片上只显示两行再省略。行内按它的实现
- * （BasicComponent）复刻：16dp 内边距、56dp 最小高度、headline1 标题 + body2 摘要、
+ * （BasicComponent）的规格：16dp 内边距、56dp 最小高度、headline1 标题 + body2 摘要、
  * 行尾箭头。也没有直接复用 BasicComponent 的槽位：它在槽位宽度归零时才撤掉 8dp 间距，
  * 多选收起动画的最后一帧会多跳一下——这里把间距并进槽位宽度一起做动画。
  *
- * 点击反馈挂在卡片上（`pressFeedbackType` + `showIndication`），行内就不再叠一层
+ * 点击反馈挂在卡片上（`pressFeedbackType` + `showIndication`），行内就不叠一层
  * clickable：同一个点击区域只留一层高光，选中态与详情入口也共用这一次点击。
  *
  * 未读提示是标题前的红色前缀，读过之后宽度收起，标题顺势滑回最左。

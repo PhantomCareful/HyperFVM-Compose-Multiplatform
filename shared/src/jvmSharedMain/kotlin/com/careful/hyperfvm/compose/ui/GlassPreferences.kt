@@ -37,11 +37,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 轻透磨砂直接用 [OverlayDropdownPreference]（连同它的原生列表弹层），
  * 柔光玻璃换成 OS4 玻璃下拉（[GlassDropdownPopup] + [GlassPopupItem]）。
  *
- * miuix 自 beta02 起提供了 [top.yukonga.miuix.kmp.glass.GlassDropdownPreference]，
- * 但它会把整行也做成玻璃；设置页的其它行仍是磨砂 [BasicComponent]，混在一起反而突兀。
- * 这里按官方 OverlayDropdownPreference 的行结构复刻：磨砂行 + 玻璃弹层，
- * [BasicComponent] + 右端的选中值 + [DropdownArrowEndAction]；面板登记到页面根宿主
- * （[GlassMenuPanelHosted]），与顶栏图标菜单同一套几何，才能取样页面背板。
+ * miuix 的 [top.yukonga.miuix.kmp.glass.GlassDropdownPreference] 会把整行也做成玻璃；
+ * 设置页的其它行仍是磨砂 [BasicComponent]，混在一起反而突兀。
+ * 这里采用磨砂行 + 玻璃弹层：[BasicComponent] + 右端的选中值 + [DropdownArrowEndAction]；
+ * 面板登记到页面根宿主（[GlassMenuPanelHosted]），与顶栏图标菜单同一套几何，才能取样页面背板。
  *
  * 参数取两条分支共有的交集，调用方换名字即可。
  */
@@ -105,7 +104,7 @@ fun AppDropdownPreference(
 /**
  * 柔光玻璃分支：磨砂的行 + 玻璃的弹层。
  *
- * 行结构与官方 OverlayDropdownPreference 逐项对齐（选中值、箭头、按住态、
+ * 行结构沿用 OverlayDropdownPreference（选中值、箭头、按住态、
  * 点击音效反馈），弹层换成玻璃面板；面板走 [GlassMenuPanelHosted] 挂到页面根，
  * 不在宿主里（如不在 ScreenScaffold 内）时退回原生磨砂实现。
  */

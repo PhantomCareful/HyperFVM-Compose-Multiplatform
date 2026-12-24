@@ -182,11 +182,11 @@ object AnnouncementRepository {
         return announcement
     }
 
-    /** 目录里最近改过的那份正文缓存：离线兜底用（历史正文与旧版合集缓存不算）。 */
+    /** 目录里最近改过的那份正文缓存：离线兜底用（历史正文与合集列表缓存不算）。 */
     private fun readLatestCache(env: AppEnv): Announcement? =
         directory(env).listFiles()
             ?.filter { it.isFile && it.name.endsWith(JsonSuffix) }
-            // 旧版合集列表缓存 archive.json 不是正文，留着会被误当成公告去解析。
+            // 合集列表缓存 archive.json 不是正文，留着会被误当成公告去解析。
             ?.filter { !it.name.startsWith("article-") && it.name != "archive.json" }
             ?.maxByOrNull { it.lastModified() }
             ?.let { file -> readCache(env, file.name.removeSuffix(JsonSuffix)) }

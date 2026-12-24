@@ -15,8 +15,9 @@ data class DataIndexBuildState(val progress: Float)
  * [com.careful.hyperfvm.compose.data.catalog.CatalogRepository]）会解析五六 MB 的
  * card_desc / market_item；内容直达的假期特惠、累计充值、年活动、兑换商店、
  * 欢乐扭蛋、婚礼与美食大赛也在启动预热或换包后首次解析。
- * 解析期间仪表盘顶部要挂一张进度卡、并暂时锁住卡片点击（见 DashboardScreen），
- * 各数据源各自把进度报到这里，仪表盘只看这一份汇总。
+ * 解析期间仪表盘顶部要挂一张进度卡、并暂时锁住卡片点击（见 DashboardScreen）；
+ * 内容直达页里依赖游戏配置的版块也按同一份汇总暂停使用（见 ToolsScreen）。
+ * 各数据源各自把进度报到这里，两处界面只看这一份汇总。
  *
  * 进度取所有在跑任务的加权平均；任务通过 [start] 登记、[Session.finish] 注销，
  * 全部注销后状态回到 null，进度卡随之收起。读盘命中（来源没换、走磁盘缓存）不算重建，

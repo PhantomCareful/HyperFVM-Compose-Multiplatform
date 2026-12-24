@@ -26,8 +26,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 形态：贪吃兔（召唤 1 列竖向奔跑的兔子，冲撞老鼠）→ 肥肥贪吃兔（一转，卡片左侧增加 1 列）→
  * 暴走贪吃兔（二转，卡片右侧增加 1 列）。星级曲线（0~16 星），只有一条「冷却时间」曲线；
  * M / U 没有数据。这张卡不支持技能，没有转职凭证。分解兑换的货币是「生肖宝珠」，不转本体行的
- * 兑换列照录 66。没有食神谱、图鉴与真爱结晶；附加说明的冲撞列数与召唤时间拆进 [traits]
- * （转职说明按核实结果录入「先加左再加右」，与形态能力「一转左 / 二转右」顺序一致），
+ * 兑换列为 66。没有食神谱、图鉴与真爱结晶；附加说明的冲撞列数与召唤时间拆进 [traits]
+ * （转职说明按核实结果记为「先加左再加右」，与形态能力「一转左 / 二转右」顺序一致），
  * [notes] 留空。
  *
  * 售后服务：没有攻击力星级表，不挂拐卡槽位、不做攻击力计算。
@@ -93,7 +93,7 @@ internal object GluttonousRabbitCard : DefenseCard {
     // 该防御卡不支持技能。
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 分解兑换：货币是「生肖宝珠」；不转本体行的兑换列照录 66。
+    // 分解兑换：货币是「生肖宝珠」；不转本体行的兑换列为 66。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

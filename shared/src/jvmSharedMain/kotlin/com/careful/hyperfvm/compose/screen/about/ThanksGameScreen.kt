@@ -27,7 +27,7 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.utils.pressable
 
-/** 一行致谢的展示与跳转信息，对应 Java 版 thanks_list_fvm 的一条。 */
+/** 一行致谢的展示与跳转信息。 */
 private data class ThanksGameEntry(
     val title: String,
     val description: String,
@@ -75,7 +75,7 @@ private val ThanksGameEntries = listOf(
             iconRes = Res.drawable.ic_tieba,
         ),
     ),
-    // 查黑系统的查询窗口走的是 Java 版的 QQ 输入框对话框，这里先不做，保持纯展示。
+    // 查黑系统的查询窗口不做，保持纯展示。
     ThanksGameEntry(
         title = "就喝百事",
         description = "查黑系统作者\n" +
@@ -93,7 +93,7 @@ private val ThanksGameEntries = listOf(
 )
 
 /**
- * 致谢页（游戏相关）：五位老师排在一张大卡里，与 Java 版 `activity_thanks_game.xml` 一致。
+ * 致谢页（游戏相关）：五位老师排在一张大卡里。
  *
  * 行尾统一走 [ArrowPreference] 自带的箭头；
  * fvm_1 ~ fvm_3 点击先弹外链确认框，后两行纯展示、不挂 clickable，

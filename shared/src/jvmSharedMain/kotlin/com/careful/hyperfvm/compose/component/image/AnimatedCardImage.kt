@@ -143,10 +143,9 @@ private fun AnimatedFramePlayer(
     var display by remember(animation.formId) { mutableStateOf<FrameDisplay?>(null) }
     var failed by remember(animation) { mutableStateOf(false) }
 
-    // 帧时钟：按 SWF 帧率定时推进，而不是每 vsync 轮询。以前用 withFrameNanos 跟着系统刷新走，
-    // 每个 vsync 都要一次帧回调，刷新率与 CPU 长期钉在高频，停留几分钟就明显发热；现在只在该
-    // 切帧的时刻醒来一次，并在同一协程里取帧、更新画面，每帧只重组 / 重绘一次。退到后台暂停，
-    // 回来按共享时间轴直接跳到当前时刻的帧。
+    // 帧时钟：按 SWF 帧率定时推进，而不是每 vsync 轮询——每 vsync 一次帧回调会让刷新率与 CPU
+    // 长期钉在高频，停留几分钟就明显发热；这里只在该切帧的时刻醒来一次，并在同一协程里取帧、
+    // 更新画面，每帧只重组 / 重绘一次。退到后台暂停，回来按共享时间轴直接跳到当前时刻的帧。
     LaunchedEffect(animation, foreground) {
         if (!foreground) return@LaunchedEffect
         val frameCount = animation.frameCount

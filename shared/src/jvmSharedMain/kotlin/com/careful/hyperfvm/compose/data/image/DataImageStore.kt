@@ -24,12 +24,12 @@ data class DataImageRemoteInfo(
 /**
  * 数据图的本地仓储：文件定位、版本号持久化、云端清单拉取与下载计划计算。
  *
- * 沿用 Java 版的存储约定，老用户升级后已下载的图片可以直接复用：
- * 图片放在 `filesDir/data_images/<基础名>[_dark|_light].png`，版本号存 SharedPreferences。
+ * 图片放在 `filesDir/data_images/<基础名>[_dark|_light].png`，版本号存 SharedPreferences，
+ * 已下载的图片可直接复用。
  */
 object DataImageStore {
 
-    /** 图片目录名，与 Java 版一致。 */
+    /** 图片目录名。 */
     private const val DirectoryName = "data_images"
 
     private const val PrefsName = "data_images"
@@ -41,7 +41,7 @@ object DataImageStore {
     /** 版本号 1：用户主动删除了全部图片。 */
     const val VersionDeleted = 1L
 
-    /** 远端清单地址，与 Java 版 `DataImageIndexActivity.DATA_IMAGE_URL` 相同。 */
+    /** 远端清单地址。 */
     private const val RemoteListUrl =
         "https://raw.giteeusercontent.com/phantom-careful/hyper-fvm-updater/raw/main/DataImages/DataImagesUrl.m3u"
 
@@ -81,8 +81,8 @@ object DataImageStore {
     /**
      * 解析一张基础图对应的本地文件。
      *
-     * 与 Java 版 `DataImageViewerHelper` 一致：先找当前深浅色对应的变体，
-     * 找不到再回退到不带后缀的基础图（部分数据图没有深浅色双版本）。
+     * 先找当前深浅色对应的变体，找不到再回退到不带后缀的基础图
+     * （部分数据图没有深浅色双版本）。
      */
     fun resolveFile(env: AppEnv, name: String, dark: Boolean): File? {
         val dir = directory(env)
@@ -142,7 +142,7 @@ object DataImageStore {
                     )
                 }
             }
-            // 清单与 Java 版共用，其中有几张只给旧版入口（如大赛任务图 2–4 号）。
+            // 云端清单里还有几张不在目录里（如大赛任务图 2–4 号）。
             // 目录里没有的图不下载、也不计入「需要更新」，免得白占一份空间。
             if (!filterToCatalog) return entries
             return entries.filter { info -> AllDataImages.any { matchesBase(info.fileName, it.name) } }

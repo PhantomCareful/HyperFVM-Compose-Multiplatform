@@ -25,7 +25,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 形态：符文马（化作符文，复活本格被老鼠啃咬死亡的卡片，复活上限 2 次）→ 赤霞符文马（一转，复活同时在周围
  * 5×5 范围内再复制 1 张）→ 琉光符文马（二转，复活上限 +1、复制数量 +1）。星级曲线（0~16 星），
  * 只有一条「冷却时间」曲线（[StatKind.Cooldown]）；M / U 没有数据。这张卡不支持技能，没有转职凭证；
- * 分解兑换用生肖卡模板，货币是「生肖宝珠」，12 行全 0，4 本技能书是占位图 `card_data_x`，照录。
+ * 分解兑换用生肖卡模板，货币是「生肖宝珠」，12 行全 0，4 本技能书是占位图 `card_data_x`。
  * 没有食神谱、图鉴与真爱结晶；转职变化拆进 [traits]，[notes] 留空。
  *
  * 售后服务：没有攻击力星级表，不挂拐卡槽位、不做攻击力计算。
@@ -89,7 +89,7 @@ internal object RuneHorseCard : DefenseCard {
     // 该防御卡不支持技能。
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 分解兑换：货币是「生肖宝珠」（12 行全 0，技能书是占位图 `card_data_x`，照录）。
+    // 分解兑换：货币是「生肖宝珠」（12 行全 0，技能书是占位图 `card_data_x`）。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

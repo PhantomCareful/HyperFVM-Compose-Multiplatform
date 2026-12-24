@@ -76,8 +76,8 @@ object DataImageThumbnails {
      * 任何时刻露出的都是完整画面（竖长图被卡片裁掉的下半截也在其中）。
      *
      * 上限按**字节**算（重写了 [LruCache.sizeOf]）：竖长图的低清图约 1.5–2 MB，
-     * 24 MB 能同时留住最近一屏的十来张。之前这里误写成条目数 6，put 进去的图
-     * 因为 sizeOf 远大于上限而被立刻 trim 掉，peek 永远拿不到——转场才只有条带。
+     * 24 MB 能同时留住最近一屏的十来张；上限不能按条目数给，否则 put 进去的图
+     * 会因为 sizeOf 远大于上限而被立刻 trim 掉，peek 拿不到，转场只剩条带。
      */
     private val viewerPreviews = object : LruCache<String, ImageBitmap>(24 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap): Int =
@@ -91,8 +91,8 @@ object DataImageThumbnails {
      * 全模块共用的解码线程池：最多两路并行。
      *
      * 卡片缩略图、整图预热与放大图都是重 CPU 的 PNG 解码，统一排同一个队：
-     * 卡片缩略图之前直接跑在 [Dispatchers.IO]（桌面默认 64 线程）上，首屏几张卡
-     * 一起解会把 CPU 抢光，连刚显示出来的界面也跟着卡；限成两路后宁可慢一点。
+     * 若直接跑在 [Dispatchers.IO]（桌面默认 64 线程）上，首屏几张卡一起解会把
+     * CPU 抢光，连刚显示出来的界面也跟着卡；限成两路后宁可慢一点。
      */
     private val decodeDispatcher = Dispatchers.IO.limitedParallelism(2)
 

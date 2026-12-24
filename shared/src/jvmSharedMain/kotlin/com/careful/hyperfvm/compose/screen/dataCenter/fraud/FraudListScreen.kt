@@ -68,8 +68,8 @@ private const val RefreshFailedTips = "名单刷新失败，当前为上次缓�
 /**
  * 查黑系统的名单页：展示全部已标记的 QQ 号（QQ 号 / 行骗次数 / 最后行骗时间）。
  *
- * 布局照搬防御卡目录页：搜索框作为顶栏的 bottomContent，输入时在本地名单里过滤；
- * 刷新照搬数据图合集，重新拉一次 `getFraudAccountList`（Android 端是下拉，
+ * 搜索框作为顶栏的 bottomContent，输入时在本地名单里过滤；
+ * 刷新重新拉一次 `getFraudAccountList`（Android 端是下拉，
  * 桌面端是顶栏右侧的按钮）。
  * 点任意一条压栈到骗子详情页，详情页按 QQ 号自行查询。
  */
@@ -174,7 +174,7 @@ fun FraudListScreen(onBack: () -> Unit) {
     ) { padding ->
         // 顶栏（含搜索框）到首条卡留 12dp：柔光玻璃的模糊带会越过顶栏底边约 10dp
         // 再渐隐，搜索展开后模糊带浮现，留白不够首条卡顶部会被压进模糊区。
-        // 这份留白同时交给下拉刷新（与 miuix demo 一样两处共用同一个值）：miuix 把
+        // 这份留白同时交给下拉刷新（两处共用同一个值）：miuix 把
         // 指示器画在 contentPadding 的上缘，指示器正好落进列表顶部的留白里；只按顶栏
         // 高度传会让圆环紧贴顶栏底边，被顶栏的模糊带盖掉一截。
         val listTopPadding = padding.calculateTopPadding() + 12.dp

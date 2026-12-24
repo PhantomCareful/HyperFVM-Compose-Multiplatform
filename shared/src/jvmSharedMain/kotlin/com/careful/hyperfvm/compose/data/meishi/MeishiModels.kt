@@ -6,8 +6,7 @@ import androidx.compose.runtime.Immutable
  * 一个已保存的温馨礼包账号。
  *
  * 只存 openid 与解析出来的区服 / 角色名：完整的链接由 [link] 按同一套地址格式重建，
- * 所以存储结构可以退化成三个字符串，将来接设备份还原时字段名也能和 Java 版对齐
- * （openid / serverName / playerName）。
+ * 存储结构退化成三个字符串（openid / serverName / playerName）。
  */
 @Immutable
 data class MeishiAccount(
@@ -19,7 +18,7 @@ data class MeishiAccount(
     val link: String get() = "${MeishiLinks.IndexUrl}?openid=$openId"
 }
 
-/** 温馨礼包用到的两个接口地址，与 Java 版 `MeishiLinkUtil` / `GiftFetchHelper` 完全一致。 */
+/** 温馨礼包用到的两个接口地址。 */
 object MeishiLinks {
 
     /** 角色页：打开后从 `<h1 class="title">` 里解析「区服 - 角色」。 */
@@ -34,7 +33,7 @@ object MeishiLinks {
 /**
  * 解析角色信息的结果。
  *
- * Java 版对这三类失败给了不同提示，所以不能在数据层就把它们合并成 null：
+ * 三类失败对应不同提示，不能在数据层就把它们合并成 null：
  * - [NotParsed] → 「解析失败 / 未找到区服和角色信息」
  * - [ServerError] → 「获取信息失败 / 服务器无响应」
  * - [NetworkError] → 「网络错误 / 无法连接服务器」
@@ -70,7 +69,7 @@ sealed interface MeishiClaimResult {
     data object Error : MeishiClaimResult
 }
 
-/** 仪表盘卡片上那句话，与 Java 版逐字一致。 */
+/** 仪表盘卡片上那句话。 */
 val MeishiClaimResult.text: String
     get() = when (this) {
         MeishiClaimResult.NoAccount -> "暂无账号"
@@ -79,6 +78,6 @@ val MeishiClaimResult.text: String
         MeishiClaimResult.Error -> "领取异常"
     }
 
-/** 领取失败时卡片右下角换成「去掉的圆圈」，与 Java 版切图标的行为对齐。 */
+/** 领取失败时卡片右下角换成「去掉的圆圈」。 */
 val MeishiClaimResult.isFailure: Boolean
     get() = this == MeishiClaimResult.ServerError || this == MeishiClaimResult.Error

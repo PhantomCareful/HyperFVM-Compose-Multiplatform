@@ -200,8 +200,8 @@ internal fun AppScrollableTabRow(
 }
 
 /**
- * 复刻 miuix [TabRow] 内部的 Tab 宽分配：可用宽度扣掉间距后按 Tab 数均分，再夹在
- * min / max 之间，最后取整到整数像素（对应 miuix 0.9.5-rc01 的 `TabRowConfig.tabWidth()`）。
+ * 复算 miuix [TabRow] 内部的 Tab 宽分配：可用宽度扣掉间距后按 Tab 数均分，再夹在
+ * min / max 之间，最后取整到整数像素。
  * 入参全部用像素口径，结果就是 miuix 实际落在每个 Tab 上的宽度；行宽用
  * 「Tab 数 × 该宽 + 间距的整数像素和」拼出来后，miuix 行内内容宽与行宽分毫不差。
  */

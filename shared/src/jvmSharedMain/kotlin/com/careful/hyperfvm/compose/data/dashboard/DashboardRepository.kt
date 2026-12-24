@@ -34,20 +34,20 @@ import java.time.LocalDate
  * 日氪（每日充值的节日期与默认期）不在 Git 报文里：时间与档位直接读包的
  * `rechargeActivity.xml`，见 [RechargeActivityRepository.dailyPay]；欢乐假期也从
  * 包的 `NewActivityConfigXml.xml` 读时间与本期道具，弹层再去兑换清单里推兑换项
- * 与返场卡片名单，不再依赖 Git 报文里手写的日期与名单。美食大赛同理：
+ * 与返场卡片名单，不依赖 Git 报文里手写的日期与名单。美食大赛同理：
  * 起止时间读同一份入口图标，返场卡片名单从兑换清单里的券兑换奖励里推。
  * 二转打折与结晶强化打折同样只看游戏配置（`compose.xml` / `crystone.xml`），
  * 没有起止时间：保险金落在打折区间内、或与正常价对不上就算在打折。
  *
  * 每个源自己兜底（失败只是它对应的几张卡缺项），所以这里不需要 try：
  * 缺项由界面按 [DashboardStatus.Failed] 显示。月末提醒不在这里：它是一句固定文案，
- * 由卡片自己带着（同 Java 版）。
+ * 由卡片自己带着。
  *
  * 配置包与内容直达各页共用同一份：一次 HEAD 探测确认换没换包，换包才重新下载，
  * 离线时用旧缓存兜底；Git 源仍走 [DashboardBackup] 的本地上次报文。任一来源回退，
  * 结果就标成本地模拟，仪表盘顶部会提示数据可能不准确。
  *
- * 内容直达各页不再自己刷新：这里确认完包后，顺手把已经解析过的那几份配置
+ * 内容直达各页不自己刷新：这里确认完包后，顺手把已经解析过的那几份配置
  * （假期特惠 / 累计充值 / 年活动 / 兑换商店）带着重新解析，二级页与三级页读到的
  * 都是这份新数据。美食大赛、欢乐扭蛋、婚礼、商城抢购与积分商城也在这里跟进：已解析过就按新包重建，
  * 没解析过就顺手预热（与道具表、合集共用仪表盘顶部那张「正在构建数据索引」进度卡）。
@@ -67,8 +67,8 @@ object DashboardRepository {
 
     /** 全量刷新一次，返回值同时写进 [cache]。
      *
-     * [env] 用于拿温馨礼包的账号表与本地备份目录：领取是刷新的一部分，与 Java 版一致——
-     * 每次进页面的自动刷新手动刷新都会顺手把礼包领了。
+     * [env] 用于拿温馨礼包的账号表与本地备份目录：领取是刷新的一部分——
+     * 每次进页面的自动刷新与手动刷新都会顺手把礼包领了。
      */
     suspend fun refresh(env: AppEnv): DashboardSnapshot = withContext(Dispatchers.IO) {
         // 三岛兑换图与营地任务解谜图对时效性要求高，不走数据图整包更新，每次刷新顺手后台同步。
@@ -88,7 +88,7 @@ object DashboardRepository {
         fun packageEntry(name: String): String? = ConfigPackageRepository.entry(packageState, name)
 
         val (merged, luckyEgg) = coroutineScope {
-            // 内容直达各页不再自己刷新：主界面确认包换没换之后，把已经解析过的那几份
+            // 内容直达各页不自己刷新：主界面确认包换没换之后，把已经解析过的那几份
             // 配置跟着重新解析一遍，二级页与三级页读到的就是同一份新数据。
             val contentDirect = async {
                 packageState?.let { ready ->
@@ -130,7 +130,7 @@ object DashboardRepository {
             }
             val newYear = async { DashboardGameSources.newYear(packageEntry("new_year.xml")) }
             val sweetIsland = async { DashboardGameSources.sweetIsland(packageEntry("sweetisland.xml")) }
-            // 二转与结晶打折不再有起止时间：直接从游戏配置里读出正在打折的卡片与档位。
+            // 二转与结晶打折没有起止时间：直接从游戏配置里读出正在打折的卡片与档位。
             val transferDiscount = async {
                 DashboardGameSources.transferDiscount(packageEntry("compose.xml"))
             }
@@ -172,12 +172,12 @@ object DashboardRepository {
 
     /**
      * 日氪：时间与状态直接读官方包的 `rechargeActivity.xml`（`<daily_pay>`），
-     * 不再依赖 Gitee 的日期。
+     * 不依赖 Gitee 的日期。
      *
      * 处在节日活动期时状态按天画「第 n 天 / 共 m 天」；没有活动期的日子游戏用
      * startday=endday=0 的默认期，这时没有起止时间，文案写「每日重置」。
      * 点卡直接进内容直达的日氪页（[DashboardEntry.routeId]）：日期卡、各档奖励
-     * 与兑换清单入口都收在那一页，不再开弹层。
+     * 与兑换清单入口都收在那一页，不开弹层。
      */
     private suspend fun dailyRecharge(packageState: ConfigPackageState?): DashboardEntry? {
         val ready = packageState as? ConfigPackageState.Ready ?: return DashboardEntry(DashboardStatus.Failed)

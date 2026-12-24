@@ -30,7 +30,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  *
  * 形态：天蝎座精灵 → 天蝎座战将；二转暂未开放，只记两个形态。星级曲线（0~16 星），单行攻击力。
  * 技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是「星座碎片」；二转没开放，
- * 分解表只有两个形态行，二转三张凭证是占位图 `card_data_x`（照录 11 行）。食神谱「海鲜烧烤」
+ * 分解表只有两个形态行，二转三张凭证是占位图 `card_data_x`（11 行）。食神谱「海鲜烧烤」
  * 攻击力 +10%、图鉴「攻速提升10%」都参与计算，攻速按帧折算技能表。
  *
  * 真爱结晶：「天蝎座结晶」（0x14900026），「嵌入真爱谱中，可以加强天蝎座的攻击力」→
@@ -101,7 +101,7 @@ internal object ScorpioElfCard : DefenseCard {
     )
 
     // 分解兑换：货币是「星座碎片」。
-    // 二转没开放，这里只有两个形态行，后面接四个技能书与两块凭证；二转三张凭证照录占位图。
+    // 二转没开放，这里只有两个形态行，后面接四个技能书与两块凭证；二转三张凭证为占位图。
     override val decompose: CardDecompose = constellationDecompose(
         currency = "星座碎片",
         forms = forms,

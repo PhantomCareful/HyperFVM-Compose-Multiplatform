@@ -51,7 +51,7 @@ import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/** 4 个动图各自动图速率（1f 为素材原始速度），对应 Java 版 `PLAY_SPEEDS`。 */
+/** 4 个动图各自的播放速率（1f 为素材原始速度）。 */
 private val LuckyPlaySpeeds = listOf(0.5f, 1f, 2f, 4f)
 
 /** 帧序列所在的资源目录（f00.webp ... 与 meta.txt），由 shared 的 composeResources 分发到双端。 */
@@ -74,7 +74,7 @@ private val LuckyFrameScores = intArrayOf(
 private val LuckyStrokeWidth = 5.dp
 private val LuckyStrokeGap = 5.dp
 
-/** 动图圆角半径，对应 Java 版 `CORNER_RADIUS_DP`。 */
+/** 动图圆角半径。 */
 private val LuckyCornerRadius = 25.dp
 
 /** 单次回调最多推进的素材时间：设备卡顿后避免一次跳跃过多帧。 */
@@ -88,7 +88,7 @@ private const val LuckyDefaultFrameDurationMs = 20
 
 /**
  * 帧序列：按素材时间映射到帧，帧位图带 LRU 缓存。
- * 与 Java 版 `FrameSequence` 一致，所有方法仅应在主线程调用。
+ * 所有方法仅应在主线程调用。
  */
 private class LuckyFrameSequence(
     private val frameBytes: List<ByteArray>,
@@ -185,7 +185,7 @@ private fun scoreOfLuckyFrame(frameIndex: Int): Int =
 /** 4 个动图的定格分数是否完全相同。 */
 private fun allLuckyScoresSame(scores: IntArray): Boolean = scores.all { it == scores[0] }
 
-/** 根据总分与 4 个单分数判断结果表情，对应 Java 版 `judgeResultText`。 */
+/** 根据总分与 4 个单分数判断结果表情。 */
 private fun judgeLuckyResult(scores: IntArray, totalScore: Int): String = when {
     totalScore == 20 -> "🤡"
     totalScore == 64 -> "🤑"
@@ -199,7 +199,7 @@ private fun judgeLuckyResult(scores: IntArray, totalScore: Int): String = when {
 
 /**
  * 今日运势页（实用小工具）：4 个海星动图以不同速率播放，
- * 点暂停时按 4 个定格帧算分并展示运势表情，对应 Java 版 `TodayLuckyActivity`。
+ * 点暂停时按 4 个定格帧算分并展示运势表情。
  *
  * 播放速率 0.5f / 1f / 2f / 4f 让 4 张图停在同一素材时间点之外的帧上；
  * 素材时间与播放状态在界面重建（深色切换等）后恢复。
@@ -218,7 +218,7 @@ fun TodayLuckyScreen(onBack: () -> Unit) {
     var frozenFrames by remember { mutableStateOf<IntArray?>(null) }
 
     val seq = sequence
-    // 重建后处于暂停态：用恢复出的素材时间重新定格（Java 版恢复暂停态时同样重算）
+    // 重建后处于暂停态：用恢复出的素材时间重新定格。
     LaunchedEffect(seq, isPlaying) {
         if (seq != null && !isPlaying && frozenFrames == null) {
             frozenFrames = IntArray(frameTimes.size) { i ->
@@ -263,7 +263,7 @@ fun TodayLuckyScreen(onBack: () -> Unit) {
         judgeLuckyResult(scores, totalScore)
     }
     val strokeColor = MiuixTheme.colorScheme.primary
-    // PAD 判定对齐 Java 版 layout-sw600dp：动图从 2×2 变为一行四列
+    // 平板判定（最短边 >= 600dp）：动图从 2×2 变为一行四列
     val isTablet = isTabletLayout()
 
     ScreenScaffold(
@@ -294,7 +294,7 @@ fun TodayLuckyScreen(onBack: () -> Unit) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        // 容器左右边距与 Java 版一致：PAD 20dp、手机 10dp
+                        // 容器左右边距：平板 20dp、手机 10dp
                         .padding(horizontal = if (isTablet) 20.dp else 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -326,7 +326,7 @@ fun TodayLuckyScreen(onBack: () -> Unit) {
                         )
                     }
 
-                    // 动图排布：PAD 一行四列（对齐 Java 版 layout-sw600dp），手机两行两列
+                    // 动图排布：平板一行四列，手机两行两列
                     val frameRows = if (isTablet) {
                         listOf(listOf(0, 1, 2, 3))
                     } else {
@@ -448,7 +448,7 @@ private fun LuckyFrameImage(
 /**
  * 得分描边：形状走 miuix 的 squircle 路径（[addSquircleRect]，与主题预览卡的
  * squircleBorder 同一套画法），但整体画在图片外侧——动图是不透明的白底卡片，
- * 描边画进盒子内部会被图片盖住。按 Java 版的间距向外扩一圈，圆角半径同步外扩，
+ * 描边画进盒子内部会被图片盖住。整体按描边间距向外扩一圈，圆角半径同步外扩，
  * 与图片的圆角保持同心；squircle 不可用时退成同尺寸的圆角矩形。
  */
 @Composable

@@ -136,7 +136,7 @@ internal object BiliLoginApi {
             when {
                 root.optInt("code") == -101 -> SessionState.Expired
                 data?.optBoolean("isLogin") == true -> {
-                    // 活着的会话顺手续一次资料：老版本只存了昵称与 UID，头像靠这里补上。
+                    // 活着的会话顺手续一次资料：本地只存了昵称与 UID 时，头像靠这里补上。
                     readProfile(data)?.let { profile ->
                         BiliAccount.saveProfile(profile.name, profile.mid, profile.avatar)
                     }
@@ -184,8 +184,8 @@ internal object BiliLoginApi {
     /**
      * 扫码确认后的登录 Cookie。
      *
-     * 主途径是 poll 响应头的 Set-Cookie：新版接口扫码成功后就靠它下发整批登录态，
-     * `data.url` 的查询串可能什么都不带（旧版才把 Cookie 塞在查询串里）。
+     * 主途径是 poll 响应头的 Set-Cookie：扫码成功后服务端就靠它下发整批登录态，
+     * `data.url` 的查询串可能什么都不带，也可能附带登录 Cookie。
      * 两条都没有时，再按 `data.url` 访问一次，让服务端把 Cookie 补上。
      */
     private fun loginCookies(

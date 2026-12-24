@@ -26,8 +26,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 极速旋风牛（二转，不需要格子；卡图 id 前缀是 x1132037f）。星级曲线（0~16 星），
  * 只有一条「冷却时间」曲线（[StatKind.Cooldown]）；M / U 没有数据。这张卡不支持技能，
  * 没有转职凭证；分解兑换用生肖卡模板，货币是「生肖宝珠」（本体 8/32/80、一转凭证分解 12、
- * 二转凭证分解 16，4 本技能书是占位图 `card_data_x`；本体首行兑换列照录 42，
- * 一转两张凭证兑换列照录 63、二转三张凭证兑换列照录 84，其余全 0 照录）。
+ * 二转凭证分解 16，4 本技能书是占位图 `card_data_x`；本体首行兑换列为 42，
+ * 一转两张凭证兑换列为 63、二转三张凭证兑换列为 84，其余全 0）。
  * 没有食神谱、图鉴与真爱结晶；转职变化拆进 [traits]。
  *
  * 附加说明保存在 [notes]：只有「能被吹走的老鼠名单」一节，带一张 10 行的 Markdown 表格
@@ -94,7 +94,7 @@ internal object CycloneOxCard : DefenseCard {
     // 该防御卡不支持技能。
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 分解兑换：货币是「生肖宝珠」；技能书是占位图 `card_data_x`，本体首行与凭证的兑换列照录。
+    // 分解兑换：货币是「生肖宝珠」；技能书是占位图 `card_data_x`，本体首行与凭证的兑换列有数值。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

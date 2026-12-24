@@ -111,7 +111,7 @@ private fun categoryItemIndices(categories: List<OddsCategory>): List<Int> {
 }
 
 /**
- * 概率公示合集目录页，对应 Java 版 `OddsDisclosureIndexActivity`：
+ * 概率公示合集目录页：
  * 顶栏下方用 TabRow 分成「宝箱概率」「抽奖概率」两页，页面间也可以左右滑动
  * （[HorizontalPager]）。
  *
@@ -181,7 +181,7 @@ fun OddsDisclosureIndexScreen(onBack: () -> Unit) {
         outerPadding = PaddingValues(0.dp),
         onBack = onBack,
         scrollBehavior = scrollBehavior,
-        // 模糊带与按钮浮起改按列表真实位置现算，不再依赖 miuix 被手势改写的 contentOffset。
+        // 模糊带与按钮浮起按列表真实位置现算，不依赖 miuix 被手势改写的 contentOffset。
         contentScroll = topBarSync,
         actions = {
             // 官方公示来源对两页都适用，放在最前面；目录菜单紧随其后，留在最右。
@@ -307,7 +307,7 @@ private fun BoxDisclosurePage(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             top = padding.calculateTopPadding() + 12.dp,
-            // 底部与 Java 版一致留 150dp，滚到最后一节时标题不会贴死在屏幕最下面。
+            // 底部留 150dp，滚到最后一节时标题不会贴死在屏幕最下面。
             bottom = padding.calculateBottomPadding() + 150.dp,
         ),
     ) {

@@ -135,7 +135,7 @@ internal const val AttackFormulaTips = "攻击力计算公式：\n" +
  *
  * 与攻击力公式分开：攻速不乘倍率，而是把秒换成帧、算「帧数缩减量」再换回秒。
  * 多条加成叠加后的实际表现没有可靠的参考公式（食神谱里就可能同时挂着两条攻速加成），
- * 所以只写「按帧衡量」这一条口径，并注明结果仅供参考，不再给出取整与先后顺序的规则。
+ * 所以只写「按帧衡量」这一条口径，并注明结果仅供参考，不给出取整与先后顺序的规则。
  */
 internal const val AttackSpeedTips = "攻速计算机制：\n" +
     "1.由于游戏帧率为20帧，因此不能直接通过秒数来计算，而是需要转换为帧数。\n" +
@@ -459,7 +459,7 @@ internal fun CardCalculationSheet(
                         },
                         // 长按选中的第二张卡：再叠一层它自己的售后服务。
                         onOpenService = onOpenAmplifierStackService,
-                        // 状态行换成「相加再减 1」的叠加口径，直接报叠加后的倍率。
+                        // 状态行按「相加再减 1」的叠加口径，直接报叠加后的倍率。
                         stackSelfValue = amplifierStackSelfValue,
                     )
                 }
@@ -884,7 +884,7 @@ internal fun crystalLevelValueText(crystal: CardCrystal, level: Int): String {
  * 独立开关小节卡：只有一条开关（如阿斯特神使的「四转攻击力提升」）。
  *
  * 打开后把固定加值叠到星级倍率表每一格上，与食神谱、结晶同一口径；
- * 卡片自己的固定规则只给一份文案，不再按形态细分。
+ * 卡片自己的固定规则只给一份文案，不按形态细分。
  */
 @Composable
 internal fun AmplifyToggleCard(
@@ -916,7 +916,7 @@ internal fun AmplifyToggleCard(
  *
  * 拐卡打开后改用星级表的叠满行（「终转×1.4」「终转叠加两次」），关闭退回「四转倍率」；
  * 攻击卡打开后只给增幅攻击力里补出的「四转/终转」「终转」「一转」列乘倍率，列本身常驻展示。
- * 与其它独立开关一样只给一份文案，不再按形态细分（拐卡这一节本来就只在终转形态出现）。
+ * 与其它独立开关一样只给一份文案，不按形态细分（拐卡这一节本来就只在终转形态出现）。
  */
 @Composable
 internal fun CrossRowBoostCard(
@@ -992,7 +992,7 @@ internal fun StackAmplifyCard(
 
 /**
  * 拐卡槽位：三张独立的卡从上到下一列——当前选中的拐卡与倍率、可横滑的形态 chip 行、拐卡星级滑杆。
- * 增幅类别名由上一层的 [SmallTitle] 承载，顶部卡里不再重复。
+ * 增幅类别名由上一层的 [SmallTitle] 承载，顶部卡里不重复。
  *
  * 不合成一张大卡：轻透磨砂下弹层内容卡（[sheetCardColor]）与 chip 同取 secondaryContainer，
  * chip 叠在大卡里两层同色，边界就看不出来了；拆开后 chip 直接排在弹层底上，一枚一枚各自成卡。
@@ -1020,7 +1020,7 @@ internal fun StackAmplifyCard(
  * ——0 倍会把整条攻击力乘没。
  *
  * 叠加增幅小节（五谷丰登）复用同一套布局，只多一个 [stackSelfValue]：传入后状态行
- * 改成「两张卡倍率相加再减 1」的口径，直接报叠加后的倍率。
+ * 按「两张卡倍率相加再减 1」的口径，直接报叠加后的倍率。
  * 五谷丰登一转 / 二转作为拐卡出现在普通槽位里时，状态行也自动把「叠加增幅」选的
  * 第二张卡算进来（见 [stackedGrainHarvestValue]），与小节里那句互补：小节从第二张卡的角度写算式，
  * 槽位从五谷的角度报叠加后的总和。
@@ -1232,7 +1232,7 @@ private fun AmplifierSlotCard(
  * （[AppCardSummaryAlpha]）——选中换 Important 底色时两行都跟着卡片配套色走，
  * 摘要始终比卡名淡一档。
  *
- * 宽度按内容自适应：短名字窄、长名字宽，不用统一宽度，也不会像旧版那样把名字截成省略号。
+ * 宽度按内容自适应：短名字窄、长名字宽，不用统一宽度，名字完整显示不截断。
  *
  * 「不选」选项也用它：[image] 传数据包里的通用卡位图 `card_data_x`，第二行写「不计入」，
  * 与其它 chip 一样两行，一排 chip 的上下缘才齐平。

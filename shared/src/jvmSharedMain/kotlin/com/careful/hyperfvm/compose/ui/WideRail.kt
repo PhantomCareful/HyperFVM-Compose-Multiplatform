@@ -15,7 +15,7 @@ val LocalRailContentInset = staticCompositionLocalOf<() -> Dp> { { 0.dp } }
 /**
  * 宽屏玻璃侧栏的展开进度（0 = 收起成顶部胶囊，1 = 展开成面板）。
  *
- * 页面顶栏的标题据此淡出：收起后胶囊就是顶栏本身，标题要让位（与 demo 一致）。
+ * 页面顶栏的标题据此淡出：收起后胶囊就是顶栏本身，标题要让位。
  * 只在绘制阶段读，逐帧不重组。
  */
 val LocalRailTitleAlpha = staticCompositionLocalOf<() -> Float> { { 1f } }

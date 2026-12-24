@@ -103,8 +103,7 @@ private const val DefaultErrorTips = "获取 VIP 配置失败，请检查网络�
  *   前者就是上面第二张概览卡，后者就是等级礼包那一节。
  *
  * 顶栏右上角是「VIP成长值计算」入口：输入游戏内的当前成长值，按每日成长值算出
- * 纯靠签到升到后续每一级所需的时间（见 [VipGrowthSheet]）。顶栏原来那行
- * 「VIP 等级与福利一览」的摘要已去掉，给按钮让位。
+ * 纯靠签到升到后续每一级所需的时间（见 [VipGrowthSheet]）。
  *
  * 刷新不在这页：配置换新由主界面刷新带动，这里进入时内存里通常已有数据
  * 就直接渲染；进程被回收过才走磁盘缓存 / 联网兜底。
@@ -306,7 +305,7 @@ private fun LazyListScope.overviewItems(
     itemsReady: Boolean,
 ) {
     item(key = "growth") {
-        // 布局照搬仪表盘的开始 / 结束日期卡：两张概览卡并排、同一行等高。
+        // 布局沿用仪表盘的开始 / 结束日期卡：两张概览卡并排、同一行等高。
         DashboardTimeGrid(
             times = listOf(
                 DashboardTimeLine("所需成长值", level.requiredGrowth.toString()),

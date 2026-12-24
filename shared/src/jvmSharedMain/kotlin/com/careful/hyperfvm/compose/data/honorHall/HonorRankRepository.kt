@@ -39,7 +39,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * 落在最近一个 08:00 之后就认为本期数据已在手，进页零请求；过了 08:00 或手动点刷新才
  * 全量重抓。08:00 之前仍算前一天那一期——用「最近一个 08:00」而不是「今天 08:00」，
  * 否则零点到八点之间「本期」永远是个未来时间点，每次进页都会重抓。
- * 不再发 HEAD 探测文件版本——12 次串行请求换不来比日历更准的判断，
+ * 不发 HEAD 探测文件版本——12 次串行请求换不来比日历更准的判断，
  * 一次抖动还会把整轮判成「已变化」，触发几十秒的误判重抓。
  *
  * 任何一个抓取目标失败（网络抖动或该服没有这一榜）都只是跳过并计数，
@@ -104,7 +104,7 @@ object HonorRankRepository {
     /**
      * 本次进程里已经加载好的榜单。
      *
-     * 六个榜单都在二级页预取，常驻内存才能让进入榜单页时立刻有结果；
+     * 六个榜单都在主界面启动时后台预取，常驻内存才能让进入榜单页时立刻有结果；
      * 单榜约几 MB，六份合计十几 MB，比每次进页读盘（一两百毫秒）划算。
      */
     private val memoryBoards = HashMap<HonorRankKind, HonorRankBoard>()
@@ -113,7 +113,7 @@ object HonorRankRepository {
     private val kindLocks: Map<HonorRankKind, Mutex> =
         HonorRankKind.entries.associateWith { Mutex() }
 
-    /** 内存里已加载的榜单；没有返回 null。不再按 08:00 周期作废，是否过期由版本比对决定。 */
+    /** 内存里已加载的榜单；没有返回 null。 */
     fun cachedBoard(kind: HonorRankKind): HonorRankBoard? = synchronized(memoryLock) { memoryBoards[kind] }
 
     /** 4399 上一轮探测到的区服上限，给筛选弹层显示范围提示。 */
@@ -122,17 +122,17 @@ object HonorRankRepository {
     /** 最近一次有榜单抓取成功的时间（epoch 秒）；0 表示从未成功过。 */
     fun lastUpdatedAt(env: AppEnv): Long = HonorRankCache.readMeta(env)?.updatedAtEpochSecond ?: 0L
 
-    /** 内存或磁盘上的榜单：二级页预取过就直接命中间存，跨进程后首次进入读盘。 */
+    /** 内存或磁盘上的榜单：后台预取过就直接命中内存，跨进程后首次进入读盘。 */
     private fun cachedOnDisk(env: AppEnv, kind: HonorRankKind): HonorRankBoard? {
         synchronized(memoryLock) { memoryBoards[kind] }?.let { return it }
         return HonorRankCache.read(env, kind)?.also { synchronized(memoryLock) { memoryBoards[kind] = it } }
     }
 
     /**
-     * 取一个榜单的完整数据，不再主动联网刷新（刷新由二级页的 [refreshAll] 统一完成）。
+     * 取一个榜单的完整数据，不主动联网刷新（刷新由后台协调器 [HonorRankRefresher] 统一完成）。
      *
-     * 内存或磁盘里有就直接返回；没有才在 [kindLocks] 里等该榜的抓取（首装 / 二级页刷新中）。
-     * [force] 为 true 时跳过两级缓存与版本比对，重新探测并抓取（失败页的重试）。
+     * 内存或磁盘里有就直接返回；没有才在 [kindLocks] 里等该榜的抓取（首装 / 后台刷新中）。
+     * [force] 为 true 时跳过两级缓存，重新探测并抓取（失败页的重试）。
      * 抓取失败抛 [IOException]，调用方保留已有的旧数据并提示。
      */
     suspend fun load(
@@ -154,9 +154,9 @@ object HonorRankRepository {
      * 一次性刷新六个榜单：本期（最近一个 08:00 后）还没成功刷过，或有榜没有缓存时才联网，
      * 否则直接返回，一个请求都不发。
      *
-     * 进入「内容直达」二级页时调用：等用户点进单个榜单时数据已经在手里，
-     * 页面不用再等几十个区服。按榜顺序处理（单榜内部已有 24 路并发），
-     * 不同榜各持一把锁，用户点进已经抓完的榜可以立即拿到结果。
+     * 主界面启动（打开 App 进入仪表盘）就自动调用一次，回到前台 / 回到主界面以及仪表盘
+     * 下拉刷新时再核对：等用户点进单个榜单时数据已经在手里，页面不用再等几十个区服。
+     * 按榜顺序处理（单榜内部已有 24 路并发），不同榜各持一把锁，用户点进已经抓完的榜可以立即拿到结果。
      * [force] 为 true 时无视时间判定全量重抓（手动刷新按钮）。
      * 单个榜失败不会中断其它榜：有旧数据的继续用旧数据，没抓到的记进 [RefreshResult.failedKinds]。
      */
@@ -171,7 +171,7 @@ object HonorRankRepository {
         // 先把磁盘里的旧榜单全部装回内存：刷新期间点进任意榜单都能先看到上次的结果，
         // 不会因为还没轮到这个榜而卡在加载圈上。
         kinds.forEach { cachedOnDisk(env, it) }
-        // 时间驱动：本期刷过就不再联网，只补上还缺缓存的榜（抓失败的下次进页或进三级页会补）。
+        // 时间驱动：本期刷过就不再联网，只补上还缺缓存的榜（抓失败的下次核对或进三级页会补）。
         val refreshedThisPeriod = isFreshThisPeriod(env)
         val targets = if (force) kinds else kinds.filter { !refreshedThisPeriod || cachedOnDisk(env, it) == null }
         if (targets.isEmpty()) {
@@ -200,7 +200,7 @@ object HonorRankRepository {
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                // 保留旧数据；下次进入二级页再试。
+                // 保留旧数据；下次核对或进入三级页再试。
                 failed += kind
             }
         }

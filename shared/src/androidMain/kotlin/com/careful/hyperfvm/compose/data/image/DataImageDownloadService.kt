@@ -24,8 +24,7 @@ import com.careful.hyperfvm.compose.platform.AppLaunchTarget
  * 前台服务保活、通知栏实时进度与暂停/继续/取消按钮、完成态通知。
  * 桌面端不需要这一层，直接把 [LocalDownloadRunner] 装上即可。
  *
- * 与 Java 版 `DownloadService` 的数据图分支对齐；刻意没有迁移 APK 升级包分支，
- * 本工程还没有升级检查功能，等它落地时再按同样结构补。
+ * 只处理数据图下载；APK 升级包下载尚未实现，等升级检查功能落地时再按同样结构补。
  */
 class DataImageDownloadService : Service() {
 
@@ -41,7 +40,7 @@ class DataImageDownloadService : Service() {
         /** 进度与结果共用的通知 id；数据图合集大卡打开时按它撤下完成态通知。 */
         const val NotificationId = 0x1001
 
-        /** 旧的单渠道 id：拆分后删掉，避免设置里残留一个永远收不到通知的条目。 */
+        /** 已废弃的单渠道 id：启动时删掉，避免设置里残留一个永远收不到通知的条目。 */
         private const val LegacyChannelId = "data_image_download"
 
         /** 进度渠道：高重要性才有资格成为 Live Update，但要静音——进度刷新频率太高。 */
@@ -336,7 +335,7 @@ class DataImageDownloadService : Service() {
      * 建好进度与结果两个渠道。
      *
      * 进度要静音（刷新频率高）、结果要出声并悬浮弹出，两者重要性诉求不同，只能拆成两个；
-     * 渠道建好后重要性不可修改，旧版本留下的单渠道直接删掉。
+     * 渠道建好后重要性不可修改，已废弃的单渠道直接删掉。
      */
     private fun ensureChannels() {
         val manager = getSystemService(NotificationManager::class.java)

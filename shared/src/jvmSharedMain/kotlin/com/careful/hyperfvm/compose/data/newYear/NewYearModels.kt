@@ -99,7 +99,7 @@ sealed interface NewYearState {
  * 声望页顶部的说明文案：配置里的截止时间优先，没写时退回活动时间范围。
  *
  * 截止时间两侧的「声望获得」与「奖励领取」两个节点是活动最关键的规则，
- * 因此原文照搬，只把富文本标签去掉（见 [NewYearRepository] 的解析）。
+ * 展示时只去掉富文本标签（见 [NewYearRepository] 的解析）。
  */
 val PopularityRewards.tipsText: String
     get() = deadlineText?.takeIf { it.isNotBlank() }
@@ -134,7 +134,7 @@ private fun epochDateText(epochSecond: Long): String? =
 /**
  * 限时送礼页顶部的说明文案：只讲计入消费的方式。
  *
- * 活动起止时间在页首单独成卡，不再在这里重复。
+ * 活动起止时间在页首单独成卡，这里不重复。
  */
 val LimitedGift.tipsText: String
     get() = description?.takeIf { it.isNotBlank() } ?: "本期活动时间以游戏内为准"

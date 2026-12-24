@@ -135,7 +135,7 @@ private val StarBadgeReferenceWidth = 44.dp
 /**
  * 13 张星级角标，顺序与 `TDTotalPayUI.swf` 里 DefCard 的 defStar 剪辑一致：第 n 张就是 n 级。
  *
- * 游戏里就是在道具图的左上角叠这张图，这里照搬；配置里出现超过 13 级的道具时不叠角标。
+ * 游戏里就是在道具图的左上角叠这张图；配置里出现超过 13 级的道具时不叠角标。
  * 累计充值、周氪、兑换清单、日氪等铺道具卡的页面共用这一份。
  */
 private val StarBadges: List<DrawableResource> = listOf(
@@ -377,7 +377,7 @@ private fun RechargeGrid(
     onItemClick: (RechargeItem) -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        // 宽屏不再拉满整行：每档道具不多，按原始尺寸排成居中一块。
+        // 宽屏不拉满整行：每档道具不多，按原始尺寸排成居中一块。
         val wide = isWideGridLayout()
         // 居中块的可用宽度：标题与道具共用一个上限，超出一行时卡片自动换行。
         val usableWidth = (maxWidth - GridSpacing * 2).coerceAtLeast(RewardCardNaturalWidth)
@@ -568,7 +568,7 @@ internal fun StarBadgedItemIcon(
  * 一张奖品卡：上面一张道具图，下面一行居中写数量（×1 也写）。
  *
  * 配色默认跟绑定与否走：绑定道具（isBind = 1）整卡换成勘误警告那套淡粉底 + 亮红字，
- * 不绑定的用 [accentCardColors]（与 TipsCard 同源），不再另画锁图标；
+ * 不绑定的用 [accentCardColors]（与 TipsCard 同源），不另画锁图标；
  * [emphasized] 为 false 时改用常规 [CardDefaults.defaultColors]，与普通内容卡片一致。
  *
  * [sheetBackground] 为 true 时改用弹层卡底色（[sheetCardColor]），优先于 [emphasized]：

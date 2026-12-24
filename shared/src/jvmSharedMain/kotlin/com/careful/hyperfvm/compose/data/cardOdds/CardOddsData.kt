@@ -5,11 +5,11 @@ import com.careful.hyperfvm.compose.shared.*
 import kotlin.collections.get
 
 /**
- * 强卡成功率计算器的全部静态数据，原样移植自 Java 版 `CardOddsData`。
+ * 强卡成功率计算器的全部静态数据。
  *
  * 概率表按「主卡等级取行、副卡等级取列」，三张表分别对应差卡 / 中卡 / 好卡；
- * 预设表在 Java 版是「标题|主卡|副卡1|副卡1类型|副卡2|副卡2类型|副卡3|副卡3类型|四叶草」
- * 的字符串行，这里在初始化时一次性解析成 [Preset]，省去运行期懒解析。
+ * 预设表用「标题|主卡|副卡1|副卡1类型|副卡2|副卡2类型|副卡3|副卡3类型|四叶草」
+ * 的字符串行，初始化时一次性解析成 [Preset]。
  */
 internal object CardOddsData {
 
@@ -158,7 +158,7 @@ internal object CardOddsData {
         val clover: Int,
     )
 
-    /** 预设组合表：原 Java 版 `Presets` 字符串在初始化时一次性解析。 */
+    /** 预设组合表：字符串在初始化时一次性解析。 */
     val Presets: List<Preset> = listOf(
         "12%|7|5|好卡|不选|好卡|不选|好卡|1级四叶草",
         "20%|5|3|好卡|不选|好卡|不选|好卡|不选",

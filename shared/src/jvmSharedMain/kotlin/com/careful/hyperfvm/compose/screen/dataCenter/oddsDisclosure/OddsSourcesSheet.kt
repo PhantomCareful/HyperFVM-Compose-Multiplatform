@@ -36,7 +36,7 @@ private const val SourcesTips =
  * 列表随数据包分发（`data/odds_sources.json`），官方新增公示帖时改数据即可，
  * 不用发版；数据包没有该表时用 [OddsDataRepository] 里的内置兜底列表。
  * 说明卡在最上面，每条来源是一张可点击的卡，点了直接调起浏览器：
- * 来源列表本身已经说明了要去哪里，不再走「即将前往」确认框。
+ * 来源列表本身已经说明了要去哪里，不走「即将前往」确认框。
  */
 @Composable
 internal fun OddsSourcesSheet(show: Boolean, onDismissRequest: () -> Unit) {

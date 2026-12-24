@@ -133,7 +133,7 @@ val AppSettings.isSlideBackEffective: Boolean
  * - 高级材质开 + 轻透磨砂 → [Default] 「高光描边」栏，[LiquidGlass] / [BouncyGlass] 两档液态玻璃
  * - 高级材质开 + 柔光玻璃 → [Default] 就是 OS4 玻璃胶囊本身，液态玻璃两档照旧可选
  *
- * [Highlight] 与 [Slider] 曾是独立选项，编号保留下来兼容旧设置，
+ * [Highlight] 与 [Slider] 两个编号保留用于兼容旧设置；
  * 新写入只会落 [Default]、[LiquidGlass] 或 [BouncyGlass]。
  */
 object FloatingBarStyle {
@@ -195,7 +195,7 @@ class SettingsStore(env: AppEnv) {
             keyColorIndex = prefs.getInt(KEY_KEY_COLOR, d.keyColorIndex),
             paletteStyle = prefs.getInt(KEY_PALETTE_STYLE, d.paletteStyle),
             colorSpec = prefs.getInt(KEY_COLOR_SPEC, d.colorSpec),
-            // 柔光玻璃不再强制打开高级材质：关掉高级材质后 isGlassStyle 自身回落到轻透磨砂，
+            // 柔光玻璃不强制打开高级材质：关掉高级材质后 isGlassStyle 自身回落到轻透磨砂，
             // 重新打开时恢复存着的「玻璃」，读写都不需要纠偏。
             enableBlur = prefs.getBoolean(KEY_BLUR, d.enableBlur),
             themeStyle = themeStyle,
@@ -204,7 +204,7 @@ class SettingsStore(env: AppEnv) {
             predictiveBack = prefs.getBoolean(KEY_PREDICTIVE_BACK, d.predictiveBack),
             scrollEndHaptic = prefs.getBoolean(KEY_SCROLL_HAPTIC, d.scrollEndHaptic),
             pageUserScroll = prefs.getBoolean(KEY_PAGE_SCROLL, d.pageUserScroll),
-            // 0.9.5 移除了 iOS 风格拦截档，旧值 2 统一落到「默认」。
+            // 拦截档只有 0 / 1，存量取值 2 统一落到「默认」（0）。
             pagerInterceptionMode = prefs.getInt(KEY_PAGER_MODE, d.pagerInterceptionMode).let { if (it == 2) 0 else it },
             navTransitionStyle = prefs.getInt(KEY_NAV_TRANSITION, d.navTransitionStyle),
             navigationBarMode = prefs.getInt(KEY_NAV_MODE, d.navigationBarMode),
@@ -265,12 +265,7 @@ class SettingsStore(env: AppEnv) {
         private const val KEY_CARD_FORM_IMAGE_MODE = "cardFormImageMode"
         private const val KEY_CARD_FORM_CANVAS_MODE = "cardFormCanvasMode"
 
-        /**
-         * 保护锁的存储键。
-         *
-         * 初版用 `contentBiometricAuth` 且默认开启，换键名的同时把默认值改成关闭：
-         * 升级上来的设备（旧键里可能已经写了 true）也会落到新默认，无需额外的迁移分支。
-         */
+        /** 保护锁的存储键，默认关闭。 */
         private const val KEY_BIOMETRIC = "protectLock"
 
         /**

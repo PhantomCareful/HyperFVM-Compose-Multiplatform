@@ -221,12 +221,9 @@ private val ViewerSettleEasing = Easing { t ->
  * （[com.careful.hyperfvm.compose.platform.AppEnv.openImageExternally]，窗口标题用卡片标题），
  * 只有它调不起来时才回退到这里。
  *
- * 为什么从 mojito 迁过来：mojito 是 View 体系（ViewPager + SketchImageView），转场、
- * 手势、生命周期都与 Compose 割裂——「打开顿挫」「转场丢失」「返回手势被抢先」
- * 几个问题都源于这层边界。现在换 Telephoto：图片用它的区域解码
- * （sub-sampling-image 就是 Java 版查看器 subsampling 算法的 Compose 适配，放大后
- * 仍按瓦片解出原图像素），手势用 `Modifier.zoomable`，转场是普通的 Compose 属性
- * 动画，全部在同一棵组合树里，不再有跨体系的状态同步。
+ * 实现：图片用 Telephoto 的区域解码（sub-sampling-image，放大后仍按瓦片解出
+ * 原图像素），手势用 `Modifier.zoomable`，转场是普通的 Compose 属性动画，
+ * 全部在同一棵组合树里。
  *
  * 转场：图片内容按原图比例**等比**缩放，从头到尾与卡片预览区严丝合缝——起点按
  * 卡片实际使用的 Crop + TopCenter 还原（宽扁窗口裁掉图片上下、瘦高窗口裁掉
@@ -241,7 +238,7 @@ private val ViewerSettleEasing = Easing { t ->
  *
  * 原图加载在转场跑到 1/4 时就放行：Telephoto 的瓦片解码在 IO 线程，不会把动画
  * 拖花；但它自己的 base 瓦片是按视图尺寸采样的整图，超长 PNG 要几百毫秒，
- * 不能指望它在转场期间就位（这正是以前「下半截等动画结束才出现」的来源），
+ * 不能指望它在转场期间就位，
  * 所以转场内容交给预热好的整图低清图。占位图一直盖到 base
  * 瓦片**真的画出来**（`isImageDisplayedInFullQuality`）才退场：`isImageDisplayed`
  * 只表示「可以显示了」，此时瓦片往往还在解码，按它撤占位会漏出一瞬间黑底；
@@ -291,8 +288,7 @@ internal fun DataImageViewer(
     val pagerState = rememberPagerState(initialPage = state.startIndex) { items.size }
 
     var showActions by remember { mutableStateOf(false) }
-    // 当前页是否处于放大态：放大后要停掉翻页，横向拖拽全部用于平移图片，
-    // 这也是 mojito（ViewPager）一直以来的行为。
+    // 当前页是否处于放大态：放大后要停掉翻页，横向拖拽全部用于平移图片。
     var zoomedIn by remember { mutableStateOf(false) }
 
     // 转场走完才算「内容就绪」：翻页、点击这些交互从这时开始放开。
@@ -399,7 +395,7 @@ internal fun DataImageViewer(
         }
         closing = true
         // 放大态退出：记下当前页的缩放落位，转场从这块局部起飞。没放大过（或页面
-        // 状态还没就绪）时为 null，转场仍从 fit 矩形起飞，与以往完全一致。
+        // 状态还没就绪）时为 null，转场仍从 fit 矩形起飞。
         closingZoom = pageStates[pagerState.currentPage]?.let { zoomState ->
             val transformation = zoomState.contentTransformation
             if (!transformation.isSpecified) return@let null
@@ -924,7 +920,7 @@ internal fun DataImageViewer(
  * base 瓦片已就绪。
  *
  * 缩放：上限 1.5 倍。`ZoomSpec.maximum` 是相对**原图像素**的倍数，不是相对眼前
- * fit 后的画面：数据图原宽接近 5000，fit 到窄屏只有约 0.19 倍，原先的 4 倍原图
+ * fit 后的画面：数据图原宽接近 5000，fit 到窄屏只有约 0.19 倍，4 倍原图
  * 等于相对初始画面放大到 20 倍以上，到手就是一片马赛克。1.5 倍留了一点超采样
  * 余量，看清原图像素细节够用，双击也不会一下跳到无法定位的深放大。
  *

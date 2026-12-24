@@ -4,8 +4,7 @@ import com.careful.hyperfvm.compose.shared.*
 
 
 /**
- * 秘制佳肴的食神谱卡片，对应 Java 版 `fragment_bottom_sheet_cookery_2_*` 布局与
- * `CookeryBottomSheetFragment_2_*` 的绑定结果（由 `tool/cookery_gen.ps1` 生成，勿手改）。
+ * 秘制佳肴的食神谱卡片（由 `tool/cookery_gen.ps1` 生成，勿手改）。
  */
 internal val CookeryGrade2Cards: List<CookeryCard> = listOf(
     CookeryCard(

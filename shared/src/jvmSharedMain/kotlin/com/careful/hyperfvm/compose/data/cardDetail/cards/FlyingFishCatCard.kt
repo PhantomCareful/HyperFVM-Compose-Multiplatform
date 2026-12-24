@@ -28,7 +28,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 /**
  * 飞鱼喵：生肖卡。
  *
- * 形态：飞鱼喵 → 河滨飞鱼喵 → 深海飞鱼喵。星级曲线（0~16 星，金卡另有 M / U），行标签照录。技能
+ * 形态：飞鱼喵 → 河滨飞鱼喵 → 深海飞鱼喵。星级曲线（0~16 星，金卡另有 M / U）。技能
  * Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」。真爱结晶一栏留空：
  * 没有这张卡的结晶道具。售后服务：投掷物是抛物线，吃投掷增幅而不是平射
  * （[AttackRoutes.SingleLineThrow]）；投掷物不会被反弹，不挂反弹槽。

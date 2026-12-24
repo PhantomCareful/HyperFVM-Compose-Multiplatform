@@ -31,7 +31,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  *
  * 分解兑换用金卡模板：货币是「神谕之石」，本体 4 形态 + 4 本技能书（占位图 `card_data_x`）+
  * 三 / 四 / 终转凭证各 3 张 + 进化凭证（x12101000）；三转凭证分解 16、四转凭证兑换 98、
- * 进化凭证分解 12，其余全 0，均照录。
+ * 进化凭证分解 12，其余全 0。
  *
  * 售后服务：没有攻击力星级表，不挂拐卡槽位、不做攻击力计算。
  *
@@ -103,7 +103,7 @@ internal object BrahmaEnvoyCard : DefenseCard {
     // 该防御卡不支持技能。
     override val skill: CardSkill = CardSkill.Unsupported
 
-    // 分解兑换：货币是「神谕之石」；技能书是占位图 `card_data_x`，兑换列照录。
+    // 分解兑换：货币是「神谕之石」；技能书是占位图 `card_data_x`，兑换列有数值。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,

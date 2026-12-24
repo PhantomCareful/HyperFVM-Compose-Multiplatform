@@ -87,7 +87,7 @@ internal fun popularitySections(rewards: PopularityRewards): List<NewYearSection
  * 日氪的分节：每档标题写「累计充值N点券」，与游戏里档位的说法一致。
  *
  * 日氪页与仪表盘弹层铺的是同一份 `<daily_pay>` 档位表，分节写法也收在这里，
- * 两处不再各写一遍。
+ * 两处共用这一份写法。
  */
 internal fun dailyPaySections(tiers: List<RechargeTier>): List<NewYearSection> =
     tiers.map { tier ->
@@ -120,7 +120,7 @@ internal fun NewYearSectionBlock(
     modifier: Modifier = Modifier,
     sheetBackground: Boolean = false,
 ) {
-    // 标题与道具之间的呼吸位：原来靠列表的项间距，合成一块后自己补。
+    // 标题与道具之间的呼吸位在这里自己补。
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(NewYearSpacing),
@@ -249,7 +249,7 @@ internal fun NewYearRewardList(
                         usableWidth = usableWidth,
                         emphasized = emphasized,
                         onItemClick = onItemClick,
-                        // 窄屏板块自带 12dp 页边；宽屏的居中块按整页宽算，不再缩边。
+                        // 窄屏板块自带 12dp 页边；宽屏的居中块按整页宽算，不缩边。
                         modifier = if (wide) Modifier else Modifier.padding(horizontal = NewYearSpacing),
                     )
                 }

@@ -168,7 +168,7 @@ fun AppBottomSheet(
         }
     }
     // 面板底色与常规 Card 同为 background / surfaceContainer：标记一下“在面板里”，
-    // 面板内的 TipsCard 等内容会换成 sheetCardColor，不再和面板糊成一色。
+    // 面板内的 TipsCard 等内容会换成 sheetCardColor，不会和面板糊成一色。
     val panelContent: @Composable () -> Unit = {
         CompositionLocalProvider(LocalInOverlayPanel provides true) { sheetContent() }
     }
@@ -181,9 +181,8 @@ fun AppBottomSheet(
             onDismissFinished = handleDismissFinished,
             enableNestedScroll = enableNestedScroll,
             renderInRootScaffold = hostInRootScaffold,
-            // 0.9.5-rc01 起默认把标题栏改成覆盖式并在滚动时加渐进模糊头部（内容需要吃
-            // innerPadding）：我们的弹层内容都是普通 Column/LazyColumn，保持原来的占位
-            // 标题栏视觉，与上游 main 随后把默认值改回 false 的方向一致。
+            // 默认的覆盖式标题栏会在滚动时加渐进模糊头部，弹层内容都是普通
+            // Column/LazyColumn，需要保持占位标题栏视觉，因此关掉。
             progressiveBlur = false,
             insideMargin = insideMargin,
             content = { panelContent() },
@@ -271,10 +270,9 @@ enum class AppDialogButtonRole {
  *
  * 柔光玻璃下换成 OS4 的 [GlassDialogButton]：普通 / 破坏性操作用 miuix 的默认半透明
  * tonal 底（onBackground 浅色 15/255、深色 36/255），主操作是实心主色，破坏性操作是
- * 勘误红文字——和 demo 的弹窗按钮一致。之前自定义过一档更深的填充（浅色 31/255、
- * 深色 0.16），实机上比 demo 实很多；用户对照 demo 后要求回到默认的半透明。
+ * 勘误红文字。
  *
- * 轻透磨砂下保持原来的 [TextButton]。
+ * 轻透磨砂下用 [TextButton]。
  */
 @Composable
 fun AppDialogButton(
@@ -290,7 +288,7 @@ fun AppDialogButton(
             AppDialogButtonRole.Primary -> GlassDialogButtonRole.Primary
             AppDialogButtonRole.Destructive -> GlassDialogButtonRole.Destructive
         }
-        // 与 demo 一致：不覆盖 colors，普通 / 破坏性操作直接用 miuix 的默认半透明 tonal。
+        // 不覆盖 colors，普通 / 破坏性操作直接用 miuix 的默认半透明 tonal。
         GlassDialogButton(
             onClick = onClick,
             modifier = modifier,
@@ -322,7 +320,7 @@ fun AppDialogButton(
 /**
  * 玻璃面板上的半透明填充色，柔光玻璃弹层里的内容卡与输入框共用。
  *
- * 取 onBackground 的极低透明度：浅色 15/255、深色 36/255，与 miuix 0.9.5 给
+ * 取 onBackground 的极低透明度：浅色 15/255、深色 36/255，与 miuix 给
  * GlassDialog / GlassBottomSheet 准备的 [GlassTextFieldDefaults] 默认底色同一套算法，
  * 叠在玻璃面板上仍是半透明的，深浅色都跟着主题走。
  */
@@ -354,7 +352,7 @@ fun sheetCardColor(): Color = if (LocalAppSettings.current.isGlassStyle) {
  *
  * 柔光玻璃下直接取 [GlassTextFieldDefaults.textFieldColors]：miuix 给 GlassDialog /
  * GlassBottomSheet 里的输入框准备的就是这套半透明底色与占位色，和弹层里的内容卡同一族。
- * 轻透磨砂下仍是内容卡底色 + [labelColor] 占位色，和之前一致。
+ * 轻透磨砂下是内容卡底色 + [labelColor] 占位色。
  */
 @Composable
 fun sheetTextFieldColors(

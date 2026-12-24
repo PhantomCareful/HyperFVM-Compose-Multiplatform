@@ -65,9 +65,9 @@ class MainActivity : ComponentActivity() {
         // 下载通知要跳回当前 Activity：共享层拿不到这个类，启动时注入一次。
         AppLaunchTarget.activityClass = MainActivity::class.java
 
-        // 下载任务的执行者换成前台服务：需要通知栏进度与暂停/取消按钮。
+        // 下载任务由前台服务执行：需要通知栏进度与暂停/取消按钮。
         DataImageDownloadController.runner = ServiceDownloadRunner(applicationContext)
-        // 批量生成动态图的执行者同样换成前台服务：生成期间在通知栏展示实时进度。
+        // 批量生成动态图同样由前台服务执行：生成期间在通知栏展示实时进度。
         CardAnimGenerateController.runner = ServiceCardAnimGenerateRunner(applicationContext)
 
         // 只在首次创建时读启动参数：配置变更重建时返回栈已从 Bundle 恢复，
@@ -202,7 +202,8 @@ class MainActivity : ComponentActivity() {
         if (!DataImageDownloadController.state.value.isActive) {
             env.dismissBackgroundNotification()
         }
-        // 数据图合集已搬进内容直达：通知点开后落到那张大卡上，各状态与进度都显示在那里。
+        // 数据图合集更新通知跳转到一级页签「内容直达」：
+        // 路由只作为跳转信号，由主框架拦截后退回主界面再翻页。
         pendingRoute.value = Route.HolidayDeals
     }
 }

@@ -99,7 +99,7 @@ internal object MustardCowCard : DefenseCard {
         costImages = listOf("x12257910", "x12257920", "x12257930", "x12257940"),
     )
 
-    // 分解兑换：货币是「生肖宝珠」；兑换列（get_*）照录。
+    // 分解兑换：货币是「生肖宝珠」；兑换列（get_*）有数值。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

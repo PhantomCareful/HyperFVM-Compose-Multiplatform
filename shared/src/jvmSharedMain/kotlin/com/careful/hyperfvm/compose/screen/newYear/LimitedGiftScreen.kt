@@ -67,7 +67,7 @@ private const val DefaultErrorTips = "获取百万消费配置失败，请检查
  * 「累计消费XXXX点券」的分节标题与这一档的道具卡。
  *
  * 页首依次是：理性消费提醒、活动起止时间卡、计入消费的方式与绑定配色说明。
- * 前两样原先在仪表盘的百万消费弹层里；弹层取消后仪表盘的卡片直接点进这一页。
+ * 仪表盘的百万消费卡片直接点进这一页。
  *
  * 道具有绑定也有不绑定，卡片按绑定与否上色（红底 = 绑定），页首单独放一张配色说明。
  * 某些小档有 5 件甚至 6 件道具（同名道具的男款 / 女款各算一件），手机竖屏也是
@@ -135,7 +135,7 @@ fun LimitedGiftScreen(onBack: () -> Unit) {
 
     val gift = state?.config?.limitedGift
     val waves = gift?.waves.orEmpty()
-    // 页首的时间卡：原先在仪表盘的百万消费弹层里，现在搬到这里直接显示，日期取配置的起止时间戳。
+    // 页首的时间卡：直接显示活动起止时间，日期取配置的起止时间戳。
     val times = remember(gift) {
         val start = gift?.startDateText
         val end = gift?.endDateText
@@ -216,7 +216,7 @@ fun LimitedGiftScreen(onBack: () -> Unit) {
                             },
                             header = {
                                 Column(verticalArrangement = Arrangement.spacedBy(NewYearSpacing)) {
-                                    // 理性消费提醒与起止时间原先在仪表盘弹层的顶部，随着弹层一起搬到这一页。
+                                    // 理性消费提醒与活动起止时间。
                                     WarningCard(
                                         text = "适度游戏，理性消费",
                                         outerPadding = PaddingValues(0.dp),

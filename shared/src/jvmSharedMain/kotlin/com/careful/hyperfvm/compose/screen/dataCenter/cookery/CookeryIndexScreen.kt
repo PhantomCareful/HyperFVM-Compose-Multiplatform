@@ -45,7 +45,7 @@ import top.yukonga.miuix.kmp.utils.springAnimateToPage
 private val TabRowVerticalPadding = 6.dp
 
 /**
- * 食神谱合集目录页，对应 Java 版 `CookeryIndexActivity`：
+ * 食神谱合集目录页：
  * 按上等佳肴 / 秘制佳肴 / 极品佳肴分成三页，顶栏下方用 TabRow 横向切换，
  * 页面间也可以左右滑动（[HorizontalPager]）；点卡片进入独立详情页 [Route.CookeryDetail]
  * （不用弹层：miuix 弹层开合期间会盖一层满屏指针拦截层，收起后紧接着的点击会被吞）。
@@ -143,7 +143,7 @@ fun CookeryIndexScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         top = padding.calculateTopPadding() + 12.dp,
-                        // 底部与 Java 版一致留 150dp，滚到列表末尾时内容不会贴死在屏幕最下面。
+                        // 底部留 150dp，滚到列表末尾时内容不会贴死在屏幕最下面。
                         bottom = padding.calculateBottomPadding() + 150.dp,
                     ),
                 ) {

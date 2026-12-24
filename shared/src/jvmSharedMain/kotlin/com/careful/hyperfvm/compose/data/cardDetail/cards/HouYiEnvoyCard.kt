@@ -47,7 +47,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 「平射增幅卡」（图标 x1119015a 洛基神使），挂平射 / 全能 / 反弹三个槽位。
  *
  * 相关卡片：合成材料是两张材料卡的二转形态（奥术法师蛇 / BBQ烤肉大师），
- * 两张都已构建，通过「相关卡片」双向互跳。
+ * 两张通过「相关卡片」双向互跳。
  */
 internal object HouYiEnvoyCard : DefenseCard {
 

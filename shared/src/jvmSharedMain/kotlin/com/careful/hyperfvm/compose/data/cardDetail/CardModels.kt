@@ -95,7 +95,7 @@ internal class FixedAmplifier(
 /**
  * 二维数组的一行：同一行内的候选互斥，只能选一个。
  *
- * 行数就是这张卡能吃几种拐。原表里「莓果点心 / 香料虎 / 塔利亚神使」这种多行值
+ * 行数就是这张卡能吃几种拐。「莓果点心 / 香料虎 / 塔利亚神使」这种多行值
  * 是同一类别的备选，折成一行三个候选；「平射增幅卡 + 五向增幅卡」才是两行。
  *
  * 一个槽位默认只放同一类别的候选；盖亚神使、导弹蛇同时吃投掷增幅与追踪增幅，
@@ -200,7 +200,7 @@ internal class SkillSeries(
 /**
  * 技能数据：技能提升的对象与 Lv0~Lv8 的数值，外加升到下一级所需的技能点。
  *
- * 原表的技能写「该防御卡不支持技能」时用 [Unsupported]；[supported] 为 false，
+ * 技能写「该防御卡不支持技能」时用 [Unsupported]；[supported] 为 false，
  * 「技能数据」版块整块不出现。
  *
  * 单行技能填 [values]；产能卡这类一表多行的技能填 [series]，两者不能同时填写。
@@ -390,7 +390,7 @@ internal class CardCrossRowBoost(
  * 人话解释的一条。
  *
  * 详情页与导出图把 [title] 做成带底色的标签（[com.careful.hyperfvm.compose.ui.TagLabel]），
- * [content] 排在右侧；整句没有冒号时只有正文。原表里「X转后，……」这类按转职阶段解锁的说明，
+ * [content] 排在右侧；整句没有冒号时只有正文。「X转后，……」这类按转职阶段解锁的说明，
  * 把阶段（「一转」「二转」）放进 [title]，剩余部分作正文。
  */
 internal class CardTrait(

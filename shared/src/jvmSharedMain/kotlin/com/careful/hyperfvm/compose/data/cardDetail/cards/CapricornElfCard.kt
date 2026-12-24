@@ -26,7 +26,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 摩羯座精灵：星座卡（炸弹I类/持续型/B.攻击跟随自身）。
  *
  * 形态：只有不转「摩羯座精灵」一个形态；一转 / 二转暂未开放，只记不转形态（分解表 10 行，
- * 未开放的形态与凭证照录占位图 `card_data_x`、数值全 0）。不转对范围内造成巨大冰暴型伤害，
+ * 未开放的形态与凭证为占位图 `card_data_x`、数值全 0）。不转对范围内造成巨大冰暴型伤害，
  * 老鼠持续减速减血，卡片存在一段时间后消失。星级曲线（0~16 星），只有一条攻击力曲线；
  * M / U 没有数据。这张卡不支持技能。凭证一栏留空。分解兑换的货币是「星座碎片」。
  * 没有食神谱、图鉴与真爱结晶（摩羯座结晶尚未上线）。「攻击范围」取自转职说明，「减速」
@@ -86,7 +86,7 @@ internal object CapricornElfCard : DefenseCard {
     override val skill: CardSkill = CardSkill.Unsupported
 
     // 分解兑换：货币是「星座碎片」。一转 / 二转暂未开放，只有不转形态；技能书与凭证
-    // 照录占位图 `card_data_x`，数值全 0（卡片数据里未开放形态的两行占位行不录入）。
+    // 占位图为 `card_data_x`，数值全 0（卡片数据里未开放形态的两行占位行不收录）。
     override val decompose: CardDecompose = constellationDecompose(
         currency = "星座碎片",
         forms = forms,

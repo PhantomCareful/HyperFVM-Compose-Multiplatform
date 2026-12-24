@@ -84,7 +84,7 @@ object BiliAvatar {
         val safeName = baseName
             .filter { it.isLetterOrDigit() || it == '-' || it == '_' }
             .ifEmpty { url.hashCode().toString() }
-        // 文件名带上规格：调大过头像后，上一版 96w 的旧图不会被当成命中继续发虚。
+        // 文件名带上规格，规格不同的缓存互不命中，头像不会因复用低规格缓存而发虚。
         val spec = SpecSuffix.removePrefix("@").substringBefore('.')
         return File(directory(env), "$safeName.$spec.jpg")
     }

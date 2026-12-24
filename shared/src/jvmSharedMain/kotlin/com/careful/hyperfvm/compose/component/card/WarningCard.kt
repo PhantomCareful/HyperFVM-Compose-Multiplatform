@@ -25,8 +25,7 @@ val WarningCardOuterPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom =
 /**
  * 警告卡（WarningCard）：勘误预警等需要醒目红提示的场景，配色见 [warningCardColors]。
  *
- * 名字来自它第一次使用的「勘误警告」卡：淡粉底 + 亮红字，对应 Java 版用
- * `colorErrorContainer` 的那张卡。
+ * 名字来自它第一次使用的「勘误警告」卡：淡粉底 + 亮红字。
  * 概率公示（目录、详情）与食神谱详情的勘误提示共用；卡片默认不跳转，只保留按压反馈，
  * 需要提示的调用方通过 [onClick] 传入动作。
  * [outerPadding] 的约定与 [TipsCard] 一致：已经自带内容边距的容器传 `PaddingValues(0.dp)`

@@ -41,7 +41,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 灵魂三段附加攻击力各一行，三行共用一张表、逐级数值相同；三段都加在唯一一行「攻击力」上
  * （[FusionEffect.PrimarySingleAttack] / [FusionEffect.DeepSingleAttack] /
  * [FusionEffect.SoulSingleAttack]），按品阶滑杆与三个开关叠加。「两个附加总和 / 三个附加总和」
- * 是手动相加的结果，不迁移，界面按开关现算。技能 Lv0~Lv8 共 9 级；技能书沿用怪味鱿鱼那一套。
+ * 是手动相加的结果，界面按开关现算。技能 Lv0~Lv8 共 9 级；技能书沿用怪味鱿鱼那一套。
  * 融合卡没有转职凭证；没有真爱结晶。食神谱「奇境下午茶」攻击力提升15%。过火说明与反弹小节记进
  * [notes]。
  *
@@ -107,7 +107,7 @@ internal object FireShadowStinkySquidCard : DefenseCard {
     )
 
     // 三段附加共用一张表：大标题统一「附加攻击力」，行标签写融合形态；
-    // 「两个附加总和 / 三个附加总和」是手动相加的结果，不迁，界面按开关现算。
+    // 「两个附加总和 / 三个附加总和」是手动相加的结果，界面按开关现算。
     override val fusion: CardFusion = CardFusion(
         listOf(
             FusionSeries(

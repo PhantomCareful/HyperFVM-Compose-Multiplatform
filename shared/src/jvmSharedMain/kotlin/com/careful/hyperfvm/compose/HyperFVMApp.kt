@@ -81,6 +81,9 @@ import com.careful.hyperfvm.compose.platform.supportsExpansionTransition
 import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
 import com.careful.hyperfvm.compose.data.cardDetail.CardLibrary
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankKind
+import com.careful.hyperfvm.compose.data.honorHall.HonorRankRefresher
+import com.careful.hyperfvm.compose.data.image.DataImageStore
+import com.careful.hyperfvm.compose.data.image.DataImageUpdateChecker
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.LocalUpdateSettings
 import com.careful.hyperfvm.compose.data.settings.SettingsStore
@@ -94,8 +97,10 @@ import com.careful.hyperfvm.compose.navigation.MainTabSlots
 import com.careful.hyperfvm.compose.navigation.NavBackStackSaver
 import com.careful.hyperfvm.compose.navigation.Navigator
 import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.platform.LocalRenderWarmup
 import com.careful.hyperfvm.compose.platform.RenderWarmup
 import com.careful.hyperfvm.compose.platform.isRenderWarmupActive
+import com.careful.hyperfvm.compose.platform.rememberAppResumeTick
 import com.careful.hyperfvm.compose.screen.about.AboutScreen
 import com.careful.hyperfvm.compose.screen.about.CoContributorTeamScreen
 import com.careful.hyperfvm.compose.screen.about.OpenSourceLicensesScreen
@@ -135,7 +140,6 @@ import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclos
 import com.careful.hyperfvm.compose.screen.foodContest.FoodContestScreen
 import com.careful.hyperfvm.compose.screen.holidayDeals.DailyRechargeScreen
 import com.careful.hyperfvm.compose.screen.holidayDeals.ExchangeListScreen
-import com.careful.hyperfvm.compose.screen.holidayDeals.HolidayDealsScreen
 import com.careful.hyperfvm.compose.screen.holidayDeals.SingleRechargeScreen
 import com.careful.hyperfvm.compose.screen.holidayDeals.WeeklyRechargeScreen
 import com.careful.hyperfvm.compose.screen.limitShop.LimitShopScreen
@@ -174,6 +178,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
+import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.NavigationRail
 import top.yukonga.miuix.kmp.basic.NavigationRailDefaults
@@ -274,7 +279,7 @@ fun HyperFVMApp(
                 LaunchedEffect(Unit) { DataPackRepository.check(env) }
                 // 本地缺包时的两种流程：
                 // - 运行启动预热（Windows 开高级材质）：启动转场直接以数据包引导页为目标层，
-                //   预热完成后从启动页滑到引导页，不再先露出主界面再推引导页；点「开启新世界」后
+                //   预热完成后从启动页滑到引导页，不会先露出主界面再推引导页；点「开启新世界」后
                 //   引导页右滑退出露出主界面。启动不必等网络与解压；
                 // - 其它情况（Android / Windows 关闭高级材质）：引导页先接管整页，点「开启新世界」
                 //   后主界面再推入。数据包更新仍走主界面里的二级页（Route.DataPackUpdate）。
@@ -898,10 +903,17 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
     val backStack = rememberSaveable(saver = NavBackStackSaver) { navBackStackOf(Route.Main) }
     val navigator = remember(backStack) { Navigator(backStack) }
     // 外部入口指定的页面：入栈后立刻消费掉，重组或旋转都不会让它再跳一次。
+    // 数据图合集更新通知指向一级页签「内容直达」：退回主界面并切到该页签，不入二级页。
     val requestedRoute by pendingRoute.collectAsState()
+    val pendingMainTab = remember { MutableStateFlow<MainTab?>(null) }
     LaunchedEffect(requestedRoute) {
         val route = requestedRoute ?: return@LaunchedEffect
-        navigator.push(route)
+        if (route == Route.HolidayDeals) {
+            navigator.popUntil { it == Route.Main }
+            pendingMainTab.value = MainTab.Tools
+        } else {
+            navigator.push(route)
+        }
         pendingRoute.value = null
     }
     // 从受支持的链接进来：由独立的透明中转页（MeishiLinkReceiverActivity）接手，
@@ -914,7 +926,7 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
     // 角标裁剪与背景变暗固定开启，不提供开关；三档转场只是参数取值不同：
     // 「安卓原生」走 cross 参数，默认与一镜到底走默认参数（一镜到底由展开转场
     // 自己负责运动帧的圆角裁剪，跳过这里的静态裁剪）。
-    // 转场期间的输入拦截保持 demo 默认（关闭）。
+    // 转场期间不拦截输入（关闭）。
     val effects = remember(navCornerRadius, isDark, isCrossActivity, backdropColor) {
         NavDisplayEffects(
             enableCornerClip = true,
@@ -940,7 +952,7 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
         isCrossActivity -> CrossActivityTransition
         else -> NavTransitions.MiuixDefault
     }
-    // 滑动返回是「交互」分组里的开关（默认开启，对应 miuix demo 的 Enable Swipe Back），
+    // 滑动返回是「交互」分组里的开关（默认开启），
     // 方向是物理方向（不做 RTL 镜像），LTR 下左到右、RTL 下右到左；栈底页不可回退，
     // 手势自然不会触发。数据包更新页在栈顶、下载 / 准备进行中时临时关掉（不提供开关）。
     // 这一项只在 Android 端提供：桌面端设置页隐藏了它，但存着的默认值仍是 true，
@@ -977,7 +989,7 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     transition = transition,
                     effects = effects,
                 ) {
-                    entry<Route.Main>(swipeDismiss = swipeBackDirection) { MainShell() }
+                    entry<Route.Main>(swipeDismiss = swipeBackDirection) { MainShell(pendingMainTab) }
                     entry<Route.MeishiWechat>(swipeDismiss = swipeBackDirection) {
                         MeishiWechatScreen(onBack = { navigator.pop() })
                     }
@@ -1114,7 +1126,7 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     entry<Route.CookeryIndex>(swipeDismiss = swipeBackDirection) {
                         CookeryIndexScreen(onBack = { navigator.pop() })
                     }
-                    // 单个食神谱的详情页（原底部弹层）：与卡详情页一样允许叠多层。
+                    // 单个食神谱的详情页：与卡详情页一样允许叠多层。
                     entry<Route.CookeryDetail>(swipeDismiss = swipeBackDirection) { route ->
                         CookeryDetailScreen(image = route.image, onBack = { navigator.pop() })
                     }
@@ -1128,16 +1140,13 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                             onBack = { navigator.pop() },
                         )
                     }
-                    entry<Route.HolidayDeals>(swipeDismiss = swipeBackDirection) {
-                        HolidayDealsScreen(onBack = { navigator.pop() })
-                    }
                     // 美食数据站：整页内嵌网页，页内浏览都在同一个 WebView 里完成。
                     // 横滑返回关掉，横向手势留给 WebView；顶栏固定小标题 + 轻透磨砂、
                     // 标题留空（见 DataStationScreen）。
                     entry<Route.DataStation>(swipeDismiss = NavSwipeDirection.None) {
                         DataStationScreen(onBack = { navigator.pop() })
                     }
-                    // 通用内置浏览器：公会页的网页入口直接进这里，不再弹确认；
+                    // 通用内置浏览器：公会页的网页入口直接进这里，不弹确认；
                     // 与美食数据站一样整页内嵌网页，横滑返回关掉，横向手势留给 WebView。
                     entry<Route.InAppBrowser>(swipeDismiss = NavSwipeDirection.None) { route ->
                         InAppBrowserScreen(
@@ -1232,13 +1241,22 @@ private fun RootPopupHostLayer(content: @Composable BoxScope.() -> Unit) {
  * 一级界面骨架：宽屏留左侧导航栏，窄屏留底部导航栏。
  *
  * 宽屏的玻璃侧栏按 miuix 的约定做成浮层：它铺满整个窗口、画在页面之上，折叠时收成
- * 顶部居中的胶囊。所以宽屏下页面与侧栏不再分列——取样层挂在整窗上，页面也铺满整窗，
+ * 顶部居中的胶囊。所以宽屏下页面与侧栏不分列——取样层挂在整窗上，页面也铺满整窗，
  * 只有页面内容按折叠进度向右让开，翻页时整页才从面板底下滑过（分列的写法下取样层被
  * 挤到侧栏右侧，面板左半采不到底图，会退化成一整块不透明的板，翻页内容也停在侧栏边缘）。
  */
 @Composable
-private fun MainShell() {
+private fun MainShell(pendingMainTab: MutableStateFlow<MainTab?>) {
     val pagerState = rememberPagerState(pageCount = { MainTabSlots.size })
+    val scope = rememberCoroutineScope()
+    // 外部入口（数据图合集更新通知）指定的页签：Pager 挂好后翻过去，翻完立刻消费掉。
+    val requestedTab by pendingMainTab.collectAsState()
+    LaunchedEffect(requestedTab) {
+        val tab = requestedTab ?: return@LaunchedEffect
+        pendingMainTab.value = null
+        val index = MainTabSlots.indexOfFirst { it is MainTabSlot.Fixed && it.tab == tab }
+        if (index >= 0) scope.launch { pagerState.springAnimateToPage(index) }
+    }
     MainShellContent(pagerState)
 }
 
@@ -1254,6 +1272,24 @@ internal fun MainShellWarmup(pagerState: PagerState) {
 @Composable
 private fun MainShellContent(pagerState: PagerState) {
     val settings = LocalAppSettings.current
+    // 数据图合集版本检查：打开 App 进入仪表盘（主界面在前台）时开始，
+    // 切回前台、数据图变更后再查一次，有新版本就在「内容直达」导航项上亮红点；预热舞台不触发网络。
+    val env = LocalAppEnv.current
+    val navigator = LocalNavigator.current
+    val renderWarmup = LocalRenderWarmup.current
+    val resumeTick = rememberAppResumeTick()
+    val atMain = navigator.current() == Route.Main
+    val dataImageRevision by DataImageStore.revision.collectAsState()
+    LaunchedEffect(atMain, resumeTick, dataImageRevision) {
+        if (renderWarmup || !atMain) return@LaunchedEffect
+        DataImageUpdateChecker.refresh(env)
+    }
+    // 荣誉殿堂在打开 App 进入仪表盘时核对本期榜单是否该刷新：本期已刷过不联网，
+    // 未刷过由后台独立抓取（见 HonorRankRefresher），切回前台 / 回到主界面再核对。
+    LaunchedEffect(atMain, resumeTick) {
+        if (renderWarmup || !atMain) return@LaunchedEffect
+        HonorRankRefresher.ensureFresh(env)
+    }
     val isWide = isWideLayout()
     // 顶栏/底栏/侧栏共用的取样层：它挂在内容区上，导航控件必须与内容区是兄弟节点。
     val contentBackdrop = rememberAppBlurBackdrop()
@@ -1304,7 +1340,7 @@ private fun MainShellContent(pagerState: PagerState) {
             }
         }
     }
-    // 收起后胶囊盖住的正是顶栏标题的位置，标题随展开进度淡出（demo 的做法）。
+    // 收起后胶囊盖住的正是顶栏标题的位置，标题随展开进度淡出。
     val railTitleAlpha: () -> Float = remember(glassStyle, railState) {
         { if (glassStyle) railState.progress else 1f }
     }
@@ -1362,7 +1398,7 @@ private fun MainPager(
     val settings = LocalAppSettings.current
     // 跨轴拦截模式下，页面竖向滚动时横向滑动照样能翻页；它接管了全部触摸拖动，
     // 所以原生翻页手势（userScrollEnabled）必须一起关掉，否则两边会抢同一串拖动。
-    // 设置里只保留「默认 / 跨轴拦截」两档；旧版本存下的 iOS 风格值（2）一并落到「默认」。
+    // 设置里只有「默认 / 跨轴拦截」两档；存下的 iOS 风格值（2）按「默认」处理。
     val interceptionMode = PagerInterceptionMode.entries[
         settings.pagerInterceptionMode.coerceIn(0, PagerInterceptionMode.entries.lastIndex),
     ]
@@ -1502,7 +1538,7 @@ private fun MainNavigationRail(pagerState: PagerState) {
     }
 }
 
-/** 柔光玻璃路线：浮层侧栏，内置折叠按钮，收起后变成顶部居中的胶囊（与 demo 一致）。 */
+/** 柔光玻璃路线：浮层侧栏，内置折叠按钮，收起后变成顶部居中的胶囊。 */
 @Composable
 private fun MainGlassNavigationRail(
     pagerState: PagerState,
@@ -1527,9 +1563,21 @@ private fun MainGlassNavigationRail(
  */
 private val DefenseCardBadge: @Composable () -> Unit = { AppNavBadge(CardLibrary.count) }
 
-/** 给一级导航项取角标：目前只有「防御卡」挂了角标，其余版块不显示。 */
-private fun mainTabBadge(slot: MainTabSlot): (@Composable () -> Unit)? =
-    if (slot is MainTabSlot.Fixed && slot.tab == MainTab.DefenseCard) DefenseCardBadge else null
+/**
+ * 一级导航「内容直达」的角标：数据图合集有新版本时亮一个红点（不显示数字），
+ * 更新完成后版本号追平、检查刷新为空，红点自动消失。
+ */
+private val ToolsUpdateBadge: @Composable () -> Unit = {
+    val hasUpdate by DataImageUpdateChecker.hasNewVersion.collectAsState()
+    if (hasUpdate) Badge()
+}
+
+/** 给一级导航项取角标：防御卡显示卡片数量，内容直达按数据图更新状态亮红点，其余不显示。 */
+private fun mainTabBadge(slot: MainTabSlot): (@Composable () -> Unit)? = when {
+    slot is MainTabSlot.Fixed && slot.tab == MainTab.DefenseCard -> DefenseCardBadge
+    slot is MainTabSlot.Fixed && slot.tab == MainTab.Tools -> ToolsUpdateBadge
+    else -> null
+}
 
 /** 柔光玻璃导航栏的导航项，顺序与 [MainTabSlots] 一致；图标用 28dp 的 Glass 集。 */
 private val GlassNavigationItems: List<GlassNavigationItem> =

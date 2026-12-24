@@ -295,14 +295,35 @@ private fun MainShellWarmupHost(pagerState: PagerState) {
             entry<Route.DataPackUpdate> {}
             entry<Route.MeishiWechat> {}
             entry<Route.AnnouncementArchive> {}
-            entry<Route.HolidayDeals> {}
             entry<Route.DailyRecharge> {}
             entry<Route.LimitedGift> {}
             // 设置页上的入口
             entry<Route.Permission> {}
             entry<Route.ThemeSettings> {}
             entry<Route.About> {}
-            // 实用工具页上的入口
+            // 内容直达页上的入口：顶栏查黑系统、七张大卡下全部气泡与工具气泡
+            entry<Route.FraudList> {}
+            entry<Route.WeeklyRecharge> {}
+            entry<Route.SingleRecharge> {}
+            entry<Route.ExchangeList> {}
+            entry<Route.HonorRank> {}
+            entry<Route.Vip> {}
+            entry<Route.CookeryIndex> {}
+            entry<Route.ClothingCollection> {}
+            entry<Route.WingCollection> {}
+            entry<Route.BadgeCollection> {}
+            entry<Route.NecklaceRingCollection> {}
+            entry<Route.Wedding> {}
+            entry<Route.OddsDisclosure> {}
+            entry<Route.DataImageCategory> {}
+            entry<Route.TotalPay> {}
+            entry<Route.LimitShop> {}
+            entry<Route.ScoreShop> {}
+            entry<Route.LuckyEggRewards> {}
+            entry<Route.LuckyEggAwards> {}
+            entry<Route.PopularityReward> {}
+            entry<Route.LuckyDraw> {}
+            entry<Route.ExchangeShop> {}
             entry<Route.TodayLucky> {}
             entry<Route.ResourceCalculator> {}
             entry<Route.CardOddsCalculator> {}

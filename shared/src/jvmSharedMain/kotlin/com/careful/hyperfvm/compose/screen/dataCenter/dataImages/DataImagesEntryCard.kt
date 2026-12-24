@@ -65,8 +65,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 内容直达「数据图合集」大卡要展示的状态，由下载进度、云端清单与本地版本共同决定。
- *
- * 与旧数据图合集页的更新卡是同一套判定，只是展示位置从整页顶部的卡片挪到了大卡的摘要与按钮上。
  */
 sealed interface DataImageEntryStatus {
 
@@ -336,9 +334,11 @@ class DataImageEntryState internal constructor(
  * 建大卡的状态持有者并接管「进页」副作用：
  * - 进页时若下载结果已存在，替用户撤下 promoted ongoing 的通知（与旧合集页一致，只撤进页快照里的那种）；
  * - 进页拉一次云端清单，成功后才能算出「有多少张图需要更新」。
+ *
+ * [autoCheck] 为 false 时跳过上述进页副作用（渲染预热用）。
  */
 @Composable
-fun rememberDataImageEntryState(env: AppEnv): DataImageEntryState {
+fun rememberDataImageEntryState(env: AppEnv, autoCheck: Boolean = true): DataImageEntryState {
     val scope = rememberCoroutineScope()
     val toaster = LocalToaster.current
     val requestPermission = rememberNotificationPermissionRequester()
@@ -354,7 +354,8 @@ fun rememberDataImageEntryState(env: AppEnv): DataImageEntryState {
         val phase = DataImageDownloadController.state.value.phase
         phase == DataImageDownloadState.Phase.Success || phase == DataImageDownloadState.Phase.Failed
     }
-    LaunchedEffect(state) {
+    LaunchedEffect(state, autoCheck) {
+        if (!autoCheck) return@LaunchedEffect
         if (finishedOnEntry) {
             // 桌面端没有通知栏，这一步是空实现。
             env.dismissBackgroundNotification()
@@ -566,8 +567,7 @@ fun DataImageEntryDialogs(state: DataImageEntryState) {
 /**
  * 「二次确认」弹窗。
  *
- * 对应 Java 版 `DialogBuilderManager.showDialogWithCallBack` 的那个布局，
- * 但去掉了标题上方的 emoji 插图，只保留标题、正文和两个按钮。
+ * 「二次确认」弹窗，只保留标题、正文和两个按钮。
  */
 @Composable
 private fun ConfirmDialog(

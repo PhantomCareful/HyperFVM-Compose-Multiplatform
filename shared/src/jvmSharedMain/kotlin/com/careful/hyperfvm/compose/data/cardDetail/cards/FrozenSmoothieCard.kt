@@ -18,7 +18,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 极寒冰沙：普通卡（强力辅助类/冷却&复制&变星/A.冷却类），新增卡片。
+ * 极寒冰沙：普通卡（强力辅助类/冷却&复制&变星/A.冷却类）。
  *
  * 形态：只有不转「极寒冰沙」一个形态；一转 / 二转暂未开放，只记不转形态。星级曲线（0~16 星），
  * 只有一条「冷却时间」曲线（[StatKind.Cooldown]，16 星降到 0 秒）；M / U 没有数据。

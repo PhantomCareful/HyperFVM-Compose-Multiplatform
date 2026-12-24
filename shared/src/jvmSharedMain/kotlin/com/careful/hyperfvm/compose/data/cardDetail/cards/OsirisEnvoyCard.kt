@@ -32,7 +32,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * 图鉴与真爱结晶；转职变化拆进 [traits]，「附加说明」保存在 [notes]。
  *
  * 分解兑换用金卡模板：货币是「神谕之石」，本体 4 形态 + 4 本技能书（x12298210..x12298240）+
- * 三 / 四 / 终转凭证各 3 张 + 进化凭证（x12101f00），18 行全 0，照录。
+ * 三 / 四 / 终转凭证各 3 张 + 进化凭证（x12101f00），18 行全 0。
  *
  * 售后服务：没有攻击力星级表，不挂拐卡槽位、不做攻击力计算。
  *
@@ -133,7 +133,7 @@ internal object OsirisEnvoyCard : DefenseCard {
         ),
     )
 
-    // 分解兑换：货币是「神谕之石」（18 行全 0，照录）。
+    // 分解兑换：货币是「神谕之石」（18 行全 0）。
     override val decompose: CardDecompose = goldenDecompose(
         currency = "神谕之石",
         forms = forms,

@@ -141,11 +141,10 @@ private const val AnnouncementImageTitle = "公告配图"
  * 才渲染，转场期间只显示加载指示器——与查黑详情页同一套做法，避免正文重组
  * 与转场动画抢同一帧预算。
  *
- * 顶栏的入口不再是刷新：公告每次进页面都会自动确认有没有新版，刷新没有单独放的
- * 必要；这里换成「在浏览器中打开原帖」，一点直达，不再二次确认。
+ * 顶栏的入口是「在浏览器中打开原帖」，一点直达，不弹二次确认；公告每次进页面都会
+ * 自动确认有没有新版，不单独放刷新按钮。
  *
- * 解析不了的情况（接口风控、格式不支持）在失败页给「在哔哩哔哩中打开」，
- * 与 Java 版行为一致。
+ * 解析不了的情况（接口风控、格式不支持）在失败页给「在哔哩哔哩中打开」。
  */
 @Composable
 fun AnnouncementScreen(
@@ -272,7 +271,7 @@ fun AnnouncementScreen(
                     padding = padding,
                     announcement = current.announcement,
                     // 动态详情页的标题与发表时间已在顶栏，发布者固定是美食大战老鼠官方，
-                    // 正文开头不再重复这行信息；更新公告与历史专栏没有顶栏信息，照旧保留头部。
+                    // 正文开头不重复这行信息；更新公告与历史专栏没有顶栏信息，照旧保留头部。
                     showHeader = opusId == null,
                     onOpenViewer = { viewer = it },
                 )
@@ -529,7 +528,7 @@ private fun AnnouncementHeader(announcement: Announcement, showHeader: Boolean) 
 @Composable
 private fun AnnouncementTextBlock(block: AnnouncementBlock.Text) {
     // 接口用富文本样式标出了部分加粗（老公告的小标题都这么写），在原文上直接叠样式，
-    // 不再把一段话拆成多个 Text。
+    // 不把一段话拆成多个 Text。
     val content = remember(block) {
         if (block.spans.isEmpty()) {
             AnnotatedString(block.content)

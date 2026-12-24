@@ -4,12 +4,11 @@ import com.careful.hyperfvm.compose.shared.*
 
 
 /**
- * 普通卡（Java 版 `card_data_1` 表）的静态卡表，共 171 张。
+ * 普通卡的静态卡表，共 171 张。
  *
  * 每张卡按 base_name 归并列出全部形态：一行一个 [CardForm]，名字与卡图一一对应，
- * 顺序就是目录页里的显示顺序（也是 Java 版单卡布局里 ImageView 的顺序）。
- * 增删改卡直接改这一段：字母分节、拼音排序、搜索索引都由 [CardCatalog] 自动推导，
- * 不需要再新增任何布局文件或 strings.xml 常量。
+ * 顺序就是目录页里的显示顺序。
+ * 增删改卡直接改这一段：字母分节、拼音排序、搜索索引都由 [CardCatalog] 自动推导。
  *
  * 额外的搜索别名写在 [DefenseCard.keywords]；ICU 读错多音字的卡用 [DefenseCard.pinyin] 纠正。
  */

@@ -23,7 +23,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * 白羊座精灵：星座卡（炸弹II类/瞬爆型/D.冲撞型）。
  *
  * 形态：只有不转「白羊座精灵」一个形态；一转 / 二转暂未开放，只记不转形态（分解表 10 行，
- * 未开放的形态与凭证照录占位图 `card_data_x`、数值全 0）。能力文案照录卡片数据，去掉句尾的
+ * 未开放的形态与凭证为占位图 `card_data_x`、数值全 0）。能力文案按卡片数据原文，去掉句尾的
  * 句号。星级曲线（0~16 星），只有一条「冷却时间」曲线；M / U 没有数据。这张卡不支持技能，
  * 没有转职凭证与转职变化。分解兑换的货币是「星座碎片」。附加说明的召唤时间拆进 [traits]，
  * 贴图丢失的开发备注保存在 [notes]。没有食神谱、图鉴与真爱结晶。
@@ -78,7 +78,7 @@ internal object AriesElfCard : DefenseCard {
     override val skill: CardSkill = CardSkill.Unsupported
 
     // 分解兑换：货币是「星座碎片」。一转 / 二转暂未开放，只有不转形态；技能书与凭证
-    // 照录占位图 `card_data_x`，数值全 0（卡片数据里未开放形态的两行占位行不录入）。
+    // 占位图为 `card_data_x`，数值全 0（卡片数据里未开放形态的两行占位行不收录）。
     override val decompose: CardDecompose = constellationDecompose(
         currency = "星座碎片",
         forms = forms,

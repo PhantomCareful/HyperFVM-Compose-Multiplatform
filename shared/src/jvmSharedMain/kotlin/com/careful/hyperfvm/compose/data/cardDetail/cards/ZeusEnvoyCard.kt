@@ -31,7 +31,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * M / U），「不转攻击力」「三转攻击力」两条曲线分别对应不转与三转及后续形态；「弱离子闪电」
  * 是四转起附带的那一发子弹，归入 [StatKind.Other] 只进星级表展示，不参与增幅计算
  * （与冥神哈迪斯的蓝子弹同口径）。技能 Lv0~Lv8 共 9 级。分解兑换用金卡模板：本体 4 形态 + 4
- * 本技能书 + 三 / 四 / 终转凭证各 3 张 + 进化凭证；进化凭证的图是占位符 `card_data_x`，照录。
+ * 本技能书 + 三 / 四 / 终转凭证各 3 张 + 进化凭证；进化凭证的图是占位符 `card_data_x`。
  * 食神谱与图鉴记在 [cookeries] / [collections]；没有真爱结晶记录。附加说明记进 [notes]；
  * 定身记在人话解释的三转条目里。定身时点的说法自相矛盾（一处写「一转后」，
  * 三转形态的能力与附加说明都写「三转后」），按三转记录。
@@ -157,7 +157,7 @@ internal object ZeusEnvoyCard : DefenseCard {
             DecomposeEntry(image = "x13651090", decompose = 15, exchange = 0),
             DecomposeEntry(image = "x13652090", decompose = 15, exchange = 0),
             DecomposeEntry(image = "x13653090", decompose = 15, exchange = 0),
-            // 进化凭证：图是占位符 `card_data_x`，照录。
+            // 进化凭证：图是占位符 `card_data_x`。
             DecomposeEntry(image = "card_data_x", decompose = 0, exchange = 0),
         ),
     )

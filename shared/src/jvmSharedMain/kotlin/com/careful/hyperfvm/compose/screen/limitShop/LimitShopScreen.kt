@@ -310,7 +310,7 @@ private fun EmptyCategoryState() {
     }
 }
 
-/** 今天不在任何日期段里：整页一句提示，不再画两个空网格。 */
+/** 今天不在任何日期段里：整页一句提示，不画两个空网格。 */
 @Composable
 private fun NoActiveShopState(padding: PaddingValues) {
     Box(

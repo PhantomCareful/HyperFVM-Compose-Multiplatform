@@ -127,7 +127,7 @@ object CatalogRepository {
      * 取图策略版本：0x14 道具改为统一先取 0x24 高清后 +1；套装（14d）与翅膀（14b）
      * 退回 0x14 低清后再 +1。
      *
-     * 拼进就绪标记：旧版装好的合集已经算「就绪」，升版后标记对不上，
+     * 拼进就绪标记：已装好的合集带着旧标记算「就绪」，策略版本一变标记对不上，
      * 下次启动会重新走一遍补图，把还没有的图补下来。
      */
     private const val ImagePolicyVersion = 3
@@ -500,7 +500,7 @@ object CatalogRepository {
     /**
      * 把两张道具表合成条目列表。
      *
-     * 套装 / 翅膀的筛选口径与老版本的离线目录一致：男女款、排除功能道具、
+     * 套装 / 翅膀的筛选口径：男女款、排除功能道具、
      * 按 id 前缀区分合集；服装只要体力大于 20 的套装，翅膀全部收录。
      * 成就徽章按 type 字段筛，见 [buildBadgeItems]；项链戒指按 0x140 段筛，
      * 见 [buildNecklaceRingItems]。
@@ -795,7 +795,7 @@ object CatalogRepository {
         if (!file.exists()) return null
         return runCatching<List<CatalogItem>?> {
             val root = JSONObject(file.readText())
-            // 旧版本写的缓存字段可能不够（如徽章的 effects），当作没有，重新解析重建。
+            // 缓存字段可能不够（如徽章的 effects），当作没有，重新解析重建。
             if (root.optInt("version") != CatalogCacheVersion) return@runCatching null
             // 来源换了（配置包更新 / 数据包更新）：条目可能已经增删，整份重建。
             if (stamp != null && root.optString("stamp") != stamp) return@runCatching null

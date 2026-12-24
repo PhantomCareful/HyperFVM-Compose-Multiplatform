@@ -28,7 +28,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  *
  * 形态：云霞马 → 绵绵云霞马 → 绚丽云霞马。星级曲线（0~16 星）：「不转攻击力」「一转攻击力」
  * 两条曲线分别对应不转与一转及后续形态。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换：
- * 两组数量全是 0（游戏里还没上架），照录 12 行。真爱结晶留空：没有这张卡的结晶道具；
+ * 两组数量全是 0（游戏里还没上架），共 12 行。真爱结晶留空：没有这张卡的结晶道具；
  * 也没有食神谱与图鉴。
  *
  * 售后服务：云雾子弹向前方三行依次喷射、穿透，不可过火、不可反弹；拐卡名单是「喷壶增幅卡」
@@ -112,7 +112,7 @@ internal object CloudHorseCard : DefenseCard {
         costImages = listOf("x12296210", "x12296220", "x12296230", "x12296240"),
     )
 
-    // 分解兑换：两组数量全是 0，照录 12 行。
+    // 分解兑换：两组数量全是 0，共 12 行。
     override val decompose: CardDecompose = zodiacDecompose(
         currency = "生肖宝珠",
         forms = forms,

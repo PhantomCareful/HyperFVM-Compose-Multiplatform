@@ -40,10 +40,10 @@ internal val MeishiSidePadding = 12.dp
 /** 礼包图标的边长：固定 44dp，不裁切，图按原比例缩放后完整地落在方框里。 */
 private val GiftIconSize = 44.dp
 
-/** 账号卡里角色名缺失时的兜底，同 Java 版。 */
+/** 账号卡里角色名缺失时的兜底。 */
 internal const val UnknownPlayerName = "未知角色"
 
-/** 账号卡里区服缺失时的兜底，同 Java 版。 */
+/** 账号卡里区服缺失时的兜底。 */
 internal const val UnknownServerName = "未知区服"
 
 /**
@@ -163,7 +163,7 @@ internal fun MeishiAccountCard(
 }
 
 /**
- * 礼包清单里的一项：左侧标题 + 说明，右侧道具图标，对应 Java 版的整行卡。
+ * 礼包清单里的一项：左侧标题 + 说明，右侧道具图标。
  *
  * 字号同 [MeishiAccountCard]，对齐 BasicComponent；图标固定 44dp，不裁切。
  */

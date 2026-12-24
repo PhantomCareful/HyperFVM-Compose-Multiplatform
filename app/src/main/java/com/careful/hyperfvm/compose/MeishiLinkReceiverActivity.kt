@@ -11,7 +11,7 @@ import com.careful.hyperfvm.compose.platform.AndroidAppEnv
 import com.careful.hyperfvm.compose.screen.meishi.MeishiLinkReceiverScreen
 
 /**
- * 链接接入中转页（透明壳），对应 Java 版的 `MeishiLinkReceiverActivity`。
+ * 链接接入中转页（透明壳）。
  *
  * 系统解析「打开受支持的链接」后启动的是本页而不是主界面：窗口全透明、不画任何背景，
  * 收到链接后直接在来源应用（如微信）的画面上弹出确认弹层，确认 / 取消后立刻 finish，
@@ -21,7 +21,7 @@ import com.careful.hyperfvm.compose.screen.meishi.MeishiLinkReceiverScreen
  * 一旦给窗口铺上主题色，来源应用就会被整块盖住。
  *
  * singleTop 下弹层还开着时又来一条链接会走 onNewIntent，这里有意不作处理：
- * 与 Java 版一致，本页处理完一条就会 finish，先把手上这条处理完更不容易出错。
+ * 本页处理完一条就会 finish，先把手上这条处理完更不容易出错。
  */
 class MeishiLinkReceiverActivity : ComponentActivity() {
 
