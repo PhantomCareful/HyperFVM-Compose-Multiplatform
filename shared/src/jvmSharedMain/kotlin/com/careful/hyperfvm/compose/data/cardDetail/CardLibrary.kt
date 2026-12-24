@@ -51,6 +51,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CandyHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CandyJarCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CannedOxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CapricornElfCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CatBoxCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CatChestCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CatPlateCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CatTeaserCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CauldronSnakeCard
@@ -68,6 +70,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.ChronosEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ClearancePigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ClothoEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CloudHorseCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ClownBoxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoconutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeeCupCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoffeeKettleCard
@@ -89,6 +92,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CuteMeowCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CuteSeahorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CuteTigerPressureCookerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CycloneOxCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DaifukuTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DandanRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DangDangTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DarkEnvoyCard
@@ -226,6 +230,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MokshaFishEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MoleFirecrackerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MoonToadRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MouseCakeAirdropperCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MouseJoyCandyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MouseTrapCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MugwortCakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MusicBoxHorseCard
@@ -266,6 +271,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.PuppetHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.QiaotouNoodleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.QimenHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RedWarmRotatingCoffeeKettleCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ReverseOxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RiceWineBallCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RiegEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RoastChickenCard
@@ -875,6 +881,26 @@ internal object CardLibrary {
      * 一转凭证分解 18、二转凭证分解 24，兑换列全 0 照录），凭证一栏写「无」
      * （不代表没有转职凭证，而是这些转职凭证不能通过威望商店获取），一转变化
      * （死亡造成 5×5 范围 900 灰烬爆炸）拆进人话解释，附加说明保存在小贴士。
+     * 「强力辅助类/变道控制聚怪」的 7 张卡（普通卡泡泡糖 / 猫猫盒 / 猫猫箱 / 小丑盒子 /
+     * 鼠乐宝味觉糖 + 生肖卡逆转牛 / 大福虎）：都没有攻击力星级表、不做攻击力计算、
+     * 不挂拐卡槽位（含战旗马全能槽）；都没有食神谱、图鉴与真爱结晶。泡泡糖三星态、星级表拆
+     * 冷却时间与体力两块、技能「准备时间」（技能书 x12258310..x12258340），按融合卡
+     * 葡萄味软糖的第四张材料卡登记在融合卡前面。猫猫盒 / 猫猫箱 / 小丑盒子只记不转形态
+     * （一转 / 二转暂未开放），星级表都是「体力」（50 → 540）；猫猫盒不支持技能，猫猫箱技能
+     * 「冷却时间」（技能书 x12220a10..x12220a40），小丑盒子的能力文案保留「-儿童节纪念」后缀，
+     * 附加说明的「减速」小节拆进人话解释；三张都没有分解兑换数据，凭证一栏写「无」（不代表
+     * 没有转职凭证，而是这些转职凭证不能通过威望商店获取），附加说明（攻击力50 / 攻击力60）
+     * 保存在小贴士。鼠乐宝味觉糖三星态、星级表是冷却时间、不支持技能、没有分解兑换数据，
+     * 凭证一栏写「无」（不代表没有转职凭证，凭证道具 x13611175 / x13612175 / x13621175 /
+     * x13622175 / x13623175，只是不能通过威望商店获取），转职变化（作用范围 / 一转毒气伤害）
+     * 拆进人话解释。逆转牛与大福虎是生肖卡，星级表都是冷却时间，分解兑换用生肖宝珠
+     * （12 行，兑换列全 0 照录），凭证一栏写「无」（不代表没有转职凭证，而是不能通过威望商店获取）：
+     * 逆转牛三星态、不支持技能，本体分解 2/6/15、一转凭证分解 2、二转凭证分解 3，技能书是
+     * 占位图 `card_data_x` 且全 0，转职变化（作用范围 / 一转附加物理伤害）拆进人话解释，
+     * 附加说明的「说人话」保存在小贴士（凭证道具文案与卡片实际转职不符，按卡片数据录入）；
+     * 大福虎三星态，技能「攻击间隔」（技能书 x12259710..x12259740），本体分解 4/12/30、
+     * 技能书全 0、一转凭证分解 4、二转凭证分解 6，转职变化（作用范围 / 死亡与铲掉伤害）
+     * 拆进人话解释，附加说明保存在小贴士。
      * 「杂项类/吞噬类」的 5 张卡（普通卡汉堡包 / 贪食蛙 / 香辣年糕蟹 + 生肖卡吞噬龙 + 金卡混沌神使）：
      * 星级数据都是「消化时间」，靠消化时间工作，吞噬类没有拐卡数据，不挂拐卡槽位、不做攻击力计算。
      * 香辣年糕蟹与吞噬龙的二转形态是金卡混沌神使的合成材料，三张通过「相关卡片」互跳
@@ -1422,6 +1448,16 @@ internal object CardLibrary {
         CoffeePowderCard, // 咖啡粉
         ScreamingMochaCard, // 尖叫马咖
         PuppetHorseCard, // 傀儡马
+        // 强力辅助类/变道控制聚怪：共 7 张卡，其中泡泡糖紧跟融合卡葡萄味软糖登记（承载类）；
+        // 这里登记其余 6 张（普通卡猫猫盒 / 猫猫箱 / 小丑盒子 / 鼠乐宝味觉糖 + 生肖卡逆转牛 / 大福虎）。
+        // 都没有攻击力星级表、不做攻击力计算、不挂拐卡槽位（含战旗马全能槽），没有食神谱、图鉴与真爱结晶；
+        // 猫猫盒 / 猫猫箱 / 小丑盒子只记不转形态；逆转牛与大福虎分解用生肖宝珠（兑换列全 0 照录）。
+        CatBoxCard, // 猫猫盒
+        CatChestCard, // 猫猫箱
+        ClownBoxCard, // 小丑盒子
+        MouseJoyCandyCard, // 鼠乐宝味觉糖
+        ReverseOxCard, // 逆转牛
+        DaifukuTigerCard, // 大福虎
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包
