@@ -113,6 +113,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.EvilAvocadoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ExplosionDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FenjiHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FirecrackerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.FireflySnakeCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.FireflyWardLanternCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FirePotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FireShadowStinkySquidCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FireworkDragonCard
@@ -224,6 +226,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.NumbingChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.NutStirFryerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.OdenPotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.OdinEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.OilLampCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.OsirisEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.OysterMushroomCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PaiPaiChickenCard
@@ -245,6 +248,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.PomegranateIceBombCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PooDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PoseidonEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PuddingDogCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.PumpkinLanternCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.QiaotouNoodleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.QimenHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.RiceWineBallCard
@@ -763,6 +767,21 @@ internal object CardLibrary {
      * 三张通过「相关卡片」互跳。转职变化（前摇 / 作用范围）拆进人话解释；三张卡「变星机制说明」
      * 原表里用「- 不转 / - 一转」等隔开的小表统一改成 `### X转` 三级标题，表格原文保留；
      * 「附加说明」按 emoji 规则保存在小贴士。三张卡都没有食神谱、图鉴与真爱结晶。
+     * 「强力辅助类/清除场地事件/A.照明（驱散场地迷雾，照亮特定老鼠）」的 5 张卡（普通卡肉松清明粿 /
+     * 油灯 / 南瓜灯 / 防萤草灯笼 + 生肖卡萤火蛇）：肉松清明粿已归在「炸弹II类/触发型/C.生产型」分组，
+     * 这里登记其余 4 张。四张卡都没有攻击力星级表、不做攻击力计算、不挂任何拐卡槽位（含战旗马全能槽）；
+     * 星级表都是冷却时间（萤火蛇另有「火苗单值」一列，只展示、不参与增幅计算）。
+     * 油灯只记不转 / 一转两个形态（二转暂未开放），不支持技能、没有分解兑换数据，带一转凭证
+     * （450×2=900威望，解锁 5 / 10，凭证图 x13611017 / x13612017）；南瓜灯只记不转形态
+     * （一转 / 二转暂未开放），不支持技能、没有凭证与分解数据，13~16 星原表为「∞」（永远不能冷却完成），
+     * 用文本格照录并正常显示「∞」。防萤草灯笼与萤火蛇的技能都是「攻击力」（Lv0~Lv8，300→900），
+     * 只展示原始数值、不安排任何增幅计算（含战旗马）：防萤草灯笼的技能书是 x12260710..x12260740，
+     * 没有凭证与分解数据；萤火蛇是生肖卡，技能书图取自分解表的 x12266110..x12266140，
+     * 没有转职凭证，分解兑换用生肖宝珠（12 行：本体 5/15/39、技能书与兑换列全 0、
+     * 一转凭证分解 5、二转凭证分解 8）。萤火蛇固定每 15 秒产 1/2/2 朵火但不能被炎焱兔增幅，
+     * 不挂产能增幅槽。转职变化（防萤草灯笼 一转重生 / 二转产火卡产量1.3倍；萤火蛇 二转伤害叠加 /
+     * 产火数量每15秒产1/2/2朵）拆进人话解释；附加说明按 emoji 规则保存在小贴士。
+     * 四张卡都没有食神谱、图鉴与真爱结晶。
      * 「杂项类/吞噬类」的 5 张卡（普通卡汉堡包 / 贪食蛙 / 香辣年糕蟹 + 生肖卡吞噬龙 + 金卡混沌神使）：
      * 星级数据都是「消化时间」，靠消化时间工作，吞噬类没有拐卡数据，不挂拐卡槽位、不做攻击力计算。
      * 香辣年糕蟹与吞噬龙的二转形态是金卡混沌神使的合成材料，三张通过「相关卡片」互跳
@@ -1261,6 +1280,15 @@ internal object CardLibrary {
         Anniversary13TimeMachineCard, // 13周年时光机
         ClothoEnvoyCard, // 克洛托神使
         SnakeWineCard, // 蛇蛇酒
+        // 强力辅助类/清除场地事件/A.照明（驱散场地迷雾，照亮特定老鼠）：共 5 张卡，肉松清明粿已归在
+        // 炸弹II类/触发型/C.生产型分组，这里登记其余 4 张（普通卡油灯 / 南瓜灯 / 防萤草灯笼 +
+        // 生肖卡萤火蛇）；都没有攻击力星级表、不做攻击力计算、不挂拐槽位（含战旗马全能槽）；
+        // 防萤草灯笼与萤火蛇的攻击力技能只展示原始数值、不做任何增幅计算；萤火蛇不挂产能增幅槽
+        // （不能被炎焱兔增幅）；南瓜灯 13~16 星「∞」用文本格原样显示。
+        OilLampCard, // 油灯
+        PumpkinLanternCard, // 南瓜灯
+        FireflyWardLanternCard, // 防萤草灯笼
+        FireflySnakeCard, // 萤火蛇
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包

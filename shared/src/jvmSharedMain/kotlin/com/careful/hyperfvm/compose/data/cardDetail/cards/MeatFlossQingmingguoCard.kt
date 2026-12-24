@@ -106,7 +106,7 @@ internal object MeatFlossQingmingguoCard : DefenseCard {
     override val notes: String = """
         ## 附加说明
         - 可照亮全屏迷雾
-        - 该类卡放置和消失都会重置迷雾，例如你用风扇吹走迷雾后放灯，迷雾会再次显现
+        - 该类卡放置和消失都会重置迷雾，例如你用风扇吹走迷雾后再铲掉灯，迷雾会再次显现
     """.trimIndent()
 
     override val relatedCards: List<RelatedCard> = emptyList()
