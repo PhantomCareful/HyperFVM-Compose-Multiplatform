@@ -1,6 +1,7 @@
 package com.careful.hyperfvm.compose.data.cardDetail.cards
 
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
+import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
@@ -10,6 +11,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.FixedAmplifier
 import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
@@ -29,7 +31,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * 没有食神谱、图鉴与真爱结晶；转职变化拆进 [traits]，附加说明保存在 [notes]。
  *
  * 售后服务：这张卡没有攻击力星级表（星级表是冷却时间），技能提升的「攻击力」只展示原始数值、
- * 不做任何增幅计算（也不挂战旗马全能槽），不挂任何拐卡槽位、不做攻击力计算。
+ * 不做任何增幅计算（也不挂战旗马全能槽），自卡不挂任何拐卡槽位、不做攻击力计算。
+ * 二转「圣辉防萤草灯」反过来作为产能增幅卡加入产能增幅槽（[fixedAmplifier]）：
+ * 固定 ×1.3，没有星级倍率曲线，选它时隐藏拐卡星级卡片；它参与产火计算、不做攻击力计算。
  */
 internal object FireflyWardLanternCard : DefenseCard {
 
@@ -56,6 +60,13 @@ internal object FireflyWardLanternCard : DefenseCard {
             stage = CardStage.Second,
             ability = "使周围3×3产火卡，产能数量翻倍",
         ),
+    )
+
+    // 二转「圣辉防萤草灯」作为产能增幅卡：固定 ×1.3，无星级倍率曲线，选它时隐藏拐卡星级卡片。
+    override val fixedAmplifier: FixedAmplifier = FixedAmplifier(
+        category = AmplifierCategory.Production,
+        formIndex = forms.indexOfFirst { it.stage == CardStage.Second },
+        value = 1.3,
     )
 
     override val profile: CardProfile = CardProfile(

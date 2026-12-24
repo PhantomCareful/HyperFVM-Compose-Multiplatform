@@ -69,7 +69,7 @@ internal class CardCrystal(
      * 当前选择下实际生效的火苗产量加值：结晶不可用、没启用、或不是生产型结晶时为 0。
      *
      * 产火类结晶是直接加固定值（0~16 级 +1~+15），不加百分比，也不参与攻击力公式：
-     * 它加在火苗单值上，再乘食谱与炎焱兔倍率（见 [amplifiedProduction]）。
+     * 它加在火苗单值上，再乘食谱与产能增幅卡倍率（炎焱兔 / 防萤草灯笼二转，见 [amplifiedProduction]）。
      */
     fun productionBonusAt(selection: CrystalSelection): Double {
         if (!enabled || !selection.enabled || kind != CrystalKind.Production) return 0.0

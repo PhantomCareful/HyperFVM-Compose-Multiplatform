@@ -9,6 +9,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CherryPuddingCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonWhiskerNoodleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EnergyCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FirePotCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.FireflyWardLanternCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FiveElementSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FlameRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FloatingTeaCard
@@ -78,8 +79,14 @@ internal object AmplifierCards {
         AsterEnvoyCard,
     )
 
-    /** 产能增幅卡。 */
-    val production: List<DefenseCard> = listOf(FlameRabbitCard)
+    /**
+     * 产能增幅卡。
+     *
+     * 炎焱兔按星级表的增幅倍率曲线（0~16 星）；防萤草灯笼只有二转「圣辉防萤草灯」生效，
+     * 固定 ×1.3、不看星级（数据由卡片自己的 [DefenseCard.fixedAmplifier] 给出）。
+     * 组内顺序按 [CardLibrary.cards] 的登记顺序（防萤草灯笼在炎焱兔之前）。
+     */
+    val production: List<DefenseCard> = listOf(FireflyWardLanternCard, FlameRabbitCard)
 
     /**
      * 五向增幅卡。
@@ -151,8 +158,16 @@ internal object AmplifierCards {
             AmplifierCategory.Rebound to rebound,
         ).forEach { (category, cards) ->
             cards.forEach { card ->
-                require(card.blocks.any { it.amplifierCategory == category }) {
+                // 固定倍率拐卡（防萤草灯笼二转）没有倍率块，按 fixedAmplifier 放行并校验形态下标。
+                val hasBlock = card.blocks.any { it.amplifierCategory == category }
+                val fixed = card.fixedAmplifier?.takeIf { it.category == category }
+                require(hasBlock || fixed != null) {
                     "「${card.primaryName}」没有${category.label}的倍率块，分组与卡片数据对不上"
+                }
+                fixed?.let {
+                    require(it.formIndex in card.forms.indices) {
+                        "「${card.primaryName}」的固定倍率形态下标 ${it.formIndex} 越界"
+                    }
                 }
             }
         }

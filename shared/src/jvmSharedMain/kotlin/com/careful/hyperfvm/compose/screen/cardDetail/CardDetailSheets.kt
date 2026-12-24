@@ -143,16 +143,17 @@ internal const val AttackSpeedTips = "攻速计算机制：\n" +
     "由于目前没有任何可供参考的计算公式，因此计算结果可能和实际表现不同，仅供参考。"
 
 /**
- * 产火公式小抄：涉及产能计算的卡（产火卡与炎焱兔），售后服务最顶上挂这一张。
+ * 产火公式小抄：涉及产能计算的卡（产火卡与产能增幅卡：炎焱兔 / 防萤草灯笼二转），售后服务最顶上挂这一张。
  *
  * 与攻击力公式分开：火苗产量是固定加值（结晶 / 援护）先加、百分比（食谱）再乘、
- * 最后乘增幅倍率（炎焱兔），每一步向下取整，与攻击力的内部四段不是同一套链条。
+ * 最后乘产能增幅卡倍率（炎焱兔按星级表，防萤草灯笼二转固定 ×1.3），每一步向下取整，
+ * 与攻击力的内部四段不是同一套链条。
  * 储能卡（烈火虎）没有一轮产量技能行，第 1 步直接用固定单朵值。
  */
 internal const val ProductionFormulaTips = "产火计算公式：\n" +
     "1.火苗单值 = 一轮产量 / 产火朵数（固定产量的储能卡直接用单朵值）。\n" +
-    "2.增幅后火苗单值 = (火苗单值 + 真爱结晶附加 + 金卡援护附加) × 食神谱产量加成 × 炎焱兔增幅倍率。" +
-    "每一步乘法运算都需要对结果向下取整。\n" +
+    "2.增幅后火苗单值 = (火苗单值 + 真爱结晶附加 + 金卡援护附加) × 食神谱产量加成 × 产能增幅卡倍率" +
+    "（炎焱兔 / 防萤草灯笼二转）。每一步乘法运算都需要对结果向下取整。\n" +
     "3.增幅后一轮产量 = 增幅后火苗单值 × 产火朵数。"
 
 /** 图鉴标识图（数据包里的 handbook）：114×55 的横幅，按图片原始像素尺寸显示。 */
@@ -180,7 +181,7 @@ internal val HandbookBadgeHeight = 55.dp
  * 攻击力公式 TipsCard（[AttackFormulaTips]）；纯辅助卡不挂。售后服务里挂着攻速加成的卡
  * 再跟一张攻速计算机制 TipsCard（[AttackSpeedTips]）：攻速按帧算，与攻击力公式不是同一套口径，
  * 叠加后的实际结果没有可靠公式，提示里只说明换帧口径并注明仅供参考。
- * 涉及产火计算的卡（产火卡与炎焱兔）另挂一张产火公式 TipsCard（[ProductionFormulaTips]），
+ * 涉及产火计算的卡（产火卡与产能增幅卡：炎焱兔 / 防萤草灯笼二转）另挂一张产火公式 TipsCard（[ProductionFormulaTips]），
  * 它走的是「固定加值 → 食谱百分比 → 增幅倍率」另一条链条。
  *
  * 攻击卡（管线类的 8 张）在金卡援护之后按增幅类别逐节列出：这张卡能吃的每一类增幅
@@ -231,7 +232,7 @@ internal fun CardCalculationSheet(
     show: Boolean,
     showAttackFormula: Boolean,
     showAttackSpeedFormula: Boolean,
-    /** 涉及产火计算的卡（产火卡与炎焱兔）挂一张产火公式小抄。 */
+    /** 涉及产火计算的卡（产火卡与产能增幅卡：炎焱兔 / 防萤草灯笼二转）挂一张产火公式小抄。 */
     showProductionFormula: Boolean = false,
     sources: List<CalculationSource>,
     enabled: Set<String>,
@@ -1011,6 +1012,10 @@ internal fun StackAmplifyCard(
  *
  * 投掷 / 追踪合并槽（盖亚神使、导弹蛇）沿用同一套布局：两类候选并进同一个槽位、同一排 chip
  * 单选，选中候选按自己的类别进公式（投掷进子弹类、追踪进名单类）。
+ *
+ * 固定倍率拐卡（防萤草灯笼二转，[AmplifierRef.fixedValue] 非 null）只列生效的转职形态：
+ * 选中后隐藏底部拐卡星级卡片（倍率固定 ×1.3，不看星级也不叠拐卡自身加成），
+ * 长按也不打开嵌套售后服务。
  */
 @Composable
 private fun AmplifierSlotCard(
@@ -1031,8 +1036,11 @@ private fun AmplifierSlotCard(
         CardLibrary.cardOf(cardId)?.amplifierBonus(services[cardId] ?: AmplifierAdjustment()) ?: 0.0
     }
     // 当前选中的拐卡与它在这一形态、这一星的数值；没选、或这一档被上限归零时为 null。
-    val current = remember(pick, bonus) {
-        slot.selectedRef(pick)?.let { ref -> amplifierValue(ref, pick, bonus) }
+    val selectedRef = slot.selectedRef(pick)
+    // 固定倍率拐卡（防萤草灯笼二转）：没有星级曲线，隐藏拐卡星级卡片，也不接长按售后服务。
+    val fixed = selectedRef?.fixedValue != null
+    val current = remember(pick, bonus, selectedRef) {
+        selectedRef?.let { ref -> amplifierValue(ref, pick, bonus) }
     }
     // 五谷丰登一转 / 二转还会把「叠加增幅」的第二张五向增幅卡并进来：外层槽位的状态行
     // 直接报叠加后的倍率，与攻击力表里那一路的数值同一口径。
@@ -1149,8 +1157,13 @@ private fun AmplifierSlotCard(
                             )
                         },
                         // 只有选中的那枚才有可调的倍率：没选中的不接长按。
+                        // 固定倍率拐卡没有自身倍率可调，不接长按售后服务。
                         // 长按带上这枚 chip 的形态下标，弹层标题才和选中的形态对得上。
-                        onLongPress = if (selected) ({ onOpenService(slot.category, ref.cardId, index) }) else null,
+                        onLongPress = if (selected && ref.fixedValue == null) {
+                            { onOpenService(slot.category, ref.cardId, index) }
+                        } else {
+                            null
+                        },
                         // 打开弹层时把当前选中的这枚摆到正中央：只定位一次，之后
                         // 用户自己滑动或换选都不打扰。
                         modifier = if (selected) {
@@ -1169,28 +1182,30 @@ private fun AmplifierSlotCard(
                 }
             }
         }
-        // 底部卡：拐卡星级滑杆。
-        AppCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = SheetContentInset)
-                .padding(bottom = SheetCardBottomPadding),
-            cornerRadius = 20.dp,
-            colors = CardDefaults.defaultColors(color = sheetCardColor()),
-        ) {
-            SliderPreference(
-                value = pick.star.toFloat(),
-                onValueChange = { value -> onPickChange(pick.copy(star = value.roundToInt())) },
-                title = "拐卡星级",
-                // 不选拐卡时滑杆禁用。
-                enabled = pick.cardId != null,
-                valueRange = 0f..(starCount - 1).toFloat(),
-                // 两端之外再插 count - 2 个离散档位：普通卡 17 档，金卡 19 档。
-                steps = starCount - 2,
-                // 每档画一个点：金卡末两点即 Max / Ultra。
-                showKeyPoints = true,
-                keyPoints = (0 until starCount).map { it.toFloat() },
-            )
+        // 底部卡：拐卡星级滑杆。固定倍率拐卡没有星级曲线，整张卡隐藏。
+        AnimatedVisibility(visible = !fixed) {
+            AppCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = SheetContentInset)
+                    .padding(bottom = SheetCardBottomPadding),
+                cornerRadius = 20.dp,
+                colors = CardDefaults.defaultColors(color = sheetCardColor()),
+            ) {
+                SliderPreference(
+                    value = pick.star.toFloat(),
+                    onValueChange = { value -> onPickChange(pick.copy(star = value.roundToInt())) },
+                    title = "拐卡星级",
+                    // 不选拐卡时滑杆禁用。
+                    enabled = pick.cardId != null,
+                    valueRange = 0f..(starCount - 1).toFloat(),
+                    // 两端之外再插 count - 2 个离散档位：普通卡 17 档，金卡 19 档。
+                    steps = starCount - 2,
+                    // 每档画一个点：金卡末两点即 Max / Ultra。
+                    showKeyPoints = true,
+                    keyPoints = (0 until starCount).map { it.toFloat() },
+                )
+            }
         }
     }
 }
@@ -1455,15 +1470,17 @@ internal fun amplifierStateText(
     val ref = slot.selectedRef(pick) ?: return unselectedAmplifierText(slot)
     val card = CardLibrary.cardOf(ref.cardId) ?: return unselectedAmplifierText(slot)
     val form = card.formOf(pick)
-    // 金卡拐卡的 Max / Ultra 直接写档位名，其余写「Lv16」这种。
-    val head = "${StarLevel.of(pick.star).starText}·${form.stage.label}"
+    // 固定倍率拐卡（防萤草灯笼二转）不看星级，只写形态阶段；其余金卡拐卡的
+    // Max / Ultra 直接写档位名，0~16 星写「Lv16」这种。
+    val fixed = ref.fixedValue != null
+    val head = if (fixed) form.stage.label else "${StarLevel.of(pick.star).starText}·${form.stage.label}"
     if (current == null) {
         // 形态本身没有这一项（樱桃布丁的反弹增伤只有二转有）：说清楚，别当成上限问题。
         val row = card.amplifierBlock(ref.category)?.rows?.rowAtStage(form.stage)
         return if (row == null) "$head：这一形态没有${ref.category.label}" else "$head：这一档已超过上限，不生效"
     }
     val value = formatStatNumber(current)
-    val extra = if (bonus == 0.0) "" else "，含拐卡自身加成 ${formatStatNumber(bonus)}"
+    val extra = if (fixed || bonus == 0.0) "" else "，含拐卡自身加成 ${formatStatNumber(bonus)}"
     return when (ref.category.lane) {
         AmplifierLane.Rebound -> "$head：反弹增伤 +$value$extra"
         // 全能增幅的数值是附加比例（0.76 即额外 76%），直接写原小数，不换算成百分比。

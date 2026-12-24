@@ -71,6 +71,25 @@ internal class AmplifierRef(
     val category: AmplifierCategory,
     /** 限定生效的形态下标；为空表示该拐的全部形态都能增幅本卡。 */
     val forms: List<Int> = emptyList(),
+    /**
+     * 固定倍率：非 null 时这一候选直接按这个值入公式，不看星级、不叠拐卡自身加成；
+     * 候选只列 [forms] 限定的形态（如防萤草灯笼二转固定 ×1.3），界面据此隐藏拐卡星级卡片。
+     * null 表示照旧按拐卡自己的星级表与售后服务算倍率。
+     */
+    val fixedValue: Double? = null,
+)
+
+/**
+ * 固定倍率增幅：这张卡某个形态作为增幅卡时，不看星级、不叠拐卡自身加成的固定倍率。
+ *
+ * [formIndex] 是生效形态在 [DefenseCard.forms] 里的下标，只有这一个形态能当拐；
+ * [value] 是固定倍率（1.3 即 ×1.3）。目前只有防萤草灯笼二转「圣辉防萤草灯」：
+ * 使周围 3×3 产火卡产量 ×1.3，星级表里没有对应的增幅倍率曲线，所以由数据模型直接给出。
+ */
+internal class FixedAmplifier(
+    val category: AmplifierCategory,
+    val formIndex: Int,
+    val value: Double,
 )
 
 /**
@@ -595,6 +614,15 @@ internal interface DefenseCard {
      * null 表示这张卡没有固定形态攻击力。
      */
     val fixedAttack: List<Double>? get() = null
+
+    /**
+     * 固定倍率增幅（目前只有防萤草灯笼二转）：有这一项的卡不必在星级表里挂倍率块，
+     * 作为增幅卡时按 [FixedAmplifier.value] 固定计算、不看星级。
+     *
+     * 分组校验（[AmplifierCards]）与产能槽（[productionSlot]）按它放行，并只列生效形态；
+     * 界面选中它时隐藏拐卡星级卡片、不接长按售后服务。null 表示这张卡没有固定倍率增幅。
+     */
+    val fixedAmplifier: FixedAmplifier? get() = null
 
     /** 可用增幅来源，一行 = 一个互斥类别。 */
     val amplifierSlots: List<AmplifierSlot>

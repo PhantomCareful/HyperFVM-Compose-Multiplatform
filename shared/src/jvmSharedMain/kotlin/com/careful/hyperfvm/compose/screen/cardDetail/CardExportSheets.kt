@@ -413,6 +413,9 @@ private fun ExportCarryCard(carry: CardCarry, selection: CarrySelection, attack:
  *
  * 页面里 chip 是一整排横滑的候选，导出图只打印当前选中的那一枚（没选则打印「不选」），
  * 并让它与其他卡片一样撑满整栏宽度；选中态与页面同一套强调色。
+ *
+ * 固定倍率拐卡（防萤草灯笼二转）没有星级曲线：状态行不写星级、也不打印拐卡星级卡片，
+ * 只留状态行与形态 chip 两张卡。
  */
 @Composable
 private fun ExportAmplifierSlotCard(
@@ -423,7 +426,10 @@ private fun ExportAmplifierSlotCard(
     val bonus = pick.cardId?.let { cardId ->
         CardLibrary.cardOf(cardId)?.amplifierBonus(services[cardId] ?: AmplifierAdjustment())
     } ?: 0.0
-    val current = slot.selectedRef(pick)?.let { ref -> amplifierValue(ref, pick, bonus) }
+    val selectedRef = slot.selectedRef(pick)
+    // 固定倍率拐卡（防萤草灯笼二转）：没有星级曲线，导出图不打印拐卡星级卡片。
+    val fixed = selectedRef?.fixedValue != null
+    val current = selectedRef?.let { ref -> amplifierValue(ref, pick, bonus) }
     val ownStack = pick.cardId?.let { services[it]?.stack }
     val stackResult = pick.cardId?.let { CardLibrary.cardOf(it) }?.let { card ->
         current?.let { value -> card.stackedGrainHarvestValue(pick, value, ownStack) }
@@ -453,25 +459,28 @@ private fun ExportAmplifierSlotCard(
             BasicComponent(title = stateText)
         }
         ExportSelectedAmplifierChip(slot = slot, pick = pick)
-        AppCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = ContentSidePadding)
-                .padding(bottom = 10.dp),
-            cornerRadius = 20.dp,
-            colors = CardDefaults.defaultColors(color = sheetCardColor()),
-        ) {
-            SliderPreference(
-                value = pick.star.coerceIn(0, starCount - 1).toFloat(),
-                onValueChange = {},
-                title = "拐卡星级",
-                // 不选拐卡时滑杆禁用。
-                enabled = pick.cardId != null,
-                valueRange = 0f..(starCount - 1).toFloat(),
-                steps = (starCount - 2).coerceAtLeast(0),
-                showKeyPoints = true,
-                keyPoints = (0 until starCount).map { it.toFloat() },
-            )
+        // 固定倍率拐卡没有星级曲线：星级卡片整张不打印。
+        if (!fixed) {
+            AppCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = ContentSidePadding)
+                    .padding(bottom = 10.dp),
+                cornerRadius = 20.dp,
+                colors = CardDefaults.defaultColors(color = sheetCardColor()),
+            ) {
+                SliderPreference(
+                    value = pick.star.coerceIn(0, starCount - 1).toFloat(),
+                    onValueChange = {},
+                    title = "拐卡星级",
+                    // 不选拐卡时滑杆禁用。
+                    enabled = pick.cardId != null,
+                    valueRange = 0f..(starCount - 1).toFloat(),
+                    steps = (starCount - 2).coerceAtLeast(0),
+                    showKeyPoints = true,
+                    keyPoints = (0 until starCount).map { it.toFloat() },
+                )
+            }
         }
     }
 }

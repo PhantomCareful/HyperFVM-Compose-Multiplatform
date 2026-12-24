@@ -13,12 +13,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.LineSectionTitle
@@ -53,7 +58,7 @@ private val ExportWideRowHeight = StatTableRowHeight
 private val ExportWideLabelDetailMaxSize = 12.sp
 private val ExportWideLabelDetailMinSize = 9.sp
 
-/** 宽屏表格行头标题的缩字下限：与页面数据表表头的缩字下限一致。 */
+/** 宽屏表格行头标题与列头卡文字（LvX、分解物品名）的缩字下限：与页面数据表表头的缩字下限一致。 */
 private val ExportWideLabelTitleMinSize = 12.sp
 
 /** 分解兑换块表每块并排的物品列数：金卡 18 项分 3 块、星座 / 生肖 12 项分 2 块。 */
@@ -97,16 +102,19 @@ internal fun ExportStatsSection(
     card.decompose?.let { ExportDecomposeSection(it) }
 }
 
-/** 星级数据一节：列数据与页面同源（含攻击力路线与品阶体力附加），只把表格换成不分块的静态排版。 */
-@Composable
-private fun ExportStarSection(
+/** 星级表的列数据与可见等级：导出渲染与「各种数据」列宽测量共用同一份推导。 */
+private class ExportStarTable(val levels: List<Int>, val columns: List<StatColumn>)
+
+/**
+ * 星级表的全部列：列数据与页面同源（含攻击力路线与品阶体力附加），
+ * 攻击力路线补出的「增幅攻击力」列接在卡片自己的数据列后面。
+ */
+private fun exportStarTable(
     card: DefenseCard,
     amplifyBonus: Double,
     inputs: AttackInputs,
     fusionSelection: FusionSelection,
-) {
-    StatSectionTitle("星级数据")
-    card.starTableWarning?.let { warning -> WarningCard(text = warning) }
+): ExportStarTable {
     val blocks = card.blocks
     val fusion = card.fusion
     val levels = visibleLevels(blocks, StarLevel.Count)
@@ -136,12 +144,70 @@ private fun ExportStarSection(
             detail = series.detail,
         )
     }
+    return ExportStarTable(levels = levels, columns = columns)
+}
+
+/** 星级数据一节：列数据与页面同源（含攻击力路线与品阶体力附加），只把表格换成不分块的静态排版。 */
+@Composable
+private fun ExportStarSection(
+    card: DefenseCard,
+    amplifyBonus: Double,
+    inputs: AttackInputs,
+    fusionSelection: FusionSelection,
+) {
+    StatSectionTitle("星级数据")
+    card.starTableWarning?.let { warning -> WarningCard(text = warning) }
+    val table = exportStarTable(card, amplifyBonus, inputs, fusionSelection)
     ExportLevelTable(
-        columns = columns,
-        levels = levels,
+        columns = table.columns,
+        levels = table.levels,
         levelHeader = "星级",
         levelCell = { level, modifier -> StatStarCell(StarLevel.of(level), modifier) },
     )
+}
+
+/**
+ * 导出图「各种数据」列的逻辑宽度：由星级数据表决定。
+ *
+ * 星级数据最多有 19 个等级列，每格按导出字号（title4 Medium）实测最长数值，
+ * 再加上文字留白与最小格宽；整列宽 = 版心留白 + 左侧行头列 + 各等级数据格 + 格子间距。
+ * 星级表不需要那么宽时不低于 [ExportStatsColumnWidth]，保证技能表与分解表仍排得开；
+ * 没有星级数据或卡还没就绪时同样退回 [ExportStatsColumnWidth]。
+ *
+ * 测量固定用 1x 密度、1 倍字体缩放，与导出图自身「固定 3x、不随系统字体缩放」的口径一致。
+ */
+@Composable
+internal fun rememberExportStatsColumnWidth(
+    card: DefenseCard?,
+    amplifyBonus: Double,
+    inputs: AttackInputs,
+    fusionSelection: FusionSelection,
+): Dp {
+    if (card == null || card.blocks.isEmpty()) return ExportStatsColumnWidth
+    val textMeasurer = rememberTextMeasurer()
+    val fontSize = MiuixTheme.textStyles.title4.fontSize
+    return remember(card, amplifyBonus, inputs, fusionSelection, fontSize) {
+        val table = exportStarTable(card, amplifyBonus, inputs, fusionSelection)
+        val baseDensity = Density(1f, 1f)
+        // 数值格实际用常规字重渲染，按更宽的 Medium 量宽就同时覆盖两者。
+        val style = TextStyle(fontSize = fontSize, fontWeight = FontWeight.Medium)
+        val widest = table.columns.flatMap { it.values }.maxOfOrNull { text ->
+            textMeasurer.measure(
+                text = text,
+                style = style,
+                maxLines = 1,
+                softWrap = false,
+                density = baseDensity,
+            ).size.width
+        } ?: 0
+        val cellWidth = (with(baseDensity) { widest.toDp() } + StatCellTextPadding * 2)
+            .coerceAtLeast(StatCellMinWidth)
+        val tableWidth = StatsSidePadding * 2 +
+            ExportWideLabelWidth +
+            cellWidth * table.levels.size +
+            ExportWideCellGap * table.levels.size
+        tableWidth.coerceAtLeast(ExportStatsColumnWidth)
+    }
 }
 
 /** 品阶数据一节：与页面一致，展示卡片自己的原始曲线，不叠售后服务里的加值。 */
@@ -378,13 +444,18 @@ private fun ExportWideSkillLevel(level: Int, image: String?) {
             )
             Spacer(modifier = Modifier.width(4.dp))
         }
+        val titleSize = MiuixTheme.textStyles.title4.fontSize
         Text(
             text = "Lv$level",
-            fontSize = 12.sp,
+            fontSize = titleSize,
             fontWeight = FontWeight.Medium,
             color = MiuixTheme.colorScheme.onSurfaceContainer,
             maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+            autoSize = TextAutoSize.StepBased(
+                minFontSize = ExportWideLabelTitleMinSize,
+                maxFontSize = titleSize,
+                stepSize = 0.5.sp,
+            ),
         )
     }
 }
@@ -486,15 +557,20 @@ private fun ExportWideDecomposeItemCell(
                 contentDescription = name,
                 contentScale = ContentScale.Fit,
             )
+            val titleSize = MiuixTheme.textStyles.title4.fontSize
             Text(
                 text = name,
                 modifier = Modifier.padding(start = 5.dp),
-                fontSize = 13.sp,
+                fontSize = titleSize,
                 fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = ExportWideLabelTitleMinSize,
+                    maxFontSize = titleSize,
+                    stepSize = 0.5.sp,
+                ),
             )
         }
     }

@@ -58,7 +58,8 @@ internal val ExportColumnGap = 16.dp
 /** 「基本资料」有两列时的总宽度：左列到人话解释之前，右列从人话解释开始到基本资料结束。 */
 internal val ExportBaseColumnWidth = ExportSideColumnWidth * 2 + ExportColumnGap
 
-/** 「各种数据」列的逻辑宽度：宽屏布局最多要在一行里排下 19 个星级列与 9 个技能等级列。 */
+/** 「各种数据」列的最小 / 兜底逻辑宽度：宽屏布局至少要在一行里排下 9 个技能等级列与 6 个分解物品列；
+ * 星级列很多时由星级表实测结果撑宽（见 [rememberExportStatsColumnWidth]）。 */
 internal val ExportStatsColumnWidth = 1040.dp
 
 /** 顶部水印的图标与文字规格：miuix 主色圆角底 + 白色字标本体，与启动页 / 关于页的 logo 同一套视觉。 */
@@ -86,14 +87,18 @@ internal fun exportBaseColumnWidth(card: DefenseCard): Dp =
  * 售后服务只看有没有可调计算项，与页面右上角入口同一口径（[hasCalculationItems]）；
  * 公式小抄只是已有项目之后的附加提示，不单独撑起一列。
  */
-internal fun exportCanvasWidth(card: DefenseCard, calculationSources: List<CalculationSource>): Dp {
+internal fun exportCanvasWidth(
+    card: DefenseCard,
+    calculationSources: List<CalculationSource>,
+    statsColumnWidth: Dp = ExportStatsColumnWidth,
+): Dp {
     val baseWidth = exportBaseColumnWidth(card)
     val serviceWidth = if (card.hasCalculationItems(calculationSources)) {
         ExportColumnGap + ExportSideColumnWidth
     } else {
         0.dp
     }
-    return baseWidth + ExportColumnGap + ExportStatsColumnWidth + serviceWidth
+    return baseWidth + ExportColumnGap + statsColumnWidth + serviceWidth
 }
 
 /**
@@ -102,7 +107,7 @@ internal fun exportCanvasWidth(card: DefenseCard, calculationSources: List<Calcu
  * 与页面里两个版块不同，这里不使用 `LazyColumn`、不读取窗口尺寸，也不挂任何跳转回调：
  * 内容一次性铺开，由离屏渲染器按实际高度测量后画到一张 PNG 上。
  * 基本资料与售后服务沿用手机竖屏宽度，基本资料第二列没内容时只占一列；
- * 中间「各种数据」栏按宽屏布局排布（数据横向展开）。
+ * 中间「各种数据」栏按宽屏布局排布（数据横向展开），列宽 [statsColumnWidth] 由星级表决定。
  * 整张长图最上方是一条完全不透明的顶部水印（左侧 App 图标与名称，右侧数据来源与数据库版本）。
  * 售后服务当前的全部选择都直接体现在组件状态里（开关的 checked、滑杆的位置），
  * 没启用的部分同样完整展示。
@@ -126,6 +131,7 @@ internal fun CardExportContent(
     goldenSupportSelection: GoldenSupportSelection,
     carrySelection: CarrySelection,
     carryAttack: Int,
+    statsColumnWidth: Dp = ExportStatsColumnWidth,
 ) {
     val hasService = card.hasCalculationItems(calculationSources)
     val baseColumnWidth = exportBaseColumnWidth(card)
@@ -150,7 +156,7 @@ internal fun CardExportContent(
                 )
             }
             Spacer(modifier = Modifier.width(ExportColumnGap))
-            Column(modifier = Modifier.width(ExportStatsColumnWidth)) {
+            Column(modifier = Modifier.width(statsColumnWidth)) {
                 ExportStatsSection(
                     card = card,
                     amplifyBonus = amplifyBonus,

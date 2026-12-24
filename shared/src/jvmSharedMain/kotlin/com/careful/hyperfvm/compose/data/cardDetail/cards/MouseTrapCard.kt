@@ -14,6 +14,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
+import com.careful.hyperfvm.compose.data.cardDetail.StatUnit
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
 import com.careful.hyperfvm.compose.data.cardDetail.stars
@@ -25,7 +26,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * 星级曲线（0~16 星），只有一条「准备时间」曲线；M / U 没有数据。这张卡不支持技能，
  * 没有分解兑换数据；转职凭证按价格与解锁层数拆分（一转凭证 550×2、二转凭证 2400×3）。
  * 没有食神谱、图鉴与真爱结晶；转职变化拆进 [traits]，[notes] 留空。
- * 「准备时间」不是冷却时间，不吃冷却减免，归入 [StatKind.Other] 只作展示。
+ * 「准备时间」不是冷却时间，不吃冷却减免，归入 [StatKind.Other] 只作展示；数值以秒计，
+ * 单独标 [StatUnit.Seconds]，星级表展示时在值后补「秒」。
  *
  * 售后服务：没有攻击力星级表，不挂拐卡槽位、不做攻击力计算。
  */
@@ -78,6 +80,7 @@ internal object MouseTrapCard : DefenseCard {
                         7.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0, 1.0,
                         0.5,
                     ),
+                    valueUnit = StatUnit.Seconds,
                 ),
             ),
         ),

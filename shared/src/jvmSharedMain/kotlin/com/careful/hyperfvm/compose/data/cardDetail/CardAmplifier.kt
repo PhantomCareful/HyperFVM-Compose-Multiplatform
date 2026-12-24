@@ -41,7 +41,10 @@ internal data class AmplifierPick(
     val cardId: String? = null,
     /** 选中的拐卡形态下标（[DefenseCard.forms]）；null 表示最后一种形态（转职后）。 */
     val formIndex: Int? = null,
-    /** 选中的星级：0~16；金卡拐卡多出 Max / Ultra 两档（17、18），普通卡 [starLevelCount] 停 17 档。 */
+    /**
+     * 选中的星级：0~16；金卡拐卡多出 Max / Ultra 两档（17、18），普通卡 [starLevelCount] 停 17 档。
+     * 固定倍率拐卡（防萤草灯笼二转）不看这一档。
+     */
     val star: Int = 0,
     /**
      * 档位增幅是否计入倍率（欧若拉神使的跨行增幅、弗雷神使与塔利亚神使的叠加增幅）。
@@ -169,6 +172,9 @@ internal fun AmplifierRef.allowedFormIndices(card: DefenseCard): List<Int> =
  * 带档位增幅开关的拐卡（欧若拉神使 / 弗雷神使 / 塔利亚神使终转）按 [AmplifierPick.crossRowBoost]
  * 在两行倍率之间选。
  *
+ * 固定倍率拐卡（[AmplifierRef.fixedValue] 非 null，如防萤草灯笼二转）在形态校验通过后
+ * 直接返回固定值，不看星级、不叠 [bonus]；固定值为 0 时同样按不生效处理。
+ *
  * [bonus] 是这张拐卡自己的售后服务算出来的倍率加值，按行内叠加份数逐份加
  * （[StatRow.copies]），与星级表的增幅口径一致。
  *
@@ -177,9 +183,11 @@ internal fun AmplifierRef.allowedFormIndices(card: DefenseCard): List<Int> =
  */
 internal fun amplifierValue(ref: AmplifierRef, pick: AmplifierPick, bonus: Double = 0.0): Double? {
     val card = CardLibrary.cardOf(ref.cardId) ?: return null
-    val rows = card.amplifierBlock(ref.category)?.rows ?: return null
-    // 槽位限定了形态的拐卡（丰饶神三转起才能增幅多向类卡）：更早的形态这一路不生效。
+    // 槽位限定了形态的拐卡（丰饶神三转起才能增幅多向类卡、防萤草灯笼只限二转）：更早的形态这一路不生效。
     if ((pick.formIndex ?: card.forms.lastIndex) !in ref.allowedFormIndices(card)) return null
+    // 固定倍率拐卡：不看星级、不叠拐卡自身加成，直接按固定值入公式。
+    ref.fixedValue?.let { return if (it == 0.0) null else it }
+    val rows = card.amplifierBlock(ref.category)?.rows ?: return null
     val form = card.formOf(pick)
     // 欧若拉神使（跨行加成叠满 1.4 倍）、弗雷神使（叠加两次、三份相加）与塔利亚神使
     // （叠加一次、两份相加）的终转加成在星级表里各自单独占一行，开关在「叠满行」与
@@ -222,7 +230,7 @@ internal fun List<AmplifierSlot>.inFormulaOrder(): List<AmplifierSlot> =
  * 这张卡的售后服务是否涉及攻击力计算：自己走攻击路线（或挂了攻击类拐槽），或会作为攻击拐参与别人的计算。
  *
  * 涉及的卡在售后服务弹层最顶上挂一张攻击力公式 TipsCard；纯辅助卡（减速、产火这类）
- * 两层身份都没有，不挂。产能槽（炎焱兔）单独走 [affectsProductionCalculation]：
+ * 两层身份都没有，不挂。产能槽（炎焱兔 / 防萤草灯笼二转）单独走 [affectsProductionCalculation]：
  * 它改的是火苗产量，不是攻击力，不能因为挂着槽位就误挂攻击力小抄。
  */
 internal val DefenseCard.affectsAttackCalculation: Boolean
@@ -232,7 +240,7 @@ internal val DefenseCard.affectsAttackCalculation: Boolean
 
 /**
  * 这张卡的售后服务是否涉及产能（火苗产量）计算：挂着产能增幅槽的产火卡，
- * 或作为产能增幅卡本身（炎焱兔）。
+ * 或作为产能增幅卡本身（炎焱兔 / 防萤草灯笼）。
  *
  * 涉及的卡在售后服务弹层最顶上挂一张产火公式 TipsCard。
  */
@@ -738,14 +746,24 @@ internal fun universalSlot(): AmplifierSlot = AmplifierSlot(
 )
 
 /**
- * 产能增幅槽：只放炎焱兔。
+ * 产能增幅槽：炎焱兔与防萤草灯笼二转任选其一（按 [CardLibrary.cards] 登记顺序）。
  *
- * 产火卡的「火苗产量」吃产能增幅：炎焱兔按倍率乘在火苗单值上（向下取整，再乘朵数），
+ * 产火卡的「火苗产量」吃产能增幅：炎焱兔按倍率乘在火苗单值上（向下取整，再乘朵数）；
+ * 防萤草灯笼只限二转「圣辉防萤草灯」、固定 ×1.3（不看星级与拐卡自身加成，界面隐藏拐卡星级卡片）；
  * 与攻击力公式不是同一套口径，由 [ProductionInputs] 单独结算。
  * 储能产火里的烈火虎也挂这个槽位，但只用于人话解释的「单朵XX」增幅（不算一轮总产量）；
  * 特殊型（地心火栗 / 花火龙这类）产量记在星级上，只展示原始数据，不挂槽位。
  */
 internal fun productionSlot(): AmplifierSlot = AmplifierSlot(
     category = AmplifierCategory.Production,
-    candidates = AmplifierCards.production.map { AmplifierRef(it.id, AmplifierCategory.Production) },
+    candidates = AmplifierCards.production.map { card ->
+        val fixed = card.fixedAmplifier?.takeIf { it.category == AmplifierCategory.Production }
+        AmplifierRef(
+            cardId = card.id,
+            category = AmplifierCategory.Production,
+            // 固定倍率拐卡只列生效的那一个形态；其余卡为空 = 全部形态。
+            forms = fixed?.let { listOf(it.formIndex) }.orEmpty(),
+            fixedValue = fixed?.value,
+        )
+    },
 )

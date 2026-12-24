@@ -34,7 +34,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 附加说明保存在 [notes]。
  *
  * 售后服务：火苗单值星级表只作展示，不参与增幅计算；固定每 15 秒产 1/2/2 朵火，
- * 不能被炎焱兔增幅，不挂产能增幅槽；技能提升的「攻击力」只展示原始数值、
+ * 不能被产能增幅卡（炎焱兔 / 防萤草灯笼二转）增幅，不挂产能增幅槽；技能提升的「攻击力」只展示原始数值、
  * 不做任何增幅计算（也不挂战旗马全能槽）；星级表没有攻击力曲线、不做攻击力计算、
  * 不挂任何拐卡槽位。
  */
@@ -163,7 +163,7 @@ internal object FireflySnakeCard : DefenseCard {
 
     override val relatedCards: List<RelatedCard> = emptyList()
 
-    // 固定每 15 秒产 1/2/2 朵火，不能被炎焱兔增幅，不挂产能增幅槽；也没有攻击力星级表：
+    // 固定每 15 秒产 1/2/2 朵火，不能被产能增幅卡增幅，不挂产能增幅槽；也没有攻击力星级表：
     // 不挂任何拐卡槽位（含战旗马全能槽），也不做攻击力计算。
     override val amplifierSlots: List<AmplifierSlot> = emptyList()
 }

@@ -1,6 +1,7 @@
 package com.careful.hyperfvm.compose.screen.cardDetail
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.Dp
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierAdjustment
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSelection
 import com.careful.hyperfvm.compose.data.cardDetail.AttackInputs
@@ -58,7 +59,8 @@ private const val MaxFusionTierImage = 16
  *
  * 主题固定为浅色，但跟随用户设置的主题样式：开了 Monet 的走 Monet 浅色，
  * 否则走 miuix 静态浅色；高斯模糊与界面缩放都关掉，保证不同设备上排版一致。
- * 画布宽度按卡片实际要画的列换算（见 [exportCanvasWidth]），输出无损 PNG；
+ * 画布宽度按卡片实际要画的列换算（见 [exportCanvasWidth]），其中「各种数据」列宽由星级表决定（[statsColumnWidth]）；
+ * 输出无损 PNG；
  * 结果落在缓存目录的 `card_exports` 下，每次导出顺手清理 24 小时前的旧图。
  *
  * 组合前先把所有会出现的图片并行解码进 [PackImages] 缓存：`PackImage` 首次组合
@@ -88,6 +90,7 @@ internal suspend fun exportCardImage(
     goldenSupportSelection: GoldenSupportSelection,
     carrySelection: CarrySelection,
     carryAttack: Int,
+    statsColumnWidth: Dp = ExportStatsColumnWidth,
 ): File? {
     warmUpExportImages(card, calculationSources)
     val monet = settings.colorMode in COLOR_MODE_MONET_SYSTEM..COLOR_MODE_MONET_DARK
@@ -108,7 +111,7 @@ internal suspend fun exportCardImage(
             if (file.isFile && file.lastModified() < expireBefore) file.delete()
         }
     }
-    val canvasWidth = exportCanvasWidth(card, calculationSources)
+    val canvasWidth = exportCanvasWidth(card, calculationSources, statsColumnWidth)
     val ok = renderer.render(
         widthPx = (canvasWidth.value * ExportDensity).toInt(),
         density = ExportDensity,
@@ -146,6 +149,7 @@ internal suspend fun exportCardImage(
                     goldenSupportSelection = goldenSupportSelection,
                     carrySelection = carrySelection,
                     carryAttack = carryAttack,
+                    statsColumnWidth = statsColumnWidth,
                 )
             }
         }

@@ -52,6 +52,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StarLevel
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
+import com.careful.hyperfvm.compose.data.cardDetail.StatUnit
 import com.careful.hyperfvm.compose.data.cardDetail.StatValue
 import com.careful.hyperfvm.compose.data.cardDetail.amplified
 import com.careful.hyperfvm.compose.data.cardDetail.amplifiedProductionAt
@@ -80,11 +81,11 @@ private val StatLevelWidth = 72.dp
 /** 单元格之间的横向 / 纵向间隙：每个数据格单独一张卡，用缝隙把格子分开。 */
 internal val StatCellGap = 8.dp
 
-/** 量格子宽度时在最长内容两侧预留的留白，避免文字贴着卡片边缘。 */
-private val StatCellTextPadding = 10.dp
+/** 量格子宽度时在最长内容两侧预留的留白，避免文字贴着卡片边缘（导出图按同一口径定宽）。 */
+internal val StatCellTextPadding = 10.dp
 
-/** 格子最小宽度：内容都很短时也不至于窄得太碎。 */
-private val StatCellMinWidth = 64.dp
+/** 格子最小宽度：内容都很短时也不至于窄得太碎（导出图按同一口径定宽）。 */
+internal val StatCellMinWidth = 64.dp
 
 /** 星级 / 技能表用 title4（18sp）字号，行高与表头相应加高。 */
 internal val StatTableHeaderHeight = 40.dp
@@ -159,7 +160,8 @@ internal val SkillRowHeight = DecomposeImageSize + BasicComponentInsideMargin * 
  * 品阶表展示的是这张卡自己的原始曲线，不重复叠加。
  *
  * [inputs] 是攻击力列的全部输入：食神谱 / 图鉴、真爱结晶、金卡援护与拐卡数值。
- * [productionInputs] 是产火增幅列的全部输入：火苗产量加成、真爱结晶、金卡援护与炎焱兔倍率。
+ * [productionInputs] 是产火增幅列的全部输入：火苗产量加成、真爱结晶、金卡援护与
+ * 产能增幅卡倍率（炎焱兔 / 防萤草灯笼二转）。
  * [fusionSelection] 是品阶小节当前的开关与档位：葡萄味软糖的星级表体力列靠它
  * 叠上深度融合 / 灵魂融合选出来的附加体力。
  */
@@ -623,6 +625,10 @@ internal class StatColumn(
  * （[attackIntervalReduction]）只作用在攻击间隔行，冷却时间减免（[cooldownReduction]）
  * 只作用在冷却时间行，都是按秒直接减。
  *
+ * 时间 / 间隔类数值（[StatRow.valueUnit] 为 [StatUnit.Seconds]，默认跟随行类别）在数字格
+ * 末尾补「秒」——冷却时间、攻击间隔、产火间隔，以及归入 [StatKind.Other] 但以秒计的
+ * 准备时间；承受时长以分钟计（[StatBlock.unit]）、文案格（「∞」）与缺数据格（「—」）不补。
+ *
  * [fusionHealthBonus] 按路取产品阶选中的体力附加：[StatRow.fusionHealth] 非空的体力行
  * 把它加在每一格上（先加附加、再乘食神谱的体力倍率）；标了 [StatRow.healthDrainPerSecond]
  * 的承受时长行再按棉花体力折算（体力 ÷ 每秒伤害，上限 [CottonLifetimeMinutes] 分钟）。
@@ -675,6 +681,8 @@ internal fun buildColumns(
             // 已由调用方按攻击力公式算好（含真爱结晶与战旗马全能增幅）。
             val attackBonus = if (row.fusionAttack) fusionAttackBonus(row) else 0.0
             val drain = row.healthDrainPerSecond
+            // 时间 / 间隔类数值展示时在值后补「秒」：默认跟随行类别，准备时间单独标 Seconds。
+            val seconds = row.valueUnit == StatUnit.Seconds
             StatColumn(
                 title = title,
                 values = levels.map { level ->
@@ -686,7 +694,8 @@ internal fun buildColumns(
                         val minutes = (cotton.value + cottonBonus) * healthScale / drain / 60.0
                         formatStatNumber(round(minutes.coerceAtMost(CottonLifetimeMinutes) * 100) / 100)
                     } else if (reduction > 0.0 && value is StatValue.Num) {
-                        formatStatNumber((value.value - reduction).coerceAtLeast(0.0))
+                        formatStatNumber((value.value - reduction).coerceAtLeast(0.0)) +
+                            if (seconds) SecondsUnitSuffix else ""
                     } else {
                         statText(
                             value = value,
@@ -697,6 +706,7 @@ internal fun buildColumns(
                             healthBonus = healthBonus,
                             attackScale = attackFactor,
                             attackBonus = attackBonus,
+                            seconds = seconds,
                         )
                     }
                 },
@@ -978,6 +988,21 @@ private const val CooldownSkillTitle = "冷却时间"
 /** 技能表头写「攻击间隔」时，图鉴的攻速加成才作用在这一列上。 */
 private const val AttackIntervalSkillTitle = "攻击间隔"
 
+/** 时间 / 间隔类数值后面的单位字：只在展示层补，原始数据与计算都保持纯秒数。 */
+private const val SecondsUnitSuffix = "秒"
+
+/**
+ * 技能表的这一列是不是以秒计的时间 / 间隔数据。
+ *
+ * 单行技能看表头（标题写「时间」「间隔」），多行技能看行标签（「减伤时间」「攻击间隔」等）；
+ * 「减伤次数」这类计数的列虽然与「减伤时间」同表，但不是时间，不补「秒」。
+ */
+private fun isTimeSkillColumn(skill: CardSkill, label: String): Boolean {
+    if (label.contains("次数")) return false
+    return label.contains("时间") || label.contains("间隔") ||
+        skill.title.contains("时间") || skill.title.contains("间隔")
+}
+
 /**
  * 技能数据一节：等级做左侧固定列，右侧按行排开技能数值、产火增幅列与技能点，
  * 与星级表同一套单元格语言；技能点数据完整时，表下方再补一张总计卡。
@@ -1103,6 +1128,9 @@ private fun productionSkillHeader(label: String): ProductionSkillHeader? {
 /**
  * 技能表的全部列：每行技能数值一列（冷却时间叠减免、攻击间隔叠攻速），
  * 一轮产量行后面紧跟一列增幅后的火苗产量，最后是技能点列。
+ *
+ * 时间 / 间隔类列（[isTimeSkillColumn]：冷却时间、持续时间、准备时间、各类间隔等）
+ * 的数字格末尾补「秒」；增幅产量列、技能点列与「次数」列不补，文案 / 缺数据格保持原样。
  */
 internal fun skillColumns(
     skill: CardSkill,
@@ -1123,6 +1151,8 @@ internal fun skillColumns(
         val isAttackInterval = row.label.contains(AttackIntervalSkillTitle) ||
             skill.title.contains(AttackIntervalSkillTitle)
         val speeds = if (isAttackInterval) attackSpeeds else emptyList()
+        // 时间 / 间隔类列：数字格末尾补「秒」，次数列与产量列不补。
+        val seconds = isTimeSkillColumn(skill, row.label)
         // 一轮产量行：第一行写产量类型，第二行只写形态。
         val productionHeader = productionSkillHeader(row.label)
         add(
@@ -1132,16 +1162,18 @@ internal fun skillColumns(
                 values = row.values.map { value ->
                     when {
                         speeds.isNotEmpty() && value is StatValue.Num ->
-                            formatStatNumber(attackInterval(value.value, speeds))
+                            formatStatNumber(attackInterval(value.value, speeds)) +
+                                if (seconds) SecondsUnitSuffix else ""
                         reduction > 0.0 && value is StatValue.Num ->
-                            formatStatNumber((value.value - reduction).coerceAtLeast(0.0))
-                        else -> statText(value)
+                            formatStatNumber((value.value - reduction).coerceAtLeast(0.0)) +
+                                if (seconds) SecondsUnitSuffix else ""
+                        else -> statText(value, seconds = seconds)
                     }
                 },
                 amplified = reduction > 0.0 || speeds.isNotEmpty(),
             ),
         )
-        // 一轮产量行后面紧跟增幅列：单值加结晶 / 援护、乘食谱与炎焱兔倍率后的一轮产量。
+        // 一轮产量行后面紧跟增幅列：单值加结晶 / 援护、乘食谱与产能增幅卡倍率（炎焱兔 / 防萤草灯笼二转）后的一轮产量。
         if (row.productionCopies != null) {
             add(
                 SkillColumn(
@@ -1372,6 +1404,7 @@ private fun StatRow.hasValueAt(index: Int): Boolean {
  * 自身叠加走开关的卡（雪球兔）的倍率不进星级表，补在增幅攻击力列上（见 [attackSeries]）。
  * [attackBonus] 是标了 fusionAttack 的攻击力行（脆心死神大炮的「物理伤害」行）
  * 按攻击力公式算好的最终值，直接加在格子末尾。
+ * [seconds] 为 true 时数字格末尾补「秒」（时间 / 间隔类数据）；文案格与「—」不补。
  */
 private fun statText(
     value: StatValue,
@@ -1382,11 +1415,13 @@ private fun statText(
     healthBonus: Double = 0.0,
     attackScale: Double = 1.0,
     attackBonus: Double = 0.0,
+    seconds: Boolean = false,
 ): String = when (value) {
-    is StatValue.Num -> formatStatNumber(
-        (amplified(value.value, amplifyBonus * copies, cap) + healthBonus) * healthScale * attackScale +
-            attackBonus,
-    )
+    is StatValue.Num ->
+        formatStatNumber(
+            (amplified(value.value, amplifyBonus * copies, cap) + healthBonus) * healthScale * attackScale +
+                attackBonus,
+        ) + if (seconds) SecondsUnitSuffix else ""
     is StatValue.Text -> value.text
     StatValue.Missing -> "—"
 }
@@ -1518,13 +1553,13 @@ internal fun DecomposeItemCell(
             Text(
                 text = name,
                 modifier = Modifier.padding(start = DecomposeNameGap),
-                // 道具名用 BasicComponent 的 title 样式（headline1 字号 + Medium + onBackground）。
-                fontSize = MiuixTheme.textStyles.headline1.fontSize,
+                // 道具名与左侧表头同一档字号（title4 + Medium），窄格再逐级缩字。
+                fontSize = MiuixTheme.textStyles.title4.fontSize,
                 fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                autoSize = rememberDecomposeNameAutoSize(),
+                autoSize = rememberStatAutoSize(),
             )
         }
     }
@@ -1564,9 +1599,9 @@ internal fun DecomposeValueColumn(
 private fun rememberDecomposeItemWidth(labels: List<String>): Dp {
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val fontSize = MiuixTheme.textStyles.headline1.fontSize
+    val fontSize = MiuixTheme.textStyles.title4.fontSize
     return remember(labels, density, fontSize) {
-        // 名称的样式与 BasicComponent 的 title 一致，按 Medium 量宽。
+        // 名称与左侧表头同一档字号，按更宽的 Medium 量宽。
         val style = TextStyle(fontSize = fontSize, fontWeight = FontWeight.Medium)
         val widest = labels.maxOfOrNull { label ->
             textMeasurer.measure(
@@ -1577,15 +1612,6 @@ private fun rememberDecomposeItemWidth(labels: List<String>): Dp {
         } ?: 0
         with(density) { widest.toDp() } +
             DecomposeImageSize + DecomposeNameGap + DecomposeNameSlack + BasicComponentInsideMargin * 2
-    }
-}
-
-/** 物品名的阶梯字号：按 BasicComponent 的 title 字号封顶，窄屏逐级缩到 11sp。 */
-@Composable
-private fun rememberDecomposeNameAutoSize(): TextAutoSize {
-    val fontSize = MiuixTheme.textStyles.headline1.fontSize
-    return remember(fontSize) {
-        TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = fontSize, stepSize = 0.5.sp)
     }
 }
 

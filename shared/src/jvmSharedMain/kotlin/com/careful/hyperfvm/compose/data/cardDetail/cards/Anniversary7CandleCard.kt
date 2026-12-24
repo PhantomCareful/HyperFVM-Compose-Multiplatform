@@ -24,7 +24,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  *
  * 形态：只有不转的 7周年蜡烛（一转、二转暂未开放）。星级曲线只有一条产火间隔，且 0~16 星恒为 25
  * 秒，升星不缩短间隔。这张卡不支持技能，固定每 25 秒产 15（小）/ 25（大）火。真爱结晶留空：
- * 没有对应物品；食神谱与图鉴也都没有。售后服务的拐卡槽位只有产能增幅（炎焱兔）。
+ * 没有对应物品；食神谱与图鉴也都没有。售后服务的拐卡槽位只有产能增幅（炎焱兔 / 防萤草灯笼二转）。
  */
 internal object Anniversary7CandleCard : DefenseCard {
 

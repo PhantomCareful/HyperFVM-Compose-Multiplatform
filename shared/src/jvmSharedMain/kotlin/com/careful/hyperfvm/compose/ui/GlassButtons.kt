@@ -2,9 +2,11 @@ package com.careful.hyperfvm.compose.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
@@ -23,6 +25,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 顶栏里的图标按钮：柔光玻璃下换成 OS4 的玻璃胶囊按钮，轻透磨砂下保持原生 [IconButton]。
  *
  * [GlassIconButton] 没有 enabled 参数：禁用时吞掉点击并压暗内容，避免误触。
+ * 压暗只套在 content 外层、不挂到 [GlassIconButton] 的 modifier 上：玻璃按钮的阴影
+ * 画在节点 bounds 之外，整颗按钮套 alpha 图层会把外扩阴影裁成矩形。
  * 放在 [top.yukonga.miuix.kmp.glass.GlassTopAppBar] 内会自动继承顶栏的材质与滚动胶囊。
  */
 @Composable
@@ -35,8 +39,15 @@ fun AppTopBarIconButton(
     if (LocalAppSettings.current.isGlassStyle) {
         GlassIconButton(
             onClick = { if (enabled) onClick() },
-            modifier = modifier.alpha(if (enabled) 1f else 0.4f),
-            content = content,
+            modifier = modifier,
+            content = {
+                Box(
+                    modifier = Modifier.alpha(if (enabled) 1f else 0.4f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    content()
+                }
+            },
         )
         return
     }

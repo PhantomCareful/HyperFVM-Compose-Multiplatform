@@ -125,6 +125,14 @@ internal class StatRow(
      * （buildColumns 的 fusionAttackBonus）。
      */
     val fusionAttack: Boolean = false,
+    /**
+     * 数值的展示单位，默认跟随 [kind]。
+     *
+     * 「准备时间」归入 [StatKind.Other] 不吃冷却减免，但数值以秒计，单独标 [StatUnit.Seconds]，
+     * 展示时在值后补「秒」；承载卡「承受时长」以分钟计（[StatBlock.unit] 写「单位为分钟」），
+     * 保持 [StatUnit.Plain]。
+     */
+    val valueUnit: StatUnit = kind.unit,
 ) {
     init {
         require(values.isNotEmpty()) { "「$label」至少要有 1 格数据" }

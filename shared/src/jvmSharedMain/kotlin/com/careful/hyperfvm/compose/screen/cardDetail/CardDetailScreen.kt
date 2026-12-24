@@ -357,8 +357,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
         )
     }
 
-    // 技能表里产火增幅列的全部输入：火苗产量加成、真爱结晶、金卡援护与炎焱兔倍率。
-    // 结晶只对生产型生效（固定加值），炎焱兔从拐槽里取，没挂时为 1。
+    // 技能表里产火增幅列的全部输入：火苗产量加成、真爱结晶、金卡援护与产能增幅卡倍率（炎焱兔 / 防萤草灯笼二转）。
+    // 结晶只对生产型生效（固定加值），产能增幅卡从拐槽里取，没挂时为 1。
     val productionInputs = remember(
         bonus,
         card,
@@ -381,6 +381,14 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     // 金卡援护、承载、拐。与导出图的售后服务列同一口径（公式小抄不算独立的售后服务项），
     // 一项都没有的卡（如能量喵、艾草粑粑）不显示按钮，否则点开只剩一句空态。
     val hasCalculationItems = card?.hasCalculationItems(calculationSources) == true
+
+    // 导出图「各种数据」列的宽度由星级数据表实测决定：星级列多、数值带「秒」时自动撑宽。
+    val exportStatsColumnWidth = rememberExportStatsColumnWidth(
+        card = card,
+        amplifyBonus = amplifyBonus,
+        inputs = attackInputs,
+        fusionSelection = fusionSelection,
+    )
 
     ScreenScaffold(
         title = card?.primaryName ?: "防御卡",
@@ -428,6 +436,7 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                                         goldenSupportSelection = goldenSupportSelection,
                                         carrySelection = carrySelection,
                                         carryAttack = carryAttack,
+                                        statsColumnWidth = exportStatsColumnWidth,
                                     )
                                     if (file != null) {
                                         exportItem = DataImageViewerItem(
@@ -521,7 +530,7 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
                     amplifyBonus = amplifyBonus,
                     // 攻击力列：食神谱 / 图鉴、真爱结晶、金卡援护与拐卡都在这里面。
                     inputs = attackInputs,
-                    // 产火增幅列：火苗产量加成、真爱结晶、金卡援护与炎焱兔。
+                    // 产火增幅列：火苗产量加成、真爱结晶、金卡援护与产能增幅卡（炎焱兔 / 防萤草灯笼二转）。
                     productionInputs = productionInputs,
                     // 融合卡的体力附加：深度融合 / 灵魂融合选中的档位叠在星级表体力列上。
                     fusionSelection = fusionSelection,
@@ -535,7 +544,7 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             showAttackFormula = card.affectsAttackCalculation,
             // 售后服务里有攻速加成的卡（图鉴的「攻速提升」），再跟一张攻速计算机制小抄。
             showAttackSpeedFormula = card.affectsAttackSpeedCalculation,
-            // 涉及产能计算的卡（产火卡与炎焱兔）再挂一张产火公式小抄。
+            // 涉及产能计算的卡（产火卡与产能增幅卡：炎焱兔 / 防萤草灯笼二转）再挂一张产火公式小抄。
             showProductionFormula = card.affectsProductionCalculation,
             sources = calculationSources,
             enabled = enabledSources,
@@ -850,7 +859,7 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
  * 淡粉底 + 亮红字比小贴士里的正文显眼，用户一进页面就能看到。
  *
  * 人话解释里的「单朵35」这类固定产火数字由 [productionInputs] 换成增幅后的单值
- * （储能产火卡专属，结晶 / 食神谱 / 炎焱兔都参与）；「攻击力」条目由 [attackInputs]
+ * （储能产火卡专属，结晶 / 食神谱 / 产能增幅卡都参与）；「攻击力」条目由 [attackInputs]
  * 按攻击力公式换成各形态的增幅攻击力（固定形态攻击力卡专属，拐卡与全能增幅都参与）。
  *
  * 食神谱的开关项已搬到「售后服务」弹层（与图鉴、品阶放在一起按来源分组），
@@ -1473,7 +1482,7 @@ private val TraitSingleValuePattern = Regex("""单朵\d+(?:\.\d+)?""")
  *
  * 有固定值的人话解释按当前售后服务算增幅，没开任何增益时与原值相同（见 [traitDisplayContent]）：
  * - [DefenseCard.productionSingle] 非空时（储能产火卡），正文里的「单朵XX」按产火公式
- *   （[amplifiedSingleValue]）换成增幅后的单值，结晶 / 食神谱 / 炎焱兔都参与；
+ *   （[amplifiedSingleValue]）换成增幅后的单值，结晶 / 食神谱 / 产能增幅卡都参与；
  * - [DefenseCard.fixedAttack] 非空时（导弹蛇），正文里按形态拼出的基础攻击力
  *   （「900/1200/1200」）按攻击力公式（[amplifiedFixedAttack]）换成各形态的增幅攻击力，
  *   拐卡与全能增幅都参与；吃到增益、数值有变化时包上 `**` 强调标记，
