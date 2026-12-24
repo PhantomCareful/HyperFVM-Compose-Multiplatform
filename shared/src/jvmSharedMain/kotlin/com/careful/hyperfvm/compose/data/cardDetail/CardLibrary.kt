@@ -7,6 +7,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary13TimeMachi
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary15MonkeyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary7CandleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary8CakeCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.Anniversary9LuckyCloverFanCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AntiAirCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ApolloEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.AquariusElfCard
@@ -110,6 +111,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.EnergyCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EngineerPigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ErosEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EvilAvocadoCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ExhaustFanCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ExplosionDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FenjiHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FirecrackerCard
@@ -230,6 +232,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.OilLampCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.OsirisEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.OysterMushroomCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PaiPaiChickenCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.PalmHairDryerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PandoraCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PanFriedPotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PanPanChickenCard
@@ -784,6 +787,18 @@ internal object CardLibrary {
      * 二转产火卡产量1.3倍；萤火蛇 二转伤害叠加 / 产火数量每15秒产1/2/2朵）拆进人话解释；
      * 附加说明按 emoji 规则保存在小贴士。
      * 四张卡都没有食神谱、图鉴与真爱结晶。
+     * 「强力辅助类/清除场地事件/B.吹风（吹走迷雾、沙尘暴或特定老鼠）」的 3 张卡（普通卡换气扇 /
+     * 9周年幸运草扇 / 棕榈吹风机）：都没有攻击力星级表、不做攻击力计算、自身不挂任何拐卡槽位
+     * （含战旗马全能槽）；都没有食神谱、图鉴与真爱结晶。换气扇与9周年幸运草扇的星级表都是
+     * 「吹雾时间」（不是冷却时间，不吃冷却减免，归入 [StatKind.Other] 只作展示，数值以秒计），
+     * 附加说明里带「能被吹走的老鼠名单」Markdown 表格（换气扇 13 行、9周年幸运草扇 8 行），
+     * 由小贴士弹层的 MarkdownText 按表格渲染。换气扇只记不转形态（一转 / 二转暂未开放），
+     * 不支持技能、没有凭证与转职变化；9周年幸运草扇三形态（9周年幸运草扇 / 9周年超能扇 /
+     * 9周年SSR草扇），不支持技能、没有凭证，转职变化（一转全屏 300 物理伤害 / 二转 5 发追踪子弹
+     * 分裂 4 发子弹）拆进人话解释；棕榈吹风机只记不转 / 一转两个形态（二转暂未开放），
+     * 星级表是冷却时间，不支持技能、没有分解兑换数据，带一转凭证（1500×2=3000威望，
+     * 解锁 10 / 10，凭证图 x13611150 / x13612150），一转变化（放置 3×3 范围 600 物理伤害）
+     * 拆进人话解释。
      * 「杂项类/吞噬类」的 5 张卡（普通卡汉堡包 / 贪食蛙 / 香辣年糕蟹 + 生肖卡吞噬龙 + 金卡混沌神使）：
      * 星级数据都是「消化时间」，靠消化时间工作，吞噬类没有拐卡数据，不挂拐卡槽位、不做攻击力计算。
      * 香辣年糕蟹与吞噬龙的二转形态是金卡混沌神使的合成材料，三张通过「相关卡片」互跳
@@ -1292,6 +1307,13 @@ internal object CardLibrary {
         PumpkinLanternCard, // 南瓜灯
         FireflyWardLanternCard, // 防萤草灯笼
         FireflySnakeCard, // 萤火蛇
+        // 强力辅助类/清除场地事件/B.吹风（吹走迷雾、沙尘暴或特定老鼠）：共 3 张卡（普通卡换气扇 /
+        // 9周年幸运草扇 / 棕榈吹风机）；都没有攻击力星级表、不做攻击力计算、不挂拐槽位。
+        // 换气扇与 9周年幸运草扇的星级表是「吹雾时间」（不吃冷却减免、数值以秒计），附加说明带
+        // 「能被吹走的老鼠名单」Markdown 表格；棕榈吹风机星级表是冷却时间、带一转凭证。
+        ExhaustFanCard, // 换气扇
+        Anniversary9LuckyCloverFanCard, // 9周年幸运草扇
+        PalmHairDryerCard, // 棕榈吹风机
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包
