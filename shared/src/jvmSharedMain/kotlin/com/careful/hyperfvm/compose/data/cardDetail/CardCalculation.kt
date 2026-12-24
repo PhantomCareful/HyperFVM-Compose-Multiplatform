@@ -124,13 +124,15 @@ internal fun DefenseCard.calculationSources(): List<CalculationSource> = buildLi
  * 这张卡的「售后服务」是否有可调内容：页面右上角入口与导出图的售后服务列都按这一口径判断。
  *
  * 只看真实存在的计算项（食神谱 / 图鉴、品阶、结晶、独立开关、档位增幅、叠加增幅、
- * 金卡援护、承载、拐槽）。[affectsAttackCalculation] 这类公式小抄只是已有计算项之后的附加提示，
+ * 金卡援护、承载、拐槽）。品阶只在存在可调开关 / 滑杆时才算（[CardFusion.hasServiceItems]）：
+ * 火炉菠萝面包的品阶攻击力行直接在品阶表里现算，售后服务不出品阶卡，不算这一项。
+ * [affectsAttackCalculation] 这类公式小抄只是已有计算项之后的附加提示，
  * 不能单独作为有售后服务的依据——像艾草粑粑只登记为反弹增幅卡，本身一项能调的都没有；
  * 拐卡的档位增幅只在长按嵌套的售后服务里出现（[crossRowBoost] 不带 [CardCrossRowBoost.attackMultiplier]），
  * 自卡这里同样不算。
  */
 internal fun DefenseCard.hasCalculationItems(sources: List<CalculationSource>): Boolean =
-    sources.isNotEmpty() || fusion != null || crystal != null || amplifyToggle != null ||
+    sources.isNotEmpty() || fusion?.hasServiceItems == true || crystal != null || amplifyToggle != null ||
         stackAmplify != null || crossRowBoost?.attackMultiplier != null ||
         goldenSupport != null || carry != null || amplifierSlots.isNotEmpty()
 
@@ -147,7 +149,7 @@ internal fun DefenseCard.hasCalculationItems(sources: List<CalculationSource>): 
  * 合并成一个倍率会差出几点。攻速同理：每条来源单独取整（见 [attackInterval]）。
  */
 internal class CalculationBonus(
-    /** 体力倍率：「体力提升20%」→ 1.2。 */
+    /** 体力倍率：「体力提升20%」→ 1.2；乘出来的体力结果向下取整。 */
     val healthScale: Double = 1.0,
     /** 冷却时间减免秒数：「冷却时间减少1秒」→ 1.0。 */
     val cooldownReduction: Double = 0.0,
@@ -267,12 +269,12 @@ internal fun List<CalculationSource>.calculationBonus(enabled: Set<String>): Cal
         }
     }
 
-/** 体力是「50/250/250」这种逐形态的写法：数字段逐个乘，非数字段原样保留。 */
+/** 体力是「50/250/250」这种逐形态的写法：数字段逐个乘，乘完向下取整，非数字段原样保留。 */
 internal fun String.applyHealthScale(scale: Double): String {
     if (scale == 1.0) return this
     return split('/').joinToString("/") { part ->
         val value = part.trim().toDoubleOrNull()
-        if (value == null) part else formatAmount(value * scale)
+        if (value == null) part else formatAmount(floor(value * scale + 1e-9))
     }
 }
 

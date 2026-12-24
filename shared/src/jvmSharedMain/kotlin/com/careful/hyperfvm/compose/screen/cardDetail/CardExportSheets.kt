@@ -58,6 +58,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 与弹层不同，这里不收起任何未启用的组件：品阶的三段开关与滑杆、结晶 / 承载的滑杆、
  * 拐卡当前选中的那一枚形态 chip 与星级滑杆、金卡援护的两把滑杆都直接打印出来，
  * 当前选择体现为开关的 checked、滑杆的位置与选中 chip 的强调色。
+ * 品阶小节与弹层同口径，只在融合卡的品阶有可调计算项时出现（[CardFusion.hasServiceItems]）：
+ * 火炉菠萝面包的品阶没有开关与滑杆，导出图也不出品阶卡。
  * 所有回调都是空实现——图片只负责把当前状态画清楚。
  */
 @Composable
@@ -107,7 +109,7 @@ internal fun ExportServiceSection(
     if (card.affectsProductionCalculation) {
         TipsCard(tips = ProductionFormulaTips)
     }
-    card.fusion?.let { fusion ->
+    card.fusion?.takeIf { it.hasServiceItems }?.let { fusion ->
         SmallTitle("品阶")
         ExportFusionCard(fusion, fusionSelection)
         // 品阶小节下方的提示文案（脆心死神大炮：附加攻击力是额外的物理伤害、击杀灰烬）；

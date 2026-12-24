@@ -135,6 +135,15 @@ internal class StatRow(
      */
     val fusionBonus: FusionEffect? = null,
     /**
+     * 这一行是品阶表里按完整攻击力公式现算的攻击力行（目前只有火炉菠萝面包的「攻击力 / 灵魂融合」行）。
+     *
+     * 这一行的原始数值就是品阶附加攻击力，直接进攻击力公式的品阶附加项（基础攻击力为 0），
+     * 再按 `DefenseCard.attackRoutes` 吃食神谱 / 结晶 / 图鉴 / 金卡援护与拐卡倍率、反弹、全能增幅；
+     * 每一档品阶各用自己的原始值现算，结果直接替代格子里原本的原始数值
+     * （[buildColumns] 的 fusionTierAttack）。
+     */
+    val fusionTierAttack: Boolean = false,
+    /**
      * 数值的展示单位，默认跟随 [kind]。
      *
      * 「准备时间」归入 [StatKind.Other] 不吃冷却减免，但数值以秒计，单独标 [StatUnit.Seconds]，

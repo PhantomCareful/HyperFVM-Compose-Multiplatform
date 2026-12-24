@@ -17,6 +17,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.StatKind
 import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.relatedGoldenCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
@@ -38,8 +39,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * [AttackRoutes.PersistentSelf]），没有子弹飞行过程；拐卡名单是「无」，
  * 只挂全能槽（战旗马）。范围伤害不会被反弹，不挂反弹槽。
  *
- * 相关卡片：二转（九天皓日火龙果）是金卡巴德尔神使的合成材料（[relatedGoldenCard]）；
- * 对应的融合卡「火龙果菠萝包」还没迁移详情页，先不列。
+ * 相关卡片：二转（九天皓日火龙果）是金卡巴德尔神使的合成材料（[relatedGoldenCard]），
+ * 同时参与融合卡「火炉菠萝面包」的深度融合（[relatedFusionCard]），两条入口都列出。
  */
 internal object DragonFruitCard : DefenseCard {
 
@@ -161,10 +162,12 @@ internal object DragonFruitCard : DefenseCard {
         |深渊骷髅|🚧|
     """.trimIndent()
 
-    // 相关卡片：二转（九天皓日火龙果）是金卡「巴德尔神使」的原材料之一；反向入口用金卡的
-    // 不转形态；写成 getter，金卡与原材料互相引用，初始化值会在 object 初始化时互相触发。
+    // 相关卡片：二转（九天皓日火龙果）是金卡「巴德尔神使」的原材料之一，同时参与融合卡
+    // 「火炉菠萝面包」的深度融合；写成 getter，金卡、融合卡与原材料互相引用，初始化值会在
+    // object 初始化时互相触发。
     override val relatedCards: List<RelatedCard>
-        get() = relatedGoldenCard(BalderEnvoyCard)
+        get() = relatedGoldenCard(BalderEnvoyCard) +
+            relatedFusionCard(FurnacePineappleBreadCard, CardStage.FusionDeep)
 
     // 拐卡名单是「无」：没有专属拐卡，只挂全能槽（战旗马）。
     override val amplifierSlots: List<AmplifierSlot> = listOf(universalSlot())

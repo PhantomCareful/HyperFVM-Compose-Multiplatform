@@ -42,6 +42,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StarLevel
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
 import com.careful.hyperfvm.compose.data.cardDetail.attackSeries
 import com.careful.hyperfvm.compose.data.cardDetail.fusionAttackFinal
+import com.careful.hyperfvm.compose.data.cardDetail.fusionTierAttackFinal
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -92,7 +93,7 @@ internal fun ExportStatsSection(
         ExportStarSection(card, amplifyBonus, inputs, fusionSelection)
     }
     if (card.tiers.isNotEmpty()) {
-        ExportTierSection(card, fusionSelection)
+        ExportTierSection(card, inputs, fusionSelection)
     }
     ExportSkillSection(
         skill = card.skill,
@@ -217,11 +218,14 @@ internal fun rememberExportStatsColumnWidth(
 /**
  * 品阶数据一节：与页面一致，展示卡片自己的原始曲线，不叠售后服务里的倍率加值；
  * 标了 [com.careful.hyperfvm.compose.data.cardDetail.StatRow.fusionBonus] 的行
- * （麻辣负离子面包的「电流攻击力」）例外：灵魂融合同的电流附加按 [fusionSelection]
- * 当前档位直接叠在原始值上。
+ * （麻辣负离子面包的「电流攻击力」）例外：灵魂融合的电流附加按 [fusionSelection]
+ * 当前档位直接叠在原始值上；标了 [com.careful.hyperfvm.compose.data.cardDetail.StatRow.fusionTierAttack]
+ * 的行（火炉菠萝面包的「攻击力 / 灵魂融合」）逐档按完整攻击力公式现算
+ * （[fusionTierAttackFinal]，吃食神谱 / 结晶 / 图鉴 / 金卡援护与平射 / 反弹 / 全能增幅），
+ * 不受品阶开关影响，与页面同一口径。
  */
 @Composable
-private fun ExportTierSection(card: DefenseCard, fusionSelection: FusionSelection) {
+private fun ExportTierSection(card: DefenseCard, inputs: AttackInputs, fusionSelection: FusionSelection) {
     StatSectionTitle("品阶数据")
     val blocks = card.tiers
     val fusion = card.fusion
@@ -232,6 +236,7 @@ private fun ExportTierSection(card: DefenseCard, fusionSelection: FusionSelectio
         amplifyBonus = 0.0,
         healthScale = 1.0,
         fusionRowBonus = { effect -> fusion?.rowAttackBonusAt(fusionSelection, effect) ?: 0.0 },
+        fusionTierAttack = { raw -> card.fusionTierAttackFinal(raw, inputs) },
     )
     ExportLevelTable(
         columns = columns,

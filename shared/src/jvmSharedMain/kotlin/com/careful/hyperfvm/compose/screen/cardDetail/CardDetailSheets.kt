@@ -170,7 +170,8 @@ internal val HandbookBadgeHeight = 55.dp
  * 版块顺序与攻击力公式一致：品阶 → 档位增幅（叠加/跨行）→ 食神谱 → 真爱结晶 →
  * 图鉴加成 → 金卡援护 → 承载 → 增幅类别 → 其他独立开关。品阶选出来的附加倍率与食神谱项
  * 一样会叠到星级倍率表上，灵魂融合的附加攻击力则进攻击力公式的「品阶附加攻击力」
- * （[fusion] 为 null 时整段不出现）；品阶小节在品阶卡下方挂一张可选的提示卡
+ * （[fusion] 为 null，或该融合卡的品阶没有可调计算项时整段不出现——火炉菠萝面包的品阶
+ * 攻击力行在品阶表里常驻现算，售后服务不出品阶卡）；品阶小节在品阶卡下方挂一张可选的提示卡
  * （[CardFusion.tips]，目前只有脆心死神大炮：附加攻击力是额外的物理伤害、击杀灰烬）；
  * 档位增幅乘在基础攻击力上，所以排在食神谱之前；
  * 有真爱结晶的卡在食神谱之后单列一节（同样叠到倍率表上）；游戏内实测不生效的结晶
@@ -310,6 +311,9 @@ internal fun CardCalculationSheet(
     val groups = remember(sources, attackSourcesOnly) {
         sources.filter { !attackSourcesOnly || it.affectsAttack }.groupBy { it.group }
     }
+    // 品阶小节只在融合卡的品阶有可调开关 / 滑杆时出现：火炉菠萝面包的攻击力行直接在
+    // 品阶表里现算，没有开关可调，售后服务里整段不出品阶（见 [CardFusion.hasServiceItems]）。
+    val serviceFusion = fusion?.takeIf { it.hasServiceItems }
     AppBottomSheet(
         show = show,
         title = title,
@@ -322,7 +326,7 @@ internal fun CardCalculationSheet(
         insideMargin = DpSize(0.dp, 0.dp),
     ) {
         if (!showAttackFormula && !showAttackSpeedFormula && !showProductionFormula && groups.isEmpty() &&
-            fusion == null && crystal == null && amplifyToggle == null && stackAmplify == null &&
+            serviceFusion == null && crystal == null && amplifyToggle == null && stackAmplify == null &&
             crossRowBoost == null && amplifierStackSlot == null && goldenSupport == null &&
             carry == null && amplifierSlots.isEmpty()
         ) {
@@ -387,18 +391,18 @@ internal fun CardCalculationSheet(
                     )
                 }
             }
-            if (fusion != null) {
+            if (serviceFusion != null) {
                 item(key = "tierTitle") {
                     SmallTitle(text = "品阶", insideMargin = SheetSectionTitleMargin)
                 }
                 item(key = "tierCard") {
                     FusionCard(
-                        fusion = fusion,
+                        fusion = serviceFusion,
                         selection = fusionSelection,
                         onSelectionChange = onFusionSelectionChange,
                     )
                 }
-                fusion.tips?.let { tips ->
+                serviceFusion.tips?.let { tips ->
                     item(key = "tierTips") {
                         TipsCard(
                             tips = tips,

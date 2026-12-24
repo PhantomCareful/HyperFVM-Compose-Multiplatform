@@ -1100,6 +1100,27 @@ internal fun fusionAttackFinal(bonus: Double, inputs: AttackInputs): Double {
     ).toDouble()
 }
 
+/**
+ * 品阶表攻击力行（[StatRow.fusionTierAttack]）按完整攻击力公式算出来的最终值（火炉菠萝面包）。
+ *
+ * 这一行自己的原始品阶值就是品阶附加攻击力，直接进 [AttackFactors.tierBonus]（基础攻击力为 0），
+ * 再按卡片的第一条攻击路线吃食神谱 / 结晶 / 图鉴 / 金卡援护与平射增幅 / 反弹增伤 / 全能增幅；
+ * 每一档品阶各自用该格原始值算一遍，品阶表始终调用（这类卡没有品阶开关，售后服务不出品阶卡）。
+ * 没有攻击路线时退回原始值。
+ */
+internal fun DefenseCard.fusionTierAttackFinal(raw: Double, inputs: AttackInputs): Double {
+    val route = attackRoutes.firstOrNull() ?: return raw
+    val outer = inputs.amplifiers.outerFactors(route)
+    val cookery = if (route.noCookery) 1.0 else inputs.bonus.cookeryAttack
+    return attackFinal(
+        base = 0.0,
+        inputs = inputs,
+        outer = outer,
+        cookery = cookery,
+        tierBonus = raw,
+    ).toDouble()
+}
+
 /** 一条路线的外层倍率。 */
 private class OuterFactors(
     val listAmplifier: Double,

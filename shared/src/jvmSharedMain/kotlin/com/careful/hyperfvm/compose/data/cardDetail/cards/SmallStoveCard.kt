@@ -21,6 +21,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.StatRow
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificatePiece
 import com.careful.hyperfvm.compose.data.cardDetail.productionSlot
+import com.careful.hyperfvm.compose.data.cardDetail.relatedFusionCard
 import com.careful.hyperfvm.compose.data.cardDetail.relatedGoldenCard
 import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
@@ -34,8 +35,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
  * 的火苗产量提升30% 乘在单值上；真爱结晶是生产型，直接加固定值。
  * 售后服务的拐卡槽位只有产能增幅一类（炎焱兔 / 防萤草灯笼二转）。
  *
- * 相关卡片：小火炉是合成阿波罗神使的原材料（[relatedGoldenCard]）；对应的融合卡「火炉菠萝面包」
- * 尚未重制，暂不列出。
+ * 相关卡片：小火炉是合成阿波罗神使的原材料（[relatedGoldenCard]）；二转形态太阳能高效炉
+ * 又是融合卡「火炉菠萝面包」初级融合的材料（[relatedFusionCard]），两条入口都列出。
  */
 internal object SmallStoveCard : DefenseCard {
 
@@ -162,9 +163,10 @@ internal object SmallStoveCard : DefenseCard {
 
     override val notes: String = ProductionCrystalNote
 
-    // 相关卡片：写成 getter，金卡与原材料互相引用。
+    // 相关卡片：写成 getter，金卡、融合卡与原材料互相引用；二转太阳能高效炉参与火炉菠萝面包初级融合。
     override val relatedCards: List<RelatedCard>
-        get() = relatedGoldenCard(ApolloEnvoyCard)
+        get() = relatedGoldenCard(ApolloEnvoyCard) +
+            relatedFusionCard(FurnacePineappleBreadCard, CardStage.FusionInitial)
 
     override val amplifierSlots: List<AmplifierSlot> = listOf(productionSlot())
 }

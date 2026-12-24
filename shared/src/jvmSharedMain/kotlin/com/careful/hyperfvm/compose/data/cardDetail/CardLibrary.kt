@@ -63,6 +63,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.ChefTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CherryPuddingCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChiefDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChiliPowderCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateBreadCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChristmasParcelCard
@@ -113,6 +114,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.DragonWhiskerNoodleCar
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DreamyDonutCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DualGunCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DurianCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.DurianMilleCrepeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EggBoilerThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.EggStealingDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ElectricTigerCard
@@ -148,6 +150,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.FrisbeeDogCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FrozenSmoothieCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FrozenXiaolongbaoCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.FruitTowerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.FurnacePineappleBreadCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GaiaEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GalaxyHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.GeminiElfCard
@@ -187,6 +190,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCrushCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceCrystalDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceEggBoilerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.IceRabbitCandyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.IceSkinMooncakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JadeRabbitLanternCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JellyCowCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.JetCowCard
@@ -228,6 +232,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.MiniPizzaOvenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MissileSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MokshaFishEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MoleFirecrackerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.MooncakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MoonToadRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MouseCakeAirdropperCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.MouseJoyCandyCard
@@ -244,6 +249,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.OdenPotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.OdinEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.OilLampCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.OsirisEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.OsmanthusWineCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.OysterMushroomCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PaiPaiChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PalmHairDryerCard
@@ -260,6 +266,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.PigCookingMachineCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigHunterCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PigPopcornMachineCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PiggyBankCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.PineappleBombBreadCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PirateRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PiscesElfCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.PomegranateIceBombCard
@@ -338,6 +345,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.ThreeWayXiaolongbaoCar
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThunderBaguetteCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThunderboltHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ThunderPigCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.TigerCrabBreadCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ToastBreadCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.TripleLineRackCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.VitalityOxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.WandSnakeCard
@@ -947,6 +956,31 @@ internal object CardLibrary {
      * 蜂蜜史莱姆没有分解兑换数据，分解一栏留空，
      * 没有转职凭证，真爱结晶是「蜂蜜史莱姆结晶」（0x14900133）；
      * 糖人马分解用生肖宝珠（技能书为 0），凭证一栏留空，真爱结晶没有这一项。
+     * 「防御类/面包类」的 9 张卡（8 张普通卡 + 融合卡火炉菠萝面包）：
+     * 8 张普通卡（土司面包 / 月饼 / 冰皮月饼 / 巧克力面包 / 菠萝爆炸面包 / 老虎蟹面包 /
+     * 桂花酒 / 榴莲千层饼）都没有攻击力星级表、不做攻击力计算、不挂拐卡槽位，也没有图鉴与真爱结晶；
+     * 土司面包 / 月饼 / 冰皮月饼 / 巧克力面包 / 桂花酒的星级表是体力曲线（500 → 1740，巧克力面包
+     * 1000 → 3020），冰皮月饼与月饼同名不同卡（图 id x111400f4）但数据完全一致，只记不转形态；
+     * 菠萝爆炸面包的星级表是「体力(不转、一转)」两行，一转起固定 1000（二转沿用一转），
+     * 技能原表第 4、5 级 32 / 38 照录；老虎蟹面包是体力曲线（1200 → 3420）且不支持技能，
+     * 「可上陆地 / 无需气泡」拆进人话解释；榴莲千层饼的星级表只有冷却时间曲线（50 → 8）、
+     * 体力固定 1300，不支持技能，被啃反伤与死亡灰烬爆炸保存在附加说明；
+     * 土司面包 / 巧克力面包 / 桂花酒 / 菠萝爆炸面包的技能是「冷却时间」（技能书 x12220410.. /
+     * x12220610.. / x12253210.. / x12220810..），月饼 / 冰皮月饼 / 老虎蟹面包 / 榴莲千层饼不支持技能；
+     * 凭证：菠萝爆炸面包带一转 / 二转凭证，老虎蟹面包带一转凭证，其余凭证一栏写「无」
+     * （不代表没有转职凭证，而是不能通过威望商店获取）；食神谱：土司面包 / 巧克力面包 /
+     * 菠萝爆炸面包是面包家族体力提升 20%，体力提升（含面包家族）乘完的结果统一向下取整。
+     * 融合卡火炉菠萝面包的四张材料卡都已在位：初级融合是皇冠菠萝面包（菠萝爆炸面包二转）与
+     * 太阳能高效炉（小火炉二转），深度融合是九天皓日火龙果（火龙果二转），灵魂融合是
+     * 格林机枪笼包（机枪小笼包二转），与四张材料卡都通过「相关卡片」双向互跳；
+     * 星级表只有体力全程 1000（不单列攻击力行，也不补「增幅攻击力」列）；品阶三行：
+     * 火苗单值 / 灼烧伤害只展示，灵魂融合攻击力（「攻击力 / 灵魂融合」行）直接按完整攻击力
+     * 公式作用在品阶表上——只有灵魂段这一项、没有品阶开关与滑杆（售后服务与导出图不出品阶
+     * 小节），行标签用大标题与融合形态两行表头，逐档按该格原始值无条件现算并替代原始数值
+     * （基础攻击力为 0，吃食神谱 / 结晶 / 图鉴 / 金卡援护与平射 / 反弹 / 全能增幅）；
+     * 技能原表第 4、5 级 32 / 38 照录；没有转职凭证与真爱结晶；
+     * 食神谱面包家族体力提升 20%；子弹走单向直线（吃平射增幅）、可过火可反弹，
+     * 挂平射 / 全能 / 反弹三个槽位；死亡 3×3 灰烬爆炸保存在附加说明。
      * 「产能类」的 16 张卡（排在防御卡之后）分三组：
      * 主职产火·常规型 9 张（小火炉 / 大火炉 / 酒杯灯 / 7周年蜡烛 / 阿波罗神使 /
      * 双子座精灵 / 咕咕鸡 / 暖暖鸡 / 火焰牛）：技能是「火苗产量」，
@@ -966,14 +1000,15 @@ internal object CardLibrary {
      * 体力以万为单位、迁移时换成实际数值，星级表另有「承受时长」块（单位为分钟）。
      * 承载卡不发子弹、不参与攻击力计算，都不挂拐卡槽位。
      *
-     * 十一张融合卡散在各分组里：刺梨烧烤盘归在增幅类，雪芭煮蛋器（投掷类/中型投手）
+     * 十二张融合卡散在各分组里：刺梨烧烤盘归在增幅类，雪芭煮蛋器（投掷类/中型投手）
      * 紧跟煮蛋器投手，热狗耗油双菇（陆空兼备类/B）跟在耗油双菇之后，
      * 机枪咖啡杯（传统直线类）紧跟机枪小笼包，火影怪味鱿鱼（类海星类）紧跟材料卡怪味鱿鱼，
      * 葡萄味软糖（承载类）紧跟它的第四张材料卡泡泡糖（强力辅助类），
      * 仙人球海星刺身（海星类）紧跟材料卡炭烧海星，酱香锅烤栗子（投掷类/灼烧投手）紧跟
      * 材料卡糖炒栗子，脆心死神大炮（炸弹I类/轰炸型）紧跟材料卡巧克力大炮，
      * 红温旋转咖啡壶（旋转喷壶类）紧跟材料卡旋转咖啡喷壶，子母三线酒架
-     * （管线类/三线类）排在列表最后（四张材料卡散在别的分组）。
+     * （管线类/三线类）排在列表最后（四张材料卡散在别的分组），火炉菠萝面包
+     * （防御类/面包类）排在面包类分组最后（四张材料卡分别在小火炉 / 火龙果 / 机枪小笼包等分组）。
      * 材料卡都在上面的分组里，两边通过「相关卡片」互跳：
      * 雪芭煮蛋器的四张材料卡（强袭煮蛋器 / 水果雪芭投手 / 铁板臭豆腐投手 / 终结者酒架），
      * 热狗耗油双菇的四张材料卡（皇家耗油双菇 / 热狗榴弹炮 / 红温咖啡喷壶 / 七彩糖葫芦弹），
@@ -996,6 +1031,12 @@ internal object CardLibrary {
      * 品阶的爆炸伤害 / 爆炸周期只展示；脆心死神大炮的「物理伤害」行吃品阶三段附加、
      * 按攻击力公式算（含有效的巧克力大炮结晶与战旗马全能增幅），无增幅攻击力列、
      * 只挂全能槽，品阶小节下方带一张说明额外物理伤害的提示卡。
+     * 火炉菠萝面包的四张材料卡（初级融合：皇冠菠萝面包=菠萝爆炸面包二转 / 太阳能高效炉=
+     * 小火炉二转；深度融合：九天皓日火龙果=火龙果二转；灵魂融合：格林机枪笼包=机枪小笼包二转）
+     * 也已双向互跳；它的星级表只有体力全程 1000，不单列攻击力行也不补增幅攻击力列；
+     * 攻击力只来自品阶灵魂融合附加，直接作用在品阶表的「攻击力 / 灵魂融合」行上——
+     * 只有灵魂段这一项、没有品阶开关（售后服务与导出图不出品阶小节），逐档无条件按完整
+     * 攻击力公式现算并替代原始数值（吃平射 / 反弹 / 全能，含食神谱 / 结晶 / 图鉴 / 金卡援护）。
      */
     val cards: List<DefenseCard> = listOf(
         // 管线类/水管类：子弹都是「前后直飞」或「四方向 / 五向」，全部可吃反弹增伤。
@@ -1458,6 +1499,21 @@ internal object CardLibrary {
         MouseJoyCandyCard, // 鼠乐宝味觉糖
         ReverseOxCard, // 逆转牛
         DaifukuTigerCard, // 大福虎
+        // 防御类/面包类：普通卡 8 张 + 融合卡火炉菠萝面包。普通卡都没有攻击力星级表、
+        // 不做攻击力计算、不挂拐卡槽位，也都没有图鉴与真爱结晶；菠萝爆炸面包二转皇冠菠萝面包
+        // 是火炉菠萝面包初级融合的材料，四张材料卡与融合卡双向互跳；火炉菠萝面包只有灵魂段
+        // 不分行附加攻击力、没有品阶开关（售后服务不出品阶卡，品阶攻击力行常驻现算），
+        // 星级表只有体力一行、不补攻击力行与增幅攻击力列，攻击力计算直接作用在品阶表
+        // 「攻击力 / 灵魂融合」行上；走单向直线路线，平射 / 反弹 / 全能增幅都作用在这一行上。
+        ToastBreadCard, // 土司面包
+        MooncakeCard, // 月饼
+        IceSkinMooncakeCard, // 冰皮月饼
+        ChocolateBreadCard, // 巧克力面包
+        PineappleBombBreadCard, // 菠萝爆炸面包
+        TigerCrabBreadCard, // 老虎蟹面包
+        OsmanthusWineCard, // 桂花酒
+        DurianMilleCrepeCard, // 榴莲千层饼
+        FurnacePineappleBreadCard, // 火炉菠萝面包
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包

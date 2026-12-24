@@ -61,6 +61,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.attackInterval
 import com.careful.hyperfvm.compose.data.cardDetail.attackSeries
 import com.careful.hyperfvm.compose.data.cardDetail.formatStatNumber
 import com.careful.hyperfvm.compose.data.cardDetail.fusionAttackFinal
+import com.careful.hyperfvm.compose.data.cardDetail.fusionTierAttackFinal
 import com.careful.hyperfvm.compose.data.cardDetail.tierNumeral
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.desktopHorizontalScroll
@@ -71,6 +72,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.overScrollHorizontal
+import kotlin.math.floor
 import kotlin.math.round
 
 /** 内容区的左右边距：与「基本资料」版块、页面其它卡片一致。 */
@@ -165,7 +167,9 @@ internal val SkillRowHeight = DecomposeImageSize + BasicComponentInsideMargin * 
  * 产能增幅卡倍率（炎焱兔 / 防萤草灯笼二转）。
  * [fusionSelection] 是品阶小节当前的开关与档位：葡萄味软糖的星级表体力列靠它
  * 叠上深度融合 / 灵魂融合选出来的附加体力；麻辣负离子面包的星级表「链接攻击力」
- * 与品阶表「电流攻击力」也靠它叠上灵魂融合按当前档位选出来的纯加值。
+ * 与品阶表「电流攻击力」也靠它叠上灵魂融合按当前档位选出来的纯加值；
+ * 火炉菠萝面包的品阶攻击力行没有开关，逐档按完整攻击力公式常驻现算（[fusionTierAttackFinal]），
+ * 不依赖 [fusionSelection]。
  */
 @Composable
 internal fun CardStatsTab(
@@ -189,7 +193,7 @@ internal fun CardStatsTab(
             item(key = "starSection") { StarSection(card, amplifyBonus, inputs, fusionSelection) }
         }
         if (card.tiers.isNotEmpty()) {
-            item(key = "tierSection") { TierSection(card, fusionSelection) }
+            item(key = "tierSection") { TierSection(card, inputs, fusionSelection) }
         }
         // 技能节始终保留：支持技能的卡铺表，不支持的卡显示一句说明。
         item(key = "skillSection") {
@@ -327,10 +331,13 @@ private fun StarSection(
  * 品阶表的附加倍率是这张卡自己的原始曲线：售后服务里选中的倍率加值只叠在星级表上，
  * 这里再叠一遍就成了同一个倍率算两次。例外是标了 [StatRow.fusionBonus] 的行
  * （麻辣负离子面包的「电流攻击力」）：灵魂融合的电流附加是纯加值，
- * 按 [fusionSelection] 当前档位直接叠在这一行上。
+ * 按 [fusionSelection] 当前档位直接叠在这一行上；标了 [StatRow.fusionTierAttack] 的行
+ * （火炉菠萝面包的「攻击力 / 灵魂融合」）逐档按完整攻击力公式现算
+ * （[fusionTierAttackFinal]，吃食神谱 / 结晶 / 图鉴 / 金卡援护与平射 / 反弹 / 全能增幅），
+ * 结果直接替代原始数值，不受品阶开关影响（这类卡没有品阶开关）。
  */
 @Composable
-private fun TierSection(card: DefenseCard, fusionSelection: FusionSelection) {
+private fun TierSection(card: DefenseCard, inputs: AttackInputs, fusionSelection: FusionSelection) {
     StatSectionTitle("品阶数据")
     val blocks = card.tiers
     val fusion = card.fusion
@@ -338,13 +345,14 @@ private fun TierSection(card: DefenseCard, fusionSelection: FusionSelection) {
     val levels = remember(blocks) {
         visibleLevels(blocks, blocks.maxOf { block -> block.rows.maxOf { it.values.size } })
     }
-    val columns = remember(blocks, levels, fusion, fusionSelection) {
+    val columns = remember(blocks, levels, fusion, fusionSelection, inputs) {
         buildColumns(
             blocks,
             levels,
             amplifyBonus = 0.0,
             healthScale = 1.0,
             fusionRowBonus = { effect -> fusion?.rowAttackBonusAt(fusionSelection, effect) ?: 0.0 },
+            fusionTierAttack = { raw -> card.fusionTierAttackFinal(raw, inputs) },
         )
     }
     StatTable(
@@ -661,6 +669,10 @@ internal class StatColumn(
  * [fusionRowBonus] 取标了 [StatRow.fusionBonus] 的行（麻辣负离子面包的「链接攻击力」
  * 与「电流攻击力」行）：灵魂融合按当前档位选出来的附加量直接作为纯加值加在原始值上，
  * 不乘任何倍率、不吃战旗马增幅，也不进攻击力公式。
+ *
+ * [fusionTierAttack] 取标了 [StatRow.fusionTierAttack] 的品阶攻击力行（火炉菠萝面包的
+ * 「攻击力 / 灵魂融合」行）：每格用该档原始值按完整攻击力公式现算，结果直接替代原始数值；
+ * 与原值不同时该列换强调色。
  */
 internal fun buildColumns(
     blocks: List<StatBlock>,
@@ -674,6 +686,7 @@ internal fun buildColumns(
     fusionHealthBonus: (FusionHealthKind) -> Double = { 0.0 },
     fusionAttackBonus: (StatRow) -> Double = { 0.0 },
     fusionRowBonus: (FusionEffect) -> Double = { 0.0 },
+    fusionTierAttack: (Double) -> Double = { it },
 ): List<StatColumn> = run {
     // 承受时长由棉花体力折算：先找同一张卡里标了棉花的那一行当底稿。
     val cottonRow = blocks.firstNotNullOfOrNull { block ->
@@ -710,39 +723,52 @@ internal fun buildColumns(
             val drain = row.healthDrainPerSecond
             // 时间 / 间隔类数值展示时在值后补「秒」：默认跟随行类别，准备时间单独标 Seconds。
             val seconds = row.valueUnit == StatUnit.Seconds
+            // 品阶表攻击力行（火炉菠萝面包）按攻击力公式现算每一档：结果直接替代原始数值。
+            var tierAttackChanged = false
+            val values = levels.map { level ->
+                val value = row.values.getOrNull(level) ?: StatValue.Missing
+                val cotton = cottonRow?.values?.getOrNull(level)
+                if (row.fusionTierAttack && value is StatValue.Num) {
+                    val computed = fusionTierAttack(value.value)
+                    if (computed != value.value) tierAttackChanged = true
+                    formatStatNumber(computed)
+                } else if (drain != null && cotton is StatValue.Num) {
+                    // 承受时长 = 最终棉花体力 ÷ 每秒伤害，最多撑到棉花自动销毁的 20 分钟；
+                    // 口径与体力列一致（先加附加、再乘食神谱的体力倍率并取整），保留两位小数展示。
+                    val scaledCotton = (cotton.value + cottonBonus) * healthScale
+                    val flooredCotton = if (healthScale == 1.0) {
+                        scaledCotton
+                    } else {
+                        floor(scaledCotton + 1e-9)
+                    }
+                    val minutes = flooredCotton / drain / 60.0
+                    formatStatNumber(round(minutes.coerceAtMost(CottonLifetimeMinutes) * 100) / 100)
+                } else if (reduction > 0.0 && value is StatValue.Num) {
+                    formatStatNumber((value.value - reduction).coerceAtLeast(0.0)) +
+                        if (seconds) SecondsUnitSuffix else ""
+                } else {
+                    statText(
+                        value = value,
+                        amplifyBonus = bonus,
+                        copies = row.copies,
+                        cap = row.cap,
+                        healthScale = scale,
+                        healthBonus = healthBonus,
+                        attackScale = attackFactor,
+                        attackBonus = attackBonus,
+                        seconds = seconds,
+                    )
+                }
+            }
             StatColumn(
                 title = header.title,
-                values = levels.map { level ->
-                    val value = row.values.getOrNull(level) ?: StatValue.Missing
-                    val cotton = cottonRow?.values?.getOrNull(level)
-                    if (drain != null && cotton is StatValue.Num) {
-                        // 承受时长 = 最终棉花体力 ÷ 每秒伤害，最多撑到棉花自动销毁的 20 分钟；
-                        // 口径与体力列一致（先加附加、再乘食神谱的体力倍率），保留两位小数展示。
-                        val minutes = (cotton.value + cottonBonus) * healthScale / drain / 60.0
-                        formatStatNumber(round(minutes.coerceAtMost(CottonLifetimeMinutes) * 100) / 100)
-                    } else if (reduction > 0.0 && value is StatValue.Num) {
-                        formatStatNumber((value.value - reduction).coerceAtLeast(0.0)) +
-                            if (seconds) SecondsUnitSuffix else ""
-                    } else {
-                        statText(
-                            value = value,
-                            amplifyBonus = bonus,
-                            copies = row.copies,
-                            cap = row.cap,
-                            healthScale = scale,
-                            healthBonus = healthBonus,
-                            attackScale = attackFactor,
-                            attackBonus = attackBonus,
-                            seconds = seconds,
-                        )
-                    }
-                },
+                values = values,
                 // 折算列跟着体力列一起标强调色：附加体力或食神谱倍率改变了时长。
                 amplified = if (drain != null) {
                     cottonBonus != 0.0 || healthScale != 1.0
                 } else {
                     bonus != 0.0 || scale != 1.0 || reduction > 0.0 || healthBonus != 0.0 ||
-                        attackFactor != 1.0 || attackBonus != 0.0
+                        attackFactor != 1.0 || attackBonus != 0.0 || tierAttackChanged
                 },
                 detail = header.detail,
                 unit = header.unit,
@@ -1436,7 +1462,7 @@ private fun StatRow.hasValueAt(index: Int): Boolean {
  *
  * [healthScale] 是体力行专用的倍率（食神谱「体力提升40%」→ 1.4），其余行传入 1.0；
  * [healthBonus] 是品阶选出来的固定体力附加（葡萄味软糖的深度融合 / 灵魂融合），
- * 先加上它、再乘体力倍率——附加的那部分体力同样吃食神谱的加成；
+ * 先加上它、再乘体力倍率并向下取整——附加的那部分体力同样吃食神谱的加成；
  * [attackScale] 是叠加增幅滑杆的攻击力系数（元气牛 1.0~2.0）；
  * 自身叠加走开关的卡（雪球兔）的倍率不进星级表，补在增幅攻击力列上（见 [attackSeries]）。
  * [attackBonus] 是标了 fusionAttack 的攻击力行（脆心死神大炮的「物理伤害」行）
@@ -1454,11 +1480,13 @@ private fun statText(
     attackBonus: Double = 0.0,
     seconds: Boolean = false,
 ): String = when (value) {
-    is StatValue.Num ->
-        formatStatNumber(
-            (amplified(value.value, amplifyBonus * copies, cap) + healthBonus) * healthScale * attackScale +
-                attackBonus,
-        ) + if (seconds) SecondsUnitSuffix else ""
+    is StatValue.Num -> {
+        val scaledHealth = (amplified(value.value, amplifyBonus * copies, cap) + healthBonus) * healthScale
+        // 体力倍率（食神谱「体力提升20%」）乘完的结果向下取整，与基础资料体力卡同一口径。
+        val flooredHealth = if (healthScale == 1.0) scaledHealth else floor(scaledHealth + 1e-9)
+        formatStatNumber(flooredHealth * attackScale + attackBonus) +
+            if (seconds) SecondsUnitSuffix else ""
+    }
     is StatValue.Text -> value.text
     StatValue.Missing -> "—"
 }

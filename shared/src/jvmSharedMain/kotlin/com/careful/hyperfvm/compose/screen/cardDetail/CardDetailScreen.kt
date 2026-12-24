@@ -377,8 +377,8 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
         )
     }
 
-    // 售后服务里至少要有一项能调，右上角入口才有意义：食神谱 / 图鉴、品阶、结晶、独立开关、
-    // 金卡援护、承载、拐。与导出图的售后服务列同一口径（公式小抄不算独立的售后服务项），
+    // 售后服务里至少要有一项能调，右上角入口才有意义：食神谱 / 图鉴、品阶（有可调项时）、结晶、
+    // 独立开关、金卡援护、承载、拐。与导出图的售后服务列同一口径（公式小抄不算独立的售后服务项），
     // 一项都没有的卡（如能量喵、艾草粑粑）不显示按钮，否则点开只剩一句空态。
     val hasCalculationItems = card?.hasCalculationItems(calculationSources) == true
 

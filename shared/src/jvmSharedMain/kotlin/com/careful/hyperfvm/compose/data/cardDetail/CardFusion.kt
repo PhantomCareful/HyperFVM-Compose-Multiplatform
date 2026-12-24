@@ -18,6 +18,10 @@ package com.careful.hyperfvm.compose.data.cardDetail
  * 机枪咖啡杯与仙人球海星刺身只有一行攻击力、子母三线酒架只有深度融合一段）加在对应行的
  * 基础攻击力上，不分行合计见 [singleAttackAt]（脆心死神大炮没有攻击路线，把合计按攻击力公式
  * 算在星级表的「物理伤害」行上，吃真爱结晶与战旗马全能增幅，见 [StatRow.fusionAttack]）；
+ * 火炉菠萝面包只有灵魂段的不分行附加攻击力，星级表不单列攻击力行，该行原始值直接按完整
+ * 攻击力公式作用在品阶表的「攻击力 / 灵魂融合」行上（[FusionSeries.fusionTierAttack] /
+ * [StatRow.fusionTierAttack]），没有品阶开关与滑杆，售后服务与导出图都不出品阶小节
+ * （[hasServiceItems] 为 false，品阶攻击力行在品阶表里常驻现算）；
  * 灵魂融合的链接 / 电流附加攻击力（[FusionEffect.SoulLinkAttack] / [FusionEffect.SoulCurrentAttack]）
  * 同样按开关与滑杆选档，但不进攻击力公式，直接作为纯加值叠在星级表「链接攻击力」与
  * 品阶表「电流攻击力」行上（[StatRow.fusionBonus]，麻辣负离子面包）；深度融合 / 灵魂融合的附加体力
@@ -48,6 +52,12 @@ internal class CardFusion(
         require(series.all { it.bonusEffect == null || it.bonusEffect in effects }) {
             "承接品阶附加的行必须先有对应的计算段：${series.filter { it.bonusEffect != null && it.bonusEffect !in effects }.map { it.title }}"
         }
+        require(series.all { row ->
+            !row.fusionTierAttack ||
+                (row.kind == StatKind.Attack && row.values.all { it is StatValue.Num })
+        }) {
+            "按攻击力公式现算的品阶行必须是数值型攻击力行：${series.filter { it.fusionTierAttack }.map { it.title }}"
+        }
     }
 
     /** 当前可选的最高品阶：滑杆只到 XVI（XVII / XVIII 还没开放）。 */
@@ -60,9 +70,26 @@ internal class CardFusion(
             StatBlock(
                 title = title,
                 kind = rows.first().kind,
-                rows = rows.map { StatRow(it.label, it.kind, it.values, fusionBonus = it.bonusEffect) },
+                rows = rows.map {
+                    StatRow(
+                        label = it.label,
+                        kind = it.kind,
+                        values = it.values,
+                        fusionBonus = it.bonusEffect,
+                        fusionTierAttack = it.fusionTierAttack,
+                    )
+                },
             )
         }
+
+    /**
+     * 品阶数据在「售后服务」里有没有可调的开关 / 滑杆项：决定售后服务与导出图要不要出品阶小节。
+     *
+     * 火炉菠萝面包的品阶只有「攻击力 / 灵魂融合」一行按完整攻击力公式直接作用在品阶表上
+     * （[FusionSeries.fusionTierAttack]），没有档位开关或滑杆可调，售后服务里整段不出品阶；
+     * 其余融合卡都至少有一段按开关 / 滑杆调档的附加，照常出品阶卡。
+     */
+    val hasServiceItems: Boolean get() = series.any { it.effect != null && !it.fusionTierAttack }
 
     private val primaryAmplify: List<Double>? = series.numbersOf(FusionEffect.PrimaryAmplify)
     private val primaryGroundAttack: List<Double>? = series.numbersOf(FusionEffect.PrimaryGroundAttack)
@@ -149,12 +176,16 @@ internal class CardFusion(
      *
      * 有三段或初级段的卡由初级开关当闸门（深度、灵魂开关都建立在初级之上）；
      * 只有深度融合附加攻击力的卡（子母三线酒架）没有初级开关，直接由深度开关当闸门。
+     * 火炉菠萝面包的「攻击力 / 灵魂融合」行不进这里：它直接在品阶表里按完整攻击力公式现算
+     * （[FusionSeries.fusionTierAttack]），没有品阶开关。
      */
     fun primaryAttackAt(selection: FusionSelection): Map<String, Double> {
-        val gateOpen = if (primaryGroundAttack != null || primaryAirAttack != null || primarySingleAttack != null) {
-            selection.primaryEnabled
-        } else {
-            selection.deepEnabled
+        val gateOpen = when {
+            primaryGroundAttack != null || primaryAirAttack != null || primarySingleAttack != null ->
+                selection.primaryEnabled
+            deepGroundAttack != null || deepSingleAttack != null ->
+                selection.deepEnabled
+            else -> selection.soulEnabled
         }
         if (!gateOpen) return emptyMap()
         val index = (selection.level - 1).coerceIn(0, maxLevel - 1)
@@ -184,16 +215,19 @@ internal class CardFusion(
      * 当前选择下不分行（单行攻击力）的品阶附加攻击力合计：没开对应段、或品阶表里没有这一栏时是 0。
      *
      * 与 [primaryAttackAt] 同一套口径：三段按开关相加（初级 + 深度 + 灵魂），
-     * 由初级开关当闸门（没有初级段的卡由深度开关当闸门）。单行攻击力的融合卡
-     * 经由 [primaryAttackAt] 挂在「攻击力」行上；脆心死神大炮的「物理伤害」行
-     * 不走攻击路线、没有「增幅攻击力」列，直接把合计按攻击力公式（含真爱结晶、
-     * 战旗马全能增幅）算在星级表这一行上（[StatRow.fusionAttack]）。
+     * 由初级开关当闸门（没有初级段的卡由深度开关当闸门）。
+     * 火炉菠萝面包的「攻击力 / 灵魂融合」行直接在品阶表里现算，不走这里。
+     * 单行攻击力的融合卡经由 [primaryAttackAt] 挂在「攻击力」行上；脆心死神大炮的
+     * 「物理伤害」行不走攻击路线、没有「增幅攻击力」列，直接把合计按攻击力公式
+     * （含真爱结晶、战旗马全能增幅）算在星级表这一行上（[StatRow.fusionAttack]）。
      */
     fun singleAttackAt(selection: FusionSelection): Double {
-        val gateOpen = if (primaryGroundAttack != null || primaryAirAttack != null || primarySingleAttack != null) {
-            selection.primaryEnabled
-        } else {
-            selection.deepEnabled
+        val gateOpen = when {
+            primaryGroundAttack != null || primaryAirAttack != null || primarySingleAttack != null ->
+                selection.primaryEnabled
+            deepGroundAttack != null || deepSingleAttack != null ->
+                selection.deepEnabled
+            else -> selection.soulEnabled
         }
         if (!gateOpen) return 0.0
         val index = (selection.level - 1).coerceIn(0, maxLevel - 1)
@@ -284,6 +318,14 @@ internal class FusionSeries(
      * 选中的档位直接加在这一行的原始值上。
      */
     val bonusEffect: FusionEffect? = null,
+    /**
+     * 这一行在品阶表里按完整攻击力公式现算显示（[StatRow.fusionTierAttack]）。
+     *
+     * 目前只有火炉菠萝面包的灵魂融合攻击力行使用：原始品阶值就是品阶附加攻击力，
+     * 逐档按完整攻击力公式算出最终值直接替代原始数值（吃食神谱 / 结晶 / 图鉴 / 金卡援护
+     * 与平射 / 反弹 / 全能增幅）；这类卡没有品阶开关，品阶表始终现算，默认 false 只展示原始数值。
+     */
+    val fusionTierAttack: Boolean = false,
 )
 
 /** 品阶数据参与「售后服务」计算的几段：附加倍率、按行 / 不分行的附加攻击力与两路体力附加。 */
@@ -381,9 +423,15 @@ internal fun fusionNumbers(vararg values: Double): List<StatValue> = values.map 
 internal fun fusionPercents(vararg values: Double): List<StatValue> =
     values.map { StatValue.Text("${formatStatNumber(it)}%") }
 
-/** 取某一计算段的逐级数值；这张卡的品阶表没有这一栏时为 null。 */
+/**
+ * 取某一计算段的逐级数值；这张卡的品阶表没有这一栏（或这一行已改由品阶表按完整公式现算，
+ * [FusionSeries.fusionTierAttack]）时为 null。
+ *
+ * 标了 [FusionSeries.fusionTierAttack] 的行不走「售后服务」的开关 / 滑杆：它的数值直接由
+ * 品阶表逐档现算（[CardFusion.hasServiceItems] 也为 false），所以这里把它们滤掉。
+ */
 private fun List<FusionSeries>.numbersOf(effect: FusionEffect): List<Double>? =
-    firstOrNull { it.effect == effect }?.values?.map { (it as StatValue.Num).value }
+    firstOrNull { it.effect == effect && !it.fusionTierAttack }?.values?.map { (it as StatValue.Num).value }
 
 /** 按行附加攻击力绑定的攻击力行标签，与卡片数据里 [StatRow] 的 label 一致。 */
 private const val GroundAttackRowLabel = "对地攻击力"
@@ -401,8 +449,9 @@ private const val SingleAttackRowLabel = "攻击力"
  *
  * 默认三个开关全关；按融合阶段逐级解锁：初级 → 深度（只有带深度攻击力行的卡才有）→
  * 灵魂。后一级开关只在前一级打开后才出现，关掉前一级会把它后面的开关一起复位。
- * 滑杆默认停在 I 级；没有初级段的卡（雪芭煮蛋器、麻辣负离子面包）由灵魂开关直接当闸门，
- * 子母三线酒架没有初级段，由深度开关直接当闸门。
+ * 滑杆默认停在 I 级；没有初级段、但仍有品阶开关的卡（雪芭煮蛋器、麻辣负离子面包）由灵魂开关
+ * 直接当闸门，子母三线酒架没有初级段，由深度开关直接当闸门；火炉菠萝面包的品阶没有可调项，
+ * 售后服务与导出图不出品阶小节（见 [CardFusion.hasServiceItems]）。
  * 葡萄味软糖的第一段是深度融合（只给体力附加），与刺梨烧烤盘的初级融合同构。
  * 关掉闸门时整段收起并回到默认值，再次打开仍从 I 级开始。
  */
