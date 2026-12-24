@@ -20,6 +20,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.AuroraEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BalderEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BambooZongziCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BangBangChickenCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.BaoBaoChickenCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BaoBaoDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BarrierHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.BeefHotpotCard
@@ -63,6 +64,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateCannonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChocolateThrowerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChristmasParcelCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ChronosEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ClearancePigCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ClothoEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CloudHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CoconutCard
@@ -83,6 +85,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.CurseSnakeCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CuteMeowCatCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CuteSeahorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.CuteTigerPressureCookerCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.CycloneOxCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DandanRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DangDangTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.DarkEnvoyCard
@@ -278,6 +281,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.SnowballRabbitCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SodaBubbleCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SorbetEggBoilerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SorrowfulRiceCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.SourLemonBombCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpiceTigerCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpicyHotpotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.SpicyPufferfishCard
@@ -337,6 +341,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.cards.YmirEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.YuanbaoDumplingPotCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ZenHorseCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ZeusEnvoyCard
+import com.careful.hyperfvm.compose.data.cardDetail.cards.ZhaZhaMushroomCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ZhurongEnvoyCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ZhuyinDragonCard
 import com.careful.hyperfvm.compose.data.cardDetail.cards.ZuiwengHorseCard
@@ -799,6 +804,19 @@ internal object CardLibrary {
      * 星级表是冷却时间，不支持技能、没有分解兑换数据，带一转凭证（1500×2=3000威望，
      * 解锁 10 / 10，凭证图 x13611150 / x13612150），一转变化（放置 3×3 范围 600 物理伤害）
      * 拆进人话解释。
+     * 「强力辅助类/清除场地事件/C.清障（清除关卡事件造成的障碍物）」的 5 张卡（普通卡酸柠檬爆弹 /
+     * 炸炸菇 + 生肖卡爆爆鸡 / 清障猪 / 旋风牛）：都没有攻击力星级表、不做攻击力计算、不挂拐卡槽位
+     * （含战旗马全能槽）；都没有食神谱与图鉴。酸柠檬爆弹三星态、不支持技能、无凭证与分解数据，
+     * 转职变化（作用范围 / 清障数量 / 定身）拆进人话解释，「附加说明」保存在小贴士；炸炸菇只记
+     * 不转 / 一转两个形态（二转暂未开放），技能「火苗单值」只展示原始数值、不做增幅计算，
+     * 带一转凭证（1250×2=2500 威望，解锁 10 / 10，凭证图 x13611191 / x13612191），一转变化拆进人话解释；
+     * 三张生肖卡分解都用生肖宝珠（12 行，4 本技能书是占位图 `card_data_x`）：爆爆鸡本体 1/3/9、
+     * 一转凭证分解 1、二转凭证分解 2；清障猪本体 2/6/15、一转凭证分解 2、二转凭证分解 3，兑换列全 0；
+     * 旋风牛本体 8/32/80、一转凭证分解 12、二转凭证分解 16（本体首行与凭证兑换列照录 42 / 63 / 84），
+     * 二转形态卡图 x1132037f（x113 前缀），附加说明只有「能被吹走的老鼠名单」10 行 Markdown 表格。
+     * 爆爆鸡有真爱结晶「爆爆鸡结晶」（x14900028，攻击型），但卡片无伤害且没有攻击力星级表，
+     * 结晶开关按蛋蛋兔的不可用样式固定禁用（enabled = false，标题与摘要换成不参与计算的提示）；
+     * 其余四张没有真爱结晶。
      * 「杂项类/吞噬类」的 5 张卡（普通卡汉堡包 / 贪食蛙 / 香辣年糕蟹 + 生肖卡吞噬龙 + 金卡混沌神使）：
      * 星级数据都是「消化时间」，靠消化时间工作，吞噬类没有拐卡数据，不挂拐卡槽位、不做攻击力计算。
      * 香辣年糕蟹与吞噬龙的二转形态是金卡混沌神使的合成材料，三张通过「相关卡片」互跳
@@ -1314,6 +1332,15 @@ internal object CardLibrary {
         ExhaustFanCard, // 换气扇
         Anniversary9LuckyCloverFanCard, // 9周年幸运草扇
         PalmHairDryerCard, // 棕榈吹风机
+        // 强力辅助类/清除场地事件/C.清障（清除关卡事件造成的障碍物）：共 5 张卡（普通卡酸柠檬爆弹 /
+        // 炸炸菇 + 生肖卡爆爆鸡 / 清障猪 / 旋风牛）；都没有攻击力星级表、不做攻击力计算、不挂拐槽位。
+        // 炸炸菇带一转凭证与火苗单值技能；三张生肖卡分解用生肖宝珠（旋风牛本体首行与凭证兑换列照录）；
+        // 旋风牛的附加说明带「能被吹走的老鼠名单」Markdown 表格；爆爆鸡带不可用样式的真爱结晶。
+        SourLemonBombCard, // 酸柠檬爆弹
+        ZhaZhaMushroomCard, // 炸炸菇
+        BaoBaoChickenCard, // 爆爆鸡
+        ClearancePigCard, // 清障猪
+        CycloneOxCard, // 旋风牛
         // 杂项类/吞噬类：靠消化时间工作、无拐卡数据，不挂拐卡槽位也不做攻击力计算；
         // 香辣年糕蟹与吞噬龙是金卡混沌神使的合成材料，三张通过「相关卡片」互跳。
         HamburgerCard, // 汉堡包

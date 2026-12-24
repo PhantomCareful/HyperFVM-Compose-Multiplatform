@@ -1139,9 +1139,11 @@ internal fun skillColumns(
     attackSpeeds: List<Double>,
     productionInputs: ProductionInputs,
 ): List<SkillColumn> = buildList {
+    // 只有存在产量行（能反推单值）时，火苗单值行才只当数据底稿；
+    // 炸炸菇这类技能本身就是「火苗单值」的卡没有产量行，单值行必须照常成列。
+    val hasProductionRows = skill.rows.any { it.productionCopies != null }
     skill.rows.forEach { row ->
-        // 火苗单值行只当数据底稿，不再单独成列。
-        if (row.label.contains(SingleValueRowMark)) return@forEach
+        if (hasProductionRows && row.label.contains(SingleValueRowMark)) return@forEach
         // 食神谱的「冷却时间减少N秒」只作用在冷却时间这一行上，减到 0 就停住。
         val reduction = if (row.label.contains(CooldownSkillTitle)) cooldownReduction else 0.0
         // 图鉴的「攻速提升X%」只作用在攻击间隔这一行上：它按帧算，与冷却的直接减秒不是一回事。
