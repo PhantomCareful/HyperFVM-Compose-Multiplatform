@@ -551,6 +551,7 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                             slot = slot,
                             entries = entries,
                             loaded = loaded,
+                            refreshing = refreshing,
                             progressReveal = progressReveal,
                             // 重建数据索引期间卡片点击先不生效，触摸反馈与按压动画照旧。
                             clickEnabled = !indexBuilding,
@@ -688,6 +689,7 @@ private fun DashboardSlotRow(
     slot: DashboardSlot,
     entries: Map<DashboardCardId, DashboardEntry>,
     loaded: Boolean,
+    refreshing: Boolean,
     progressReveal: Animatable<Float, AnimationVector1D>,
     clickEnabled: Boolean,
     onNoticeClick: () -> Unit,
@@ -705,7 +707,13 @@ private fun DashboardSlotRow(
 
     when (slot) {
         DashboardSlot.GiftPair -> {
-            val gift = entryOf(DashboardCardId.SweetGift, entries, loaded)
+            // 刷新（下拉 / 顶栏按钮）会重新领取礼包：进行中不沿用上一轮的「已领取」，
+            // 先按待定卡显示「请等待…」，等这一轮结果回来再换成已领取或失败。
+            val gift = if (refreshing) {
+                DashboardEntry(DashboardStatus.Pending)
+            } else {
+                entryOf(DashboardCardId.SweetGift, entries, loaded)
+            }
             DashboardEntryCards(
                 giftStatus = gift.status,
                 giftFailed = gift.error,

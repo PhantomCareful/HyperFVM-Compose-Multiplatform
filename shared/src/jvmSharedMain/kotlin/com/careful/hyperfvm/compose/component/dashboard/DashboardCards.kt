@@ -37,12 +37,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.careful.hyperfvm.compose.component.card.pendingStatusCardColors
 import com.careful.hyperfvm.compose.component.card.regularStatusCardColors
 import com.careful.hyperfvm.compose.component.card.statusCardAccentColor
 import com.careful.hyperfvm.compose.component.card.statusCardColors
 import com.careful.hyperfvm.compose.component.card.warningCardColors
 import com.careful.hyperfvm.compose.data.dashboard.DashboardCardId
 import com.careful.hyperfvm.compose.data.dashboard.DashboardEntry
+import com.careful.hyperfvm.compose.data.dashboard.DashboardStatus
 import com.careful.hyperfvm.compose.ui.AppCard
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.Icon
@@ -316,7 +318,8 @@ private fun DashboardStatusCardBody(
  * 温馨礼包卡：运行状态卡样式。
  *
  * 排版与另一张入口卡（官方动态）共用 [DashboardEntryCard]：左上标题、左下状态、右下角一张压出边界的
- * 大对勾（Material 的 Rounded CheckCircleOutline），只是换了一套状态卡底色。
+ * 大图标；图标随状态切换，正常是 Material 的 Rounded CheckCircleOutline 对勾，
+ * 失败时换成 Rounded ErrorOutline 圈内感叹号，待定时换成 Rounded RemoveCircleOutline 圈内减号。
  *
  * 文字配色对齐防御卡目录的版本卡：标题取卡片内容色（同版本号），
  * 左下那句状态取它的 70% 透明度（同「当前版本」）。
@@ -326,6 +329,11 @@ private fun DashboardStatusCardBody(
  *
  * [failed] 为 true 时（这一轮领取出错）整卡换成 WarningCard 那套配色（淡粉底 + 亮红字），
  * 右下角的图标同时换成错误态，与左下那句状态文案保持一致。
+ *
+ * 首屏数据还没回来（[DashboardStatus.Pending]「请等待…」）或刷新进行中（这一轮会重新领取礼包）时
+ * 整卡换成 待定StatusCard 的暖黄配色：
+ * 标题与图标取警告黄，左下那句状态用 onSurfaceVariantSummary（对齐 Mishka 状态卡的 Pending 分支），
+ * 图标同时换成圈内减号（同 Mishka 的待定/切换中态）。
  */
 @Composable
 internal fun DashboardGiftCard(
@@ -335,10 +343,11 @@ internal fun DashboardGiftCard(
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val colors = if (failed) {
-        warningCardColors()
-    } else {
-        statusCardColors()
+    val pending = !failed && status == DashboardStatus.Pending
+    val colors = when {
+        failed -> warningCardColors()
+        pending -> pendingStatusCardColors()
+        else -> statusCardColors()
     }
     DashboardEntryCard(
         title = title,
@@ -347,14 +356,23 @@ internal fun DashboardGiftCard(
         onClick = onClick,
         modifier = modifier,
         colors = colors,
+        summaryColor = if (pending) {
+            MiuixTheme.colorScheme.onSurfaceVariantSummary
+        } else {
+            colors.contentColor.copy(alpha = SummaryAlpha)
+        },
         icon = { iconModifier ->
             Icon(
                 painter = painterResource(
-                    if (failed) Res.drawable.ic_error_circle_outline else Res.drawable.ic_check_circle_outline,
+                    when {
+                        failed -> Res.drawable.ic_error_circle_outline
+                        pending -> Res.drawable.ic_remove_circle_outline
+                        else -> Res.drawable.ic_check_circle_outline
+                    },
                 ),
                 contentDescription = null,
                 modifier = iconModifier,
-                tint = if (failed) colors.contentColor else statusCardAccentColor(),
+                tint = if (failed || pending) colors.contentColor else statusCardAccentColor(),
             )
         },
     )

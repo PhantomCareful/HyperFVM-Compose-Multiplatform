@@ -15,16 +15,17 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 全站卡片配色规范，共 9 种样式。后续交流说「用 XXCard 样式」，指的就是这里的一支；
+ * 全站卡片配色规范，共 10 种样式。后续交流说「用 XXCard 样式」，指的就是这里的一支；
  * 新增配色先往这张表里加一行，再写对应的颜色函数，不要在调用点就地拼 [CardDefaults.defaultColors]。
  *
  * | 样式 | 底色 | 内容色（文字/水波纹） | 典型用途 |
  * |---|---|---|---|
  * | TipsCard | 常规 Card 底（surfaceContainer；弹层内自动换 sheetCardColor） | onSurfaceVariantSummary | 页面顶部的轻量提示 |
  * | WarningCard | 淡粉 / 深色暗红（#F8E2E2 / #310808） | 亮红 #F72727 | 勘误警告、错误提示 |
- * | 特别StatusCard | 动态 secondaryContainer / 静态状态绿（#DFFAE4 / #1A3825） | 默认 onSurfaceContainer | 运行状态卡（温馨礼包、数据库版本） |
+ * | 特别StatusCard | 动态 secondaryContainerVariant / 静态状态绿（#DFFAE4 / #1A3825） | 动态 onSecondaryContainerVariant / 静态 onSurfaceContainer | 运行状态卡（温馨礼包、数据库版本） |
+ * | 待定StatusCard | 固定暖黄（#FFF8E1 / #3A3420） | 警告黄（#FFB300 / #F9A825） | 加载中的状态卡（温馨礼包「请等待…」） |
  * | 常规StatusCard | 同常规 Card | 同常规 Card | 仪表盘官方动态入口卡 |
- * | 强调Card | 动态 secondaryContainer / 静态 tertiaryContainer | 配套 on*Container | 选中态、突出强调的卡片（四叶草选择） |
+ * | 强调Card | 动态 secondaryContainerVariant / 静态 tertiaryContainer | 动态 onSecondaryContainerVariant / 静态 onTertiaryContainer | 选中态、突出强调的卡片（四叶草选择） |
  * | 特别强调Card | 动态 tertiaryContainer / 静态状态绿 | 动态 onTertiaryContainer / 静态 onSurfaceContainer | 活动进行中的绿卡（全天双爆开启） |
  * | 气泡 | tertiaryContainer | onTertiaryContainer | 小圆角底色标签（人话解释标题） |
  * | 常规Card | surfaceContainer | onSurfaceContainer | miuix 标准卡片 |
@@ -116,35 +117,80 @@ private val StatusCardBackgroundDark = Color(0xFF1A3825)
  *
  * 版式：大标题 + 下方说明，右下角一枚压出边界的大对勾，Tilt 按压倾斜。
  * 项目里温馨礼包卡、防御卡全能数据库的数据库版本卡用它。
- * 内容色就是默认的 onSurfaceContainer，不额外指定。
+ * Monet 下内容色取 onSecondaryContainerVariant，与底色成对；静态色板下沿用默认的 onSurfaceContainer。
  */
 @Composable
 fun statusCardColors(): CardColors = CardDefaults.defaultColors(
     color = statusCardBackgroundColor(),
+    contentColor = statusCardContentColor(),
 )
 
 /**
- * 特别StatusCard 的底色：
- * Monet 动态取色下取 secondaryContainer；miuix 静态色板下用状态卡绿
- * （浅色 #DFFAE4 / 深色 #1A3825）。
+ * 特别StatusCard 的底色：Monet 动态取色下取 secondaryContainerVariant
+ * （secondary 调色板，彩色且与 on 色高对比；rc06 的 secondaryContainer 映射到中性灰，
+ * Monet 下不再使用），miuix 静态色板下用状态卡绿（浅色 #DFFAE4 / 深色 #1A3825）。
  */
 @Composable
 fun statusCardBackgroundColor(): Color = when {
-    MiuixTheme.isDynamicColor -> MiuixTheme.colorScheme.secondaryContainer
+    MiuixTheme.isDynamicColor -> MiuixTheme.colorScheme.secondaryContainerVariant
     isInDarkTheme() -> StatusCardBackgroundDark
     else -> StatusCardBackgroundLight
 }
 
 /**
+ * 特别StatusCard 的内容色（标题、正文），与 [statusCardBackgroundColor] 成对：
+ * Monet 下取 onSecondaryContainerVariant，miuix 静态色板下用 onSurfaceContainer。
+ */
+@Composable
+fun statusCardContentColor(): Color = if (MiuixTheme.isDynamicColor) {
+    MiuixTheme.colorScheme.onSecondaryContainerVariant
+} else {
+    MiuixTheme.colorScheme.onSurfaceContainer
+}
+
+/**
  * 特别StatusCard 的强调色（图标、强调文字），与 [statusCardBackgroundColor] 成对：
- * Monet 下取主题色 0.8 透明度，miuix 静态色板下用固定的状态绿。
+ * Monet 下取 onSecondaryContainerVariant（同 Mishka 状态卡的图文色），
+ * miuix 静态色板下用固定的状态绿。
  */
 @Composable
 fun statusCardAccentColor(): Color = if (MiuixTheme.isDynamicColor) {
-    MiuixTheme.colorScheme.primary.copy(alpha = 0.8f)
+    MiuixTheme.colorScheme.onSecondaryContainerVariant
 } else {
     StatusCardIconGreen
 }
+
+// ---- 3b. 待定StatusCard ----
+
+/** 待定状态卡的暖黄底：浅色奶油黄 / 深色暗琥珀，固定值不随 Monet 走（对齐 Mishka 的 Pending 状态）。 */
+private val PendingStatusCardBackgroundLight = Color(0xFFFFF8E1)
+private val PendingStatusCardBackgroundDark = Color(0xFF3A3420)
+
+/** 待定状态卡的警告黄：浅色亮琥珀 / 深色柔和琥珀，与底色成对（同 Mishka 的 warning）。 */
+private val PendingStatusCardContentLight = Color(0xFFFFB300)
+private val PendingStatusCardContentDark = Color(0xFFF9A825)
+
+/**
+ * 待定StatusCard：加载中 / 切换中的状态卡（温馨礼包「请等待…」）。
+ *
+ * 固定暖黄底 + 警告黄图文，不随 Monet 变化；左下摘要仍用 onSurfaceVariantSummary，
+ * 保证浅底上「请等待…」可读。底色与内容色对齐 Mishka 状态卡的 Pending 分支。
+ */
+@Composable
+fun pendingStatusCardColors(): CardColors = CardDefaults.defaultColors(
+    color = pendingStatusCardBackgroundColor(),
+    contentColor = pendingStatusCardContentColor(),
+)
+
+/** 待定StatusCard 的底色：浅色 #FFF8E1 / 深色 #3A3420。 */
+@Composable
+fun pendingStatusCardBackgroundColor(): Color =
+    if (isInDarkTheme()) PendingStatusCardBackgroundDark else PendingStatusCardBackgroundLight
+
+/** 待定StatusCard 的内容色（标题、图标）：浅色 #FFB300 / 深色 #F9A825。 */
+@Composable
+fun pendingStatusCardContentColor(): Color =
+    if (isInDarkTheme()) PendingStatusCardContentDark else PendingStatusCardContentLight
 
 // ---- 4. 常规StatusCard ----
 
@@ -163,8 +209,8 @@ fun regularStatusCardColors(): CardColors = regularCardColors()
 /**
  * 强调Card：强卡成功率计算器「选择四叶草」弹层里选中项那种卡。
  *
- * Monet 动态取色下用 secondaryContainer 系，miuix 静态色板下用 tertiaryContainer 系，
- * 都取各自的 on* 配套色。用于选中态、需要突出强调的卡片。
+ * Monet 动态取色下用 secondaryContainerVariant 系（彩色底 + 高对比 on 色，同 Mishka 状态卡），
+ * miuix 静态色板下用 tertiaryContainer 系，都取各自的 on* 配套色。用于选中态、需要突出强调的卡片。
  */
 @Composable
 fun accentCardColors(): CardColors = CardDefaults.defaultColors(
@@ -175,7 +221,7 @@ fun accentCardColors(): CardColors = CardDefaults.defaultColors(
 /** 强调Card 的底色，单独暴露给需要「强调底色 + 自定义文字色」的版式。 */
 @Composable
 fun accentCardBackgroundColor(): Color = if (isMonet) {
-    MiuixTheme.colorScheme.secondaryContainer
+    MiuixTheme.colorScheme.secondaryContainerVariant
 } else {
     MiuixTheme.colorScheme.tertiaryContainer
 }
@@ -183,7 +229,7 @@ fun accentCardBackgroundColor(): Color = if (isMonet) {
 /** 强调Card 的配套内容色，与 [accentCardBackgroundColor] 成对。 */
 @Composable
 fun accentCardContentColor(): Color = if (isMonet) {
-    MiuixTheme.colorScheme.onSecondaryContainer
+    MiuixTheme.colorScheme.onSecondaryContainerVariant
 } else {
     MiuixTheme.colorScheme.onTertiaryContainer
 }
@@ -194,7 +240,7 @@ fun accentCardContentColor(): Color = if (isMonet) {
  * 特别强调Card：仪表盘「全天双爆开启」那张绿卡。
  *
  * 非 Monet 下与特别StatusCard 同一份固定状态绿；Monet 下改用 tertiaryContainer，
- * 与特别StatusCard 用的 secondaryContainer 区分开：两种绿同屏时不会糊成一片。
+ * 与特别StatusCard 用的 secondaryContainerVariant 区分开：两种绿同屏时不会糊成一片。
  */
 @Composable
 fun strongAccentCardColors(): CardColors = CardDefaults.defaultColors(

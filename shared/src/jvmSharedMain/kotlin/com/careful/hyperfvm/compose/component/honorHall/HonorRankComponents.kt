@@ -128,7 +128,7 @@ private fun honorPlatformTagColor(platform: HonorPlatform): Color = when (platfo
  * 名次放在行尾右上角、写作「No. XXX」。summary 按榜单字段顺序逐行展示。
  *
  * 整卡走 Sink 按压并保留触摸反馈；[emphasized] 为 true 时换成 强调Card 配色
- * （第一名，与 TipsCard 同一套强调色）。
+ * （第一名）。
  *
  * [rank] 是本次展示的名次：大总榜传合并名次，平台总榜传平台内名次，
  * 区服视图传该服的原始排名。

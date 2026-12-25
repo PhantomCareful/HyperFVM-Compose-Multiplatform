@@ -177,7 +177,7 @@ private fun FraudLoading(padding: PaddingValues) {
 /** 接口明确回答「没有记录」：只给提示卡；重查也不会有结果，所以不给重试按钮。 */
 @Composable
 private fun FraudNotFound(padding: PaddingValues) {
-    // 配色对齐防御卡概览大卡：背景取状态卡绿，文字用那卡图标的绿色。
+    // 配色对齐防御卡概览大卡：背景取状态卡底色，文字用那卡的强调色。
     val colors = CardDefaults.defaultColors(
         color = statusCardBackgroundColor(),
         contentColor = statusCardAccentColor(),

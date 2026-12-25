@@ -55,7 +55,7 @@ private val OverviewTextPadding = 16.dp
 @Composable
 internal fun CatalogOverview(modifier: Modifier = Modifier) {
     val colors = statusCardColors()
-    // Monet 下图标取主题色 0.8 透明度，静态色板下用固定的状态绿。
+    // Monet 下取 onSecondaryContainerVariant，静态色板下用固定的状态绿。
     val iconTint = statusCardAccentColor()
     AppCard(
         modifier = modifier.fillMaxWidth(),
