@@ -111,7 +111,7 @@ private val WeaponWatermarkVerticalPadding = 14.dp
  * 内容一次性铺开，由离屏渲染器按实际高度测量后画到一张 PNG 上。
  * 左栏沿用手机竖屏宽度（[ExportSideColumnWidth]），右栏按宽屏布局排布（17 个等级列横向铺开），
  * 列宽 [statsColumnWidth] 由数值实测决定；右栏的「附加说明」卡片按双列瀑布流铺开。
- * 下方的外观与子弹两节横跨整张导出图宽度，按自然卡宽动态多列。
+ * 下方的外观与子弹两节横跨整张导出图宽度，按自然卡宽动态多列，每行卡片居中排布。
  * 整张长图最上方是一条完全不透明的顶部水印。
  */
 @Composable
@@ -153,7 +153,8 @@ internal fun WeaponExportContent(
 
 /**
  * 导出图下方的「变身外观」与「子弹样式」两节：横跨整张导出图宽度，
- * 与页面宽屏布局同一套网格（[naturalGridLayout]），外观卡按 300dp、子弹卡按 180dp 自然宽铺开。
+ * 与页面宽屏布局同一套网格（[naturalGridLayout]），外观卡按 300dp、子弹卡按 180dp 自然宽铺开；
+ * 两节卡数（3 / 6 / 5 张）撑不满整行，统一走 [ExportCenteredGrid] 每行居中，不左对齐。
  * 子弹是动图，静态导出固定用 [CardAnimPoster] 的第一帧代替循环播放；个别子弹没取到海报帧时卡内留空。
  */
 @Composable
@@ -189,9 +190,10 @@ private fun WeaponExportAppearanceSections(
                 horizontalPadding = appearanceLayout.sideGutter,
                 verticalPadding = AppearanceTitleVerticalPadding,
             )
-            CellGrid(
+            ExportCenteredGrid(
                 itemCount = appearance.sets.size,
                 columns = appearanceLayout.columns,
+                cardWidth = AppearanceCardNaturalWidth,
                 sideGutter = appearanceLayout.sideGutter,
                 modifier = Modifier.padding(bottom = AppearanceSectionGap),
             ) { index, cellModifier ->
@@ -204,9 +206,10 @@ private fun WeaponExportAppearanceSections(
                 horizontalPadding = bulletLayout.sideGutter,
                 verticalPadding = AppearanceTitleVerticalPadding,
             )
-            CellGrid(
+            ExportCenteredGrid(
                 itemCount = appearance.bullets.size,
                 columns = bulletLayout.columns,
+                cardWidth = BulletCardNaturalWidth,
                 sideGutter = bulletLayout.sideGutter,
             ) { index, cellModifier ->
                 val bullet = appearance.bullets[index]
@@ -217,6 +220,45 @@ private fun WeaponExportAppearanceSections(
                         modifier = Modifier.size(WeaponBulletAnimSize * bullet.sizeScale),
                         contentDescription = bullet.label,
                     )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 导出图的外观 / 子弹网格：每张卡固定按自然宽 [cardWidth] 铺开，每行居中排布。
+ *
+ * 卡片按固定列数分行，不足一行时右侧不再补空位：整行用
+ * [Arrangement.spacedBy]（带 [Alignment.CenterHorizontally]）居中，排满的行总宽
+ * 正好等于 [naturalGridLayout] 算出的内容宽，左右边距与页面宽屏一致。
+ */
+@Composable
+private fun ExportCenteredGrid(
+    itemCount: Int,
+    columns: Int,
+    cardWidth: Dp,
+    sideGutter: Dp,
+    modifier: Modifier = Modifier,
+    cell: @Composable (index: Int, modifier: Modifier) -> Unit,
+) {
+    if (itemCount <= 0 || columns <= 0) return
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = sideGutter),
+        verticalArrangement = Arrangement.spacedBy(GridSpacing),
+    ) {
+        val rows = (itemCount + columns - 1) / columns
+        repeat(rows) { row ->
+            val first = row * columns
+            val count = minOf(columns, itemCount - first)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(GridSpacing, Alignment.CenterHorizontally),
+            ) {
+                repeat(count) { column ->
+                    cell(first + column, Modifier.width(cardWidth))
                 }
             }
         }
@@ -459,7 +501,7 @@ internal suspend fun exportWeaponImage(
     statsColumnWidth: Dp = ExportStatsColumnWidth,
 ): File? {
     warmUpWeaponExportImages(detail)
-    // 只有海神两版有外显数据：没数据时导出图与原先完全一致，不追加下方两节。
+    // 只有收录了外显数据的武器（海神镖枪两版 / 宙斯神弩 / 星之神杖）追加下方两节，没数据时导出图与原先完全一致。
     val appearance = WeaponAppearanceData.appearanceOf(detail.image)
     val bulletPosters = if (appearance != null) {
         warmUpWeaponExportAppearance(env, appearance)

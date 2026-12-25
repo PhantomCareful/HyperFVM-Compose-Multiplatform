@@ -199,7 +199,7 @@ private fun WeaponDetailTab.bottomBarItem(): AppBottomBarItem = when (this) {
 @Composable
 internal fun WeaponDetailScreen(image: String, onBack: () -> Unit) {
     val detail = remember(image) { WeaponGemData.detailOf(image) }
-    // 外显数据只有两把海神镖枪有；没有时底栏不加第三项，翻页也停在两项。
+    // 外显数据只有四把武器有（两把海神镖枪 / 宙斯神弩 / 星之神杖）；没有时底栏不加第三项，翻页也停在两项。
     val appearance = remember(image) { WeaponAppearanceData.appearanceOf(image) }
     val tabs = remember(appearance) {
         if (appearance != null) BaseWeaponDetailTabs + WeaponDetailTab.Appearance else BaseWeaponDetailTabs

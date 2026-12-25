@@ -35,6 +35,7 @@ import com.careful.hyperfvm.compose.data.catalog.CatalogRepository
 import com.careful.hyperfvm.compose.data.weaponGem.WeaponAppearance
 import com.careful.hyperfvm.compose.data.weaponGem.WeaponAppearanceSet
 import com.careful.hyperfvm.compose.data.weaponGem.WeaponBulletStyle
+import com.careful.hyperfvm.compose.data.weaponGem.starRangeText
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.isWideGridLayout
@@ -63,7 +64,7 @@ internal val AppearanceCardNaturalWidth = 300.dp
 
 /**
  * 宽屏下一张子弹卡按自然尺寸展示的宽度：120dp 动图 + 两侧各 6dp 卡片内缩，
- * 再多留一段让 14sp 的「魔影圣衣（10-15）」标题保持单行。
+ * 再多留一段让 14sp 的「魔影圣衣（10-15）」「天神之影（0-5）」这类标题保持单行。
  */
 internal val BulletCardNaturalWidth = 180.dp
 
@@ -86,11 +87,12 @@ internal val AppearanceSectionGap = 12.dp
 internal val WeaponBulletAnimSize = 120.dp
 
 /**
- * 「外观&子弹」版块（仅海神镖枪与海神镖枪-7周年版有数据）。
+ * 「外观&子弹」版块（海神镖枪 / 7 周年版 / 宙斯神弩 / 星之神杖有数据，其余武器不显示）。
  *
  * 自上而下两节，分节标题都是带两侧细线的 [LineSectionTitle]：
  * 1. 「--变身外观--」：每行两张卡（宽屏按自然宽度多列，卡宽 300dp），卡上方写
- *    「魔影圣衣（0-5）」这类 SmallTitle；卡内左右并排男女两套外观，布局与婚礼页的套装卡一致。
+ *    「魔影圣衣（0-5）」这类 SmallTitle（单星档写作「天神之影（15）」）；卡内左右并排男女两套外观，
+ *    布局与婚礼页的套装卡一致。
  * 2. 「--子弹样式--」：与变身外观同一套网格结构，每张卡上方写「无宝石 / 魔影圣衣（0-5）」，
  *    卡内居中展示 120dp 见方的子弹动图；手机竖屏每行两张，宽屏按自然宽度动态多列。
  */
@@ -226,7 +228,7 @@ internal fun AppearanceSetCell(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        CellTitle(text = "${set.name}（${set.startStar}-${set.endStar}）")
+        CellTitle(text = "${set.name}（${starRangeText(set.startStar, set.endStar)}）")
         AppCard(
             modifier = Modifier.fillMaxWidth(),
             cornerRadius = CardCornerRadius,
@@ -309,7 +311,7 @@ private fun CellTitle(text: String) {
     }
 }
 
-/** 一种子弹样式：标题在卡片外居中，卡片内固定 120dp 高的方框里居中放动图；无宝石档按 [WeaponBulletStyle.sizeScale] 只缩动图，卡片尺寸与其它档一致。 */
+/** 一种子弹样式：标题在卡片外居中，卡片内固定 120dp 高的方框里居中放动图；按 [WeaponBulletStyle.sizeScale] 只缩动图，卡片尺寸与其它档一致。 */
 @Composable
 private fun BulletStyleCell(
     bullet: WeaponBulletStyle,
@@ -318,7 +320,7 @@ private fun BulletStyleCell(
     WeaponBulletCard(label = bullet.label, modifier = modifier) {
         AnimatedCardImage(
             formId = bullet.animationId,
-            // 无宝石子弹没有爆炸特效，按 sizeScale 单独缩小一档。
+            // 个别在画布里占比偏大的档位（如无宝石子弹）按 sizeScale 只缩动图，卡片尺寸不变。
             modifier = Modifier.size(WeaponBulletAnimSize * bullet.sizeScale),
             contentDescription = bullet.label,
         )
