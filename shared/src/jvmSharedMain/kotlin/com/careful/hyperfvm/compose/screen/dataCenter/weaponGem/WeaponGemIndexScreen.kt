@@ -33,10 +33,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.image.PackImage
+import com.careful.hyperfvm.compose.data.datapack.PackImages
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
-import com.careful.hyperfvm.compose.data.weaponGem.WeaponGem
 import com.careful.hyperfvm.compose.data.weaponGem.WeaponGemData
+import com.careful.hyperfvm.compose.data.weaponGem.detailOf
+import com.careful.hyperfvm.compose.navigation.LocalNavigator
+import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.navigation.navExpansionSource
+import com.careful.hyperfvm.compose.navigation.rememberNavExpansionTarget
+import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.ui.AppCard
@@ -65,8 +71,9 @@ private val CardActionSpacing = 8.dp
  * 武器数量不多，不设计搜索。
  *
  * 每把武器一张入口卡，排版参照防御卡全能数据库的入口卡：左侧武器名与游戏内描述，
- * 右侧放武器图（按图片自身像素尺寸展示，像素数当 dp 用）。数据与图片随数据包分发，
- * 详情页暂未实现，点击只保留按压反馈。
+ * 右侧放武器图（按图片自身像素尺寸展示，像素数当 dp 用）。数据与图片随数据包分发。
+ * 已收录数据详情的武器点卡进 [Route.WeaponGemDetail]，卡片挂一镜到底的源；
+ * 还没收录详情的武器只弹一句提示，不跳转。
  *
  * TabRow 挂在 `ScreenScaffold` 的 `bottomContent` 槽位——与食神谱目录页一样，
  * 属于顶栏的一部分：跟着大标题一起折叠，并处于顶栏的模糊区域内。
@@ -74,6 +81,8 @@ private val CardActionSpacing = 8.dp
 @Composable
 fun WeaponGemIndexScreen(onBack: () -> Unit) {
     val settings = LocalAppSettings.current
+    val navigator = LocalNavigator.current
+    val toaster = LocalToaster.current
     val pagerState = rememberPagerState(pageCount = { WeaponGemData.sections.size })
     val scope = rememberCoroutineScope()
     // 每个分组各存各的滚动位置：切 Tab 再切回来仍停在原处。
@@ -166,7 +175,22 @@ fun WeaponGemIndexScreen(onBack: () -> Unit) {
                         items = section.weapons,
                         key = { it.image },
                     ) { weapon ->
-                        WeaponGemCardRow(weapon = weapon)
+                        val detailAvailable = WeaponGemData.detailOf(weapon.image) != null
+                        // 已收录详情的武器挂一镜到底的源；还没收录的只弹提示，不挂源。
+                        val target = rememberNavExpansionTarget(Route.WeaponGemDetail(weapon.image))
+                        WeaponGemCardRow(
+                            name = weapon.name,
+                            description = weapon.description,
+                            image = weapon.image,
+                            modifier = if (detailAvailable) Modifier.navExpansionSource(target) else Modifier,
+                            onClick = {
+                                if (detailAvailable) {
+                                    navigator.push(target)
+                                } else {
+                                    toaster.show("这把武器的数据详情还在整理中")
+                                }
+                            },
+                        )
                     }
                 }
             }
@@ -175,23 +199,32 @@ fun WeaponGemIndexScreen(onBack: () -> Unit) {
 }
 
 /**
- * 一把武器的入口卡：排版参照防御卡全能数据库的入口卡（AppCard + headline1 Medium 标题
+ * 一张武器 / 宝石入口卡：排版参照防御卡全能数据库的入口卡（AppCard + headline1 Medium 标题
  * + body2 摘要 + 右侧图片）。
  *
- * 左侧 headline1 Medium 武器名 + body2 摘要（游戏内描述），右侧是武器图，
- * 文字区与图片之间 8dp 间距。武器图按图片自身像素尺寸排版（像素数当 dp 用，
+ * 左侧 headline1 Medium 名称 + body2 摘要（游戏内描述），右侧是图片，
+ * 文字区与图片之间 8dp 间距。图片按图片自身像素尺寸排版（像素数当 dp 用，
  * 与合集预览图同一口径）：位图加载完由 [PackImage] 报回真实尺寸，拿到之前不占位，
- * 数据包里缺图的武器也就自然留空。
+ * 数据包里缺图的条目也就自然留空。
  *
- * @param onClick 点击动作；目前详情页未实现，默认只为按压反馈保留空实现。
+ * 尺寸初值同步从 [PackImages.peek] 取：导出图预热了全部图片，首帧就能拿到正确尺寸
+ * （等 `onIntrinsicSize` 回调会赶不上离屏渲染的首帧截图）。
+ *
+ * 目录页的武器条目与详情页「可镶嵌的宝石」共用这一张卡，两处视觉一致。
+ *
+ * @param onClick 点击动作；默认空实现，只为按压反馈。
  */
 @Composable
-private fun WeaponGemCardRow(
-    weapon: WeaponGem,
+internal fun WeaponGemCardRow(
+    name: String,
+    description: String,
+    image: String,
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
 ) {
-    var imageSize by remember(weapon.image) { mutableStateOf(IntSize.Zero) }
+    var imageSize by remember(image) {
+        mutableStateOf(PackImages.peek(image)?.let { IntSize(it.width, it.height) } ?: IntSize.Zero)
+    }
     AppCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = 20.dp,
@@ -203,16 +236,16 @@ private fun WeaponGemCardRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = weapon.name,
+                    text = name,
                     style = MiuixTheme.textStyles.headline1,
                     fontWeight = FontWeight.Medium,
                     color = MiuixTheme.colorScheme.onSurfaceContainer,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (weapon.description.isNotEmpty()) {
+                if (description.isNotEmpty()) {
                     Text(
-                        text = weapon.description,
+                        text = description,
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         maxLines = 2,
@@ -224,7 +257,7 @@ private fun WeaponGemCardRow(
                 Spacer(modifier = Modifier.width(CardActionSpacing))
             }
             PackImage(
-                id = weapon.image,
+                id = image,
                 modifier = Modifier.size(width = imageSize.width.dp, height = imageSize.height.dp),
                 contentScale = ContentScale.Fit,
                 onIntrinsicSize = { imageSize = it },

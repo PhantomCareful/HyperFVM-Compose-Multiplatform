@@ -137,6 +137,7 @@ import com.careful.hyperfvm.compose.screen.dataCenter.honorHall.HonorRankScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.LotteryOddsInfoScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclosureIndexScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.oddsDisclosure.OddsDisclosureInfoScreen
+import com.careful.hyperfvm.compose.screen.dataCenter.weaponGem.WeaponDetailScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.weaponGem.WeaponGemIndexScreen
 import com.careful.hyperfvm.compose.screen.foodContest.FoodContestScreen
 import com.careful.hyperfvm.compose.screen.holidayDeals.DailyRechargeScreen
@@ -1130,6 +1131,10 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     // 武器宝石目录页同样从「游戏小百科」气泡进入，气泡挂了源，继承全局转场样式。
                     entry<Route.WeaponGemIndex>(swipeDismiss = swipeBackDirection) {
                         WeaponGemIndexScreen(onBack = { navigator.pop() })
+                    }
+                    // 单把武器的详情页：目录页卡片挂了一镜到底的源。
+                    entry<Route.WeaponGemDetail>(swipeDismiss = swipeBackDirection) { route ->
+                        WeaponDetailScreen(image = route.image, onBack = { navigator.pop() })
                     }
                     // 单个食神谱的详情页：与卡详情页一样允许叠多层。
                     entry<Route.CookeryDetail>(swipeDismiss = swipeBackDirection) { route ->

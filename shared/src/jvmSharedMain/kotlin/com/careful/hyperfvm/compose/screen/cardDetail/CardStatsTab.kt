@@ -1,6 +1,7 @@
 package com.careful.hyperfvm.compose.screen.cardDetail
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,17 +15,25 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextStyle
@@ -33,6 +42,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,6 +51,7 @@ import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.component.card.accentCardColors
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.data.cardDetail.AttackInputs
+import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CottonLifetimeMinutes
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
@@ -105,6 +116,9 @@ private val StatHeaderDetailMinFontSize = 10.sp
 
 internal val StatTableRowHeight = 46.dp
 
+/** 吸顶表头与顶栏下沿的间距：与列表内容距顶栏的间距一致。 */
+private val StatPinnedHeaderTopPadding = 12.dp
+
 /** 数据包里的星级图是 57×55，表格里画 32dp 就够看清星数。 */
 private val StatStarImageSize = 32.dp
 
@@ -158,6 +172,13 @@ internal val SkillRowHeight = DecomposeImageSize + BasicComponentInsideMargin * 
  * 表格方向随屏幕转：手机竖屏时星级做行、每条数据一列；PAD 布局上整表转置，
  * 星级图横排成第一行的列头，每条数据各占一行、行首写数据名（见 [TransposedStatTable]）。
  *
+ * 手机竖屏的四张表都很长，滚下去表头会移出屏幕、分不清哪一列是什么数据：
+ * 分节标题（含星级表可能带的警告卡）与表头行拼成一块表头块，表项本身照旧排布；
+ * 表头块快滚到内容区顶时由覆盖层 [PinnedStatHeader] 整块钉在顶栏下方，
+ * 数据行滑到表头下沿就被截断，不会穿到表头或顶栏后面；表尾滚出时表头块跟着表尾上推消失。
+ * 表项与吸顶表头块共用同一份列宽 / 表头高度数据与同一个横向滚动位置。
+ * 宽屏整表转置后行头列是冻结的，不需要吸顶。
+ *
  * [amplifyBonus] 是「售后服务」里选出来的增幅加值（毛血旺这类食神谱项的 +0.1、
  * 品阶选出来的融合附加倍率、真爱结晶与四转攻击力提升）：只加在增幅倍率表的每一格上；
  * 品阶表展示的是这张卡自己的原始曲线，不重复叠加。
@@ -180,34 +201,162 @@ internal fun CardStatsTab(
     productionInputs: ProductionInputs,
     fusionSelection: FusionSelection,
 ) {
-    LazyColumn(
-        // 铺满内容区：内容不满一屏时空白处的手势也能进列表，折叠与回弹才会响应。
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            top = padding.calculateTopPadding() + 12.dp,
-            // 末尾留白与一级页、「基本资料」版块一致：Scaffold 的 bottom padding 已含底栏高度。
-            bottom = padding.calculateBottomPadding() + 12.dp,
-        ),
-    ) {
-        if (card.blocks.isNotEmpty()) {
-            item(key = "starSection") { StarSection(card, amplifyBonus, inputs, fusionSelection) }
+    val rowDirection = useRowDirectionTable()
+    val listState = rememberLazyListState()
+    val topInset = padding.calculateTopPadding()
+    // 手机竖屏的四张表各有一个横向滚动位置：表项与吸顶表头共用同一个。
+    val starScrollState = rememberScrollState()
+    val tierScrollState = rememberScrollState()
+    val skillScrollState = rememberScrollState()
+    val decomposeScrollState = rememberScrollState()
+    // 四张表头块（分节标题 + 表头行）的实测高度（像素）：表项排好后量一次，供覆盖层钉住与上推用。
+    val starBlockHeight = remember { mutableIntStateOf(0) }
+    val tierBlockHeight = remember { mutableIntStateOf(0) }
+    val skillBlockHeight = remember { mutableIntStateOf(0) }
+    val decomposeBlockHeight = remember { mutableIntStateOf(0) }
+    // 表的数据（列、表头高度、列宽）在这里一次算好，表项与吸顶表头共用同一份，
+    // 列宽只测一次，两边逐列对得齐。
+    val starTable = if (card.blocks.isNotEmpty()) {
+        rememberStarTableData(card, amplifyBonus, inputs, fusionSelection)
+    } else {
+        null
+    }
+    val tierTable = if (card.tiers.isNotEmpty()) {
+        rememberTierTableData(card, inputs, fusionSelection)
+    } else {
+        null
+    }
+    val skill = card.skill
+    // 个别卡只记了技能数值、没记技能点，这时不铺最后一列与总计卡。
+    val skillHasCosts = skill.costs.size == CardSkill.LevelCount - 1
+    val skillTable = if (skill.supported) {
+        rememberSkillTableData(
+            skill = skill,
+            showCosts = skillHasCosts,
+            cooldownReduction = inputs.bonus.cooldownReduction,
+            attackSpeeds = inputs.bonus.attackSpeeds,
+            productionInputs = productionInputs,
+        )
+    } else {
+        null
+    }
+    val decompose = card.decompose
+    val decomposeTable = if (decompose != null) rememberDecomposeTableData(decompose) else null
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            // 铺满内容区：内容不满一屏时空白处的手势也能进列表，折叠与回弹才会响应。
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = topInset + StatPinnedHeaderTopPadding,
+                // 末尾留白与一级页、「基本资料」版块一致：Scaffold 的 bottom padding 已含底栏高度。
+                bottom = padding.calculateBottomPadding() + 12.dp,
+            ),
+        ) {
+            if (starTable != null) {
+                // 分节标题（含可能带的警告卡）与表头行同在表项里：吸顶时整块钉住。
+                item(key = "starTable") {
+                    StatTable(
+                        title = "星级数据",
+                        warning = card.starTableWarning,
+                        data = starTable,
+                        scrollState = starScrollState,
+                        onBlockHeight = { starBlockHeight.intValue = it },
+                        levelCell = { level ->
+                            StatStarCell(StarLevel.of(level), modifier = Modifier.fillMaxWidth())
+                        },
+                    )
+                }
+            }
+            if (tierTable != null) {
+                item(key = "tierTable") {
+                    StatTable(
+                        title = "品阶数据",
+                        data = tierTable,
+                        scrollState = tierScrollState,
+                        onBlockHeight = { tierBlockHeight.intValue = it },
+                        levelCell = { level ->
+                            StatTierCell(level, modifier = Modifier.fillMaxWidth())
+                        },
+                    )
+                }
+            }
+            if (skillTable == null) {
+                // 不支持技能的卡不铺表，分节标题照旧单独占一行，后面跟一句说明。
+                item(key = "skillTitle") { StatSectionTitle("技能数据") }
+                item(key = "skillUnsupported") { SkillUnsupportedCard() }
+            } else {
+                item(key = "skillTable") {
+                    SkillValueTable(
+                        skill = skill,
+                        title = "技能数据",
+                        data = skillTable,
+                        scrollState = skillScrollState,
+                        onBlockHeight = { skillBlockHeight.intValue = it },
+                    )
+                }
+                // 多行技能已经按 series 在列头里逐行写名（产能卡、糖人马、星穹马、奥西里斯神使等）；
+                // 单行技能若 `detail` 与 `title` 不同（如取整方式之类的补充说明），在表尾另起一段文字。
+                if (skill.detail.isNotEmpty() && skill.detail != skill.title) {
+                    item(key = "skillDetail") {
+                        Text(
+                            text = skill.detail,
+                            modifier = Modifier
+                                .padding(horizontal = StatsSidePadding)
+                                .padding(bottom = 16.dp),
+                            fontSize = MiuixTheme.textStyles.body2.fontSize,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                }
+                if (skillHasCosts) {
+                    item(key = "skillCost") { SkillCostCard(skill) }
+                }
+            }
+            if (decomposeTable != null) {
+                item(key = "decomposeTable") {
+                    DecomposeTable(
+                        card = card,
+                        title = "分解兑换数据",
+                        data = decomposeTable,
+                        scrollState = decomposeScrollState,
+                        onBlockHeight = { decomposeBlockHeight.intValue = it },
+                    )
+                }
+            }
         }
-        if (card.tiers.isNotEmpty()) {
-            item(key = "tierSection") { TierSection(card, inputs, fusionSelection) }
-        }
-        // 技能节始终保留：支持技能的卡铺表，不支持的卡显示一句说明。
-        item(key = "skillSection") {
-            SkillSection(
-                skill = card.skill,
-                cooldownReduction = inputs.bonus.cooldownReduction,
-                // 图鉴的「攻速提升」只作用在技能表的攻击间隔行上。
-                attackSpeeds = inputs.bonus.attackSpeeds,
-                // 产能卡的产量行后面再跟一列增幅后的火苗产量。
-                productionInputs = productionInputs,
-            )
-        }
-        if (card.decompose != null) {
-            item(key = "decomposeSection") { DecomposeSection(card) }
+        // 手机竖屏的表头吸顶：宽屏整表转置后行头列本来就是冻结的，不需要。
+        // 吸顶的是整块表头块（分节标题 + 表头行），与表项里的块是同一套组合。
+        if (!rowDirection) {
+            starTable?.let { data ->
+                PinnedStatHeader(listState, "starTable", topInset, starBlockHeight.intValue) {
+                    StatPinnedBlock(title = "星级数据", warning = card.starTableWarning) {
+                        StatTableHeaderRow(data, starScrollState)
+                    }
+                }
+            }
+            tierTable?.let { data ->
+                PinnedStatHeader(listState, "tierTable", topInset, tierBlockHeight.intValue) {
+                    StatPinnedBlock(title = "品阶数据") {
+                        StatTableHeaderRow(data, tierScrollState)
+                    }
+                }
+            }
+            skillTable?.let { data ->
+                PinnedStatHeader(listState, "skillTable", topInset, skillBlockHeight.intValue) {
+                    StatPinnedBlock(title = "技能数据") {
+                        SkillTableHeaderRow(data, skillScrollState)
+                    }
+                }
+            }
+            decomposeTable?.let { data ->
+                PinnedStatHeader(listState, "decomposeTable", topInset, decomposeBlockHeight.intValue) {
+                    StatPinnedBlock(title = "分解兑换数据") {
+                        DecomposeTableHeaderRow(data, decomposeScrollState)
+                    }
+                }
+            }
         }
     }
 }
@@ -220,7 +369,7 @@ internal fun CardStatsTab(
  * 同样排得开，所以跟平板横屏归为一类。
  */
 @Composable
-private fun useRowDirectionTable(): Boolean {
+internal fun useRowDirectionTable(): Boolean {
     val density = LocalDensity.current
     val size = LocalWindowInfo.current.containerSize
     return with(density) {
@@ -237,10 +386,109 @@ internal fun StatSectionTitle(text: String) {
 }
 
 /**
- * 星级数据一节：居中标题 + 一张表（星级曲线 + 增幅攻击力列）。
+ * 手机竖屏的表头块：分节标题 + 可能的警告卡 + 表头行，从上到下贴在一起。
+ * 表项里直接造在数据行上方，吸顶时 [PinnedStatHeader] 再照原样重画一份；
+ * 两处用同一套组合，尺寸一致，钉住后与未滚动时逐像素对得上。
+ */
+@Composable
+private fun StatPinnedBlock(
+    title: String,
+    modifier: Modifier = Modifier,
+    warning: String? = null,
+    header: @Composable () -> Unit,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        StatSectionTitle(title)
+        warning?.let { WarningCard(text = it) }
+        header()
+    }
+}
+
+/**
+ * 吸顶表头块在内容区里的纵向范围（像素）：[coverTop] 是页面底色盖板的顶，
+ * [headerTop] 是表头块顶的位置（被表尾推走时会小于内容区顶），
+ * [coverBottom] 是页面底色要盖到的位置。
+ */
+private data class PinnedHeaderBounds(
+    val coverTop: Int,
+    val headerTop: Int,
+    val coverBottom: Int,
+)
+
+/**
+ * 手机竖屏的吸顶表头块：列表项本身照常排布（不改布局），表头块快滚到内容区顶时，
+ * 在上面盖一块页面底色，并把同一套表头块（分节标题 + 表头行）画在顶栏下方固定位置。
+ *
+ * 不用 `stickyHeader`：吸顶项只能钉在列表容器顶（顶栏后面），要让它停在顶栏下方就得
+ * 给吸顶项内塞顶栏高度；而带分节标题的表不是列表第一项，内塞的顶栏高度会把未滚动时的
+ * 标题与表头往下顶一截，改变现有布局。覆盖层不动列表排布，未滚动时完全不介入。
+ *
+ * 盖板顶跟着表项顶（[PinnedHeaderBounds.coverTop]）向上扫：表项刚滚到内容区顶时只盖住
+ * 它自然滚上去的那一条，随着继续滚动再把顶栏后方的上一节内容平滑顶出去，不会一下子整片消失；
+ * 数据行滑到表头块下沿就被挡住，不会穿到表头或顶栏后面；表尾滚到表头块下沿时，
+ * 表头块跟着表尾一起上推，直到完全滑出，不压住下一节。
+ *
+ * [itemKey] 是表格列表项的 key，[blockHeightPx] 是实测的表头块高度（像素），
+ * [topInset] 是顶栏高度。
+ */
+@Composable
+private fun PinnedStatHeader(
+    listState: LazyListState,
+    itemKey: String,
+    topInset: Dp,
+    blockHeightPx: Int,
+    content: @Composable () -> Unit,
+) {
+    // 表项还没排过（没量到高度）时不介入。
+    if (blockHeightPx <= 0) return
+    val density = LocalDensity.current
+    // 表头块固定位置：与列表内容距顶栏的间距（contentPadding.top）一致。
+    val pinTopPx = with(density) { (topInset + StatPinnedHeaderTopPadding).roundToPx() }
+    val bounds by remember(listState, itemKey, pinTopPx, blockHeightPx) {
+        derivedStateOf {
+            val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == itemKey }
+                ?: return@derivedStateOf null
+            // 列表项的 offset 不含 contentPadding，补上才是它在内容区（含顶栏区域）里的实际 y。
+            val itemTop = info.offset + pinTopPx
+            val itemBottom = itemTop + info.size
+            // 未滚到内容区顶、或表格已完全滚出屏幕时，不盖表头。
+            if (itemTop >= pinTopPx || itemBottom <= 0) return@derivedStateOf null
+            val headerTop = minOf(pinTopPx, itemBottom - blockHeightPx)
+            // 盖板顶跟着表项顶向上扫，进入顶栏区域后也只随着滚动逐步盖住，不瞬间变一整片。
+            val coverTop = maxOf(itemTop, 0)
+            val coverBottom = minOf(pinTopPx + blockHeightPx, itemBottom)
+            if (coverBottom <= coverTop) {
+                null
+            } else {
+                PinnedHeaderBounds(coverTop = coverTop, headerTop = headerTop, coverBottom = coverBottom)
+            }
+        }
+    }
+    val visible = bounds ?: return
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .offset { IntOffset(0, visible.coverTop) }
+            .height(with(density) { (visible.coverBottom - visible.coverTop).toDp() })
+            .background(MiuixTheme.colorScheme.surface)
+            .clipToBounds(),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset { IntOffset(0, visible.headerTop - visible.coverTop) }
+                .height(with(density) { blockHeightPx.toDp() }),
+        ) {
+            content()
+        }
+    }
+}
+
+/**
+ * 星级数据表的数据：列（星级曲线 + 增幅攻击力列）、可见星级、表头高度与列宽。
  *
  * 标题与表格之间可能有张警告卡（[DefenseCard.starTableWarning]）：旋转喷壶类 6 张卡的
- * 星级数据都是一轮攻击的总伤害，CSV 的特别提示 / 附加说明收成一句话放在这里。
+ * 星级数据都是一轮攻击的总伤害，CSV 的特别提示 / 附加说明收成一句话放在标题下方。
  *
  * 增幅攻击力列接在卡片自己的数据列后面，与它们共用同一批星级格子：
  * 有攻击路线的卡多出一列（多路时每路一列），没有的不出这几列；
@@ -261,14 +509,12 @@ internal fun StatSectionTitle(text: String) {
  * 一行（「不转·水平」）量，不会被整串长标题把整列撑得很宽。
  */
 @Composable
-private fun StarSection(
+private fun rememberStarTableData(
     card: DefenseCard,
     amplifyBonus: Double,
     inputs: AttackInputs,
     fusionSelection: FusionSelection,
-) {
-    StatSectionTitle("星级数据")
-    card.starTableWarning?.let { warning -> WarningCard(text = warning) }
+): StatTableData {
     val blocks = card.blocks
     val fusion = card.fusion
     val levels = remember(blocks) { visibleLevels(blocks, StarLevel.Count) }
@@ -315,18 +561,11 @@ private fun StarSection(
                 )
             }
     }
-    StatTable(
-        columns = columns,
-        levels = levels,
-        levelHeader = "星级",
-        levelCell = { level ->
-            StatStarCell(StarLevel.of(level), modifier = Modifier.fillMaxWidth())
-        },
-    )
+    return rememberStatTableData(columns = columns, levels = levels, levelHeader = "星级")
 }
 
 /**
- * 品阶数据一节，结构同星级数据，等级列换成品阶徽章。
+ * 品阶数据表的数据，结构同星级数据，等级列换成品阶徽章。
  *
  * 品阶表的附加倍率是这张卡自己的原始曲线：售后服务里选中的倍率加值只叠在星级表上，
  * 这里再叠一遍就成了同一个倍率算两次。例外是标了 [StatRow.fusionBonus] 的行
@@ -337,8 +576,11 @@ private fun StarSection(
  * 结果直接替代原始数值，不受品阶开关影响（这类卡没有品阶开关）。
  */
 @Composable
-private fun TierSection(card: DefenseCard, inputs: AttackInputs, fusionSelection: FusionSelection) {
-    StatSectionTitle("品阶数据")
+private fun rememberTierTableData(
+    card: DefenseCard,
+    inputs: AttackInputs,
+    fusionSelection: FusionSelection,
+): StatTableData {
     val blocks = card.tiers
     val fusion = card.fusion
     // 品阶列数由数据行长度决定（目前 I~XVI 共 16 格）。
@@ -355,22 +597,42 @@ private fun TierSection(card: DefenseCard, inputs: AttackInputs, fusionSelection
             fusionTierAttack = { raw -> card.fusionTierAttackFinal(raw, inputs) },
         )
     }
-    StatTable(
-        columns = columns,
-        levels = levels,
-        levelHeader = "品阶",
-        levelCell = { level ->
-            StatTierCell(level, modifier = Modifier.fillMaxWidth())
-        },
-    )
+    return rememberStatTableData(columns = columns, levels = levels, levelHeader = "品阶")
 }
 
-/** 分解兑换一节：居中标题 + 单元格表。 */
+/**
+ * 一张星级 / 品阶表的数据：各列与可见等级，以及手机竖屏表头高度与统一的格子宽度。
+ * 表项与吸顶表头共用同一份，表头高度与列宽只算一次，两边才对得齐。
+ */
+private class StatTableData(
+    val columns: List<StatColumn>,
+    val levels: List<Int>,
+    val levelHeader: String,
+    val headerHeight: Dp,
+    val cellWidth: Dp,
+)
+
 @Composable
-private fun DecomposeSection(card: DefenseCard) {
-    if (card.decompose == null) return
-    StatSectionTitle("分解兑换数据")
-    DecomposeTable(card)
+private fun rememberStatTableData(
+    columns: List<StatColumn>,
+    levels: List<Int>,
+    levelHeader: String,
+): StatTableData {
+    // 表头有三行（带单位说明）时最高、两行（攻击力列与带形态小标题的列）次之，否则单行；
+    // 整张表一起统一高度，各行行首才能与右侧逐行对齐。
+    val headerHeight = when {
+        columns.any { it.unit.isNotEmpty() } -> StatTableHeaderThreeLineHeight
+        columns.any { it.detail.isNotEmpty() } -> StatTableHeaderTwoLineHeight
+        else -> StatTableHeaderHeight
+    }
+    // 列宽按表头的每一行分别量：三行各放各的，不把几段拼起来算成一串长文。
+    val cellWidth = rememberStatCellWidth(
+        labels = columns.flatMap { listOf(it.title, it.detail, it.unit) }.filter { it.isNotEmpty() },
+        values = columns.flatMap { it.values },
+    )
+    return remember(columns, levels, levelHeader, headerHeight, cellWidth) {
+        StatTableData(columns, levels, levelHeader, headerHeight, cellWidth)
+    }
 }
 
 /**
@@ -401,109 +663,142 @@ private fun DecomposeSection(card: DefenseCard) {
  * PAD 布局上整张表转置（见 [TransposedStatTable]）：星级图从左侧固定列变成
  * 顶行的列头，每条曲线从一列变成一行——宽屏上横着摆星级、竖着读一项项数据。
  *
- * [columns] 是已经算好的一列列数据（[StatColumn]）：星级 / 品阶表由 [buildColumns]
- * 摊平各个 Block 得到，攻击力表直接传入 [attackSeries] 的结果。
- * [levels] 是这一版块真正有数据的等级（星级 0~18、品阶 0~15），[levelCell] 画一格的等级
- * 标识：星级格画星级图，品阶格画品阶徽章。
- *
- * [levelHeader] 是首列表头的标题（「星级」/「品阶」）：手机端写左列顶上，PAD 端写左上角。
+ * [title] 是分节标题，与表头行拼成手机竖屏的表头块：表项里直接造在表头行上方，
+ * 吸顶时整块由 [PinnedStatHeader] 钉住；[warning] 是标题下方可选的警告卡（星级表专有），
+ * 也一并归入表头块；[onBlockHeight] 报告实测的表头块高度（像素）。
+ * [data] 是已经算好的一整张表：列（[StatColumn]，星级 / 品阶表由 [buildColumns]
+ * 摊平各个 Block 得到）、真正有数据的等级与手机竖屏的表头高度 / 列宽；
+ * [levelCell] 画一格的等级标识：星级格画星级图，品阶格画品阶徽章。
+ * [scrollState] 与吸顶表头（[StatTableHeaderRow]）共用，两边横滑同步。
+ * 首列表头的标题（「星级」/「品阶」）写在 [StatTableData.levelHeader]：
+ * 手机端写左列顶上，PAD 端写左上角。
  */
 @Composable
 private fun StatTable(
-    columns: List<StatColumn>,
-    levels: List<Int>,
-    levelHeader: String,
+    title: String,
+    data: StatTableData,
+    scrollState: ScrollState,
+    onBlockHeight: (Int) -> Unit,
     levelCell: @Composable (level: Int) -> Unit,
+    warning: String? = null,
 ) {
     val normalColors = CardDefaults.defaultColors()
     val amplifiedColors = accentCardColors()
+    val columns = data.columns
+    val levels = data.levels
     if (useRowDirectionTable()) {
-        // PAD 布局：整表转置——星级图横排成列头行，每条曲线各占一行、行首写数据名。
+        // PAD 布局：标题照旧在上，整表转置——星级图横排成列头行，每条曲线各占一行、行首写数据名。
         // 行首一行写完整表头（「增幅攻击力（不转·水平）」）：宽屏横向管够，不必拆行。
         val rowLabels = columns.map { it.oneLineLabel }
-        TransposedStatTable(
-            rowLabels = rowLabels,
-            cornerTitle = levelHeader,
-            rowHeaderWidth = rememberStatCellWidth(labels = rowLabels, values = emptyList()),
-            // 列头是星级图：列宽只按数值量，星级图在格子里居中。
-            columnWidth = rememberStatCellWidth(labels = emptyList(), values = columns.flatMap { it.values }),
-            headerHeight = StatTableRowHeight,
-            rowHeight = StatTableRowHeight,
-            columnCount = levels.size,
-            headerCell = { column -> levelCell(levels[column]) },
-            dataCell = { row, column ->
-                val statColumn = columns[row]
-                StatValueCell(
-                    text = statColumn.values[column],
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = if (statColumn.amplified) amplifiedColors else normalColors,
-                )
-            },
-        )
+        Column(modifier = Modifier.fillMaxWidth()) {
+            StatSectionTitle(title)
+            warning?.let { WarningCard(text = it) }
+            TransposedStatTable(
+                rowLabels = rowLabels,
+                cornerTitle = data.levelHeader,
+                rowHeaderWidth = rememberStatCellWidth(labels = rowLabels, values = emptyList()),
+                // 列头是星级图：列宽只按数值量，星级图在格子里居中。
+                columnWidth = rememberStatCellWidth(labels = emptyList(), values = columns.flatMap { it.values }),
+                headerHeight = StatTableRowHeight,
+                rowHeight = StatTableRowHeight,
+                columnCount = levels.size,
+                headerCell = { column -> levelCell(levels[column]) },
+                dataCell = { row, column ->
+                    val statColumn = columns[row]
+                    StatValueCell(
+                        text = statColumn.values[column],
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = if (statColumn.amplified) amplifiedColors else normalColors,
+                    )
+                },
+            )
+        }
         return
     }
-    // 表头有三行（带单位说明）时最高、两行（攻击力列与带形态小标题的列）次之，否则单行；
-    // 整张表一起统一高度，各行行首才能与右侧逐行对齐。
-    val headerHeight = when {
-        columns.any { it.unit.isNotEmpty() } -> StatTableHeaderThreeLineHeight
-        columns.any { it.detail.isNotEmpty() } -> StatTableHeaderTwoLineHeight
-        else -> StatTableHeaderHeight
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // 表头块（分节标题 + 可选警告卡 + 表头行）一并量高，吸顶时由 PinnedStatHeader 整块钉住。
+        StatPinnedBlock(
+            title = title,
+            warning = warning,
+            modifier = Modifier.onSizeChanged { onBlockHeight(it.height) },
+        ) {
+            StatTableHeaderRow(data, scrollState)
+        }
+        // 表头与第一行之间的缝隙：与原来表头、数据行同列时的 spacedBy 一致。
+        Spacer(modifier = Modifier.height(StatCellGap))
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                // 右侧不加外边距：数据列排到屏幕右缘之外，靠横滑查看；
+                // 末尾的 12dp 写在横向滚动内部（见下），只有滑到最后一张卡时才会露出来。
+                .padding(start = StatsSidePadding)
+                .padding(bottom = 16.dp),
+        ) {
+            // 左列与数据列之间也留一个格子缝；数据列宽度要跟着扣掉这份间距。
+            val dataWidth = maxWidth - StatLevelWidth - StatCellGap
+            Row(horizontalArrangement = Arrangement.spacedBy(StatCellGap)) {
+                Column(
+                    modifier = Modifier.width(StatLevelWidth),
+                    verticalArrangement = Arrangement.spacedBy(StatCellGap),
+                ) {
+                    levels.forEach { level ->
+                        levelCell(level)
+                    }
+                }
+                StatHorizontalScroll(
+                    scrollState = scrollState,
+                    modifier = Modifier.width(dataWidth),
+                ) {
+                    columns.forEach { column ->
+                        Column(
+                            modifier = Modifier.width(data.cellWidth),
+                            verticalArrangement = Arrangement.spacedBy(StatCellGap),
+                        ) {
+                            column.values.forEach { text ->
+                                StatValueCell(
+                                    text = text,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = if (column.amplified) amplifiedColors else normalColors,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
-    // 列宽按表头的每一行分别量：三行各放各的，不把几段拼起来算成一串长文。
-    val cellWidth = rememberStatCellWidth(
-        labels = columns.flatMap { listOf(it.title, it.detail, it.unit) }.filter { it.isNotEmpty() },
-        values = columns.flatMap { it.values },
-    )
-    val scrollState = rememberScrollState()
+}
+
+/**
+ * 手机竖屏星级 / 品阶表的表头行：吸顶时由 [PinnedStatHeader] 盖在列表上方重画。
+ * 左列「星级 / 品阶」固定，右侧各列表头与表体共用同一个横向滚动位置（[scrollState]）。
+ */
+@Composable
+private fun StatTableHeaderRow(data: StatTableData, scrollState: ScrollState) {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            // 右侧不加外边距：数据列排到屏幕右缘之外，靠横滑查看；
-            // 末尾的 12dp 写在横向滚动内部（见下），只有滑到最后一张卡时才会露出来。
-            .padding(start = StatsSidePadding)
-            .padding(bottom = 16.dp),
+            .padding(start = StatsSidePadding),
     ) {
-        // 左列与数据列之间也留一个格子缝；数据列宽度要跟着扣掉这份间距。
         val dataWidth = maxWidth - StatLevelWidth - StatCellGap
         Row(horizontalArrangement = Arrangement.spacedBy(StatCellGap)) {
-            Column(
+            StatHeaderText(
+                text = data.levelHeader,
                 modifier = Modifier.width(StatLevelWidth),
-                verticalArrangement = Arrangement.spacedBy(StatCellGap),
-            ) {
-                // 首列表头写「星级」/「品阶」：PAD 转置后左上角也是这个词，两种布局互相呼应。
-                StatHeaderText(
-                    text = levelHeader,
-                    modifier = Modifier.fillMaxWidth(),
-                    height = headerHeight,
-                )
-                levels.forEach { level ->
-                    levelCell(level)
-                }
-            }
+                height = data.headerHeight,
+            )
             StatHorizontalScroll(
                 scrollState = scrollState,
                 modifier = Modifier.width(dataWidth),
             ) {
-                columns.forEach { column ->
-                    Column(
-                        modifier = Modifier.width(cellWidth),
-                        verticalArrangement = Arrangement.spacedBy(StatCellGap),
-                    ) {
-                        StatHeaderText(
-                            text = column.title,
-                            modifier = Modifier.fillMaxWidth(),
-                            height = headerHeight,
-                            detail = column.detail,
-                            unit = column.unit,
-                        )
-                        column.values.forEach { text ->
-                            StatValueCell(
-                                text = text,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = if (column.amplified) amplifiedColors else normalColors,
-                            )
-                        }
-                    }
+                data.columns.forEach { column ->
+                    StatHeaderText(
+                        text = column.title,
+                        modifier = Modifier.width(data.cellWidth),
+                        height = data.headerHeight,
+                        detail = column.detail,
+                        unit = column.unit,
+                    )
                 }
             }
         }
@@ -596,7 +891,7 @@ private fun TransposedStatTable(
  * [desktopHorizontalScroll] 补上。
  */
 @Composable
-private fun StatHorizontalScroll(
+internal fun StatHorizontalScroll(
     scrollState: ScrollState,
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
@@ -914,11 +1209,12 @@ internal fun StatValueCell(
 /**
  * 星级格：0~16 星用星级图，Max / Ultra 用大写字母。
  *
- * 星级图与强卡成功率计算器同一套（`star_image_*`），不必另做图标。
+ * 星级图与强卡成功率计算器同一套（`star_image_*`），不必另做图标；
+ * [height] 默认与星级表行高一致，武器数据表行高不同时按自己的行高传入。
  */
 @Composable
-internal fun StatStarCell(level: StarLevel, modifier: Modifier = Modifier) {
-    StatLabelCell(modifier = modifier) {
+internal fun StatStarCell(level: StarLevel, modifier: Modifier = Modifier, height: Dp = StatTableRowHeight) {
+    StatLabelCell(modifier = modifier, height = height) {
         when (level) {
             StarLevel.Max -> Text(
                 text = "M",
@@ -1034,7 +1330,7 @@ private val FormOnlyLabels = setOf(
 
 /** 表格里统一的阶梯字号：title4（18sp）封顶，列宽不够时逐级缩字，下限 [minFontSize]。 */
 @Composable
-private fun rememberStatAutoSize(
+internal fun rememberStatAutoSize(
     maxFontSize: TextUnit = MiuixTheme.textStyles.title4.fontSize,
     minFontSize: TextUnit = StatHeaderMinFontSize,
 ): TextAutoSize {
@@ -1065,7 +1361,17 @@ private fun isTimeSkillColumn(skill: CardSkill, label: String): Boolean {
 }
 
 /**
- * 技能数据一节：等级做左侧固定列，右侧按行排开技能数值、产火增幅列与技能点，
+ * 技能表的数据：各列（[skillColumns]）与手机竖屏的表头高度、统一的格子宽度。
+ * 表项与吸顶表头共用同一份，表头高度与列宽只算一次，两边才对得齐。
+ */
+private class SkillTableData(
+    val columns: List<SkillColumn>,
+    val headerHeight: Dp,
+    val cellWidth: Dp,
+)
+
+/**
+ * 技能数据表的数据：等级做左侧固定列，右侧按行排开技能数值、产火增幅列与技能点，
  * 与星级表同一套单元格语言；技能点数据完整时，表下方再补一张总计卡。
  *
  * 表头直接用技能名（如「冷却时间」），不另起「技能提升：xxx」一行——
@@ -1076,45 +1382,36 @@ private fun isTimeSkillColumn(skill: CardSkill, label: String): Boolean {
  *
  * 产能卡的多行技能逐行各占一列：一轮产量行的表头拆成两段——
  * 第一行写产量类型（「一轮产量」），第二行只写形态（「不转 / 二转……」，
- * 大小火苗也放在第二行，写作「不转·大」），
+ * 大小火苗也放在第二行，写作「不转·大」）。
  * 该行后面再跟一列「增幅产量」（[amplifiedProductionAt]）；火苗单值行不再单独成列。
  *
  * 不支持技能的卡也保留这一节：标题照旧，内容换成一张提示卡（[SkillUnsupportedCard]）。
  */
 @Composable
-private fun SkillSection(
+private fun rememberSkillTableData(
     skill: CardSkill,
+    showCosts: Boolean,
     cooldownReduction: Double,
     attackSpeeds: List<Double>,
     productionInputs: ProductionInputs,
-) {
-    StatSectionTitle("技能数据")
-    if (!skill.supported) {
-        SkillUnsupportedCard()
-        return
+): SkillTableData {
+    val columns = remember(skill, showCosts, cooldownReduction, attackSpeeds, productionInputs) {
+        skillColumns(skill, showCosts, cooldownReduction, attackSpeeds, productionInputs)
     }
-    // 个别卡只记了技能数值、没记技能点，这时不铺最后一列与总计卡。
-    val hasCosts = skill.costs.size == CardSkill.LevelCount - 1
-    SkillValueTable(
-        skill = skill,
-        showCosts = hasCosts,
-        cooldownReduction = cooldownReduction,
-        attackSpeeds = attackSpeeds,
-        productionInputs = productionInputs,
+    // 有分两行写的表头（增幅列）时整张表一起加高：各列逐行对齐。
+    val headerHeight = if (columns.any { it.detail.isNotEmpty() }) {
+        StatTableHeaderTwoLineHeight
+    } else {
+        StatTableHeaderHeight
+    }
+    // 所有列共用同一个宽度：与星级表一致，整表按最长的那一格定宽，不出现长的长短的短。
+    val cellWidth = rememberStatCellWidth(
+        labels = columns.flatMap { listOf(it.title, it.detail) }.filter { it.isNotEmpty() },
+        values = columns.flatMap { it.values },
     )
-    // 多行技能已经按 series 在列头里逐行写名（产能卡、糖人马、星穹马、奥西里斯神使等）；
-    // 单行技能若 `detail` 与 `title` 不同（如取整方式之类的补充说明），在表尾另起一段文字。
-    if (skill.detail.isNotEmpty() && skill.detail != skill.title) {
-        Text(
-            text = skill.detail,
-            modifier = Modifier
-                .padding(horizontal = StatsSidePadding)
-                .padding(bottom = 16.dp),
-            fontSize = MiuixTheme.textStyles.body2.fontSize,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        )
+    return remember(columns, headerHeight, cellWidth) {
+        SkillTableData(columns = columns, headerHeight = headerHeight, cellWidth = cellWidth)
     }
-    if (hasCosts) SkillCostCard(skill)
 }
 
 /** 不支持技能的卡：与技能点总计卡同规格的一张单行卡，只写一句说明。 */
@@ -1280,108 +1577,136 @@ internal fun skillColumns(
  *
  * PAD 布局上整张表转置（见 [TransposedStatTable]）：Lv0~Lv8 横排成列头行，
  * 每一列技能数据各占一行、行首写行名。
+ *
+ * [title] 是分节标题，与表头行拼成手机竖屏的表头块：表项里直接造在表头行上方，
+ * 吸顶时整块由 [PinnedStatHeader] 钉住；[onBlockHeight] 报告实测的表头块高度（像素）。
+ * [data] 是已经算好的一整张表：各列（[SkillColumn]）与手机竖屏的表头高度 / 列宽；
+ * [scrollState] 与吸顶表头（[SkillTableHeaderRow]）共用，两边横滑同步。
  */
 @Composable
 private fun SkillValueTable(
     skill: CardSkill,
-    showCosts: Boolean,
-    cooldownReduction: Double,
-    attackSpeeds: List<Double>,
-    productionInputs: ProductionInputs,
+    title: String,
+    data: SkillTableData,
+    scrollState: ScrollState,
+    onBlockHeight: (Int) -> Unit,
 ) {
-    val columns = remember(skill, showCosts, cooldownReduction, attackSpeeds, productionInputs) {
-        skillColumns(skill, showCosts, cooldownReduction, attackSpeeds, productionInputs)
-    }
+    val columns = data.columns
     val normalColors = CardDefaults.defaultColors()
     val amplifiedColors = accentCardColors()
     if (useRowDirectionTable()) {
-        // PAD 布局：Lv0~Lv8 横排成列头行，每一列技能数据各占一行。
+        // PAD 布局：标题照旧在上，Lv0~Lv8 横排成列头行，每一列技能数据各占一行。
         val rowLabels = columns.map { it.oneLineLabel }
-        TransposedStatTable(
-            rowLabels = rowLabels,
-            cornerTitle = SkillLevelHeader,
-            rowHeaderWidth = rememberStatCellWidth(labels = rowLabels, values = emptyList()),
-            columnWidth = SkillLevelWidth,
-            headerHeight = SkillRowHeight,
-            rowHeight = StatTableRowHeight,
-            columnCount = CardSkill.LevelCount,
-            headerCell = { level ->
-                StatLabelCell(modifier = Modifier.fillMaxWidth(), height = SkillRowHeight) {
-                    SkillLevelCell(level = level, image = skillBookImageOf(skill, level))
-                }
-            },
-            dataCell = { row, level ->
-                StatValueCell(
-                    text = columns[row].values[level],
-                    modifier = Modifier.fillMaxWidth(),
-                    // 冷却减免 / 攻速 / 产火增幅列按开关算过，用强调色；技能点列始终普通色。
-                    colors = if (columns[row].amplified) amplifiedColors else normalColors,
-                )
-            },
-        )
-        return
-    }
-    // 有分两行写的表头（增幅列）时整张表一起加高：各列逐行对齐。
-    val headerHeight = if (columns.any { it.detail.isNotEmpty() }) {
-        StatTableHeaderTwoLineHeight
-    } else {
-        StatTableHeaderHeight
-    }
-    // 所有列共用同一个宽度：与星级表一致，整表按最长的那一格定宽，不出现长的长短的短。
-    val cellWidth = rememberStatCellWidth(
-        labels = columns.flatMap { listOf(it.title, it.detail) }.filter { it.isNotEmpty() },
-        values = columns.flatMap { it.values },
-    )
-    val scrollState = rememberScrollState()
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = StatsSidePadding)
-            .padding(bottom = 16.dp),
-    ) {
-        // 与星级表一致：左列与数据列之间也留一个格子缝，数据列宽度扣掉这份间距。
-        val dataWidth = maxWidth - SkillLevelWidth - StatCellGap
-        Row(horizontalArrangement = Arrangement.spacedBy(StatCellGap)) {
-            Column(
-                modifier = Modifier.width(SkillLevelWidth),
-                verticalArrangement = Arrangement.spacedBy(StatCellGap),
-            ) {
-                // 首列表头写「技能等级」；数值列的表头是各行的技能名。
-                StatHeaderText(
-                    text = SkillLevelHeader,
-                    modifier = Modifier.fillMaxWidth(),
-                    height = headerHeight,
-                )
-                repeat(CardSkill.LevelCount) { level ->
+        Column(modifier = Modifier.fillMaxWidth()) {
+            StatSectionTitle(title)
+            TransposedStatTable(
+                rowLabels = rowLabels,
+                cornerTitle = SkillLevelHeader,
+                rowHeaderWidth = rememberStatCellWidth(labels = rowLabels, values = emptyList()),
+                columnWidth = SkillLevelWidth,
+                headerHeight = SkillRowHeight,
+                rowHeight = StatTableRowHeight,
+                columnCount = CardSkill.LevelCount,
+                headerCell = { level ->
                     StatLabelCell(modifier = Modifier.fillMaxWidth(), height = SkillRowHeight) {
                         SkillLevelCell(level = level, image = skillBookImageOf(skill, level))
                     }
+                },
+                dataCell = { row, level ->
+                    StatValueCell(
+                        text = columns[row].values[level],
+                        modifier = Modifier.fillMaxWidth(),
+                        // 冷却减免 / 攻速 / 产火增幅列按开关算过，用强调色；技能点列始终普通色。
+                        colors = if (columns[row].amplified) amplifiedColors else normalColors,
+                    )
+                },
+            )
+        }
+        return
+    }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // 表头块（分节标题 + 表头行）一并量高，吸顶时由 PinnedStatHeader 整块钉住。
+        StatPinnedBlock(
+            title = title,
+            modifier = Modifier.onSizeChanged { onBlockHeight(it.height) },
+        ) {
+            SkillTableHeaderRow(data, scrollState)
+        }
+        // 表头与第一行之间的缝隙：与原来表头、数据行同列时的 spacedBy 一致。
+        Spacer(modifier = Modifier.height(StatCellGap))
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = StatsSidePadding)
+                .padding(bottom = 16.dp),
+        ) {
+            // 与星级表一致：左列与数据列之间也留一个格子缝，数据列宽度扣掉这份间距。
+            val dataWidth = maxWidth - SkillLevelWidth - StatCellGap
+            Row(horizontalArrangement = Arrangement.spacedBy(StatCellGap)) {
+                Column(
+                    modifier = Modifier.width(SkillLevelWidth),
+                    verticalArrangement = Arrangement.spacedBy(StatCellGap),
+                ) {
+                    repeat(CardSkill.LevelCount) { level ->
+                        StatLabelCell(modifier = Modifier.fillMaxWidth(), height = SkillRowHeight) {
+                            SkillLevelCell(level = level, image = skillBookImageOf(skill, level))
+                        }
+                    }
+                }
+                StatHorizontalScroll(
+                    scrollState = scrollState,
+                    modifier = Modifier.width(dataWidth),
+                ) {
+                    columns.forEach { column ->
+                        Column(
+                            modifier = Modifier.width(data.cellWidth),
+                            verticalArrangement = Arrangement.spacedBy(StatCellGap),
+                        ) {
+                            column.values.forEach { text ->
+                                StatValueCell(
+                                    text = text,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = if (column.amplified) amplifiedColors else normalColors,
+                                    height = SkillRowHeight,
+                                )
+                            }
+                        }
+                    }
                 }
             }
+        }
+    }
+}
+
+/**
+ * 手机竖屏技能表的表头行：吸顶时由 [PinnedStatHeader] 盖在列表上方重画。
+ * 左列「技能等级」固定，右侧各列表头与表体共用同一个横向滚动位置（[scrollState]）。
+ */
+@Composable
+private fun SkillTableHeaderRow(data: SkillTableData, scrollState: ScrollState) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = StatsSidePadding),
+    ) {
+        val dataWidth = maxWidth - SkillLevelWidth - StatCellGap
+        Row(horizontalArrangement = Arrangement.spacedBy(StatCellGap)) {
+            StatHeaderText(
+                text = SkillLevelHeader,
+                modifier = Modifier.width(SkillLevelWidth),
+                height = data.headerHeight,
+            )
             StatHorizontalScroll(
                 scrollState = scrollState,
                 modifier = Modifier.width(dataWidth),
             ) {
-                columns.forEach { column ->
-                    Column(
-                        modifier = Modifier.width(cellWidth),
-                        verticalArrangement = Arrangement.spacedBy(StatCellGap),
-                    ) {
-                        StatHeaderText(
-                            text = column.title,
-                            modifier = Modifier.fillMaxWidth(),
-                            height = headerHeight,
-                            detail = column.detail,
-                        )
-                        column.values.forEach { text ->
-                            StatValueCell(
-                                text = text,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = if (column.amplified) amplifiedColors else normalColors,
-                                height = SkillRowHeight,
-                            )
-                        }
-                    }
+                data.columns.forEach { column ->
+                    StatHeaderText(
+                        text = column.title,
+                        modifier = Modifier.width(data.cellWidth),
+                        height = data.headerHeight,
+                        detail = column.detail,
+                    )
                 }
             }
         }
@@ -1492,6 +1817,37 @@ private fun statText(
 }
 
 /**
+ * 分解兑换表的数据：物品列展示名（[labels]）与手机竖屏的列宽。
+ * 表项与吸顶表头共用同一份，列宽只测一次，两边逐列对得齐。
+ */
+private class DecomposeTableData(
+    val labels: List<String>,
+    val itemWidth: Dp,
+    val valueWidth: Dp,
+)
+
+/**
+ * 分解兑换表的数据：展示名、物品列与数值列的宽度。
+ *
+ * 展示名由卡种模板（goldenDecompose / constellationDecompose / zodiacDecompose）
+ * 按行拼好：本体行取形态阶段，其余取卡种固定模板。
+ */
+@Composable
+private fun rememberDecomposeTableData(decompose: CardDecompose): DecomposeTableData {
+    val labels = remember(decompose) { decompose.labels }
+    val values = remember(decompose) {
+        decompose.entries.flatMap { entry ->
+            listOf(decomposeText(entry.decompose), decomposeText(entry.exchange))
+        }
+    }
+    val valueWidth = rememberStatCellWidth(labels = DecomposeHeaders, values = values)
+    val itemWidth = rememberDecomposeItemWidth(labels)
+    return remember(labels, itemWidth, valueWidth) {
+        DecomposeTableData(labels = labels, itemWidth = itemWidth, valueWidth = valueWidth)
+    }
+}
+
+/**
  * 分解兑换表：物品做左侧固定列，分解 / 兑换两列各自是单元格。
  *
  * 与星级 / 技能表同一套语言：表头裸排，每一格（含物品图与名称）单独一张小卡。
@@ -1510,78 +1866,120 @@ private fun statText(
  *
  * PAD 布局上整张表转置（见 [TransposedStatTable]）：物品横排成列头行，
  * 分解 / 兑换各占一行、行首写行名。
+ *
+ * [title] 是分节标题，与表头行拼成手机竖屏的表头块：表项里直接造在表头行上方，
+ * 吸顶时整块由 [PinnedStatHeader] 钉住；[onBlockHeight] 报告实测的表头块高度（像素）。
+ * [data] 是已经算好的展示名与手机竖屏的列宽；[scrollState] 与吸顶表头
+ * （[DecomposeTableHeaderRow]）共用，两边横滑同步。
  */
 @Composable
-private fun DecomposeTable(card: DefenseCard) {
+private fun DecomposeTable(
+    card: DefenseCard,
+    title: String,
+    data: DecomposeTableData,
+    scrollState: ScrollState,
+    onBlockHeight: (Int) -> Unit,
+) {
     val decompose = card.decompose ?: return
-    // 展示名由卡种模板（goldenDecompose / constellationDecompose / zodiacDecompose）
-    // 按行拼好：本体行取形态阶段，其余取卡种固定模板。
-    val labels = remember(decompose) { decompose.labels }
-    val values = remember(decompose) {
-        decompose.entries.flatMap { entry ->
-            listOf(decomposeText(entry.decompose), decomposeText(entry.exchange))
-        }
-    }
-    val valueWidth = rememberStatCellWidth(labels = DecomposeHeaders, values = values)
-    val itemWidth = rememberDecomposeItemWidth(labels)
+    val labels = data.labels
+    val itemWidth = data.itemWidth
+    val valueWidth = data.valueWidth
     val normalColors = CardDefaults.defaultColors()
     if (useRowDirectionTable()) {
-        // PAD 布局：物品横排成列头行，分解 / 兑换各占一行。
+        // PAD 布局：标题照旧在上，物品横排成列头行，分解 / 兑换各占一行。
         val rows = listOf(
             decompose.entries.map { decomposeText(it.decompose) },
             decompose.entries.map { decomposeText(it.exchange) },
         )
-        TransposedStatTable(
-            rowLabels = DecomposeHeaders,
-            cornerTitle = "物品类型",
-            rowHeaderWidth = rememberStatCellWidth(labels = DecomposeHeaders, values = emptyList()),
-            columnWidth = itemWidth,
-            headerHeight = DecomposeRowHeight,
-            rowHeight = StatTableRowHeight,
-            columnCount = decompose.entries.size,
-            headerCell = { index ->
-                DecomposeItemCell(
-                    entry = decompose.entries[index],
-                    name = labels[index],
-                    modifier = Modifier.fillMaxWidth(),
-                    // PAD 布局：道具名称卡的内容居中放置，与转置后的行列节奏一致。
-                    centerContent = true,
-                )
-            },
-            dataCell = { row, column ->
-                StatValueCell(
-                    text = rows[row][column],
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = normalColors,
-                )
-            },
-        )
+        Column(modifier = Modifier.fillMaxWidth()) {
+            StatSectionTitle(title)
+            TransposedStatTable(
+                rowLabels = DecomposeHeaders,
+                cornerTitle = "物品类型",
+                rowHeaderWidth = rememberStatCellWidth(labels = DecomposeHeaders, values = emptyList()),
+                columnWidth = itemWidth,
+                headerHeight = DecomposeRowHeight,
+                rowHeight = StatTableRowHeight,
+                columnCount = decompose.entries.size,
+                headerCell = { index ->
+                    DecomposeItemCell(
+                        entry = decompose.entries[index],
+                        name = labels[index],
+                        modifier = Modifier.fillMaxWidth(),
+                        // PAD 布局：道具名称卡的内容居中放置，与转置后的行列节奏一致。
+                        centerContent = true,
+                    )
+                },
+                dataCell = { row, column ->
+                    StatValueCell(
+                        text = rows[row][column],
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = normalColors,
+                    )
+                },
+            )
+        }
         return
     }
-    val scrollState = rememberScrollState()
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // 表头块（分节标题 + 表头行）一并量高，吸顶时由 PinnedStatHeader 整块钉住。
+        StatPinnedBlock(
+            title = title,
+            modifier = Modifier.onSizeChanged { onBlockHeight(it.height) },
+        ) {
+            DecomposeTableHeaderRow(data, scrollState)
+        }
+        // 表头与第一行之间的缝隙：与原来表头、数据行同列时的 spacedBy 一致。
+        Spacer(modifier = Modifier.height(StatCellGap))
+        StatHorizontalScroll(
+            scrollState = scrollState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = StatsSidePadding)
+                .padding(bottom = 16.dp),
+        ) {
+            Column(
+                modifier = Modifier.width(itemWidth),
+                verticalArrangement = Arrangement.spacedBy(StatCellGap),
+            ) {
+                decompose.entries.forEachIndexed { index, entry ->
+                    DecomposeItemCell(
+                        entry = entry,
+                        name = labels[index],
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+            DecomposeValueColumn(decompose.entries.map { decomposeText(it.decompose) }, valueWidth, normalColors)
+            DecomposeValueColumn(decompose.entries.map { decomposeText(it.exchange) }, valueWidth, normalColors)
+        }
+    }
+}
+
+/**
+ * 手机竖屏分解兑换表的表头行：吸顶时由 [PinnedStatHeader] 盖在列表上方重画。
+ * 三列表头与表体共用同一个横向滚动位置（[scrollState]），整表一起横滑。
+ */
+@Composable
+private fun DecomposeTableHeaderRow(data: DecomposeTableData, scrollState: ScrollState) {
     StatHorizontalScroll(
         scrollState = scrollState,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = StatsSidePadding)
-            .padding(bottom = 16.dp),
+            .padding(start = StatsSidePadding),
     ) {
-        Column(
-            modifier = Modifier.width(itemWidth),
-            verticalArrangement = Arrangement.spacedBy(StatCellGap),
-        ) {
-            // 首列表头写「物品类型」：图 + 名字自解释，表头给整列一个名字。
-            StatHeaderText(text = "物品类型", modifier = Modifier.fillMaxWidth())
-            decompose.entries.forEachIndexed { index, entry ->
-                DecomposeItemCell(
-                    entry = entry,
-                    name = labels[index],
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+        StatHeaderText(
+            text = "物品类型",
+            modifier = Modifier.width(data.itemWidth),
+            height = StatTableHeaderHeight,
+        )
+        DecomposeHeaders.forEach { header ->
+            StatHeaderText(
+                text = header,
+                modifier = Modifier.width(data.valueWidth),
+                height = StatTableHeaderHeight,
+            )
         }
-        DecomposeValueColumn("分解", decompose.entries.map { decomposeText(it.decompose) }, valueWidth, normalColors)
-        DecomposeValueColumn("兑换", decompose.entries.map { decomposeText(it.exchange) }, valueWidth, normalColors)
     }
 }
 
@@ -1630,10 +2028,9 @@ internal fun DecomposeItemCell(
     }
 }
 
-/** 分解 / 兑换的一列：裸表头 + 逐行数值格；格子高度与左列物品卡一致。 */
+/** 分解 / 兑换的一列：逐行数值格；格子高度与左列物品卡一致（表头在 [DecomposeTableHeaderRow] 里）。 */
 @Composable
 internal fun DecomposeValueColumn(
-    header: String,
     values: List<String>,
     width: Dp,
     colors: CardColors,
@@ -1642,7 +2039,6 @@ internal fun DecomposeValueColumn(
         modifier = Modifier.width(width),
         verticalArrangement = Arrangement.spacedBy(StatCellGap),
     ) {
-        StatHeaderText(text = header, modifier = Modifier.fillMaxWidth())
         values.forEach { text ->
             StatValueCell(
                 text = text,

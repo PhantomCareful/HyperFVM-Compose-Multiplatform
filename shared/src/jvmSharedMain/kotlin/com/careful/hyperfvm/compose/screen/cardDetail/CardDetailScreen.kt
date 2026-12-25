@@ -946,7 +946,14 @@ private fun CardBaseInfoTab(
             item(key = "notesTitle") { SmallTitle("小贴士") }
             // 每个 `## ` 小节单独一张卡，不把多段说明挤进同一张卡。
             itemsIndexed(noteSections, key = { index, _ -> "note-$index" }) { _, section ->
-                NoteSectionCard(section, onLinkClick = onNoteLinkClick)
+                NoteSectionCard(
+                    section = section,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = ContentSidePadding)
+                        .padding(bottom = 10.dp),
+                    onLinkClick = onNoteLinkClick,
+                )
             }
         }
     }
@@ -1573,17 +1580,17 @@ private fun traitDisplayContent(
  * 导出图片复用同一张卡，页面与长图的视觉保持一致；卡片本身没有跳转目标，
  * 空 onClick 只为拿 Sink 按压与触摸反馈。[onLinkClick] 处理正文里的 `[文字](url)` 链接，
  * 导出图不传时链接只展示样式、不可点。
+ *
+ * 卡片自身不带外边距：单列调用方用 [modifier] 加版心与底部留白，放进瀑布流时由布局控宽。
  */
 @Composable
 internal fun NoteSectionCard(
     section: String,
+    modifier: Modifier = Modifier,
     onLinkClick: ((String) -> Unit)? = null,
 ) {
     AppCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = ContentSidePadding)
-            .padding(bottom = 10.dp),
+        modifier = modifier,
         pressFeedbackType = PressFeedbackType.Sink,
         showIndication = true,
         // showIndication = true 时必须给一个 onClick，按压反馈才会出现；这一条没有跳转目标。

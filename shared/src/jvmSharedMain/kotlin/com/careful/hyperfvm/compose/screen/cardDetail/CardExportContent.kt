@@ -294,7 +294,13 @@ private fun ExportBaseInfoSection(
                 if (noteSections.isNotEmpty()) {
                     SmallTitle("小贴士")
                     noteSections.forEach { section ->
-                        NoteSectionCard(section)
+                        NoteSectionCard(
+                            section = section,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = ContentSidePadding)
+                                .padding(bottom = 10.dp),
+                        )
                     }
                 }
             }

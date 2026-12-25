@@ -310,6 +310,7 @@ private fun MainShellWarmupHost(pagerState: PagerState) {
             entry<Route.Vip> {}
             entry<Route.CookeryIndex> {}
             entry<Route.WeaponGemIndex> {}
+            entry<Route.WeaponGemDetail> {}
             entry<Route.ClothingCollection> {}
             entry<Route.WingCollection> {}
             entry<Route.BadgeCollection> {}

@@ -1390,6 +1390,7 @@ internal fun DataImageViewerActionsSheet(
 
     AppBottomSheet(
         show = show && item != null,
+        title = "图片操作",
         onDismissRequest = onDismiss,
     ) {
         LazyColumn(
@@ -1399,7 +1400,7 @@ internal fun DataImageViewerActionsSheet(
             contentPadding = PaddingValues(bottom = 16.dp + navigationBarBottom),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
+            item(key = "save") {
                 ActionCard(
                     title = if (env.capabilities.saveAsFile) "另存为图片" else "保存图片",
                     summary = if (env.capabilities.saveAsFile) {
@@ -1433,7 +1434,7 @@ internal fun DataImageViewerActionsSheet(
             }
             // 桌面端的「分享」只是资源管理器定位文件，入口已在需求里去掉。
             if (!env.capabilities.saveAsFile) {
-                item {
+                item(key = "share") {
                     ActionCard(
                         title = "分享图片",
                         summary = "拉起系统分享界面将图片传给他人",

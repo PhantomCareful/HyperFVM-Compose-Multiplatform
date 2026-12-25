@@ -1,0 +1,432 @@
+package com.careful.hyperfvm.compose.screen.dataCenter.weaponGem
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.careful.hyperfvm.compose.component.card.LineSectionTitle
+import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalogDataVersion
+import com.careful.hyperfvm.compose.data.datapack.PackImages
+import com.careful.hyperfvm.compose.data.settings.AppSettings
+import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
+import com.careful.hyperfvm.compose.data.weaponGem.WeaponDetail
+import com.careful.hyperfvm.compose.data.weaponGem.WeaponGemData
+import com.careful.hyperfvm.compose.data.weaponGem.WeaponStatRow
+import com.careful.hyperfvm.compose.platform.AppEnv
+import com.careful.hyperfvm.compose.platform.ComposableImageRenderer
+import com.careful.hyperfvm.compose.platform.LocalAppEnv
+import com.careful.hyperfvm.compose.screen.cardDetail.ContentSidePadding
+import com.careful.hyperfvm.compose.screen.cardDetail.ExportColumnGap
+import com.careful.hyperfvm.compose.screen.cardDetail.ExportSideColumnWidth
+import com.careful.hyperfvm.compose.screen.cardDetail.ExportStatsColumnWidth
+import com.careful.hyperfvm.compose.screen.cardDetail.StatCellMinWidth
+import com.careful.hyperfvm.compose.screen.cardDetail.StatCellTextPadding
+import com.careful.hyperfvm.compose.screen.cardDetail.StatHeaderText
+import com.careful.hyperfvm.compose.screen.cardDetail.StatValueCell
+import com.careful.hyperfvm.compose.screen.cardDetail.StatsSidePadding
+import com.careful.hyperfvm.compose.shared.Res
+import com.careful.hyperfvm.compose.shared.ic_rodent
+import com.careful.hyperfvm.compose.ui.LocalInOverlayPanel
+import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_LIGHT
+import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_DARK
+import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_LIGHT
+import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_SYSTEM
+import com.careful.hyperfvm.compose.ui.theme.HyperFVMTheme
+import com.careful.hyperfvm.compose.ui.theme.keyColorFor
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.painterResource
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/** 宽屏表格的格子间距：17 个等级列横排时收紧缝隙，把宽度留给数据格。 */
+private val WeaponExportCellGap = 4.dp
+
+/** 导出图的行高：与页面宽屏数据表的行高一致（行头宝石图按原始尺寸 70dp）。 */
+private val WeaponExportRowHeight = WeaponTableRowHeight
+
+/** 导出图的像素密度：固定 3x，不随窗口缩放与系统字体大小变化。 */
+private const val WeaponExportDensity = 3f
+
+/** 导出图缓存的子目录名：与 FileProvider 的 `card_exports/` 路径一致（防御卡与武器共用）。 */
+private const val WeaponExportCacheDirName = "card_exports"
+
+/** 旧导出图的保留时长：超过 24 小时的缓存文件在下次导出时清理。 */
+private const val WeaponOldExportAgeMillis = 24L * 60 * 60 * 1000
+
+/** 顶部水印的图标与文字规格：与防御卡导出图同一套视觉。 */
+private val WeaponWatermarkIconSize = 32.dp
+private val WeaponWatermarkIconCornerRadius = 8.dp
+private val WeaponWatermarkGlyphSize = 20.dp
+private val WeaponWatermarkTitleSize = 22.sp
+private val WeaponWatermarkVersionSize = 16.sp
+private val WeaponWatermarkSidePadding = 24.dp
+private val WeaponWatermarkVerticalPadding = 14.dp
+
+/**
+ * 导出长图的完整内容：左栏「基本资料」（武器图 → 基础信息 → 续费卡 → 可镶嵌的宝石），
+ * 右栏「各种数据」（宽屏转置数据表 + 附加说明）。
+ *
+ * 与页面不同，这里不使用 `LazyColumn`、不读取窗口尺寸，也不挂任何跳转回调：
+ * 内容一次性铺开，由离屏渲染器按实际高度测量后画到一张 PNG 上。
+ * 左栏沿用手机竖屏宽度（[ExportSideColumnWidth]），右栏按宽屏布局排布（17 个等级列横向铺开），
+ * 列宽 [statsColumnWidth] 由数值实测决定；右栏的「附加说明」卡片按双列瀑布流铺开。
+ * 整张长图最上方是一条完全不透明的顶部水印。
+ */
+@Composable
+internal fun WeaponExportContent(
+    detail: WeaponDetail,
+    statsColumnWidth: Dp = ExportStatsColumnWidth,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MiuixTheme.colorScheme.surface),
+    ) {
+        WeaponExportBrandBar()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp),
+        ) {
+            Column(modifier = Modifier.width(ExportSideColumnWidth)) {
+                WeaponExportBaseSection(detail)
+            }
+            Spacer(modifier = Modifier.width(ExportColumnGap))
+            Column(modifier = Modifier.width(statsColumnWidth)) {
+                WeaponExportStatsSection(detail)
+            }
+        }
+    }
+}
+
+/**
+ * 导出长图顶部的品牌水印：左侧是 App 图标与「HyperFVM - 武器宝石全能数据库」，
+ * 右侧是数据来源与当前数据库版本。
+ */
+@Composable
+private fun WeaponExportBrandBar() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = WeaponWatermarkSidePadding, vertical = WeaponWatermarkVerticalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(WeaponWatermarkIconSize)
+                .clip(RoundedCornerShape(WeaponWatermarkIconCornerRadius))
+                .background(MiuixTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                modifier = Modifier.size(WeaponWatermarkGlyphSize),
+                painter = painterResource(Res.drawable.ic_rodent),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(Color.White),
+            )
+        }
+        Text(
+            text = "HyperFVM - 武器宝石全能数据库",
+            modifier = Modifier.padding(start = 12.dp),
+            color = MiuixTheme.colorScheme.onBackground,
+            fontWeight = FontWeight.Bold,
+            fontSize = WeaponWatermarkTitleSize,
+            maxLines = 1,
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        Text(
+            text = "数据来自So陌路の，数据库版本：$CardCatalogDataVersion",
+            modifier = Modifier.padding(start = 12.dp),
+            color = MiuixTheme.colorScheme.onBackground,
+            fontWeight = FontWeight.Medium,
+            fontSize = WeaponWatermarkVersionSize,
+            maxLines = 1,
+        )
+    }
+}
+
+/** 「基本资料」一整栏：与页面同一套卡片，直接铺开（导出图没有折叠与懒加载）。 */
+@Composable
+private fun WeaponExportBaseSection(detail: WeaponDetail) {
+    LineSectionTitle(text = "基本资料", horizontalPadding = ContentSidePadding)
+    WeaponHeroImage(
+        image = detail.image,
+        name = detail.name,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ContentSidePadding)
+            .padding(bottom = 12.dp),
+    )
+    SmallTitle("基础信息")
+    WeaponBaseInfoCard(detail)
+    if (detail.renewal30Days.isNotEmpty() || detail.renewalPermanent.isNotEmpty()) {
+        WeaponRenewalCards(detail)
+    }
+    if (detail.gems.isNotEmpty()) {
+        SmallTitle("可镶嵌的宝石")
+        detail.gems.forEach { gem ->
+            WeaponGemCardRow(
+                name = gem.name,
+                description = gem.description,
+                image = gem.image,
+                modifier = Modifier
+                    .padding(horizontal = ContentSidePadding)
+                    .padding(bottom = 10.dp),
+            )
+        }
+    }
+}
+
+/** 「各种数据」一整栏：宽屏转置数据表 + 有则附上的「附加说明」（卡片双列瀑布流）。 */
+@Composable
+private fun WeaponExportStatsSection(detail: WeaponDetail) {
+    LineSectionTitle(text = "各种数据", horizontalPadding = ContentSidePadding)
+    if (detail.stats.isNotEmpty()) {
+        WeaponExportStatsTable(detail.stats)
+    }
+    if (detail.notes.isNotEmpty()) {
+        SmallTitle("附加说明")
+        WeaponNoteCards(notes = detail.notes)
+    }
+}
+
+/**
+ * 导出图的宽屏数据表：第一行是「等级 + 无宝石 / 0~15 级列头格」，
+ * 往下每条数据各占一行、行首是宝石图 + 数据名；所有等级横向铺开，数据格与列头格逐列对齐。
+ * 左侧行头列左右留白对称、靠左对齐；左上角「等级」保持居中。
+ */
+@Composable
+private fun WeaponExportStatsTable(stats: List<WeaponStatRow>) {
+    val normalColors = CardDefaults.defaultColors()
+    val labelWidth = rememberWeaponExportLabelWidth(stats)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = StatsSidePadding)
+            .padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(WeaponExportCellGap),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(WeaponExportCellGap),
+        ) {
+            StatHeaderText(
+                text = WeaponLevelHeader,
+                modifier = Modifier.width(labelWidth),
+                height = WeaponExportRowHeight,
+            )
+            WeaponLevelLabels.indices.forEach { index ->
+                WeaponLevelCell(
+                    index = index,
+                    modifier = Modifier.weight(1f),
+                    height = WeaponExportRowHeight,
+                )
+            }
+        }
+        stats.forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(WeaponExportCellGap),
+            ) {
+                WeaponStatRowHeader(
+                    row = row,
+                    modifier = Modifier.width(labelWidth),
+                )
+                WeaponLevelLabels.indices.forEach { index ->
+                    StatValueCell(
+                        text = row.values.getOrElse(index) { WeaponGemData.MissingValue },
+                        modifier = Modifier.weight(1f),
+                        colors = normalColors,
+                        height = WeaponExportRowHeight,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 导出图宽屏表左侧行头列的宽度：与页面同一口径，左右留白 + 宝石图 + 间距 + 最长数据名的自然宽度，
+ * 固定按 1x 密度测量，与导出图「固定 3x、不随系统字体缩放」的口径一致。
+ */
+@Composable
+private fun rememberWeaponExportLabelWidth(stats: List<WeaponStatRow>): Dp {
+    val textMeasurer = rememberTextMeasurer()
+    val fontSize = MiuixTheme.textStyles.title4.fontSize
+    return remember(stats, fontSize) {
+        measureWeaponRowHeaderWidth(
+            labels = stats.map { it.title },
+            textMeasurer = textMeasurer,
+            fontSize = fontSize,
+            density = Density(1f, 1f),
+        )
+    }
+}
+
+/**
+ * 导出图「各种数据」列的逻辑宽度：由数据表实测决定。
+ *
+ * 等级最多 17 列（无宝石 + 0~15 级，0~15 级画星级图），每格按导出字号（title4 Medium）
+ * 实测最长的数值与「无宝石」，再加上文字留白与最小格宽；整列宽 = 版心留白 + 左侧行头列 +
+ * 各等级数据格 + 格子间距
+ * （行头与 17 个数据格之间共 17 条缝隙）。左侧行头列与页面同一口径、左右留白对称并紧贴最长数据名。
+ * 不需要那么宽时不低于 [ExportStatsColumnWidth]；
+ * 没有详情或没有数据时同样退回 [ExportStatsColumnWidth]。
+ *
+ * 测量固定用 1x 密度、1 倍字体缩放，与导出图自身「固定 3x、不随系统字体缩放」的口径一致。
+ */
+@Composable
+internal fun rememberWeaponExportStatsColumnWidth(detail: WeaponDetail?): Dp {
+    if (detail == null || detail.stats.isEmpty()) return ExportStatsColumnWidth
+    val textMeasurer = rememberTextMeasurer()
+    val fontSize = MiuixTheme.textStyles.title4.fontSize
+    return remember(detail, fontSize) {
+        val baseDensity = Density(1f, 1f)
+        // 数值格实际用常规字重渲染，按更宽的 Medium 量宽就同时覆盖两者。
+        val style = TextStyle(fontSize = fontSize, fontWeight = FontWeight.Medium)
+        val samples = detail.stats.flatMap { it.values } + WeaponLevelLabels.first()
+        val widest = samples.maxOfOrNull { text ->
+            textMeasurer.measure(
+                text = text,
+                style = style,
+                maxLines = 1,
+                softWrap = false,
+                density = baseDensity,
+            ).size.width
+        } ?: 0
+        val cellWidth = (with(baseDensity) { widest.toDp() } + StatCellTextPadding * 2)
+            .coerceAtLeast(StatCellMinWidth)
+        val labelWidth = measureWeaponRowHeaderWidth(
+            labels = detail.stats.map { it.title },
+            textMeasurer = textMeasurer,
+            fontSize = fontSize,
+            density = baseDensity,
+        )
+        val tableWidth = StatsSidePadding * 2 +
+            labelWidth +
+            cellWidth * WeaponLevelLabels.size +
+            WeaponExportCellGap * WeaponLevelLabels.size
+        tableWidth.coerceAtLeast(ExportStatsColumnWidth)
+    }
+}
+
+/**
+ * 把一把武器的完整详情（基本资料 + 各种数据 + 附加说明）离屏渲染成一张两栏宽屏长图。
+ *
+ * 主题固定为浅色，但跟随用户设置的主题样式：开了 Monet 的走 Monet 浅色，
+ * 否则走 miuix 静态浅色；高斯模糊与界面缩放都关掉，保证不同设备上排版一致。
+ * 输出无损 PNG，落在缓存目录的 `card_exports` 下，每次导出顺手清理 24 小时前的旧图。
+ *
+ * 组合前先把所有会出现的图片（武器图、宝石图、表头里的宝石图）并行解码进 [PackImages] 缓存：
+ * `PackImage` 首次组合只同步取 `peek`，缓存未命中时会先画空位并异步加载，
+ * 离屏渲染在首次组合就截图，不预热会得到没有图的导出图。
+ *
+ * 渲染失败或产物为空时删掉残缺文件并返回 null。
+ */
+internal suspend fun exportWeaponImage(
+    renderer: ComposableImageRenderer,
+    env: AppEnv,
+    settings: AppSettings,
+    detail: WeaponDetail,
+    statsColumnWidth: Dp = ExportStatsColumnWidth,
+): File? {
+    warmUpWeaponExportImages(detail)
+    val monet = settings.colorMode in COLOR_MODE_MONET_SYSTEM..COLOR_MODE_MONET_DARK
+    val exportColorMode = if (monet) COLOR_MODE_MONET_LIGHT else COLOR_MODE_LIGHT
+    // 导出图不开模糊（画面上没有可模糊的底层），界面缩放归 1 保证两栏排版稳定。
+    val exportSettings = settings.copy(
+        colorMode = exportColorMode,
+        enableBlur = false,
+        uiScale = 1f,
+    )
+    val now = System.currentTimeMillis()
+    val outputDir = File(env.cacheDir, WeaponExportCacheDirName)
+    val output = File(outputDir, "weapon_${detail.image}_$now.png")
+    withContext(Dispatchers.IO) {
+        outputDir.mkdirs()
+        val expireBefore = now - WeaponOldExportAgeMillis
+        outputDir.listFiles()?.forEach { file ->
+            if (file.isFile && file.lastModified() < expireBefore) file.delete()
+        }
+    }
+    val canvasWidth = ExportSideColumnWidth + ExportColumnGap + statsColumnWidth
+    val ok = renderer.render(
+        widthPx = (canvasWidth.value * WeaponExportDensity).toInt(),
+        density = WeaponExportDensity,
+        outputPath = output.absolutePath,
+    ) {
+        HyperFVMTheme(
+            colorMode = exportColorMode,
+            keyColor = keyColorFor(settings.keyColorIndex),
+            paletteStyle = settings.paletteStyle,
+            colorSpec = settings.colorSpec,
+        ) {
+            CompositionLocalProvider(
+                LocalAppSettings provides exportSettings,
+                LocalAppEnv provides env,
+                // 离屏渲染走软件 Canvas，Android 的软件 Canvas 不支持 squircle 的 AGSL RuntimeShader，
+                // 导出图改用普通圆角矩形（几何样式与屏幕基本一致）。
+                LocalSquircleEnabled provides false,
+                LocalInOverlayPanel provides true,
+            ) {
+                WeaponExportContent(detail = detail, statsColumnWidth = statsColumnWidth)
+            }
+        }
+    }
+    val success = ok && output.exists() && output.length() > 0
+    if (!success) {
+        env.log("WeaponExport", "export failed: ok=$ok, exists=${output.exists()}, length=${output.length()}")
+        output.delete()
+    }
+    return if (success) output else null
+}
+
+/**
+ * 预热导出内容里会用到的全部数据包图片：武器主图、可镶嵌宝石的图、数据表头里的宝石图
+ * 与等级格的 0~15 星星级图。解码失败返回 null 不抛异常，缺图的格子照常显示空位。
+ */
+private suspend fun warmUpWeaponExportImages(detail: WeaponDetail) {
+    val ids = buildSet {
+        add(detail.image)
+        detail.gems.forEach { gem -> add(gem.image) }
+        detail.stats.forEach { row -> add(row.gemImage) }
+        // 等级格复用防御卡星级数据表的 star_image_0..15，离屏首帧就要取到。
+        (0..15).forEach { level -> add("star_image_$level") }
+    }
+    val validIds = ids.filter { it.isNotBlank() }
+    coroutineScope {
+        validIds.map { id -> async { runCatching { PackImages.load(id) } } }.awaitAll()
+    }
+}

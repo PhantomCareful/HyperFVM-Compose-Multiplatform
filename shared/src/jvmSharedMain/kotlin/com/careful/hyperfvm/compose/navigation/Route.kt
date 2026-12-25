@@ -192,6 +192,19 @@ sealed interface Route : NavKey {
     data object WeaponGemIndex : Route
 
     /**
+     * 单把武器的数据详情页。
+     *
+     * 只存武器图 id：详情内容从静态的
+     * [com.careful.hyperfvm.compose.data.weaponGem.WeaponGemData] 里取，返回栈恢复时
+     * 只要有这张图就能找回同一把武器。
+     */
+    data class WeaponGemDetail(val image: String, override val instance: Long = 0L) : Repeatable {
+        override val pageId: String get() = "$WeaponGemDetailIdPrefix$image"
+
+        override fun withInstance(instance: Long): WeaponGemDetail = copy(instance = instance)
+    }
+
+    /**
      * 查黑系统的骗子详情页。
      *
      * 只存 QQ 号：内容优先从 [com.careful.hyperfvm.compose.data.fraud.FraudRepository]
@@ -468,6 +481,7 @@ sealed interface Route : NavKey {
             FoodContest -> "foodContest"
             is CardDetail -> repeatableId(pageId, instance)
             is CookeryDetail -> repeatableId(pageId, instance)
+            is WeaponGemDetail -> repeatableId(pageId, instance)
         }
 
     companion object {
@@ -503,6 +517,9 @@ sealed interface Route : NavKey {
 
         /** [CookeryDetail] 的 id 前缀，后面跟食神谱卡图 id。 */
         private const val CookeryDetailIdPrefix = "cookeryDetail/"
+
+        /** [WeaponGemDetail] 的 id 前缀，后面跟武器图 id。 */
+        private const val WeaponGemDetailIdPrefix = "weaponGemDetail/"
 
         /**
          * 可重复路由的存档标识：实例号为 0 时不带后缀，
@@ -576,6 +593,10 @@ sealed interface Route : NavKey {
             if (id.startsWith(CardDetailIdPrefix)) {
                 val (image, instance) = splitInstance(id.removePrefix(CardDetailIdPrefix))
                 return image.takeIf { it.isNotEmpty() }?.let { CardDetail(it, instance) }
+            }
+            if (id.startsWith(WeaponGemDetailIdPrefix)) {
+                val (image, instance) = splitInstance(id.removePrefix(WeaponGemDetailIdPrefix))
+                return image.takeIf { it.isNotEmpty() }?.let { WeaponGemDetail(it, instance) }
             }
             return when (id) {
                 "main" -> Main
