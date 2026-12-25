@@ -7,7 +7,8 @@ package com.careful.hyperfvm.compose.data.weaponGem
  * 超级武器的条目（数据表里的叫法可能与游戏内不一致，以这里为准）；只收录三个数据表里
  * 有的武器，没上线的废案已剔除；图片 id 与数据包里的图片文件一一对应（武器为图床 0x24 高清档，宝石为 0x14 低清档）。
  * 详情数据来自三个数据表，目前收录主武器表的全部 24 把（通用分组 7 把 + 专属分组 17 把；
- * 海神镖枪与海神镖枪-7周年版共用同一张表、各有自己的攻击力与描述；变身外观暂不收录）。
+ * 6 颗通用宝石对所有主武器共用且数据一致；海神镖枪与海神镖枪-7周年版共用同一张表、
+ * 各有自己的攻击力与描述；变身外观暂不收录）。
  * 由 `tool/weapon_gem_gen.py` 生成，勿手改。
  */
 internal object WeaponGemData {
@@ -1615,6 +1616,36 @@ internal object WeaponGemData {
                     description = "镶嵌后，武器会召唤出强力猫猫冲击老鼠",
                     image = "x1480a010",
                 ),
+                WeaponGemSocket(
+                    name = "激光宝石",
+                    description = "镶嵌后，武器会发出强力激光清除整行鼠兵",
+                    image = "x14801010",
+                ),
+                WeaponGemSocket(
+                    name = "轰炸宝石",
+                    description = "镶嵌后，武器会发射出炮弹随机轰炸(5个炮弹3X3)",
+                    image = "x14803010",
+                ),
+                WeaponGemSocket(
+                    name = "冰冻宝石",
+                    description = "镶嵌后，武器会发出冰柱冷冻整行的老鼠",
+                    image = "x14802010",
+                ),
+                WeaponGemSocket(
+                    name = "神圣宝石",
+                    description = "镶嵌后，一定时间内鼠兵对卡片的攻击无效",
+                    image = "x14805010",
+                ),
+                WeaponGemSocket(
+                    name = "对战轰炸宝石",
+                    description = "镶嵌后，武器会发射炮弹随机轰炸对方的多个格子(1个炮弹1格)",
+                    image = "x14804010",
+                ),
+                WeaponGemSocket(
+                    name = "对战雾宝石",
+                    description = "镶嵌后，会让对方阵地前方出现雾",
+                    image = "x14806010",
+                ),
             ),
             stats = listOf(
                 WeaponStatRow(
@@ -1637,6 +1668,96 @@ internal object WeaponGemData {
                         "——",
                     ),
                 ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "205", "200", "195", "190", "185", "180",
+                        "175", "170", "160", "150", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "作用行数",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "5", "6", "7", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "轰炸宝石",
+                    gemImage = "x14803010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "320", "300", "280", "260", "240", "220", "200",
+                        "180", "160", "140", "120", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "冰冻宝石",
+                    gemImage = "x14802010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "200", "190", "180", "170", "160", "150",
+                        "140", "130", "120", "110", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣宝石",
+                    gemImage = "x14805010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "2", "3", "4", "5.5", "7", "8.5", "10.5",
+                        "12.5", "14.5", "17", "19.5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "115", "110", "105", "100", "95", "90", "85",
+                        "80", "75", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "子弹数量",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "4", "5", "6", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "120", "115", "110", "105", "100", "95", "90",
+                        "85", "80", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "3", "5", "5", "10", "10", "10", "15",
+                        "15", "15", "20", "20", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
             ),
             notes = listOf(
                 WeaponNoteSection(
@@ -1645,6 +1766,45 @@ internal object WeaponGemData {
                         "以4路为中心上下均摊,优先上方",
                         "冲撞伤害",
                         "无法撞飞的造成900伤害",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "激光宝石",
+                    entries = listOf(
+                        "以人物所在行为中心上下均摊,行数为偶数时优先分配上方,超出上下边界的分配会触发边路补偿",
+                        "单个1行900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "轰炸宝石",
+                    entries = listOf(
+                        "固定落在(8,2)(6,3)(8,4)(6,5)(8,6)五个点位",
+                        "单个4*3范围900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "冰冻宝石",
+                    entries = listOf(
+                        "全屏冰冻8s，后减速20s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "神圣宝石",
+                    entries = listOf(
+                        "冷却120s",
+                        "每0.2s为全屏体力<50的卡直接补到50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战轰炸宝石",
+                    entries = listOf(
+                        "每个炮弹伤害50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战雾宝石",
+                    entries = listOf(
+                        "邪恶竹笋说是4列",
                     ),
                 ),
             ),
@@ -1662,6 +1822,36 @@ internal object WeaponGemData {
                     description = "可以召唤一批训练有素的狗狗，来冲击老鼠",
                     image = "x1480a011",
                 ),
+                WeaponGemSocket(
+                    name = "激光宝石",
+                    description = "镶嵌后，武器会发出强力激光清除整行鼠兵",
+                    image = "x14801010",
+                ),
+                WeaponGemSocket(
+                    name = "轰炸宝石",
+                    description = "镶嵌后，武器会发射出炮弹随机轰炸(5个炮弹3X3)",
+                    image = "x14803010",
+                ),
+                WeaponGemSocket(
+                    name = "冰冻宝石",
+                    description = "镶嵌后，武器会发出冰柱冷冻整行的老鼠",
+                    image = "x14802010",
+                ),
+                WeaponGemSocket(
+                    name = "神圣宝石",
+                    description = "镶嵌后，一定时间内鼠兵对卡片的攻击无效",
+                    image = "x14805010",
+                ),
+                WeaponGemSocket(
+                    name = "对战轰炸宝石",
+                    description = "镶嵌后，武器会发射炮弹随机轰炸对方的多个格子(1个炮弹1格)",
+                    image = "x14804010",
+                ),
+                WeaponGemSocket(
+                    name = "对战雾宝石",
+                    description = "镶嵌后，会让对方阵地前方出现雾",
+                    image = "x14806010",
+                ),
             ),
             stats = listOf(
                 WeaponStatRow(
@@ -1684,6 +1874,96 @@ internal object WeaponGemData {
                         "——",
                     ),
                 ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "205", "200", "195", "190", "185", "180",
+                        "175", "170", "160", "150", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "作用行数",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "5", "6", "7", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "轰炸宝石",
+                    gemImage = "x14803010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "320", "300", "280", "260", "240", "220", "200",
+                        "180", "160", "140", "120", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "冰冻宝石",
+                    gemImage = "x14802010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "200", "190", "180", "170", "160", "150",
+                        "140", "130", "120", "110", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣宝石",
+                    gemImage = "x14805010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "2", "3", "4", "5.5", "7", "8.5", "10.5",
+                        "12.5", "14.5", "17", "19.5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "115", "110", "105", "100", "95", "90", "85",
+                        "80", "75", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "子弹数量",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "4", "5", "6", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "120", "115", "110", "105", "100", "95", "90",
+                        "85", "80", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "3", "5", "5", "10", "10", "10", "15",
+                        "15", "15", "20", "20", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
             ),
             notes = listOf(
                 WeaponNoteSection(
@@ -1692,6 +1972,45 @@ internal object WeaponGemData {
                         "以4路为中心上下均摊,优先上方",
                         "冲撞伤害",
                         "无法撞飞的造成900伤害",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "激光宝石",
+                    entries = listOf(
+                        "以人物所在行为中心上下均摊,行数为偶数时优先分配上方,超出上下边界的分配会触发边路补偿",
+                        "单个1行900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "轰炸宝石",
+                    entries = listOf(
+                        "固定落在(8,2)(6,3)(8,4)(6,5)(8,6)五个点位",
+                        "单个4*3范围900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "冰冻宝石",
+                    entries = listOf(
+                        "全屏冰冻8s，后减速20s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "神圣宝石",
+                    entries = listOf(
+                        "冷却120s",
+                        "每0.2s为全屏体力<50的卡直接补到50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战轰炸宝石",
+                    entries = listOf(
+                        "每个炮弹伤害50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战雾宝石",
+                    entries = listOf(
+                        "邪恶竹笋说是4列",
                     ),
                 ),
             ),
@@ -1713,6 +2032,36 @@ internal object WeaponGemData {
                     name = "星光宝石",
                     description = "镶嵌后，会落下巨大的星星，轧扁的老鼠会变为火苗",
                     image = "x14807010",
+                ),
+                WeaponGemSocket(
+                    name = "激光宝石",
+                    description = "镶嵌后，武器会发出强力激光清除整行鼠兵",
+                    image = "x14801010",
+                ),
+                WeaponGemSocket(
+                    name = "轰炸宝石",
+                    description = "镶嵌后，武器会发射出炮弹随机轰炸(5个炮弹3X3)",
+                    image = "x14803010",
+                ),
+                WeaponGemSocket(
+                    name = "冰冻宝石",
+                    description = "镶嵌后，武器会发出冰柱冷冻整行的老鼠",
+                    image = "x14802010",
+                ),
+                WeaponGemSocket(
+                    name = "神圣宝石",
+                    description = "镶嵌后，一定时间内鼠兵对卡片的攻击无效",
+                    image = "x14805010",
+                ),
+                WeaponGemSocket(
+                    name = "对战轰炸宝石",
+                    description = "镶嵌后，武器会发射炮弹随机轰炸对方的多个格子(1个炮弹1格)",
+                    image = "x14804010",
+                ),
+                WeaponGemSocket(
+                    name = "对战雾宝石",
+                    description = "镶嵌后，会让对方阵地前方出现雾",
+                    image = "x14806010",
                 ),
             ),
             stats = listOf(
@@ -1736,6 +2085,96 @@ internal object WeaponGemData {
                         "——",
                     ),
                 ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "205", "200", "195", "190", "185", "180",
+                        "175", "170", "160", "150", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "作用行数",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "5", "6", "7", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "轰炸宝石",
+                    gemImage = "x14803010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "320", "300", "280", "260", "240", "220", "200",
+                        "180", "160", "140", "120", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "冰冻宝石",
+                    gemImage = "x14802010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "200", "190", "180", "170", "160", "150",
+                        "140", "130", "120", "110", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣宝石",
+                    gemImage = "x14805010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "2", "3", "4", "5.5", "7", "8.5", "10.5",
+                        "12.5", "14.5", "17", "19.5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "115", "110", "105", "100", "95", "90", "85",
+                        "80", "75", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "子弹数量",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "4", "5", "6", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "120", "115", "110", "105", "100", "95", "90",
+                        "85", "80", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "3", "5", "5", "10", "10", "10", "15",
+                        "15", "15", "20", "20", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
             ),
             notes = listOf(
                 WeaponNoteSection(
@@ -1744,6 +2183,45 @@ internal object WeaponGemData {
                         "冷却60s",
                         "单格碾压",
                         "每个星星转化25火",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "激光宝石",
+                    entries = listOf(
+                        "以人物所在行为中心上下均摊,行数为偶数时优先分配上方,超出上下边界的分配会触发边路补偿",
+                        "单个1行900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "轰炸宝石",
+                    entries = listOf(
+                        "固定落在(8,2)(6,3)(8,4)(6,5)(8,6)五个点位",
+                        "单个4*3范围900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "冰冻宝石",
+                    entries = listOf(
+                        "全屏冰冻8s，后减速20s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "神圣宝石",
+                    entries = listOf(
+                        "冷却120s",
+                        "每0.2s为全屏体力<50的卡直接补到50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战轰炸宝石",
+                    entries = listOf(
+                        "每个炮弹伤害50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战雾宝石",
+                    entries = listOf(
+                        "邪恶竹笋说是4列",
                     ),
                 ),
             ),
@@ -1765,6 +2243,36 @@ internal object WeaponGemData {
                     name = "绿宝石",
                     description = "镶嵌后，会出现一片毒气，所有老鼠持续减血",
                     image = "x14809010",
+                ),
+                WeaponGemSocket(
+                    name = "激光宝石",
+                    description = "镶嵌后，武器会发出强力激光清除整行鼠兵",
+                    image = "x14801010",
+                ),
+                WeaponGemSocket(
+                    name = "轰炸宝石",
+                    description = "镶嵌后，武器会发射出炮弹随机轰炸(5个炮弹3X3)",
+                    image = "x14803010",
+                ),
+                WeaponGemSocket(
+                    name = "冰冻宝石",
+                    description = "镶嵌后，武器会发出冰柱冷冻整行的老鼠",
+                    image = "x14802010",
+                ),
+                WeaponGemSocket(
+                    name = "神圣宝石",
+                    description = "镶嵌后，一定时间内鼠兵对卡片的攻击无效",
+                    image = "x14805010",
+                ),
+                WeaponGemSocket(
+                    name = "对战轰炸宝石",
+                    description = "镶嵌后，武器会发射炮弹随机轰炸对方的多个格子(1个炮弹1格)",
+                    image = "x14804010",
+                ),
+                WeaponGemSocket(
+                    name = "对战雾宝石",
+                    description = "镶嵌后，会让对方阵地前方出现雾",
+                    image = "x14806010",
                 ),
             ),
             stats = listOf(
@@ -1788,6 +2296,96 @@ internal object WeaponGemData {
                         "——",
                     ),
                 ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "205", "200", "195", "190", "185", "180",
+                        "175", "170", "160", "150", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "作用行数",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "5", "6", "7", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "轰炸宝石",
+                    gemImage = "x14803010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "320", "300", "280", "260", "240", "220", "200",
+                        "180", "160", "140", "120", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "冰冻宝石",
+                    gemImage = "x14802010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "200", "190", "180", "170", "160", "150",
+                        "140", "130", "120", "110", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣宝石",
+                    gemImage = "x14805010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "2", "3", "4", "5.5", "7", "8.5", "10.5",
+                        "12.5", "14.5", "17", "19.5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "115", "110", "105", "100", "95", "90", "85",
+                        "80", "75", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "子弹数量",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "4", "5", "6", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "120", "115", "110", "105", "100", "95", "90",
+                        "85", "80", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "3", "5", "5", "10", "10", "10", "15",
+                        "15", "15", "20", "20", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
             ),
             notes = listOf(
                 WeaponNoteSection(
@@ -1796,6 +2394,45 @@ internal object WeaponGemData {
                         "冷却90s",
                         "全屏20伤害/s",
                         "视觉仅右3列",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "激光宝石",
+                    entries = listOf(
+                        "以人物所在行为中心上下均摊,行数为偶数时优先分配上方,超出上下边界的分配会触发边路补偿",
+                        "单个1行900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "轰炸宝石",
+                    entries = listOf(
+                        "固定落在(8,2)(6,3)(8,4)(6,5)(8,6)五个点位",
+                        "单个4*3范围900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "冰冻宝石",
+                    entries = listOf(
+                        "全屏冰冻8s，后减速20s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "神圣宝石",
+                    entries = listOf(
+                        "冷却120s",
+                        "每0.2s为全屏体力<50的卡直接补到50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战轰炸宝石",
+                    entries = listOf(
+                        "每个炮弹伤害50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战雾宝石",
+                    entries = listOf(
+                        "邪恶竹笋说是4列",
                     ),
                 ),
             ),
@@ -1817,6 +2454,36 @@ internal object WeaponGemData {
                     name = "水源宝石",
                     description = "镶嵌后，会在阵地前方出现水墙，一定时间内挡住所有老鼠",
                     image = "x14808010",
+                ),
+                WeaponGemSocket(
+                    name = "激光宝石",
+                    description = "镶嵌后，武器会发出强力激光清除整行鼠兵",
+                    image = "x14801010",
+                ),
+                WeaponGemSocket(
+                    name = "轰炸宝石",
+                    description = "镶嵌后，武器会发射出炮弹随机轰炸(5个炮弹3X3)",
+                    image = "x14803010",
+                ),
+                WeaponGemSocket(
+                    name = "冰冻宝石",
+                    description = "镶嵌后，武器会发出冰柱冷冻整行的老鼠",
+                    image = "x14802010",
+                ),
+                WeaponGemSocket(
+                    name = "神圣宝石",
+                    description = "镶嵌后，一定时间内鼠兵对卡片的攻击无效",
+                    image = "x14805010",
+                ),
+                WeaponGemSocket(
+                    name = "对战轰炸宝石",
+                    description = "镶嵌后，武器会发射炮弹随机轰炸对方的多个格子(1个炮弹1格)",
+                    image = "x14804010",
+                ),
+                WeaponGemSocket(
+                    name = "对战雾宝石",
+                    description = "镶嵌后，会让对方阵地前方出现雾",
+                    image = "x14806010",
                 ),
             ),
             stats = listOf(
@@ -1840,12 +2507,141 @@ internal object WeaponGemData {
                         "——",
                     ),
                 ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "205", "200", "195", "190", "185", "180",
+                        "175", "170", "160", "150", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "作用行数",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "5", "6", "7", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "轰炸宝石",
+                    gemImage = "x14803010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "320", "300", "280", "260", "240", "220", "200",
+                        "180", "160", "140", "120", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "冰冻宝石",
+                    gemImage = "x14802010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "200", "190", "180", "170", "160", "150",
+                        "140", "130", "120", "110", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣宝石",
+                    gemImage = "x14805010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "2", "3", "4", "5.5", "7", "8.5", "10.5",
+                        "12.5", "14.5", "17", "19.5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "115", "110", "105", "100", "95", "90", "85",
+                        "80", "75", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "子弹数量",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "4", "5", "6", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "120", "115", "110", "105", "100", "95", "90",
+                        "85", "80", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "3", "5", "5", "10", "10", "10", "15",
+                        "15", "15", "20", "20", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
             ),
             notes = listOf(
                 WeaponNoteSection(
                     gemName = "水源宝石",
                     entries = listOf(
                         "(未开放)貌似是在前排“架起”一道5.5s的水遁",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "激光宝石",
+                    entries = listOf(
+                        "以人物所在行为中心上下均摊,行数为偶数时优先分配上方,超出上下边界的分配会触发边路补偿",
+                        "单个1行900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "轰炸宝石",
+                    entries = listOf(
+                        "固定落在(8,2)(6,3)(8,4)(6,5)(8,6)五个点位",
+                        "单个4*3范围900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "冰冻宝石",
+                    entries = listOf(
+                        "全屏冰冻8s，后减速20s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "神圣宝石",
+                    entries = listOf(
+                        "冷却120s",
+                        "每0.2s为全屏体力<50的卡直接补到50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战轰炸宝石",
+                    entries = listOf(
+                        "每个炮弹伤害50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战雾宝石",
+                    entries = listOf(
+                        "邪恶竹笋说是4列",
                     ),
                 ),
             ),
@@ -1867,6 +2663,36 @@ internal object WeaponGemData {
                     name = "面粉宝石",
                     description = "镶嵌后，所有空白的地面上凭空产生面粉袋",
                     image = "x1480b010",
+                ),
+                WeaponGemSocket(
+                    name = "激光宝石",
+                    description = "镶嵌后，武器会发出强力激光清除整行鼠兵",
+                    image = "x14801010",
+                ),
+                WeaponGemSocket(
+                    name = "轰炸宝石",
+                    description = "镶嵌后，武器会发射出炮弹随机轰炸(5个炮弹3X3)",
+                    image = "x14803010",
+                ),
+                WeaponGemSocket(
+                    name = "冰冻宝石",
+                    description = "镶嵌后，武器会发出冰柱冷冻整行的老鼠",
+                    image = "x14802010",
+                ),
+                WeaponGemSocket(
+                    name = "神圣宝石",
+                    description = "镶嵌后，一定时间内鼠兵对卡片的攻击无效",
+                    image = "x14805010",
+                ),
+                WeaponGemSocket(
+                    name = "对战轰炸宝石",
+                    description = "镶嵌后，武器会发射炮弹随机轰炸对方的多个格子(1个炮弹1格)",
+                    image = "x14804010",
+                ),
+                WeaponGemSocket(
+                    name = "对战雾宝石",
+                    description = "镶嵌后，会让对方阵地前方出现雾",
+                    image = "x14806010",
                 ),
             ),
             stats = listOf(
@@ -1900,12 +2726,141 @@ internal object WeaponGemData {
                         "——",
                     ),
                 ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "205", "200", "195", "190", "185", "180",
+                        "175", "170", "160", "150", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "作用行数",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "5", "6", "7", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "轰炸宝石",
+                    gemImage = "x14803010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "320", "300", "280", "260", "240", "220", "200",
+                        "180", "160", "140", "120", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "冰冻宝石",
+                    gemImage = "x14802010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "200", "190", "180", "170", "160", "150",
+                        "140", "130", "120", "110", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣宝石",
+                    gemImage = "x14805010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "2", "3", "4", "5.5", "7", "8.5", "10.5",
+                        "12.5", "14.5", "17", "19.5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "115", "110", "105", "100", "95", "90", "85",
+                        "80", "75", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "子弹数量",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "4", "5", "6", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "120", "115", "110", "105", "100", "95", "90",
+                        "85", "80", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "3", "5", "5", "10", "10", "10", "15",
+                        "15", "15", "20", "20", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
             ),
             notes = listOf(
                 WeaponNoteSection(
                     gemName = "面粉宝石",
                     entries = listOf(
                         "(未开放)在场地右侧[作用列数]列空位放置面粉袋",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "激光宝石",
+                    entries = listOf(
+                        "以人物所在行为中心上下均摊,行数为偶数时优先分配上方,超出上下边界的分配会触发边路补偿",
+                        "单个1行900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "轰炸宝石",
+                    entries = listOf(
+                        "固定落在(8,2)(6,3)(8,4)(6,5)(8,6)五个点位",
+                        "单个4*3范围900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "冰冻宝石",
+                    entries = listOf(
+                        "全屏冰冻8s，后减速20s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "神圣宝石",
+                    entries = listOf(
+                        "冷却120s",
+                        "每0.2s为全屏体力<50的卡直接补到50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战轰炸宝石",
+                    entries = listOf(
+                        "每个炮弹伤害50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战雾宝石",
+                    entries = listOf(
+                        "邪恶竹笋说是4列",
                     ),
                 ),
             ),
@@ -1927,6 +2882,36 @@ internal object WeaponGemData {
                     name = "回火宝石",
                     description = "镶嵌后，战斗中火苗数自动增加",
                     image = "x1480c010",
+                ),
+                WeaponGemSocket(
+                    name = "激光宝石",
+                    description = "镶嵌后，武器会发出强力激光清除整行鼠兵",
+                    image = "x14801010",
+                ),
+                WeaponGemSocket(
+                    name = "轰炸宝石",
+                    description = "镶嵌后，武器会发射出炮弹随机轰炸(5个炮弹3X3)",
+                    image = "x14803010",
+                ),
+                WeaponGemSocket(
+                    name = "冰冻宝石",
+                    description = "镶嵌后，武器会发出冰柱冷冻整行的老鼠",
+                    image = "x14802010",
+                ),
+                WeaponGemSocket(
+                    name = "神圣宝石",
+                    description = "镶嵌后，一定时间内鼠兵对卡片的攻击无效",
+                    image = "x14805010",
+                ),
+                WeaponGemSocket(
+                    name = "对战轰炸宝石",
+                    description = "镶嵌后，武器会发射炮弹随机轰炸对方的多个格子(1个炮弹1格)",
+                    image = "x14804010",
+                ),
+                WeaponGemSocket(
+                    name = "对战雾宝石",
+                    description = "镶嵌后，会让对方阵地前方出现雾",
+                    image = "x14806010",
                 ),
             ),
             stats = listOf(
@@ -1970,8 +2955,137 @@ internal object WeaponGemData {
                         "11",
                     ),
                 ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "205", "200", "195", "190", "185", "180",
+                        "175", "170", "160", "150", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "作用行数",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "5", "6", "7", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "轰炸宝石",
+                    gemImage = "x14803010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "320", "300", "280", "260", "240", "220", "200",
+                        "180", "160", "140", "120", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "冰冻宝石",
+                    gemImage = "x14802010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "200", "190", "180", "170", "160", "150",
+                        "140", "130", "120", "110", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣宝石",
+                    gemImage = "x14805010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "2", "3", "4", "5.5", "7", "8.5", "10.5",
+                        "12.5", "14.5", "17", "19.5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "115", "110", "105", "100", "95", "90", "85",
+                        "80", "75", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "子弹数量",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "4", "5", "6", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "120", "115", "110", "105", "100", "95", "90",
+                        "85", "80", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "3", "5", "5", "10", "10", "10", "15",
+                        "15", "15", "20", "20", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
             ),
             notes = listOf(
+                WeaponNoteSection(
+                    gemName = "激光宝石",
+                    entries = listOf(
+                        "以人物所在行为中心上下均摊,行数为偶数时优先分配上方,超出上下边界的分配会触发边路补偿",
+                        "单个1行900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "轰炸宝石",
+                    entries = listOf(
+                        "固定落在(8,2)(6,3)(8,4)(6,5)(8,6)五个点位",
+                        "单个4*3范围900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "冰冻宝石",
+                    entries = listOf(
+                        "全屏冰冻8s，后减速20s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "神圣宝石",
+                    entries = listOf(
+                        "冷却120s",
+                        "每0.2s为全屏体力<50的卡直接补到50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战轰炸宝石",
+                    entries = listOf(
+                        "每个炮弹伤害50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战雾宝石",
+                    entries = listOf(
+                        "邪恶竹笋说是4列",
+                    ),
+                ),
                 WeaponNoteSection(
                     gemName = "武器说明",
                     entries = listOf(
@@ -1998,6 +3112,36 @@ internal object WeaponGemData {
                     name = "产能宝石",
                     description = "镶嵌后可每隔20秒自动生产能量",
                     image = "x1480c011",
+                ),
+                WeaponGemSocket(
+                    name = "激光宝石",
+                    description = "镶嵌后，武器会发出强力激光清除整行鼠兵",
+                    image = "x14801010",
+                ),
+                WeaponGemSocket(
+                    name = "轰炸宝石",
+                    description = "镶嵌后，武器会发射出炮弹随机轰炸(5个炮弹3X3)",
+                    image = "x14803010",
+                ),
+                WeaponGemSocket(
+                    name = "冰冻宝石",
+                    description = "镶嵌后，武器会发出冰柱冷冻整行的老鼠",
+                    image = "x14802010",
+                ),
+                WeaponGemSocket(
+                    name = "神圣宝石",
+                    description = "镶嵌后，一定时间内鼠兵对卡片的攻击无效",
+                    image = "x14805010",
+                ),
+                WeaponGemSocket(
+                    name = "对战轰炸宝石",
+                    description = "镶嵌后，武器会发射炮弹随机轰炸对方的多个格子(1个炮弹1格)",
+                    image = "x14804010",
+                ),
+                WeaponGemSocket(
+                    name = "对战雾宝石",
+                    description = "镶嵌后，会让对方阵地前方出现雾",
+                    image = "x14806010",
                 ),
             ),
             stats = listOf(
@@ -2041,8 +3185,137 @@ internal object WeaponGemData {
                         "14",
                     ),
                 ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "205", "200", "195", "190", "185", "180",
+                        "175", "170", "160", "150", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "作用行数",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "5", "6", "7", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "轰炸宝石",
+                    gemImage = "x14803010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "320", "300", "280", "260", "240", "220", "200",
+                        "180", "160", "140", "120", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "冰冻宝石",
+                    gemImage = "x14802010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "200", "190", "180", "170", "160", "150",
+                        "140", "130", "120", "110", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣宝石",
+                    gemImage = "x14805010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "2", "3", "4", "5.5", "7", "8.5", "10.5",
+                        "12.5", "14.5", "17", "19.5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "115", "110", "105", "100", "95", "90", "85",
+                        "80", "75", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "子弹数量",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "4", "5", "6", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "120", "115", "110", "105", "100", "95", "90",
+                        "85", "80", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "3", "5", "5", "10", "10", "10", "15",
+                        "15", "15", "20", "20", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
             ),
             notes = listOf(
+                WeaponNoteSection(
+                    gemName = "激光宝石",
+                    entries = listOf(
+                        "以人物所在行为中心上下均摊,行数为偶数时优先分配上方,超出上下边界的分配会触发边路补偿",
+                        "单个1行900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "轰炸宝石",
+                    entries = listOf(
+                        "固定落在(8,2)(6,3)(8,4)(6,5)(8,6)五个点位",
+                        "单个4*3范围900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "冰冻宝石",
+                    entries = listOf(
+                        "全屏冰冻8s，后减速20s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "神圣宝石",
+                    entries = listOf(
+                        "冷却120s",
+                        "每0.2s为全屏体力<50的卡直接补到50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战轰炸宝石",
+                    entries = listOf(
+                        "每个炮弹伤害50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战雾宝石",
+                    entries = listOf(
+                        "邪恶竹笋说是4列",
+                    ),
+                ),
                 WeaponNoteSection(
                     gemName = "武器说明",
                     entries = listOf(
@@ -2070,6 +3343,36 @@ internal object WeaponGemData {
                     description = "镶嵌后，攻击中对老鼠造成溅射伤害",
                     image = "x14819010",
                 ),
+                WeaponGemSocket(
+                    name = "激光宝石",
+                    description = "镶嵌后，武器会发出强力激光清除整行鼠兵",
+                    image = "x14801010",
+                ),
+                WeaponGemSocket(
+                    name = "轰炸宝石",
+                    description = "镶嵌后，武器会发射出炮弹随机轰炸(5个炮弹3X3)",
+                    image = "x14803010",
+                ),
+                WeaponGemSocket(
+                    name = "冰冻宝石",
+                    description = "镶嵌后，武器会发出冰柱冷冻整行的老鼠",
+                    image = "x14802010",
+                ),
+                WeaponGemSocket(
+                    name = "神圣宝石",
+                    description = "镶嵌后，一定时间内鼠兵对卡片的攻击无效",
+                    image = "x14805010",
+                ),
+                WeaponGemSocket(
+                    name = "对战轰炸宝石",
+                    description = "镶嵌后，武器会发射炮弹随机轰炸对方的多个格子(1个炮弹1格)",
+                    image = "x14804010",
+                ),
+                WeaponGemSocket(
+                    name = "对战雾宝石",
+                    description = "镶嵌后，会让对方阵地前方出现雾",
+                    image = "x14806010",
+                ),
             ),
             stats = listOf(
                 WeaponStatRow(
@@ -2092,6 +3395,96 @@ internal object WeaponGemData {
                         "——",
                     ),
                 ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "205", "200", "195", "190", "185", "180",
+                        "175", "170", "160", "150", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "作用行数",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "5", "6", "7", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "轰炸宝石",
+                    gemImage = "x14803010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "320", "300", "280", "260", "240", "220", "200",
+                        "180", "160", "140", "120", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "冰冻宝石",
+                    gemImage = "x14802010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "200", "190", "180", "170", "160", "150",
+                        "140", "130", "120", "110", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣宝石",
+                    gemImage = "x14805010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "2", "3", "4", "5.5", "7", "8.5", "10.5",
+                        "12.5", "14.5", "17", "19.5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "115", "110", "105", "100", "95", "90", "85",
+                        "80", "75", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "子弹数量",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "4", "5", "6", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "120", "115", "110", "105", "100", "95", "90",
+                        "85", "80", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "3", "5", "5", "10", "10", "10", "15",
+                        "15", "15", "20", "20", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
             ),
             notes = listOf(
                 WeaponNoteSection(
@@ -2099,6 +3492,45 @@ internal object WeaponGemData {
                     entries = listOf(
                         "攻击间隔1.5s",
                         "3*3固定伤害溅射",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "激光宝石",
+                    entries = listOf(
+                        "以人物所在行为中心上下均摊,行数为偶数时优先分配上方,超出上下边界的分配会触发边路补偿",
+                        "单个1行900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "轰炸宝石",
+                    entries = listOf(
+                        "固定落在(8,2)(6,3)(8,4)(6,5)(8,6)五个点位",
+                        "单个4*3范围900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "冰冻宝石",
+                    entries = listOf(
+                        "全屏冰冻8s，后减速20s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "神圣宝石",
+                    entries = listOf(
+                        "冷却120s",
+                        "每0.2s为全屏体力<50的卡直接补到50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战轰炸宝石",
+                    entries = listOf(
+                        "每个炮弹伤害50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战雾宝石",
+                    entries = listOf(
+                        "邪恶竹笋说是4列",
                     ),
                 ),
             ),
@@ -2120,6 +3552,36 @@ internal object WeaponGemData {
                     name = "流星宝石",
                     description = "镶嵌后增加子弹数量",
                     image = "x14841411",
+                ),
+                WeaponGemSocket(
+                    name = "激光宝石",
+                    description = "镶嵌后，武器会发出强力激光清除整行鼠兵",
+                    image = "x14801010",
+                ),
+                WeaponGemSocket(
+                    name = "轰炸宝石",
+                    description = "镶嵌后，武器会发射出炮弹随机轰炸(5个炮弹3X3)",
+                    image = "x14803010",
+                ),
+                WeaponGemSocket(
+                    name = "冰冻宝石",
+                    description = "镶嵌后，武器会发出冰柱冷冻整行的老鼠",
+                    image = "x14802010",
+                ),
+                WeaponGemSocket(
+                    name = "神圣宝石",
+                    description = "镶嵌后，一定时间内鼠兵对卡片的攻击无效",
+                    image = "x14805010",
+                ),
+                WeaponGemSocket(
+                    name = "对战轰炸宝石",
+                    description = "镶嵌后，武器会发射炮弹随机轰炸对方的多个格子(1个炮弹1格)",
+                    image = "x14804010",
+                ),
+                WeaponGemSocket(
+                    name = "对战雾宝石",
+                    description = "镶嵌后，会让对方阵地前方出现雾",
+                    image = "x14806010",
                 ),
             ),
             stats = listOf(
@@ -2153,8 +3615,137 @@ internal object WeaponGemData {
                         "——",
                     ),
                 ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "205", "200", "195", "190", "185", "180",
+                        "175", "170", "160", "150", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "作用行数",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "5", "6", "7", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "轰炸宝石",
+                    gemImage = "x14803010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "320", "300", "280", "260", "240", "220", "200",
+                        "180", "160", "140", "120", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "冰冻宝石",
+                    gemImage = "x14802010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "200", "190", "180", "170", "160", "150",
+                        "140", "130", "120", "110", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣宝石",
+                    gemImage = "x14805010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "2", "3", "4", "5.5", "7", "8.5", "10.5",
+                        "12.5", "14.5", "17", "19.5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "115", "110", "105", "100", "95", "90", "85",
+                        "80", "75", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "子弹数量",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "4", "5", "6", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "120", "115", "110", "105", "100", "95", "90",
+                        "85", "80", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "3", "5", "5", "10", "10", "10", "15",
+                        "15", "15", "20", "20", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
             ),
             notes = listOf(
+                WeaponNoteSection(
+                    gemName = "激光宝石",
+                    entries = listOf(
+                        "以人物所在行为中心上下均摊,行数为偶数时优先分配上方,超出上下边界的分配会触发边路补偿",
+                        "单个1行900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "轰炸宝石",
+                    entries = listOf(
+                        "固定落在(8,2)(6,3)(8,4)(6,5)(8,6)五个点位",
+                        "单个4*3范围900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "冰冻宝石",
+                    entries = listOf(
+                        "全屏冰冻8s，后减速20s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "神圣宝石",
+                    entries = listOf(
+                        "冷却120s",
+                        "每0.2s为全屏体力<50的卡直接补到50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战轰炸宝石",
+                    entries = listOf(
+                        "每个炮弹伤害50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战雾宝石",
+                    entries = listOf(
+                        "邪恶竹笋说是4列",
+                    ),
+                ),
                 WeaponNoteSection(
                     gemName = "武器说明",
                     entries = listOf(
@@ -2185,6 +3776,36 @@ internal object WeaponGemData {
                     name = "音速宝石",
                     description = "镶嵌后，为主武器-音速穿透炮增加子弹数量和速度",
                     image = "x14841611",
+                ),
+                WeaponGemSocket(
+                    name = "激光宝石",
+                    description = "镶嵌后，武器会发出强力激光清除整行鼠兵",
+                    image = "x14801010",
+                ),
+                WeaponGemSocket(
+                    name = "轰炸宝石",
+                    description = "镶嵌后，武器会发射出炮弹随机轰炸(5个炮弹3X3)",
+                    image = "x14803010",
+                ),
+                WeaponGemSocket(
+                    name = "冰冻宝石",
+                    description = "镶嵌后，武器会发出冰柱冷冻整行的老鼠",
+                    image = "x14802010",
+                ),
+                WeaponGemSocket(
+                    name = "神圣宝石",
+                    description = "镶嵌后，一定时间内鼠兵对卡片的攻击无效",
+                    image = "x14805010",
+                ),
+                WeaponGemSocket(
+                    name = "对战轰炸宝石",
+                    description = "镶嵌后，武器会发射炮弹随机轰炸对方的多个格子(1个炮弹1格)",
+                    image = "x14804010",
+                ),
+                WeaponGemSocket(
+                    name = "对战雾宝石",
+                    description = "镶嵌后，会让对方阵地前方出现雾",
+                    image = "x14806010",
                 ),
             ),
             stats = listOf(
@@ -2218,6 +3839,96 @@ internal object WeaponGemData {
                         "——",
                     ),
                 ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "205", "200", "195", "190", "185", "180",
+                        "175", "170", "160", "150", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "作用行数",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "5", "6", "7", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "轰炸宝石",
+                    gemImage = "x14803010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "320", "300", "280", "260", "240", "220", "200",
+                        "180", "160", "140", "120", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "冰冻宝石",
+                    gemImage = "x14802010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "200", "190", "180", "170", "160", "150",
+                        "140", "130", "120", "110", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣宝石",
+                    gemImage = "x14805010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "2", "3", "4", "5.5", "7", "8.5", "10.5",
+                        "12.5", "14.5", "17", "19.5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "115", "110", "105", "100", "95", "90", "85",
+                        "80", "75", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "子弹数量",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "4", "5", "6", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "120", "115", "110", "105", "100", "95", "90",
+                        "85", "80", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "3", "5", "5", "10", "10", "10", "15",
+                        "15", "15", "20", "20", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
             ),
             notes = listOf(
                 WeaponNoteSection(
@@ -2227,6 +3938,45 @@ internal object WeaponGemData {
                         "固定从最左侧发射",
                         "不可反弹",
                         "不可过火",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "激光宝石",
+                    entries = listOf(
+                        "以人物所在行为中心上下均摊,行数为偶数时优先分配上方,超出上下边界的分配会触发边路补偿",
+                        "单个1行900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "轰炸宝石",
+                    entries = listOf(
+                        "固定落在(8,2)(6,3)(8,4)(6,5)(8,6)五个点位",
+                        "单个4*3范围900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "冰冻宝石",
+                    entries = listOf(
+                        "全屏冰冻8s，后减速20s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "神圣宝石",
+                    entries = listOf(
+                        "冷却120s",
+                        "每0.2s为全屏体力<50的卡直接补到50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战轰炸宝石",
+                    entries = listOf(
+                        "每个炮弹伤害50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战雾宝石",
+                    entries = listOf(
+                        "邪恶竹笋说是4列",
                     ),
                 ),
             ),
@@ -2248,6 +3998,36 @@ internal object WeaponGemData {
                     name = "海洋之心",
                     description = "为主武器-12周年章鱼炮增加子弹数量和速度",
                     image = "x14841711",
+                ),
+                WeaponGemSocket(
+                    name = "激光宝石",
+                    description = "镶嵌后，武器会发出强力激光清除整行鼠兵",
+                    image = "x14801010",
+                ),
+                WeaponGemSocket(
+                    name = "轰炸宝石",
+                    description = "镶嵌后，武器会发射出炮弹随机轰炸(5个炮弹3X3)",
+                    image = "x14803010",
+                ),
+                WeaponGemSocket(
+                    name = "冰冻宝石",
+                    description = "镶嵌后，武器会发出冰柱冷冻整行的老鼠",
+                    image = "x14802010",
+                ),
+                WeaponGemSocket(
+                    name = "神圣宝石",
+                    description = "镶嵌后，一定时间内鼠兵对卡片的攻击无效",
+                    image = "x14805010",
+                ),
+                WeaponGemSocket(
+                    name = "对战轰炸宝石",
+                    description = "镶嵌后，武器会发射炮弹随机轰炸对方的多个格子(1个炮弹1格)",
+                    image = "x14804010",
+                ),
+                WeaponGemSocket(
+                    name = "对战雾宝石",
+                    description = "镶嵌后，会让对方阵地前方出现雾",
+                    image = "x14806010",
                 ),
             ),
             stats = listOf(
@@ -2281,6 +4061,96 @@ internal object WeaponGemData {
                         "——",
                     ),
                 ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "205", "200", "195", "190", "185", "180",
+                        "175", "170", "160", "150", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "作用行数",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "5", "6", "7", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "轰炸宝石",
+                    gemImage = "x14803010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "320", "300", "280", "260", "240", "220", "200",
+                        "180", "160", "140", "120", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "冰冻宝石",
+                    gemImage = "x14802010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "200", "190", "180", "170", "160", "150",
+                        "140", "130", "120", "110", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣宝石",
+                    gemImage = "x14805010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "2", "3", "4", "5.5", "7", "8.5", "10.5",
+                        "12.5", "14.5", "17", "19.5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "115", "110", "105", "100", "95", "90", "85",
+                        "80", "75", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "子弹数量",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "4", "5", "6", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "120", "115", "110", "105", "100", "95", "90",
+                        "85", "80", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "3", "5", "5", "10", "10", "10", "15",
+                        "15", "15", "20", "20", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
             ),
             notes = listOf(
                 WeaponNoteSection(
@@ -2289,6 +4159,45 @@ internal object WeaponGemData {
                         "0°,±45°.±90°,±135°,180°",
                         "可被反弹",
                         "不可过火",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "激光宝石",
+                    entries = listOf(
+                        "以人物所在行为中心上下均摊,行数为偶数时优先分配上方,超出上下边界的分配会触发边路补偿",
+                        "单个1行900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "轰炸宝石",
+                    entries = listOf(
+                        "固定落在(8,2)(6,3)(8,4)(6,5)(8,6)五个点位",
+                        "单个4*3范围900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "冰冻宝石",
+                    entries = listOf(
+                        "全屏冰冻8s，后减速20s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "神圣宝石",
+                    entries = listOf(
+                        "冷却120s",
+                        "每0.2s为全屏体力<50的卡直接补到50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战轰炸宝石",
+                    entries = listOf(
+                        "每个炮弹伤害50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战雾宝石",
+                    entries = listOf(
+                        "邪恶竹笋说是4列",
                     ),
                 ),
             ),
@@ -2305,6 +4214,36 @@ internal object WeaponGemData {
                     name = "悠悠宝石",
                     description = "缩短悠悠球子弹攻击间隔，同时增加子弹数量",
                     image = "x14842011",
+                ),
+                WeaponGemSocket(
+                    name = "激光宝石",
+                    description = "镶嵌后，武器会发出强力激光清除整行鼠兵",
+                    image = "x14801010",
+                ),
+                WeaponGemSocket(
+                    name = "轰炸宝石",
+                    description = "镶嵌后，武器会发射出炮弹随机轰炸(5个炮弹3X3)",
+                    image = "x14803010",
+                ),
+                WeaponGemSocket(
+                    name = "冰冻宝石",
+                    description = "镶嵌后，武器会发出冰柱冷冻整行的老鼠",
+                    image = "x14802010",
+                ),
+                WeaponGemSocket(
+                    name = "神圣宝石",
+                    description = "镶嵌后，一定时间内鼠兵对卡片的攻击无效",
+                    image = "x14805010",
+                ),
+                WeaponGemSocket(
+                    name = "对战轰炸宝石",
+                    description = "镶嵌后，武器会发射炮弹随机轰炸对方的多个格子(1个炮弹1格)",
+                    image = "x14804010",
+                ),
+                WeaponGemSocket(
+                    name = "对战雾宝石",
+                    description = "镶嵌后，会让对方阵地前方出现雾",
+                    image = "x14806010",
                 ),
             ),
             stats = listOf(
@@ -2328,8 +4267,137 @@ internal object WeaponGemData {
                         "——",
                     ),
                 ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "205", "200", "195", "190", "185", "180",
+                        "175", "170", "160", "150", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "作用行数",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "5", "6", "7", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "轰炸宝石",
+                    gemImage = "x14803010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "320", "300", "280", "260", "240", "220", "200",
+                        "180", "160", "140", "120", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "冰冻宝石",
+                    gemImage = "x14802010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "200", "190", "180", "170", "160", "150",
+                        "140", "130", "120", "110", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣宝石",
+                    gemImage = "x14805010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "2", "3", "4", "5.5", "7", "8.5", "10.5",
+                        "12.5", "14.5", "17", "19.5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "115", "110", "105", "100", "95", "90", "85",
+                        "80", "75", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "子弹数量",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "4", "5", "6", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "120", "115", "110", "105", "100", "95", "90",
+                        "85", "80", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "3", "5", "5", "10", "10", "10", "15",
+                        "15", "15", "20", "20", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
             ),
             notes = listOf(
+                WeaponNoteSection(
+                    gemName = "激光宝石",
+                    entries = listOf(
+                        "以人物所在行为中心上下均摊,行数为偶数时优先分配上方,超出上下边界的分配会触发边路补偿",
+                        "单个1行900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "轰炸宝石",
+                    entries = listOf(
+                        "固定落在(8,2)(6,3)(8,4)(6,5)(8,6)五个点位",
+                        "单个4*3范围900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "冰冻宝石",
+                    entries = listOf(
+                        "全屏冰冻8s，后减速20s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "神圣宝石",
+                    entries = listOf(
+                        "冷却120s",
+                        "每0.2s为全屏体力<50的卡直接补到50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战轰炸宝石",
+                    entries = listOf(
+                        "每个炮弹伤害50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战雾宝石",
+                    entries = listOf(
+                        "邪恶竹笋说是4列",
+                    ),
+                ),
                 WeaponNoteSection(
                     gemName = "武器说明",
                     entries = listOf(
@@ -2368,6 +4436,36 @@ internal object WeaponGemData {
                     name = "魔影迅疾",
                     description = "永久增加海神标枪攻击力",
                     image = "x14812110",
+                ),
+                WeaponGemSocket(
+                    name = "激光宝石",
+                    description = "镶嵌后，武器会发出强力激光清除整行鼠兵",
+                    image = "x14801010",
+                ),
+                WeaponGemSocket(
+                    name = "轰炸宝石",
+                    description = "镶嵌后，武器会发射出炮弹随机轰炸(5个炮弹3X3)",
+                    image = "x14803010",
+                ),
+                WeaponGemSocket(
+                    name = "冰冻宝石",
+                    description = "镶嵌后，武器会发出冰柱冷冻整行的老鼠",
+                    image = "x14802010",
+                ),
+                WeaponGemSocket(
+                    name = "神圣宝石",
+                    description = "镶嵌后，一定时间内鼠兵对卡片的攻击无效",
+                    image = "x14805010",
+                ),
+                WeaponGemSocket(
+                    name = "对战轰炸宝石",
+                    description = "镶嵌后，武器会发射炮弹随机轰炸对方的多个格子(1个炮弹1格)",
+                    image = "x14804010",
+                ),
+                WeaponGemSocket(
+                    name = "对战雾宝石",
+                    description = "镶嵌后，会让对方阵地前方出现雾",
+                    image = "x14806010",
                 ),
             ),
             stats = listOf(
@@ -2431,8 +4529,137 @@ internal object WeaponGemData {
                         "0.35",
                     ),
                 ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "205", "200", "195", "190", "185", "180",
+                        "175", "170", "160", "150", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "作用行数",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "5", "6", "7", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "轰炸宝石",
+                    gemImage = "x14803010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "320", "300", "280", "260", "240", "220", "200",
+                        "180", "160", "140", "120", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "冰冻宝石",
+                    gemImage = "x14802010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "200", "190", "180", "170", "160", "150",
+                        "140", "130", "120", "110", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣宝石",
+                    gemImage = "x14805010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "2", "3", "4", "5.5", "7", "8.5", "10.5",
+                        "12.5", "14.5", "17", "19.5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "115", "110", "105", "100", "95", "90", "85",
+                        "80", "75", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "子弹数量",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "4", "5", "6", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "120", "115", "110", "105", "100", "95", "90",
+                        "85", "80", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "3", "5", "5", "10", "10", "10", "15",
+                        "15", "15", "20", "20", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
             ),
             notes = listOf(
+                WeaponNoteSection(
+                    gemName = "激光宝石",
+                    entries = listOf(
+                        "以人物所在行为中心上下均摊,行数为偶数时优先分配上方,超出上下边界的分配会触发边路补偿",
+                        "单个1行900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "轰炸宝石",
+                    entries = listOf(
+                        "固定落在(8,2)(6,3)(8,4)(6,5)(8,6)五个点位",
+                        "单个4*3范围900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "冰冻宝石",
+                    entries = listOf(
+                        "全屏冰冻8s，后减速20s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "神圣宝石",
+                    entries = listOf(
+                        "冷却120s",
+                        "每0.2s为全屏体力<50的卡直接补到50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战轰炸宝石",
+                    entries = listOf(
+                        "每个炮弹伤害50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战雾宝石",
+                    entries = listOf(
+                        "邪恶竹笋说是4列",
+                    ),
+                ),
                 WeaponNoteSection(
                     gemName = "武器说明",
                     entries = listOf(
@@ -2472,6 +4699,36 @@ internal object WeaponGemData {
                     name = "魔影迅疾",
                     description = "永久增加海神标枪攻击力",
                     image = "x14812110",
+                ),
+                WeaponGemSocket(
+                    name = "激光宝石",
+                    description = "镶嵌后，武器会发出强力激光清除整行鼠兵",
+                    image = "x14801010",
+                ),
+                WeaponGemSocket(
+                    name = "轰炸宝石",
+                    description = "镶嵌后，武器会发射出炮弹随机轰炸(5个炮弹3X3)",
+                    image = "x14803010",
+                ),
+                WeaponGemSocket(
+                    name = "冰冻宝石",
+                    description = "镶嵌后，武器会发出冰柱冷冻整行的老鼠",
+                    image = "x14802010",
+                ),
+                WeaponGemSocket(
+                    name = "神圣宝石",
+                    description = "镶嵌后，一定时间内鼠兵对卡片的攻击无效",
+                    image = "x14805010",
+                ),
+                WeaponGemSocket(
+                    name = "对战轰炸宝石",
+                    description = "镶嵌后，武器会发射炮弹随机轰炸对方的多个格子(1个炮弹1格)",
+                    image = "x14804010",
+                ),
+                WeaponGemSocket(
+                    name = "对战雾宝石",
+                    description = "镶嵌后，会让对方阵地前方出现雾",
+                    image = "x14806010",
                 ),
             ),
             stats = listOf(
@@ -2535,8 +4792,137 @@ internal object WeaponGemData {
                         "0.35",
                     ),
                 ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "205", "200", "195", "190", "185", "180",
+                        "175", "170", "160", "150", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "作用行数",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "5", "6", "7", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "轰炸宝石",
+                    gemImage = "x14803010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "320", "300", "280", "260", "240", "220", "200",
+                        "180", "160", "140", "120", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "冰冻宝石",
+                    gemImage = "x14802010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "200", "190", "180", "170", "160", "150",
+                        "140", "130", "120", "110", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣宝石",
+                    gemImage = "x14805010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "2", "3", "4", "5.5", "7", "8.5", "10.5",
+                        "12.5", "14.5", "17", "19.5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "115", "110", "105", "100", "95", "90", "85",
+                        "80", "75", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "子弹数量",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "4", "5", "6", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "120", "115", "110", "105", "100", "95", "90",
+                        "85", "80", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "3", "5", "5", "10", "10", "10", "15",
+                        "15", "15", "20", "20", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
             ),
             notes = listOf(
+                WeaponNoteSection(
+                    gemName = "激光宝石",
+                    entries = listOf(
+                        "以人物所在行为中心上下均摊,行数为偶数时优先分配上方,超出上下边界的分配会触发边路补偿",
+                        "单个1行900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "轰炸宝石",
+                    entries = listOf(
+                        "固定落在(8,2)(6,3)(8,4)(6,5)(8,6)五个点位",
+                        "单个4*3范围900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "冰冻宝石",
+                    entries = listOf(
+                        "全屏冰冻8s，后减速20s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "神圣宝石",
+                    entries = listOf(
+                        "冷却120s",
+                        "每0.2s为全屏体力<50的卡直接补到50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战轰炸宝石",
+                    entries = listOf(
+                        "每个炮弹伤害50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战雾宝石",
+                    entries = listOf(
+                        "邪恶竹笋说是4列",
+                    ),
+                ),
                 WeaponNoteSection(
                     gemName = "武器说明",
                     entries = listOf(
@@ -2576,6 +4962,36 @@ internal object WeaponGemData {
                     name = "天神之刃",
                     description = "镶嵌后可提高武器的基础攻击力和攻速",
                     image = "x14813011",
+                ),
+                WeaponGemSocket(
+                    name = "激光宝石",
+                    description = "镶嵌后，武器会发出强力激光清除整行鼠兵",
+                    image = "x14801010",
+                ),
+                WeaponGemSocket(
+                    name = "轰炸宝石",
+                    description = "镶嵌后，武器会发射出炮弹随机轰炸(5个炮弹3X3)",
+                    image = "x14803010",
+                ),
+                WeaponGemSocket(
+                    name = "冰冻宝石",
+                    description = "镶嵌后，武器会发出冰柱冷冻整行的老鼠",
+                    image = "x14802010",
+                ),
+                WeaponGemSocket(
+                    name = "神圣宝石",
+                    description = "镶嵌后，一定时间内鼠兵对卡片的攻击无效",
+                    image = "x14805010",
+                ),
+                WeaponGemSocket(
+                    name = "对战轰炸宝石",
+                    description = "镶嵌后，武器会发射炮弹随机轰炸对方的多个格子(1个炮弹1格)",
+                    image = "x14804010",
+                ),
+                WeaponGemSocket(
+                    name = "对战雾宝石",
+                    description = "镶嵌后，会让对方阵地前方出现雾",
+                    image = "x14806010",
                 ),
             ),
             stats = listOf(
@@ -2639,8 +5055,137 @@ internal object WeaponGemData {
                         "1.5",
                     ),
                 ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "205", "200", "195", "190", "185", "180",
+                        "175", "170", "160", "150", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "作用行数",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "5", "6", "7", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "轰炸宝石",
+                    gemImage = "x14803010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "320", "300", "280", "260", "240", "220", "200",
+                        "180", "160", "140", "120", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "冰冻宝石",
+                    gemImage = "x14802010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "200", "190", "180", "170", "160", "150",
+                        "140", "130", "120", "110", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣宝石",
+                    gemImage = "x14805010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "2", "3", "4", "5.5", "7", "8.5", "10.5",
+                        "12.5", "14.5", "17", "19.5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "115", "110", "105", "100", "95", "90", "85",
+                        "80", "75", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "子弹数量",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "4", "5", "6", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "120", "115", "110", "105", "100", "95", "90",
+                        "85", "80", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "3", "5", "5", "10", "10", "10", "15",
+                        "15", "15", "20", "20", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
             ),
             notes = listOf(
+                WeaponNoteSection(
+                    gemName = "激光宝石",
+                    entries = listOf(
+                        "以人物所在行为中心上下均摊,行数为偶数时优先分配上方,超出上下边界的分配会触发边路补偿",
+                        "单个1行900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "轰炸宝石",
+                    entries = listOf(
+                        "固定落在(8,2)(6,3)(8,4)(6,5)(8,6)五个点位",
+                        "单个4*3范围900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "冰冻宝石",
+                    entries = listOf(
+                        "全屏冰冻8s，后减速20s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "神圣宝石",
+                    entries = listOf(
+                        "冷却120s",
+                        "每0.2s为全屏体力<50的卡直接补到50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战轰炸宝石",
+                    entries = listOf(
+                        "每个炮弹伤害50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战雾宝石",
+                    entries = listOf(
+                        "邪恶竹笋说是4列",
+                    ),
+                ),
                 WeaponNoteSection(
                     gemName = "武器说明",
                     entries = listOf(
@@ -2685,6 +5230,36 @@ internal object WeaponGemData {
                     name = "星之闪",
                     description = "镶嵌后改变子弹效果，并提升攻速",
                     image = "x14842511",
+                ),
+                WeaponGemSocket(
+                    name = "激光宝石",
+                    description = "镶嵌后，武器会发出强力激光清除整行鼠兵",
+                    image = "x14801010",
+                ),
+                WeaponGemSocket(
+                    name = "轰炸宝石",
+                    description = "镶嵌后，武器会发射出炮弹随机轰炸(5个炮弹3X3)",
+                    image = "x14803010",
+                ),
+                WeaponGemSocket(
+                    name = "冰冻宝石",
+                    description = "镶嵌后，武器会发出冰柱冷冻整行的老鼠",
+                    image = "x14802010",
+                ),
+                WeaponGemSocket(
+                    name = "神圣宝石",
+                    description = "镶嵌后，一定时间内鼠兵对卡片的攻击无效",
+                    image = "x14805010",
+                ),
+                WeaponGemSocket(
+                    name = "对战轰炸宝石",
+                    description = "镶嵌后，武器会发射炮弹随机轰炸对方的多个格子(1个炮弹1格)",
+                    image = "x14804010",
+                ),
+                WeaponGemSocket(
+                    name = "对战雾宝石",
+                    description = "镶嵌后，会让对方阵地前方出现雾",
+                    image = "x14806010",
                 ),
             ),
             stats = listOf(
@@ -2748,8 +5323,137 @@ internal object WeaponGemData {
                         "E",
                     ),
                 ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "205", "200", "195", "190", "185", "180",
+                        "175", "170", "160", "150", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "激光宝石",
+                    gemImage = "x14801010",
+                    title = "作用行数",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "5", "6", "7", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "轰炸宝石",
+                    gemImage = "x14803010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "320", "300", "280", "260", "240", "220", "200",
+                        "180", "160", "140", "120", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "冰冻宝石",
+                    gemImage = "x14802010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "210", "200", "190", "180", "170", "160", "150",
+                        "140", "130", "120", "110", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣宝石",
+                    gemImage = "x14805010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "2", "3", "4", "5.5", "7", "8.5", "10.5",
+                        "12.5", "14.5", "17", "19.5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "115", "110", "105", "100", "95", "90", "85",
+                        "80", "75", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战轰炸宝石",
+                    gemImage = "x14804010",
+                    title = "子弹数量",
+                    values = listOf(
+                        "0", "1", "1", "1", "2", "2", "3", "3",
+                        "4", "4", "5", "6", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "冷却时间",
+                    values = listOf(
+                        "∞", "120", "115", "110", "105", "100", "95", "90",
+                        "85", "80", "70", "60", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "对战雾宝石",
+                    gemImage = "x14806010",
+                    title = "持续时间",
+                    values = listOf(
+                        "0", "3", "5", "5", "10", "10", "10", "15",
+                        "15", "15", "20", "20", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
             ),
             notes = listOf(
+                WeaponNoteSection(
+                    gemName = "激光宝石",
+                    entries = listOf(
+                        "以人物所在行为中心上下均摊,行数为偶数时优先分配上方,超出上下边界的分配会触发边路补偿",
+                        "单个1行900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "轰炸宝石",
+                    entries = listOf(
+                        "固定落在(8,2)(6,3)(8,4)(6,5)(8,6)五个点位",
+                        "单个4*3范围900灰烬爆炸",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "冰冻宝石",
+                    entries = listOf(
+                        "全屏冰冻8s，后减速20s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "神圣宝石",
+                    entries = listOf(
+                        "冷却120s",
+                        "每0.2s为全屏体力<50的卡直接补到50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战轰炸宝石",
+                    entries = listOf(
+                        "每个炮弹伤害50",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "对战雾宝石",
+                    entries = listOf(
+                        "邪恶竹笋说是4列",
+                    ),
+                ),
                 WeaponNoteSection(
                     gemName = "武器说明",
                     entries = listOf(
