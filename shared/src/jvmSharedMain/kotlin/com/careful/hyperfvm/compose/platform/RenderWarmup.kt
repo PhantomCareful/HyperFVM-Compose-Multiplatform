@@ -309,6 +309,7 @@ private fun MainShellWarmupHost(pagerState: PagerState) {
             entry<Route.HonorRank> {}
             entry<Route.Vip> {}
             entry<Route.CookeryIndex> {}
+            entry<Route.WeaponGemIndex> {}
             entry<Route.ClothingCollection> {}
             entry<Route.WingCollection> {}
             entry<Route.BadgeCollection> {}

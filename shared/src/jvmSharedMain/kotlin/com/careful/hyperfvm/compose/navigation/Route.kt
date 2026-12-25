@@ -188,6 +188,9 @@ sealed interface Route : NavKey {
     /** 食神谱合集目录页：按上等佳肴 / 秘制佳肴 / 极品佳肴分组列出全部食神谱。 */
     data object CookeryIndex : Route
 
+    /** 武器宝石全能数据库目录页：按主武器 / 副武器 / 超级武器分组列出全部武器宝石。 */
+    data object WeaponGemIndex : Route
+
     /**
      * 查黑系统的骗子详情页。
      *
@@ -444,6 +447,7 @@ sealed interface Route : NavKey {
             Wedding -> "wedding"
             Vip -> "vip"
             CookeryIndex -> "cookeryIndex"
+            WeaponGemIndex -> "weaponGemIndex"
             is IcuFraud -> "icuFraud/$qq"
             FraudList -> "fraudList"
             DataStation -> "dataStation"
@@ -601,6 +605,7 @@ sealed interface Route : NavKey {
                 "wedding" -> Wedding
                 "vip" -> Vip
                 "cookeryIndex" -> CookeryIndex
+                "weaponGemIndex" -> WeaponGemIndex
                 "fraudList" -> FraudList
                 "dataStation" -> DataStation
                 "weeklyRecharge" -> WeeklyRecharge

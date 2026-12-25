@@ -119,8 +119,8 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  * -「假期特惠」：周氪 / 单笔特惠 / 兑换清单，数据来自同一份 `rechargeActivity.xml`；
  * -「荣誉殿堂」：六个游戏内榜单，打开 App 进入仪表盘时主界面在后台核对并预取
  *   （按换榜时间判定，本期还没刷过才联网）；
- * -「游戏小百科」：VIP / 食神谱 / 套装 / 翅膀 / 成就徽章 / 项链和戒指 / 婚礼 / 概率公示
- *   八类合集（VIP 读官方配置包的 `activity_award.xml`），条目与预览图在数据包安装时已准备好，进页无需联网；
+ * -「游戏小百科」：VIP / 食神谱 / 武器宝石 / 套装 / 翅膀 / 成就徽章 / 项链和戒指 / 婚礼 / 概率公示
+ *   九类合集（VIP 读官方配置包的 `activity_award.xml`），条目与预览图在数据包安装时已准备好，进页无需联网；
  * -「数据图合集」：下载 / 删除 / 更新检查都收在这张卡上，下面的气泡按分类拆开
  *   （米鼠的图再拆氪金活动类与游戏资料类两组），每个气泡进一张只负责浏览的三级页；
  * -「圈钱专区」：累计充值、日氪、商城抢购、积分商城、欢乐扭蛋的奖励清单与累计好礼六个入口；
@@ -229,6 +229,7 @@ fun ToolsScreen(outerPadding: PaddingValues) {
     val encyclopediaBubbles = listOf(
         BubbleEntry(title = "VIP", route = Route.Vip),
         BubbleEntry(title = "食神谱", route = Route.CookeryIndex),
+        BubbleEntry(title = "武器宝石", route = Route.WeaponGemIndex),
         BubbleEntry(title = "套装", route = Route.ClothingCollection),
         BubbleEntry(title = "翅膀", route = Route.WingCollection),
         BubbleEntry(title = "成就徽章", route = Route.BadgeCollection),
