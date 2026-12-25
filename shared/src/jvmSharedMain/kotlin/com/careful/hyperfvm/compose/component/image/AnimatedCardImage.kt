@@ -15,14 +15,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.careful.hyperfvm.compose.data.cardanim.CardAnimPoster
 import com.careful.hyperfvm.compose.data.cardanim.CardAnimState
 import com.careful.hyperfvm.compose.data.cardanim.CardAnimation
 import com.careful.hyperfvm.compose.data.cardanim.CardAnimations
+import com.careful.hyperfvm.compose.data.cardanim.FrameBox
 import com.careful.hyperfvm.compose.data.datapack.PackImages
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.rememberAppInForeground
@@ -49,20 +52,21 @@ private const val PrefetchWindow = 4
 private val PlaybackEpochNanos = System.nanoTime()
 
 /**
- * 防御卡形态大图的动态形象。
+ * 防御卡形态大图 / 武器子弹样式的动态图。
  *
  * 数据与后台渲染由 [CardAnimations] 负责，本组件只做三件事：
  * - 加载中在图片原位置居中显示 [CircularProgressIndicator] 占位；
  * - 就绪后按 SWF 帧率循环播放，每帧按归一化位置贴到所有帧共用的公共画布上，
  *   公共画布按 Fit 居中铺进可用区域；
- * - 下载 / 渲染失败时回退到 [PackImage] 显示的静态大图。
+ * - 下载 / 渲染失败时回退到 [PackImage] 显示的静态大图；[staticImageId] 为 null（子弹动图
+ *   没有对应的静态图）时保持空白占位。
  *
  * 帧解码全部在后台线程完成，加载与解码期间不阻塞界面，页面转场不受影响。
  */
 @Composable
 internal fun AnimatedCardImage(
     formId: String,
-    staticImageId: String,
+    staticImageId: String? = null,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
 ) {
@@ -91,13 +95,60 @@ internal fun AnimatedCardImage(
             )
         }
         CardAnimState.Unavailable -> {
-            PackImage(
-                id = staticImageId,
-                modifier = modifier,
+            StaticAnimFallback(
+                staticImageId = staticImageId,
                 contentDescription = contentDescription,
-                contentScale = ContentScale.Fit,
+                modifier = modifier,
             )
         }
+    }
+}
+
+/** 动图不可用时的回退：有静态图就用 [PackImage]，没有（子弹动图）时保持空白占位。 */
+@Composable
+private fun StaticAnimFallback(
+    staticImageId: String?,
+    contentDescription: String?,
+    modifier: Modifier,
+) {
+    if (staticImageId != null) {
+        PackImage(
+            id = staticImageId,
+            modifier = modifier,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Fit,
+        )
+    } else {
+        Box(modifier = modifier)
+    }
+}
+
+/**
+ * 动图的静态海报帧（导出长图用）：与 [AnimatedCardImage] 同一套 Fit 口径，
+ * 把 [CardAnimPoster.frameBox] 那一帧贴回公共画布，画面与播放到该帧时一致；
+ * [poster] 为 null（动图不可用或渲染失败）时回退静态图 / 空白占位。
+ */
+@Composable
+internal fun AnimatedCardPoster(
+    poster: CardAnimPoster?,
+    staticImageId: String? = null,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+) {
+    if (poster == null) {
+        StaticAnimFallback(
+            staticImageId = staticImageId,
+            contentDescription = contentDescription,
+            modifier = modifier,
+        )
+        return
+    }
+    Canvas(modifier = modifier) {
+        drawAnimationFrame(
+            animation = poster.animation,
+            frameBox = poster.frameBox,
+            bitmap = poster.bitmap,
+        )
     }
 }
 
@@ -134,7 +185,7 @@ private suspend fun loadFrameForDisplay(
 @Composable
 private fun AnimatedFramePlayer(
     animation: CardAnimation,
-    staticImageId: String,
+    staticImageId: String?,
     contentDescription: String?,
     modifier: Modifier,
 ) {
@@ -191,11 +242,10 @@ private fun AnimatedFramePlayer(
     val current = display
     if (current == null) {
         if (failed) {
-            PackImage(
-                id = staticImageId,
-                modifier = modifier,
+            StaticAnimFallback(
+                staticImageId = staticImageId,
                 contentDescription = contentDescription,
-                contentScale = ContentScale.Fit,
+                modifier = modifier,
             )
         } else {
             Box(modifier = modifier, contentAlignment = Alignment.Center) {
@@ -211,30 +261,42 @@ private fun AnimatedFramePlayer(
     Canvas(modifier = modifier) {
         val bitmap = current.bitmap ?: return@Canvas
         val box = frameBox ?: return@Canvas
-        val canvasWidth = size.width
-        val canvasHeight = size.height
-        val unionWidth = current.animation.canvasWidth
-        val unionHeight = current.animation.canvasHeight
-        if (canvasWidth <= 0f || canvasHeight <= 0f || unionWidth <= 0 || unionHeight <= 0) return@Canvas
-        // 公共画布按 Fit 居中铺进可用区域：不裁切任何一帧，也不要求与静态图同尺寸
-        val fit = min(canvasWidth / unionWidth, canvasHeight / unionHeight)
-        if (fit <= 0f) return@Canvas
-        val originX = (canvasWidth - unionWidth * fit) * 0.5f
-        val originY = (canvasHeight - unionHeight * fit) * 0.5f
-        val left = originX + box.left * unionWidth * fit
-        val top = originY + box.top * unionHeight * fit
-        withTransform({
-            translate(left, top)
-            scale(fit, fit, pivot = Offset.Zero)
-        }) {
-            drawImage(
-                image = bitmap,
-                srcOffset = IntOffset.Zero,
-                srcSize = IntSize(bitmap.width, bitmap.height),
-                dstOffset = IntOffset.Zero,
-                dstSize = IntSize(bitmap.width, bitmap.height),
-                filterQuality = FilterQuality.Medium,
-            )
-        }
+        drawAnimationFrame(animation = current.animation, frameBox = box, bitmap = bitmap)
+    }
+}
+
+/**
+ * 把一帧贴到公共画布上：公共画布按 Fit 居中铺进可用区域，不裁切任何一帧，
+ * 也不要求与静态图同尺寸；循环播放与导出图的静态海报帧共用这一套定位。
+ */
+private fun DrawScope.drawAnimationFrame(
+    animation: CardAnimation,
+    frameBox: FrameBox,
+    bitmap: ImageBitmap,
+) {
+    val canvasWidth = size.width
+    val canvasHeight = size.height
+    val unionWidth = animation.canvasWidth
+    val unionHeight = animation.canvasHeight
+    if (canvasWidth <= 0f || canvasHeight <= 0f || unionWidth <= 0 || unionHeight <= 0) return
+    // 公共画布按 Fit 居中铺进可用区域
+    val fit = min(canvasWidth / unionWidth, canvasHeight / unionHeight)
+    if (fit <= 0f) return
+    val originX = (canvasWidth - unionWidth * fit) * 0.5f
+    val originY = (canvasHeight - unionHeight * fit) * 0.5f
+    val left = originX + frameBox.left * unionWidth * fit
+    val top = originY + frameBox.top * unionHeight * fit
+    withTransform({
+        translate(left, top)
+        scale(fit, fit, pivot = Offset.Zero)
+    }) {
+        drawImage(
+            image = bitmap,
+            srcOffset = IntOffset.Zero,
+            srcSize = IntSize(bitmap.width, bitmap.height),
+            dstOffset = IntOffset.Zero,
+            dstSize = IntSize(bitmap.width, bitmap.height),
+            filterQuality = FilterQuality.Medium,
+        )
     }
 }

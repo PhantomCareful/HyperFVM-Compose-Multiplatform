@@ -29,12 +29,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.LineSectionTitle
+import com.careful.hyperfvm.compose.component.image.AnimatedCardPoster
 import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalogDataVersion
+import com.careful.hyperfvm.compose.data.cardanim.CardAnimPoster
+import com.careful.hyperfvm.compose.data.cardanim.CardAnimations
+import com.careful.hyperfvm.compose.data.catalog.CatalogImages
+import com.careful.hyperfvm.compose.data.catalog.CatalogRepository
 import com.careful.hyperfvm.compose.data.datapack.PackImages
 import com.careful.hyperfvm.compose.data.settings.AppSettings
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
+import com.careful.hyperfvm.compose.data.weaponGem.WeaponAppearance
+import com.careful.hyperfvm.compose.data.weaponGem.WeaponAppearanceData
 import com.careful.hyperfvm.compose.data.weaponGem.WeaponDetail
 import com.careful.hyperfvm.compose.data.weaponGem.WeaponGemData
+import com.careful.hyperfvm.compose.data.weaponGem.WeaponMissingDataImage
 import com.careful.hyperfvm.compose.data.weaponGem.WeaponStatRow
 import com.careful.hyperfvm.compose.platform.AppEnv
 import com.careful.hyperfvm.compose.platform.ComposableImageRenderer
@@ -46,11 +54,11 @@ import com.careful.hyperfvm.compose.screen.cardDetail.ExportStatsColumnWidth
 import com.careful.hyperfvm.compose.screen.cardDetail.StatCellMinWidth
 import com.careful.hyperfvm.compose.screen.cardDetail.StatCellTextPadding
 import com.careful.hyperfvm.compose.screen.cardDetail.StatHeaderText
-import com.careful.hyperfvm.compose.screen.cardDetail.StatValueCell
 import com.careful.hyperfvm.compose.screen.cardDetail.StatsSidePadding
 import com.careful.hyperfvm.compose.shared.Res
 import com.careful.hyperfvm.compose.shared.ic_rodent
 import com.careful.hyperfvm.compose.ui.LocalInOverlayPanel
+import com.careful.hyperfvm.compose.ui.naturalGridLayout
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_LIGHT
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_DARK
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_LIGHT
@@ -95,20 +103,25 @@ private val WeaponWatermarkSidePadding = 24.dp
 private val WeaponWatermarkVerticalPadding = 14.dp
 
 /**
- * 导出长图的完整内容：左栏「基本资料」（武器图 → 基础信息 → 续费卡 → 可镶嵌的宝石），
- * 右栏「各种数据」（宽屏转置数据表 + 附加说明）。
+ * 导出长图的完整内容：上方两栏——左栏「基本资料」（武器图 → 基础信息 → 续费卡 → 可镶嵌的宝石），
+ * 右栏「各种数据」（宽屏转置数据表 + 附加说明）；下方两节「变身外观」与「子弹样式」
+ * （仅收录了外显数据的武器有，见 [WeaponExportAppearanceSections]）。
  *
  * 与页面不同，这里不使用 `LazyColumn`、不读取窗口尺寸，也不挂任何跳转回调：
  * 内容一次性铺开，由离屏渲染器按实际高度测量后画到一张 PNG 上。
  * 左栏沿用手机竖屏宽度（[ExportSideColumnWidth]），右栏按宽屏布局排布（17 个等级列横向铺开），
  * 列宽 [statsColumnWidth] 由数值实测决定；右栏的「附加说明」卡片按双列瀑布流铺开。
+ * 下方的外观与子弹两节横跨整张导出图宽度，按自然卡宽动态多列。
  * 整张长图最上方是一条完全不透明的顶部水印。
  */
 @Composable
 internal fun WeaponExportContent(
     detail: WeaponDetail,
     statsColumnWidth: Dp = ExportStatsColumnWidth,
+    appearance: WeaponAppearance? = null,
+    bulletPosters: Map<String, CardAnimPoster> = emptyMap(),
 ) {
+    val canvasWidth = ExportSideColumnWidth + ExportColumnGap + statsColumnWidth
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -126,6 +139,85 @@ internal fun WeaponExportContent(
             Spacer(modifier = Modifier.width(ExportColumnGap))
             Column(modifier = Modifier.width(statsColumnWidth)) {
                 WeaponExportStatsSection(detail)
+            }
+        }
+        if (appearance != null) {
+            WeaponExportAppearanceSections(
+                appearance = appearance,
+                canvasWidth = canvasWidth,
+                bulletPosters = bulletPosters,
+            )
+        }
+    }
+}
+
+/**
+ * 导出图下方的「变身外观」与「子弹样式」两节：横跨整张导出图宽度，
+ * 与页面宽屏布局同一套网格（[naturalGridLayout]），外观卡按 300dp、子弹卡按 180dp 自然宽铺开。
+ * 子弹是动图，静态导出固定用 [CardAnimPoster] 的第一帧代替循环播放；个别子弹没取到海报帧时卡内留空。
+ */
+@Composable
+private fun WeaponExportAppearanceSections(
+    appearance: WeaponAppearance,
+    canvasWidth: Dp,
+    bulletPosters: Map<String, CardAnimPoster>,
+) {
+    val appearanceLayout = remember(canvasWidth) {
+        naturalGridLayout(
+            availableWidth = canvasWidth,
+            cardWidth = AppearanceCardNaturalWidth,
+            spacing = GridSpacing,
+            minGutter = GridSpacing,
+        )
+    }
+    val bulletLayout = remember(canvasWidth) {
+        naturalGridLayout(
+            availableWidth = canvasWidth,
+            cardWidth = BulletCardNaturalWidth,
+            spacing = GridSpacing,
+            minGutter = GridSpacing,
+        )
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp),
+    ) {
+        if (appearance.sets.isNotEmpty()) {
+            LineSectionTitle(
+                text = "变身外观",
+                horizontalPadding = appearanceLayout.sideGutter,
+                verticalPadding = AppearanceTitleVerticalPadding,
+            )
+            CellGrid(
+                itemCount = appearance.sets.size,
+                columns = appearanceLayout.columns,
+                sideGutter = appearanceLayout.sideGutter,
+                modifier = Modifier.padding(bottom = AppearanceSectionGap),
+            ) { index, cellModifier ->
+                AppearanceSetCell(set = appearance.sets[index], modifier = cellModifier)
+            }
+        }
+        if (appearance.bullets.isNotEmpty()) {
+            LineSectionTitle(
+                text = "子弹样式",
+                horizontalPadding = bulletLayout.sideGutter,
+                verticalPadding = AppearanceTitleVerticalPadding,
+            )
+            CellGrid(
+                itemCount = appearance.bullets.size,
+                columns = bulletLayout.columns,
+                sideGutter = bulletLayout.sideGutter,
+            ) { index, cellModifier ->
+                val bullet = appearance.bullets[index]
+                WeaponBulletCard(label = bullet.label, modifier = cellModifier) {
+                    AnimatedCardPoster(
+                        poster = bulletPosters[bullet.animationId],
+                        // 无宝石档按 sizeScale 只缩海报帧，卡内方框与其它档一致。
+                        modifier = Modifier.size(WeaponBulletAnimSize * bullet.sizeScale),
+                        contentDescription = bullet.label,
+                    )
+                }
             }
         }
     }
@@ -225,7 +317,8 @@ private fun WeaponExportStatsSection(detail: WeaponDetail) {
 /**
  * 导出图的宽屏数据表：第一行是「等级 + 无宝石 / 0~15 级列头格」，
  * 往下每条数据各占一行、行首是宝石图 + 数据名；所有等级横向铺开，数据格与列头格逐列对齐。
- * 左侧行头列左右留白对称、靠左对齐；左上角「等级」保持居中。
+ * 左侧行头列左右留白对称、靠左对齐；左上角「等级」保持居中；
+ * 缺数据的格画占位图 `card_data_x`（[WeaponStatValueCell]），导出图与页面一致。
  */
 @Composable
 private fun WeaponExportStatsTable(stats: List<WeaponStatRow>) {
@@ -265,8 +358,8 @@ private fun WeaponExportStatsTable(stats: List<WeaponStatRow>) {
                     modifier = Modifier.width(labelWidth),
                 )
                 WeaponLevelLabels.indices.forEach { index ->
-                    StatValueCell(
-                        text = row.values.getOrElse(index) { WeaponGemData.MissingValue },
+                    WeaponStatValueCell(
+                        value = row.values.getOrElse(index) { WeaponGemData.MissingValue },
                         modifier = Modifier.weight(1f),
                         colors = normalColors,
                         height = WeaponExportRowHeight,
@@ -316,7 +409,10 @@ internal fun rememberWeaponExportStatsColumnWidth(detail: WeaponDetail?): Dp {
         val baseDensity = Density(1f, 1f)
         // 数值格实际用常规字重渲染，按更宽的 Medium 量宽就同时覆盖两者。
         val style = TextStyle(fontSize = fontSize, fontWeight = FontWeight.Medium)
-        val samples = detail.stats.flatMap { it.values } + WeaponLevelLabels.first()
+        // 缺数据格画占位图、不写横杠，不参与文字测宽。
+        val samples = detail.stats.flatMap { row ->
+            row.values.filter { it != WeaponGemData.MissingValue }
+        } + WeaponLevelLabels.first()
         val widest = samples.maxOfOrNull { text ->
             textMeasurer.measure(
                 text = text,
@@ -343,15 +439,15 @@ internal fun rememberWeaponExportStatsColumnWidth(detail: WeaponDetail?): Dp {
 }
 
 /**
- * 把一把武器的完整详情（基本资料 + 各种数据 + 附加说明）离屏渲染成一张两栏宽屏长图。
+ * 把一把武器的完整详情（基本资料 + 各种数据 + 附加说明 + 外观&子弹）离屏渲染成一张两栏宽屏长图。
  *
  * 主题固定为浅色，但跟随用户设置的主题样式：开了 Monet 的走 Monet 浅色，
  * 否则走 miuix 静态浅色；高斯模糊与界面缩放都关掉，保证不同设备上排版一致。
  * 输出无损 PNG，落在缓存目录的 `card_exports` 下，每次导出顺手清理 24 小时前的旧图。
  *
- * 组合前先把所有会出现的图片（武器图、宝石图、表头里的宝石图）并行解码进 [PackImages] 缓存：
- * `PackImage` 首次组合只同步取 `peek`，缓存未命中时会先画空位并异步加载，
- * 离屏渲染在首次组合就截图，不预热会得到没有图的导出图。
+ * 组合前先把所有会出现的图片（武器图、宝石图、表头里的宝石图、缺数据格的占位图、外观套装图）并行解码进
+ * 各自的缓存，预热子弹动图并取好静态海报帧：`PackImage` / 外观图首次组合只同步取 `peek`，
+ * 缓存未命中时会先画空位并异步加载，离屏渲染在首次组合就截图，不预热会得到没有图的导出图。
  *
  * 渲染失败或产物为空时删掉残缺文件并返回 null。
  */
@@ -363,6 +459,13 @@ internal suspend fun exportWeaponImage(
     statsColumnWidth: Dp = ExportStatsColumnWidth,
 ): File? {
     warmUpWeaponExportImages(detail)
+    // 只有海神两版有外显数据：没数据时导出图与原先完全一致，不追加下方两节。
+    val appearance = WeaponAppearanceData.appearanceOf(detail.image)
+    val bulletPosters = if (appearance != null) {
+        warmUpWeaponExportAppearance(env, appearance)
+    } else {
+        emptyMap()
+    }
     val monet = settings.colorMode in COLOR_MODE_MONET_SYSTEM..COLOR_MODE_MONET_DARK
     val exportColorMode = if (monet) COLOR_MODE_MONET_LIGHT else COLOR_MODE_LIGHT
     // 导出图不开模糊（画面上没有可模糊的底层），界面缩放归 1 保证两栏排版稳定。
@@ -401,7 +504,12 @@ internal suspend fun exportWeaponImage(
                 LocalSquircleEnabled provides false,
                 LocalInOverlayPanel provides true,
             ) {
-                WeaponExportContent(detail = detail, statsColumnWidth = statsColumnWidth)
+                WeaponExportContent(
+                    detail = detail,
+                    statsColumnWidth = statsColumnWidth,
+                    appearance = appearance,
+                    bulletPosters = bulletPosters,
+                )
             }
         }
     }
@@ -414,8 +522,9 @@ internal suspend fun exportWeaponImage(
 }
 
 /**
- * 预热导出内容里会用到的全部数据包图片：武器主图、可镶嵌宝石的图、数据表头里的宝石图
- * 与等级格的 0~15 星星级图。解码失败返回 null 不抛异常，缺图的格子照常显示空位。
+ * 预热导出内容里会用到的全部数据包图片：武器主图、可镶嵌宝石的图、数据表头里的宝石图、
+ * 等级格的 0~15 星星级图，以及缺数据格用的占位图 `card_data_x`（有缺数据格时才预热）。
+ * 解码失败返回 null 不抛异常，缺图的格子照常显示空位。
  */
 private suspend fun warmUpWeaponExportImages(detail: WeaponDetail) {
     val ids = buildSet {
@@ -424,9 +533,45 @@ private suspend fun warmUpWeaponExportImages(detail: WeaponDetail) {
         detail.stats.forEach { row -> add(row.gemImage) }
         // 等级格复用防御卡星级数据表的 star_image_0..15，离屏首帧就要取到。
         (0..15).forEach { level -> add("star_image_$level") }
+        // 缺数据格画占位图 card_data_x，离屏首帧同样要取到。
+        if (detail.stats.any { row -> row.values.any { it == WeaponGemData.MissingValue } }) {
+            add(WeaponMissingDataImage)
+        }
     }
     val validIds = ids.filter { it.isNotBlank() }
     coroutineScope {
         validIds.map { id -> async { runCatching { PackImages.load(id) } } }.awaitAll()
     }
+}
+
+/**
+ * 预热导出图「外观&子弹」两节：
+ * - 变身外观的套装图先确保落盘并解码进 [CatalogImages]，离屏首帧才能同步取到图；
+ * - 六种子弹都是动图，静态导出固定取第一帧作海报（[CardAnimations.loadPoster]），
+ *   返回「动图 id → 海报帧」；单颗子弹失败只是卡内留空，不阻断整张导出图。
+ */
+private suspend fun warmUpWeaponExportAppearance(
+    env: AppEnv,
+    appearance: WeaponAppearance,
+): Map<String, CardAnimPoster> = coroutineScope {
+    val imageIds = appearance.sets.flatMap { set -> listOf(set.maleImage, set.femaleImage) }
+    val imageJobs = imageIds.map { id ->
+        async {
+            runCatching {
+                val file = CatalogRepository.imageFile(env, id)
+                if (!file.exists()) CatalogRepository.ensureImage(env, id)
+                CatalogImages.load(file)
+            }
+        }
+    }
+    val posterJobs = appearance.bullets.map { bullet ->
+        async {
+            val poster = runCatching { CardAnimations.loadPoster(env, bullet.animationId) }.getOrNull()
+            bullet.animationId to poster
+        }
+    }
+    imageJobs.awaitAll()
+    posterJobs.awaitAll()
+        .mapNotNull { (id, poster) -> poster?.let { id to it } }
+        .toMap()
 }

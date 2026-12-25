@@ -51,10 +51,13 @@ import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerActionsSheet
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerItem
 import com.careful.hyperfvm.compose.data.cardDetail.StarLevel
+import com.careful.hyperfvm.compose.data.cardanim.CardAnimations
 import com.careful.hyperfvm.compose.data.datapack.PackImages
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
+import com.careful.hyperfvm.compose.data.weaponGem.WeaponAppearanceData
 import com.careful.hyperfvm.compose.data.weaponGem.WeaponDetail
 import com.careful.hyperfvm.compose.data.weaponGem.WeaponGemData
+import com.careful.hyperfvm.compose.data.weaponGem.WeaponMissingDataImage
 import com.careful.hyperfvm.compose.data.weaponGem.WeaponNoteSection
 import com.careful.hyperfvm.compose.data.weaponGem.WeaponStatRow
 import com.careful.hyperfvm.compose.data.weaponGem.detailOf
@@ -86,6 +89,7 @@ import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.TagLabel
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -146,24 +150,39 @@ private val WeaponRowHeaderTextSlack = 2.dp
  */
 internal val WeaponTableRowHeight = WeaponGemImageSize + 8.dp
 
-/** 详情页的两个版块。 */
+/**
+ * 缺数据格占位图（`card_data_x`，数据包里是 44×44 的红叉）的展示尺寸：
+ * 画 24dp 与 title4 的数值文字大小相近，不会把数据格撑满。
+ */
+private val WeaponMissingImageSize = 24.dp
+
+/** 详情页的版块；[Appearance]（外观&子弹）只在收录了外显数据的武器上出现。 */
 private enum class WeaponDetailTab(val label: String) {
     Base("基本资料"),
     Stats("各种数据"),
+    Appearance("外观&子弹"),
 }
 
-/**
- * 底栏的两项：与防御卡详情页同一套图标（基础 24dp + 玻璃 28dp），换主题时底栏样式完全一致。
- */
-private val WeaponDetailBottomBarItems: List<AppBottomBarItem> = listOf(
-    AppBottomBarItem(WeaponDetailTab.Base.label, AppIcons.Album, AppIcons.GlassAlbum),
-    AppBottomBarItem(WeaponDetailTab.Stats.label, AppIcons.Notes, AppIcons.GlassNotes),
+/** 所有武器都有的两项；有外显数据的武器在后面补上「外观&子弹」。 */
+private val BaseWeaponDetailTabs: List<WeaponDetailTab> = listOf(
+    WeaponDetailTab.Base,
+    WeaponDetailTab.Stats,
 )
+
+/**
+ * 版块对应的底栏项：与防御卡详情页同一套图标（基础 24dp + 玻璃 28dp），换主题时底栏样式完全一致。
+ */
+private fun WeaponDetailTab.bottomBarItem(): AppBottomBarItem = when (this) {
+    WeaponDetailTab.Base -> AppBottomBarItem(label, AppIcons.Album, AppIcons.GlassAlbum)
+    WeaponDetailTab.Stats -> AppBottomBarItem(label, AppIcons.Notes, AppIcons.GlassNotes)
+    WeaponDetailTab.Appearance -> AppBottomBarItem(label, AppIcons.Create, AppIcons.GlassCreate)
+}
 
 /**
  * 单把武器的数据详情页。
  *
- * 布局参照防御卡详情页：顶栏固定小标题，底栏切成「基本资料」与「各种数据」两版块。
+ * 布局参照防御卡详情页：顶栏固定小标题，底栏切成「基本资料」与「各种数据」两版块，
+ * 收录了外显数据的武器（海神镖枪 / 海神镖枪-7周年版）再补一个「外观&子弹」版块。
  * 内容从静态的 [WeaponGemData] 按武器图 id 取，目录页点卡时只把这张图传进来；
  * 还没收录详情的武器显示一句居中提示。
  *
@@ -171,13 +190,22 @@ private val WeaponDetailBottomBarItems: List<AppBottomBarItem> = listOf(
  * 30 天 / 永久续费卡（没有价格的卡不显示）→ 可镶嵌的宝石（与目录页同一张卡）。
  * 「各种数据」只有一张表：手机竖屏等级做左侧固定列，每条数据一列、表头（宝石图在上
  * 数据名在下）吸顶停在顶栏下方；宽屏整表转置、行头行首是宝石图。表下方是「附加说明」，
- * 每颗宝石一张卡：手机竖屏单列，宽屏双列瀑布流。
- * 右上角导出按钮把完整内容离屏渲染成一张长图（见 [exportWeaponImage]）。
+ * 每颗宝石一张卡：手机竖屏单列，宽屏双列瀑布流；宝石 11~15 级这类没有数据的格画
+ * 数据包里的占位图 `card_data_x`（[WeaponMissingDataImage]），不写横杠。
+ * 「外观&子弹」见 [WeaponAppearanceTab]：变身外观的静态图与子弹样式的动态图。
+ * 右上角导出按钮把「基本资料 / 各种数据」（有外显数据时连同下方的「变身外观 / 子弹样式」）
+ * 离屏渲染成一张长图（见 [exportWeaponImage]）。
  */
 @Composable
 internal fun WeaponDetailScreen(image: String, onBack: () -> Unit) {
     val detail = remember(image) { WeaponGemData.detailOf(image) }
-    val pagerState = rememberPagerState(pageCount = { WeaponDetailTab.entries.size })
+    // 外显数据只有两把海神镖枪有；没有时底栏不加第三项，翻页也停在两项。
+    val appearance = remember(image) { WeaponAppearanceData.appearanceOf(image) }
+    val tabs = remember(appearance) {
+        if (appearance != null) BaseWeaponDetailTabs + WeaponDetailTab.Appearance else BaseWeaponDetailTabs
+    }
+    val bottomBarItems = remember(tabs) { tabs.map { it.bottomBarItem() } }
+    val pagerState = rememberPagerState(pageCount = { tabs.size })
     val scope = rememberCoroutineScope()
     // 导出为图片：离屏渲染器、当前外观设置与失败提示。
     val renderer = rememberComposableImageRenderer()
@@ -188,9 +216,13 @@ internal fun WeaponDetailScreen(image: String, onBack: () -> Unit) {
     var exportBusy by remember(image) { mutableStateOf(false) }
     var exportItem by remember(image) { mutableStateOf<DataImageViewerItem?>(null) }
     var showExportActions by remember(image) { mutableStateOf(false) }
-    // 退出页面后这些图不再显示：释放数据包图片缓存，磁盘上的图片保留，下次进入按需重新解码。
+    // 退出页面后这些图不再显示：释放数据包图片缓存与子弹动图的帧内存缓存，
+    // 磁盘上的图片 / 渲染结果保留，下次进入按需重新解码。
     DisposableEffect(image) {
-        onDispose { PackImages.clearCache() }
+        onDispose {
+            PackImages.clearCache()
+            appearance?.let { CardAnimations.release(it.bullets.map { bullet -> bullet.animationId }) }
+        }
     }
     // 导出图「各种数据」列宽由数值实测决定：17 个等级列横排时按最长数值撑宽。
     val exportStatsColumnWidth = rememberWeaponExportStatsColumnWidth(detail)
@@ -255,7 +287,7 @@ internal fun WeaponDetailScreen(image: String, onBack: () -> Unit) {
         // 版块切换放底栏：与防御卡详情页一致，横滑翻页已在 Pager 上关闭，只能点底栏切换。
         bottomBar = {
             AppBottomBar(
-                items = WeaponDetailBottomBarItems,
+                items = bottomBarItems,
                 selectedIndex = pagerState.targetPage,
                 onSelect = { index -> scope.launch { pagerState.springAnimateToPage(index) } },
                 backdrop = LocalBlurBackdrop.current,
@@ -286,9 +318,11 @@ internal fun WeaponDetailScreen(image: String, onBack: () -> Unit) {
             ),
             key = { it },
         ) { page ->
-            when (WeaponDetailTab.entries[page]) {
+            when (tabs.getOrElse(page) { WeaponDetailTab.Base }) {
                 WeaponDetailTab.Base -> WeaponBaseInfoTab(detail = detail, padding = padding)
                 WeaponDetailTab.Stats -> WeaponStatsTab(detail = detail, padding = padding)
+                WeaponDetailTab.Appearance ->
+                    if (appearance != null) WeaponAppearanceTab(appearance = appearance, padding = padding)
             }
         }
         DataImageViewerActionsSheet(
@@ -713,8 +747,8 @@ private fun WeaponStatsBody(stats: List<WeaponStatRow>, scrollState: ScrollState
                         verticalArrangement = Arrangement.spacedBy(StatCellGap),
                     ) {
                         WeaponLevelLabels.indices.forEach { level ->
-                            StatValueCell(
-                                text = row.values.getOrElse(level) { WeaponGemData.MissingValue },
+                            WeaponStatValueCell(
+                                value = row.values.getOrElse(level) { WeaponGemData.MissingValue },
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = normalColors,
                             )
@@ -735,9 +769,47 @@ private fun rememberWeaponStatsColumnWidths(stats: List<WeaponStatRow>): Pair<Dp
     val levelWidth = rememberStatCellWidth(labels = listOf(WeaponLevelLabels.first()), values = emptyList())
     val cellWidth = rememberStatCellWidth(
         labels = stats.map { it.title },
-        values = stats.flatMap { it.values },
+        // 缺数据格改画占位图，不参与文字测宽。
+        values = stats.flatMap { row -> row.values.filter { it != WeaponGemData.MissingValue } },
     )
     return levelWidth to cellWidth
+}
+
+/**
+ * 武器数据表的数值格：有数据写文字（[StatValueCell]）；缺数据（[WeaponGemData.MissingValue]）
+ * 不写横杠，改画数据包里的占位图 `card_data_x`（[WeaponMissingDataImage]），
+ * 卡片外观与按压反馈与 [StatValueCell] 完全一致。
+ */
+@Composable
+internal fun WeaponStatValueCell(
+    value: String,
+    modifier: Modifier = Modifier,
+    colors: CardColors,
+    height: Dp = StatTableRowHeight,
+) {
+    if (value != WeaponGemData.MissingValue) {
+        StatValueCell(text = value, modifier = modifier, colors = colors, height = height)
+        return
+    }
+    AppCard(
+        modifier = modifier.height(height),
+        insideMargin = PaddingValues(0.dp),
+        cornerRadius = 12.dp,
+        colors = colors,
+        pressFeedbackType = PressFeedbackType.Sink,
+        showIndication = true,
+        // 空 onClick 只为拿按压反馈：单元格本身没有跳转目标。
+        onClick = {},
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            PackImage(
+                id = WeaponMissingDataImage,
+                modifier = Modifier.size(WeaponMissingImageSize),
+                contentDescription = "无数据",
+                contentScale = ContentScale.Fit,
+            )
+        }
+    }
 }
 
 /**
@@ -769,7 +841,8 @@ internal fun WeaponLevelCell(
 /**
  * 武器数据表（宽屏）：整表转置——等级横排成列头行，每条数据各占一行、行首是宝石图 + 数据名。
  * 表头宝石图让用户一眼看出这一行数据来自哪颗宝石；
- * 数据格沿用防御卡数据表同一套单元格（[StatValueCell] / [StatStarCell]），没有强调色。
+ * 数据格沿用防御卡数据表同一套单元格（[StatValueCell] / [StatStarCell]），没有强调色；
+ * 缺数据的格改画占位图 `card_data_x`（[WeaponStatValueCell]）。
  */
 @Composable
 private fun WeaponStatsTable(stats: List<WeaponStatRow>) {
@@ -786,7 +859,9 @@ private fun WeaponStatsTable(stats: List<WeaponStatRow>) {
         // 列头是「无宝石」+ 0~15 级星级图：列宽按数值与「无宝石」实测，取较宽者。
         val columnWidth = rememberStatCellWidth(
             labels = emptyList(),
-            values = stats.flatMap { it.values } + WeaponLevelLabels.first(),
+            // 缺数据格改画占位图，不参与文字测宽。
+            values = stats.flatMap { row -> row.values.filter { it != WeaponGemData.MissingValue } } +
+                WeaponLevelLabels.first(),
         )
         val dataWidth = maxWidth - rowHeaderWidth - StatCellGap
         Row(horizontalArrangement = Arrangement.spacedBy(StatCellGap)) {
@@ -819,8 +894,8 @@ private fun WeaponStatsTable(stats: List<WeaponStatRow>) {
                             height = WeaponTableRowHeight,
                         )
                         stats.forEach { row ->
-                            StatValueCell(
-                                text = row.values.getOrElse(column) { WeaponGemData.MissingValue },
+                            WeaponStatValueCell(
+                                value = row.values.getOrElse(column) { WeaponGemData.MissingValue },
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = normalColors,
                                 height = WeaponTableRowHeight,

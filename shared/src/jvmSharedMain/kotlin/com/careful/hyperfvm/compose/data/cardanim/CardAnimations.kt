@@ -91,6 +91,19 @@ internal sealed interface CardAnimState {
 }
 
 /**
+ * 动图的静态海报帧：导出长图这类不能播放动图的场景拿它代替循环播放。
+ *
+ * [frameBox] 是该帧在公共画布里的归一化位置，与播放时同一套定位口径，
+ * 因此静态图里的子弹/形态与页面看到的大小、位置完全一致。
+ */
+internal class CardAnimPoster(
+    val animation: CardAnimation,
+    val frameIndex: Int,
+    val frameBox: FrameBox,
+    val bitmap: ImageBitmap,
+)
+
+/**
  * 防御卡动态形象的下载、渲染缓存与帧解码。
  *
  * 流程：按形态小图 id 拼出 CDN 上的 SWF 地址 → 带随机 query 破 CDN 长期缓存并附
@@ -156,6 +169,20 @@ internal object CardAnimations {
     private const val ReadTimeoutMs = 20_000
     private const val OldVersionDeleteDelayMs = 2_000L
     private const val SwfUrlPrefix = "https://cdn-qq-ms.123u.com/cdn.qq.123u.com/resource/"
+
+    /**
+     * 子弹动图的 id 前缀：`shot:<SWF 裸十六进制 id>:<SymbolClass 根角色名>`。
+     *
+     * 子弹 SWF 里塞着几十个 `...ShotMovie` 角色，同一份 SWF 的不同星级子弹也并存其中，
+     * 要按角色名指定根；前缀与防御卡形态 id（纯十六进制）区分开，缓存目录也随之分开。
+     */
+    private const val ShotIdPrefix = "shot:"
+
+    /**
+     * 子弹动图按 400% 导出：输出像素 = SWF 原生像素 × 4。SWF 1 px = 20 twip，
+     * 即每 twip 输出 0.2 px（防御卡仍走 [TargetOutputDimPx] 的目标尺寸启发式，不受此限）。
+     */
+    private const val ShotOutputPxPerTwip = 0.2f
 
     private val SafeDirName = Regex("[A-Za-z0-9_.-]+")
 
@@ -332,6 +359,28 @@ internal object CardAnimations {
     }
 
     /**
+     * 确保动图可用并取第一帧作为静态海报帧，供导出长图这类不能播放动画的场景使用。
+     *
+     * 与 [ensureAndAwait] 共用同一张在途任务表：页面正在加载或已就绪时直接复用。
+     * 动图不可用、首帧为空或取帧失败时返回 null，由调用方留空白。
+     */
+    suspend fun loadPoster(env: AppEnv, formId: String): CardAnimPoster? {
+        val id = formId.trim()
+        if (id.isEmpty()) return null
+        if (!ensureAndAwait(env, id)) return null
+        val animation = (stateFlowInternal(id).value as? CardAnimState.Ready)?.animation ?: return null
+        val box = animation.boxes.firstOrNull() ?: return null
+        if (box.isEmpty) return null
+        val bitmap = loadFrame(animation, index = 0) ?: return null
+        return CardAnimPoster(
+            animation = animation,
+            frameIndex = 0,
+            frameBox = box,
+            bitmap = bitmap,
+        )
+    }
+
+    /**
      * 释放指定形态已解码的帧内存缓存（详情页关闭时调用）。
      *
      * 只清内存里的解码帧，磁盘上的渲染结果保留，下次进入页面按需重新解码；
@@ -478,8 +527,32 @@ internal object CardAnimations {
         data object Failed : FetchResult
     }
 
+    /**
+     * 把 SWF id 与 SymbolClass 根角色名拼成子弹动图 id（格式见 [ShotIdPrefix]）。
+     * [swfId] 可带 `0x` 前缀，[rootSymbol] 为简单类名或全名。
+     */
+    internal fun shotFormId(swfId: String, rootSymbol: String): String =
+        ShotIdPrefix + swfId.trim() + ":" + rootSymbol.trim()
+
+    /** 子弹动图 id 的解析结果：SWF 裸十六进制 id 与按名选中的根角色。 */
+    private class ShotSpec(val swfHexId: String, val rootSymbol: String)
+
+    private fun shotSpec(formId: String): ShotSpec? {
+        val trimmed = formId.trim()
+        if (!trimmed.startsWith(ShotIdPrefix, ignoreCase = true)) return null
+        val rest = trimmed.substring(ShotIdPrefix.length)
+        val separator = rest.indexOf(':')
+        if (separator <= 0 || separator >= rest.length - 1) return null
+        val swfHex = swfHexId(rest.substring(0, separator)) ?: return null
+        val symbol = rest.substring(separator + 1).trim()
+        if (symbol.isEmpty() || symbol.any { it == ':' || it.isWhitespace() }) return null
+        return ShotSpec(swfHex, symbol)
+    }
+
     /** 形态 id → CDN 上的 SWF 地址；id 里的十六进制字母统一转大写。 */
     private fun swfUrl(formId: String): String? {
+        val shot = shotSpec(formId)
+        if (shot != null) return SwfUrlPrefix + "0x" + shot.swfHexId.uppercase() + ".swf"
         val raw = swfHexId(formId) ?: return null
         return SwfUrlPrefix + "0x" + raw.uppercase() + ".swf"
     }
@@ -558,7 +631,7 @@ internal object CardAnimations {
         try {
             withContext(Dispatchers.IO) { framesDir.mkdirs() }
             val rendered = withContext(renderDispatcher) {
-                renderFrames(source, framesDir)
+                renderFrames(source, framesDir, shotSpec(formId))
             } ?: return false
             val state = DiskState(
                 lastModified = lastModified,
@@ -593,8 +666,10 @@ internal object CardAnimations {
     private suspend fun renderFrames(
         source: ByteArray,
         framesDir: File,
+        shot: ShotSpec? = null,
     ): RenderedFrames? {
-        val movie = SwfParser.parse(source)
+        // 子弹按 SymbolClass 指定根角色解析，防御卡按后缀打分自动挑根
+        val movie = SwfParser.parse(source, rootClassName = shot?.rootSymbol)
         val frameCount = movie.frameCount
         if (frameCount !in 1..MaxFrameCount) return null
         val renderer = SwfMovieRenderer(movie)
@@ -608,10 +683,15 @@ internal object CardAnimations {
         if (!scene.width.isFinite() || !scene.height.isFinite() || scene.width <= 0f || scene.height <= 0f) return null
         val sceneArea = scene.width.toDouble() * scene.height.toDouble()
         if (!sceneArea.isFinite() || sceneArea <= 0.0) return null
-        var scale = min(
-            TargetOutputDimPx / max(scene.width, scene.height),
-            sqrt(MaxOutputArea.toDouble() / sceneArea).toFloat(),
-        )
+        // 子弹固定按 400% 原生像素（0.2 px/twip）渲染；防御卡按目标尺寸与面积上限自适应
+        var scale = if (shot != null) {
+            ShotOutputPxPerTwip
+        } else {
+            min(
+                TargetOutputDimPx / max(scene.width, scene.height),
+                sqrt(MaxOutputArea.toDouble() / sceneArea).toFloat(),
+            )
+        }
         scale = min(scale, MaxOutputPxPerTwip)
         if (!scale.isFinite() || scale <= 0f) return null
         var width = 0

@@ -53,13 +53,13 @@ private val GlassBarCornerRadius = 32.dp
 private val GlassBottomBarSidePadding = 24.dp
 
 /**
- * 收窄档的每项宽度：详情页只有「基本资料 / 各种数据」两项，铺满整行会让两个图标隔着半个屏幕，
- * 所以项数不超过 [CompactBarMaxItemCount] 时按这个宽度估个总宽，胶囊居中摆放。
+ * 收窄档的每项宽度：详情页只有「基本资料 / 各种数据 / 外观&子弹」这类少项底栏，铺满整行会让图标
+ * 隔着半个屏幕，所以项数不超过 [CompactBarMaxItemCount] 时按这个宽度估个总宽，胶囊居中摆放。
  */
 private val CompactBarItemWidth = 88.dp
 
 /** 超过这个项数（主界面四项）照旧铺满整行。 */
-private const val CompactBarMaxItemCount = 2
+private const val CompactBarMaxItemCount = 3
 
 /** 收窄后的底栏总宽（含两侧外边距）；项数够多时返回 null，表示铺满整行。 */
 private fun compactBarWidth(itemCount: Int): Dp? =
@@ -114,7 +114,8 @@ private enum class AppBottomBarKind { GlassCapsule, LiquidGlass, Floating, Flat 
  * 是程序化翻页还是别的切换方式。四种样式都不需要调用方处理底部安全区——
  * miuix 的 Scaffold 把 bottomBar 的高度（含安全区）算进内容区底部留白。
  *
- * 只有两项时胶囊样式按内容收窄、居中摆放（见 [compactBarWidth]），不会铺满整行。
+ * 项数较少（不超过 [CompactBarMaxItemCount] 项）时胶囊样式按内容收窄、居中摆放
+ * （见 [compactBarWidth]），不会铺满整行。
  */
 @Composable
 fun AppBottomBar(
@@ -177,7 +178,7 @@ private fun GlassCapsuleBottomBar(
         selectedIndex = selectedIndex,
         onSelect = onSelect,
         backdrop = backdrop,
-        // 玻璃胶囊不贴边，左右各留 24dp；两项时再按内容收窄。
+        // 玻璃胶囊不贴边，左右各留 24dp；少项底栏再按内容收窄。
         modifier = if (compactWidth != null) {
             Modifier.width(compactWidth).padding(horizontal = GlassBottomBarSidePadding)
         } else {
@@ -207,7 +208,7 @@ private fun LiquidGlassBottomBar(
         isBlurActive = blurActive,
         // 只有高级材质真的生效时才有「Q弹」这一档；关掉时一律退回滑块的常规手感。
         bouncy = blurActive && settings.isBouncyGlassBar,
-        // 两项时胶囊按内容收窄（组件内部另有 24dp 边距，总宽对得上玻璃胶囊那档）。
+        // 少项底栏时胶囊按内容收窄（组件内部另有 24dp 边距，总宽对得上玻璃胶囊那档）。
         modifier = compactBarWidth(items.size)?.let { Modifier.width(it) } ?: Modifier,
         badge = { index -> items.getOrNull(index)?.badge },
     )

@@ -33,11 +33,17 @@ internal class WeaponGemSocket(
 )
 
 /**
+ * 数据表缺数据格展示用的占位图：数据包里的红叉 `card_data_x`。
+ * 数据里缺数据仍写 `——`（[WeaponGemData.MissingValue]），展示时不再画横杠，改画这张图。
+ */
+internal const val WeaponMissingDataImage: String = "card_data_x"
+
+/**
  * 武器数据表的一行数据。
  *
  * [gemName] / [gemImage] 说明这一行来自哪颗宝石（表头要画宝石图）；
  * [values] 第一格是「无宝石」基准值，之后依次为 0~15 级（共 17 格），
- * 数据表里没有数据的格写「——」（[WeaponGemData.MissingValue]）。
+ * 数据表里没有数据的格写「——」（[WeaponGemData.MissingValue]），展示时换成占位图 [WeaponMissingDataImage]。
  */
 internal class WeaponStatRow(
     val gemName: String,

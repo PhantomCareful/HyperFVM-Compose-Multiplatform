@@ -17,6 +17,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Computer
 import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle
 import top.yukonga.miuix.kmp.icon.symbol.CoolFeatures
 import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Create
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Document
 import top.yukonga.miuix.kmp.icon.symbol.Download
@@ -85,6 +86,7 @@ object AppIcons {
     val ContactsCircle: ImageVector by lazy { icon(MiuixIcons.Symbol.ContactsCircle, 24.dp) }
     val CoolFeatures: ImageVector by lazy { icon(MiuixIcons.Symbol.CoolFeatures, 24.dp) }
     val Copy: ImageVector by lazy { icon(MiuixIcons.Symbol.Copy, 24.dp) }
+    val Create: ImageVector by lazy { icon(MiuixIcons.Symbol.Create, 24.dp) }
     val Delete: ImageVector by lazy { icon(MiuixIcons.Symbol.Delete, 24.dp) }
     val Document: ImageVector by lazy { icon(MiuixIcons.Symbol.Document, 24.dp) }
     val Download: ImageVector by lazy { icon(MiuixIcons.Symbol.Download, 24.dp) }
@@ -125,6 +127,7 @@ object AppIcons {
     val GlassCoolFeatures: ImageVector by lazy { icon(MiuixIcons.Symbol.CoolFeatures, 28.dp) }
     val GlassContactsCircle: ImageVector by lazy { icon(MiuixIcons.Symbol.ContactsCircle, 28.dp) }
     val GlassCopy: ImageVector by lazy { icon(MiuixIcons.Symbol.Copy, 28.dp) }
+    val GlassCreate: ImageVector by lazy { icon(MiuixIcons.Symbol.Create, 28.dp) }
     val GlassDelete: ImageVector by lazy { icon(MiuixIcons.Symbol.Delete, 28.dp) }
     val GlassEmail: ImageVector by lazy { icon(MiuixIcons.Symbol.Email, 28.dp) }
     val GlassFilter: ImageVector by lazy { icon(MiuixIcons.Symbol.Filter, 28.dp) }

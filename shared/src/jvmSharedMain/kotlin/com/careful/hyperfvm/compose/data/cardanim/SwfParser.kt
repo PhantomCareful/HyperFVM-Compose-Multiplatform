@@ -69,7 +69,13 @@ internal object SwfParser {
         val end: Int get() = off + len
     }
 
-    fun parse(bytes: ByteArray): SwfMovie {
+    /**
+     * @param rootClassName 可选的 SymbolClass 根角色名（简单类名或全名）：指定时按名精确选中该角色
+     *   作根，且不参与卡片专用的头部 / 效果 / 背层合成。子弹等 SWF 里塞着几十个 `...ShotMovie`
+     *   角色，同一份 SWF 的不同星级子弹也并存其中，按后缀打分挑不出指定的那一颗；为 null 时
+     *   按卡片本体的后缀打分自动挑根。
+     */
+    fun parse(bytes: ByteArray, rootClassName: String? = null): SwfMovie {
         if (bytes.size < 8) throw SwfFormatException("SWF 文件过短")
         val signature = String(bytes, 0, 3, Charsets.US_ASCII)
         val body = when (signature) {
@@ -112,13 +118,19 @@ internal object SwfParser {
             }
         }
 
-        var rootId: Int? = null
+        val explicitRootId = rootClassName?.let { target ->
+            symbols.firstOrNull { (_, name) -> simpleSymbolName(name) == target || name == target }?.first
+                ?: throw SwfFormatException("找不到指定的根角色 $target")
+        }
+        var rootId: Int? = explicitRootId
         var rootScore = Int.MAX_VALUE
-        for ((id, name) in symbols) {
-            val score = symbolScore(name) ?: continue
-            if (score < rootScore) {
-                rootScore = score
-                rootId = id
+        if (explicitRootId == null) {
+            for ((id, name) in symbols) {
+                val score = symbolScore(name) ?: continue
+                if (score < rootScore) {
+                    rootScore = score
+                    rootId = id
+                }
             }
         }
         val resolvedRoot = rootId
@@ -128,21 +140,34 @@ internal object SwfParser {
             ?: throw SwfFormatException("没有可用的角色定义")
 
         // 身体与头拆成两个 Movie 的卡片：SymbolClass 里除身体 Movie 外还有一个 HeadMovie 精灵
-        val headIds = symbols.mapNotNull { (id, name) ->
-            if (id != resolvedRoot && id in spriteTags && simpleSymbolName(name).endsWith(HeadSymbolSuffix)) id else null
+        // （显式指定根角色时跳过卡片专用的多精灵合成，只画指定的那一个角色）
+        val headIds = if (explicitRootId != null) {
+            emptyList()
+        } else {
+            symbols.mapNotNull { (id, name) ->
+                if (id != resolvedRoot && id in spriteTags && simpleSymbolName(name).endsWith(HeadSymbolSuffix)) id else null
+            }
         }
         // 身体与变身效果拆成两个 Movie 的卡片：SymbolClass 里除身体 Movie 外还有一个 ReplaceEffectMovie 精灵
-        val effectIds = symbols.mapNotNull { (id, name) ->
-            val suffixMatch = simpleSymbolName(name).endsWith(EffectSymbolSuffix)
-            if (id != resolvedRoot && id !in headIds && id in spriteTags && suffixMatch) id else null
+        val effectIds = if (explicitRootId != null) {
+            emptyList()
+        } else {
+            symbols.mapNotNull { (id, name) ->
+                val suffixMatch = simpleSymbolName(name).endsWith(EffectSymbolSuffix)
+                if (id != resolvedRoot && id !in headIds && id in spriteTags && suffixMatch) id else null
+            }
         }
         // 护罩类卡片把护罩拆成主体与背层：SymbolClass 里除 ProtectorMovie 外还有一个 BacksideMovie 精灵
-        val backsideIds = symbols.mapNotNull { (id, name) ->
-            val suffixMatch = simpleSymbolName(name).endsWith(BacksideSymbolSuffix)
-            if (id != resolvedRoot && id !in headIds && id !in effectIds && id in spriteTags && suffixMatch) {
-                id
-            } else {
-                null
+        val backsideIds = if (explicitRootId != null) {
+            emptyList()
+        } else {
+            symbols.mapNotNull { (id, name) ->
+                val suffixMatch = simpleSymbolName(name).endsWith(BacksideSymbolSuffix)
+                if (id != resolvedRoot && id !in headIds && id !in effectIds && id in spriteTags && suffixMatch) {
+                    id
+                } else {
+                    null
+                }
             }
         }
         // 背层与主体无法对齐、直接去掉背层的符号：不参与合成，也不解析其内容
