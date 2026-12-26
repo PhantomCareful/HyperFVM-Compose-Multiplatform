@@ -139,6 +139,8 @@ object AppIcons {
     val GlassLink: ImageVector by lazy { icon(MiuixIcons.Symbol.Link, 28.dp) }
     val GlassListView: ImageVector by lazy { icon(MiuixIcons.Symbol.ListView, 28.dp) }
 
+    val GlassNext: ImageVector by lazy { icon(MiuixIcons.Symbol.Next, 28.dp) }
+
     val GlassNotes: ImageVector by lazy { icon(MiuixIcons.Symbol.Notes, 28.dp) }
 
     val GlassRefresh: ImageVector by lazy { icon(MiuixIcons.Symbol.Refresh, 28.dp) }

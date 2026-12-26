@@ -110,6 +110,8 @@ import com.careful.hyperfvm.compose.screen.announcement.AnnouncementScreen
 import com.careful.hyperfvm.compose.screen.announcement.BilibiliVideoScreen
 import com.careful.hyperfvm.compose.screen.announcement.OfficialSpaceScreen
 import com.careful.hyperfvm.compose.screen.bilibili.BiliLoginScreen
+import com.careful.hyperfvm.compose.screen.cardCatalog.LocalCardCatalogFilter
+import com.careful.hyperfvm.compose.screen.cardCatalog.rememberCardCatalogFilterState
 import com.careful.hyperfvm.compose.screen.cardDetail.CardDetailScreen
 import com.careful.hyperfvm.compose.screen.DashboardScreen
 import com.careful.hyperfvm.compose.screen.DefenseCardScreen
@@ -911,6 +913,8 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
     // 或进程被系统回收后，返回栈能从 Bundle 恢复，不会莫名掉回主界面。
     val backStack = rememberSaveable(saver = NavBackStackSaver) { navBackStackOf(Route.Main) }
     val navigator = remember(backStack) { Navigator(backStack) }
+    // 目录筛选状态提到主框架：从目录进入详情页后目录页组合销毁，详情页翻页还要沿用同一筛选。
+    val cardCatalogFilter = rememberCardCatalogFilterState()
     // 外部入口指定的页面：入栈后立刻消费掉，重组或旋转都不会让它再跳一次。
     // 数据图合集更新通知指向一级页签「内容直达」：退回主界面并切到该页签，不入二级页。
     val requestedRoute by pendingRoute.collectAsState()
@@ -935,7 +939,7 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
     // 角标裁剪与背景变暗固定开启，不提供开关；三档转场只是参数取值不同：
     // 「安卓原生」走 cross 参数，默认与一镜到底走默认参数（一镜到底由展开转场
     // 自己负责运动帧的圆角裁剪，跳过这里的静态裁剪）。
-    // 转场期间不拦截输入（关闭）。
+    // 转场期间始终允许点击（miuix-nav 的链式替换会话会保住被打断的转场动画，不需要拦截输入）。
     val effects = remember(navCornerRadius, isDark, isCrossActivity, backdropColor) {
         NavDisplayEffects(
             enableCornerClip = true,
@@ -947,7 +951,6 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
             } else {
                 0.5f
             },
-            blockInputDuringTransition = false,
             backdropColor = backdropColor,
         )
     }
@@ -981,6 +984,7 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
     CompositionLocalProvider(
         LocalNavigator provides navigator,
         LocalBackStackDepth provides backStackDepth,
+        LocalCardCatalogFilter provides cardCatalogFilter,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             // 弹层返回兜底：必须排在 NavDisplay 之前组合——两者同属 Activity 级返回分发器，
@@ -1221,7 +1225,11 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                         IcuFraudScreen(qq = route.qq, onBack = { navigator.pop() })
                     }
                     entry<Route.CardDetail>(swipeDismiss = swipeBackDirection) { route ->
-                        CardDetailScreen(image = route.image, onBack = { navigator.pop() })
+                        CardDetailScreen(
+                            image = route.image,
+                            fromCatalog = route.fromCatalog,
+                            onBack = { navigator.pop() },
+                        )
                     }
                 }
             }

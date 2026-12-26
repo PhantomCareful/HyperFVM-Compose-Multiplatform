@@ -163,6 +163,13 @@ internal object CardCatalog {
     }
 
     /**
+     * 当前筛选与排序模式下的卡片列表，顺序与目录页展示顺序一致，
+     * 供详情页「上一张 / 下一张」按目录顺序逐张翻页。
+     */
+    fun orderedCards(kinds: Set<CardKind> = emptySet(), byCategory: Boolean = false): List<DefenseCard> =
+        entriesFor(kinds, byCategory).map { it.card }
+
+    /**
      * 形态卡图 id → 所属防御卡。图片 id 在数据表内唯一，同一张图不会出现在两张卡里，
      * 所以可以拿任意形态的卡图反查出整张卡（含其余形态名与卡图）。
      */

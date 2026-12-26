@@ -95,7 +95,9 @@ kotlin {
             implementation(libs.miuix.preference)
             implementation(libs.miuix.blur)
             implementation(libs.miuix.squircle)
-            implementation(libs.miuix.nav)
+            // 本地 fork 的 miuix-nav（带动画的栈顶替换）：shared 的公共 API 暴露了导航类型，
+            // 用 api 让 :app / :desktop 直接看到同一份类，避免与 Maven 版重名冲突。
+            api(project(":miuix-nav"))
             // 玻璃组件：0.9.5-rc06 直接用 Maven 依赖。
             implementation(libs.miuix.glass)
             implementation(libs.miuix.material)

@@ -1,6 +1,9 @@
 package com.careful.hyperfvm.compose.screen.cardDetail
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,12 +19,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.captionBar
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -34,7 +42,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
@@ -44,6 +59,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,8 +70,10 @@ import com.careful.hyperfvm.compose.component.image.AnimatedCardImage
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerActionsSheet
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerItem
+import com.careful.hyperfvm.compose.component.liquid.rememberCombinedBackdrop
 import com.careful.hyperfvm.compose.data.cardanim.CardAnimState
 import com.careful.hyperfvm.compose.data.cardanim.CardAnimations
+import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierAdjustment
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierRef
@@ -100,9 +118,13 @@ import com.careful.hyperfvm.compose.data.cardDetail.isSpecialCooldown
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialHealth
 import com.careful.hyperfvm.compose.data.cardDetail.toNoteSections
 import com.careful.hyperfvm.compose.data.datapack.PackImages
+import com.careful.hyperfvm.compose.data.settings.AppSettings
+import com.careful.hyperfvm.compose.data.settings.CardCatalogOrderMode
 import com.careful.hyperfvm.compose.data.settings.CardFormCanvasMode
 import com.careful.hyperfvm.compose.data.settings.CardFormImageMode
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
+import com.careful.hyperfvm.compose.data.settings.isGlassStyle
+import com.careful.hyperfvm.compose.data.settings.isLiquidGlassBar
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
@@ -111,6 +133,8 @@ import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.platform.rememberComposableImageRenderer
+import com.careful.hyperfvm.compose.platform.supportsExpansionTransition
+import com.careful.hyperfvm.compose.screen.cardCatalog.LocalCardCatalogFilter
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.ui.AppBottomBar
 import com.careful.hyperfvm.compose.ui.AppBottomBarItem
@@ -121,7 +145,9 @@ import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.MarkdownText
 import com.careful.hyperfvm.compose.ui.TagLabel
+import com.careful.hyperfvm.compose.ui.bottomBarIconSize
 import com.careful.hyperfvm.compose.ui.emphasizedText
+import com.careful.hyperfvm.compose.ui.floatingBottomBarHeight
 import com.careful.hyperfvm.compose.ui.isTabletLayout
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -130,9 +156,15 @@ import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.FloatingActionButton
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
+import top.yukonga.miuix.kmp.nav.core.NavReplaceDirection
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
@@ -192,6 +224,138 @@ private val CardDetailBottomBarItems: List<AppBottomBarItem> = listOf(
     AppBottomBarItem(CardDetailTab.Stats.label, AppIcons.Notes, AppIcons.GlassNotes),
 )
 
+/** 贴底底栏模式的翻页按钮与底栏、屏幕边缘的间距：与 miuix Scaffold 的 FAB 默认位置一致。 */
+private val FlipButtonEdgeSpacing = 12.dp
+
+/** 贴底底栏模式的翻页按钮直径：沿用 miuix FAB 默认尺寸（60dp）。 */
+private val FlatFlipButtonSize = 60.dp
+
+/**
+ * 非玻璃翻页按钮的自绘投影。
+ *
+ * miuix [FloatingActionButton] 默认用 graphicsLayer 的高度投影，方向取决于系统光源位置与所在图层；
+ * 转场期间页面被 graphicsLayer / 圆角裁剪层包裹，光照参考系变化会让阴影方向看起来突然左右翻转。
+ * 改用 Compose 的 dropShadow 后由本地位图模糊绘制，方向固定且与屏幕位置、图层无关。
+ */
+private val FlipButtonShadowRadius = 8.dp
+private val FlipButtonShadowOffsetY = 2.dp
+private const val FlipButtonShadowAlpha = 0.18f
+
+/**
+ * 贴底底栏模式翻页按钮的显隐弹簧：与合集页回顶 FAB 同一套。
+ * 只做缩放、不叠淡入淡出：透明度会建离屏合成层，把阴影沿矩形裁掉。
+ */
+private val FlipButtonEnterSpec = folmeSpring<Float>(damping = 1f, response = 0.35f)
+private val FlipButtonExitSpec = folmeSpring<Float>(damping = 0.95f, response = 0.2f)
+
+/**
+ * 悬浮底栏的底部安全区高度：翻页按钮的底边距取这个值，才能与底栏胶囊底边对齐。
+ *
+ * 各档取值与 miuix 组件及 [IosLiquidGlassNavigationBar] 的内部公式保持一致（见 GlassNavigationBar /
+ * FloatingNavigationBar）：柔光玻璃与轻透磨砂悬浮胶囊都取 `max(24dp, 系统底部避让)`，
+ * 液态玻璃有系统导航栏时 `8dp + 导航栏高度`、否则 36dp。悬浮底栏的胶囊底边距屏幕底部
+ * 正好是这一段安全区。
+ */
+@Composable
+private fun floatingBottomBarBottomMargin(settings: AppSettings): Dp {
+    val density = LocalDensity.current
+    val navigationBarBottom = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
+    // 液态玻璃：有系统导航栏时 8dp + 导航栏高度，否则 36dp。
+    if (settings.isLiquidGlassBar) {
+        return if (navigationBarBottom != 0.dp) 8.dp + navigationBarBottom else 36.dp
+    }
+    // 柔光玻璃（OS4 玻璃胶囊）与轻透磨砂悬浮胶囊共用 miuix 的底部避让公式：至少 24dp，
+    // 取导航栏、displayCutout、captionBar 三者的最大值。
+    val displayCutoutBottom = with(density) { WindowInsets.displayCutout.getBottom(this).toDp() }
+    val captionBarBottom = with(density) { WindowInsets.captionBar.getBottom(this).toDp() }
+    return maxOf(24.dp, maxOf(navigationBarBottom, displayCutoutBottom, captionBarBottom))
+}
+
+/**
+ * 详情页的上一张 / 下一张按钮：玻璃主题用 [GlassFloatingActionButton]，其余用 [FloatingActionButton]。
+ *
+ * [buttonSize] 是按钮直径：悬浮底栏时取底栏胶囊高度，与底栏同高对齐；贴底底栏时取 [FlatFlipButtonSize]。
+ * 两个 miuix 组件都支持自定尺寸（普通 FAB 用 minWidth / minHeight，玻璃 FAB 用 size）。
+ * [iconSize] 是内部图标尺寸，由调用方按当前底栏样式传入（见 [bottomBarIconSize]）。
+ *
+ * [modifier] 里的对齐与边距由调用方给；非玻璃样式在这里叠一层固定偏移的自绘投影（代替高度投影，
+ * 避免转场期间阴影方向跳变），一镜到底的源挂在投影之后、按钮表面之前，
+ * 锚点只含按钮本体，新页面从按钮轮廓展开。
+ */
+@Composable
+private fun CardFlipButton(
+    onClick: () -> Unit,
+    route: Route,
+    isPrevious: Boolean,
+    glassStyle: Boolean,
+    buttonSize: Dp,
+    iconSize: Dp,
+    expansionActive: Boolean,
+    containerColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    val label = if (isPrevious) "上一张" else "下一张"
+    val buttonModifier = modifier
+        .then(
+            if (!glassStyle) {
+                Modifier.dropShadow(
+                    shape = CircleShape,
+                    shadow = Shadow(
+                        radius = FlipButtonShadowRadius,
+                        color = Color.Black,
+                        alpha = FlipButtonShadowAlpha,
+                        offset = DpOffset(0.dp, FlipButtonShadowOffsetY),
+                    ),
+                )
+            } else {
+                Modifier
+            },
+        )
+        .then(
+            if (expansionActive) {
+                Modifier.navExpansionSource(
+                    route = route,
+                    cornerRadius = buttonSize / 2,
+                    containerColor = containerColor,
+                )
+            } else {
+                Modifier
+            },
+        )
+    val content: @Composable () -> Unit = {
+        Icon(
+            imageVector = if (glassStyle) AppIcons.GlassNext else AppIcons.ArrowRight,
+            contentDescription = label,
+            // Next 是向右箭头，转 180° 得到「上一张」的左箭头。
+            modifier = Modifier
+                .size(iconSize)
+                .then(if (isPrevious) Modifier.rotate(180f) else Modifier),
+            tint = Color.White,
+        )
+    }
+    if (glassStyle) {
+        GlassFloatingActionButton(
+            onClick = onClick,
+            modifier = buttonModifier,
+            backdrop = LocalBlurBackdrop.current,
+            size = buttonSize,
+        ) {
+            content()
+        }
+    } else {
+        FloatingActionButton(
+            onClick = onClick,
+            modifier = buttonModifier,
+            minWidth = buttonSize,
+            minHeight = buttonSize,
+            // 投影改由上面的 dropShadow 画，关掉 miuix 的高度投影。
+            shadowElevation = 0.dp,
+        ) {
+            content()
+        }
+    }
+}
+
 /**
  * 单张防御卡的数据详情页。
  *
@@ -201,9 +365,18 @@ private val CardDetailBottomBarItems: List<AppBottomBarItem> = listOf(
  *
  * 「售后服务」里的全部选择按卡落盘（[CardServiceConfigStore]）：关掉弹层、
  * 换一张卡再回来、甚至重启 App 再进来，读到的都是上次停下的样子。
+ *
+ * [fromCatalog] 为 true 表示从防御卡目录进入：页面按目录当前的筛选与排序给出
+ * 「上一张 / 下一张」按钮，点击后用 [com.careful.hyperfvm.compose.navigation.Navigator.replace]
+ * 替换栈顶，等同于跳到队列里相邻那张卡的详情页（新页面重新组合，自然回到「基本资料」
+ * 且滚动在顶部）。从食神谱、相关卡片等入口进入时不带该标记，不显示翻页按钮。
  */
 @Composable
-internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
+internal fun CardDetailScreen(
+    image: String,
+    fromCatalog: Boolean = false,
+    onBack: () -> Unit,
+) {
     val card = remember(image) { CardLibrary.cardOf(image) }
     // 售后服务的存档：先整份读出来，下面每个状态都从它起步。
     // 存储是进程内共享的（详情页可能叠好几层），重新进入时能直接拿到刚改过的值。
@@ -311,7 +484,11 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             // 详情页关闭后这些图不再显示：释放本卡各形态的动图帧缓存与数据包图片缓存，
             // 避免离开后仍把解码位图留在内存里；磁盘上的帧与图片保留，下次进入按需重新解码。
             card?.let { CardAnimations.release(it.forms.map { form -> form.image }) }
-            PackImages.clearCache()
+            // 翻页替换时新详情页已经在返回栈里（旧页只是播完转场动画才销毁）：
+            // 这时不能清图缓存，否则会把新页刚解码的图也清掉；真正离开详情页才清。
+            if (navigator.backStack.none { it is Route.CardDetail }) {
+                PackImages.clearCache()
+            }
         }
     }
     // 星级倍率表实际叠的加值：食神谱 / 图鉴的增幅 + 品阶附加倍率 + 结晶的增幅倍率
@@ -381,6 +558,79 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
     // 独立开关、金卡援护、承载、拐。与导出图的售后服务列同一口径（公式小抄不算独立的售后服务项），
     // 一项都没有的卡（如能量喵、艾草粑粑）不显示按钮，否则点开只剩一句空态。
     val hasCalculationItems = card?.hasCalculationItems(calculationSources) == true
+
+    // 从目录进入时按目录当前的筛选与排序生成翻页队列；其它入口不给队列（不显示按钮）。
+    val catalogFilter = LocalCardCatalogFilter.current
+    val byCategory = appSettings.cardCatalogOrderMode == CardCatalogOrderMode.Category
+    val flipQueue = remember(fromCatalog, catalogFilter.selectedKinds, byCategory) {
+        if (!fromCatalog) {
+            emptyList()
+        } else {
+            CardCatalog.orderedCards(catalogFilter.selectedKinds, byCategory = byCategory)
+                .map { it.forms.first().image }
+                .filter { queueImage -> CardLibrary.cardOf(queueImage) != null }
+        }
+    }
+    val flipIndex = remember(flipQueue, image) { flipQueue.indexOf(image) }
+    val prevImage = if (flipIndex > 0) flipQueue[flipIndex - 1] else null
+    val nextImage = if (flipIndex >= 0 && flipIndex < flipQueue.lastIndex) flipQueue[flipIndex + 1] else null
+    // 一镜到底：无论上一张还是下一张，新页面都从按钮锚点展开（Forward）；
+    // 默认 / 安卓原生：下一张按入栈转场、上一张按返回转场反向播放。
+    val expansionActive = appSettings.navTransitionStyle == 2 && supportsExpansionTransition
+    val prevDirection = if (expansionActive) NavReplaceDirection.Forward else NavReplaceDirection.Backward
+    val prevRoute = remember(prevImage, prevDirection) {
+        prevImage?.let {
+            Route.CardDetail(
+                image = it,
+                fromCatalog = true,
+                replaceDirection = prevDirection,
+            )
+        }
+    }
+    val nextRoute = remember(nextImage) {
+        nextImage?.let {
+            Route.CardDetail(
+                image = it,
+                fromCatalog = true,
+                replaceDirection = NavReplaceDirection.Forward,
+            )
+        }
+    }
+    val floatingBarHeight = floatingBottomBarHeight(appSettings)
+    val floatingBar = floatingBarHeight != null
+    // 翻页按钮内的图标以当前底栏样式为基准（液态玻璃单独 28dp，见 [bottomBarIconSize]）。
+    val flipIconSize = bottomBarIconSize(appSettings)
+    // 贴底底栏时按钮跟随内容滚动显隐：进入页面默认显示（见 overlay 里的缩放动画）。
+    val flipButtonsVisible = remember(image) { mutableStateOf(true) }
+    // 替换动画期间旧页还在播退场，忽略重复点击（无长按连翻）。
+    var flipPending by remember(image) { mutableStateOf(false) }
+    val onFlip: (Route.CardDetail) -> Unit = { route ->
+        if (!flipPending) {
+            flipPending = true
+            navigator.replace(route)
+        }
+    }
+    val flipScrollConnection = remember(floatingBar, flipButtonsVisible) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (!floatingBar) {
+                    // 手指上滑（查看下面的内容）时 consumed.y < 0 → 隐藏按钮；
+                    // 手指下滑（回看上面的内容）时 consumed.y > 0 → 恢复显示。
+                    if (consumed.y < 0f) {
+                        flipButtonsVisible.value = false
+                    } else if (consumed.y > 0f) {
+                        flipButtonsVisible.value = true
+                    }
+                }
+                return Offset.Zero
+            }
+        }
+    }
+    val flipContainerColor = MiuixTheme.colorScheme.primary
 
     // 导出图「各种数据」列的宽度由星级数据表实测决定：星级列多、数值带「秒」时自动撑宽。
     val exportStatsColumnWidth = rememberExportStatsColumnWidth(
@@ -475,13 +725,127 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
         // 版块切换放底栏：单手也够得到，且跟随主题设置与主界面共用同一套底栏
         // （玻璃胶囊 / 液态玻璃 / 悬浮胶囊 / 贴底导航栏）。横滑翻页已在 Pager 上关闭，
         // 只能点底栏切换（点击仍走弹簧过渡）。
+        //
+        // 翻页按钮与底栏同一层级（BottomSheet 走 Scaffold 的 popupHost，画在它们之上）：
+        // - 悬浮底栏：底栏只有两个版块、横向空间足够，按钮放进底栏槽位，与胶囊横向对齐，
+        //   左右外边距与底边距都取底栏的底部安全区；
+        // - 贴底底栏：底栏贴屏且占满整行，按钮改放在底栏上方（overlay，与 miuix FAB 默认位置
+        //   同间距），随内容滚动显隐（见 flipScrollConnection）。
+        //
+        // 悬浮模式的按钮要组合在 AppBottomBar 之前：同一 Box 里后组合的画在上面，
+        // 这样液态玻璃底栏长按触发的玻璃按压遮罩会盖住翻页按钮，符合按钮在底栏玻璃之下的层级。
+        //
+        // 液态玻璃的模糊与折射取样于 LocalBlurBackdrop，但它只录了 Scaffold 的内容区，
+        // 底栏槽位里的翻页按钮不在其中，玻璃盖到按钮上时只能采到空白背景。
+        // 这里把按钮单独录进 flipBackdrop，再与页面内容层合成为 CombinedBackdrop 传给底栏，
+        // 玻璃胶囊与按压遮罩就能折射出下方的按钮本身。
         bottomBar = {
-            AppBottomBar(
-                items = CardDetailBottomBarItems,
-                selectedIndex = pagerState.targetPage,
-                onSelect = { index -> scope.launch { pagerState.springAnimateToPage(index) } },
-                backdrop = LocalBlurBackdrop.current,
-            )
+            val pageBackdrop = LocalBlurBackdrop.current
+            val flipBackdrop = rememberLayerBackdrop()
+            val barBackdrop = pageBackdrop?.let { rememberCombinedBackdrop(it, flipBackdrop) }
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                if (floatingBarHeight != null) {
+                    val bottomMargin = floatingBottomBarBottomMargin(appSettings)
+                    // matchParentSize 让这层不参与父 Box 测量（高度仍由 AppBottomBar 决定），
+                    // 按钮对齐与边距相对同一区域计算，位置与之前完全一致。
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .layerBackdrop(flipBackdrop),
+                    ) {
+                        prevRoute?.let { route ->
+                            CardFlipButton(
+                                onClick = { onFlip(route) },
+                                route = route,
+                                isPrevious = true,
+                                glassStyle = appSettings.isGlassStyle,
+                                buttonSize = floatingBarHeight,
+                                iconSize = flipIconSize,
+                                expansionActive = expansionActive,
+                                containerColor = flipContainerColor,
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(start = bottomMargin, bottom = bottomMargin),
+                            )
+                        }
+                        nextRoute?.let { route ->
+                            CardFlipButton(
+                                onClick = { onFlip(route) },
+                                route = route,
+                                isPrevious = false,
+                                glassStyle = appSettings.isGlassStyle,
+                                buttonSize = floatingBarHeight,
+                                iconSize = flipIconSize,
+                                expansionActive = expansionActive,
+                                containerColor = flipContainerColor,
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(end = bottomMargin, bottom = bottomMargin),
+                            )
+                        }
+                    }
+                }
+                AppBottomBar(
+                    items = CardDetailBottomBarItems,
+                    selectedIndex = pagerState.targetPage,
+                    onSelect = { index -> scope.launch { pagerState.springAnimateToPage(index) } },
+                    backdrop = barBackdrop,
+                )
+            }
+        },
+        overlay = { padding ->
+            // 显隐走 AnimatedVisibility 的缩放弹簧，与合集页回顶 FAB 同款；
+            // 容器常驻，隐藏后仍保留退出动画，播完才移出组合。
+            if (!floatingBar && (prevRoute != null || nextRoute != null)) {
+                val bottom = padding.calculateBottomPadding() + FlipButtonEdgeSpacing
+                Box(modifier = Modifier.fillMaxSize()) {
+                    prevRoute?.let { route ->
+                        AnimatedVisibility(
+                            visible = flipButtonsVisible.value,
+                            enter = scaleIn(animationSpec = FlipButtonEnterSpec),
+                            exit = scaleOut(animationSpec = FlipButtonExitSpec),
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(start = FlipButtonEdgeSpacing, bottom = bottom),
+                        ) {
+                            CardFlipButton(
+                                onClick = { if (flipButtonsVisible.value) onFlip(route) },
+                                route = route,
+                                isPrevious = true,
+                                glassStyle = false,
+                                buttonSize = FlatFlipButtonSize,
+                                iconSize = flipIconSize,
+                                expansionActive = expansionActive,
+                                containerColor = flipContainerColor,
+                            )
+                        }
+                    }
+                    nextRoute?.let { route ->
+                        AnimatedVisibility(
+                            visible = flipButtonsVisible.value,
+                            enter = scaleIn(animationSpec = FlipButtonEnterSpec),
+                            exit = scaleOut(animationSpec = FlipButtonExitSpec),
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = FlipButtonEdgeSpacing, bottom = bottom),
+                        ) {
+                            CardFlipButton(
+                                onClick = { if (flipButtonsVisible.value) onFlip(route) },
+                                route = route,
+                                isPrevious = false,
+                                glassStyle = false,
+                                buttonSize = FlatFlipButtonSize,
+                                iconSize = flipIconSize,
+                                expansionActive = expansionActive,
+                                containerColor = flipContainerColor,
+                            )
+                        }
+                    }
+                }
+            }
         },
     ) { padding ->
         if (card == null) {
@@ -499,42 +863,50 @@ internal fun CardDetailScreen(image: String, onBack: () -> Unit) {
             return@ScreenScaffold
         }
 
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize(),
-            // 「各种数据」里的横向数据表会先一步接管手势，Pager 只靠 nested scroll 被推着走，
-            // 原生 snap 会判反方向、边界回弹还会吃掉 fling 速度：横滑翻页在这里直接关掉，
-            // 只保留底栏点击切换（程序化动画不受 userScrollEnabled 影响）。
-            userScrollEnabled = false,
-            flingBehavior = PagerDefaults.flingBehavior(
+        val flipScrollEnabled = !floatingBar && (prevRoute != null || nextRoute != null)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                // 贴底底栏的翻页按钮随内容滚动显隐：连接点挂在页面外层，收 LazyColumn 消费后的滚动量。
+                .then(if (flipScrollEnabled) Modifier.nestedScroll(flipScrollConnection) else Modifier),
+        ) {
+            HorizontalPager(
                 state = pagerState,
-                snapAnimationSpec = PagerNavigationSpringSpec,
-            ),
-            key = { it },
-        ) { page ->
-            when (CardDetailTab.entries[page]) {
-                CardDetailTab.Base -> CardBaseInfoTab(
-                    card = card,
-                    padding = padding,
-                    // 食神谱开关的体力 / 冷却时间加成直接改这两张卡里的数值。
-                    bonus = bonus,
-                    // 人话解释里的「单朵XX」按产火公式换成增幅后的单值（储能卡专属）。
-                    productionInputs = productionInputs,
-                    // 人话解释里的「攻击力」按攻击力公式换成各形态的增幅攻击力（固定形态攻击力卡专属）。
-                    attackInputs = attackInputs,
-                )
-                CardDetailTab.Stats -> CardStatsTab(
-                    card = card,
-                    padding = padding,
-                    // 增幅倍率加成（毛血旺这类 + 品阶选出来的融合附加倍率）直接加在星级倍率表的每一格上。
-                    amplifyBonus = amplifyBonus,
-                    // 攻击力列：食神谱 / 图鉴、真爱结晶、金卡援护与拐卡都在这里面。
-                    inputs = attackInputs,
-                    // 产火增幅列：火苗产量加成、真爱结晶、金卡援护与产能增幅卡（炎焱兔 / 防萤草灯笼二转）。
-                    productionInputs = productionInputs,
-                    // 融合卡的体力附加：深度融合 / 灵魂融合选中的档位叠在星级表体力列上。
-                    fusionSelection = fusionSelection,
-                )
+                modifier = Modifier.fillMaxSize(),
+                // 「各种数据」里的横向数据表会先一步接管手势，Pager 只靠 nested scroll 被推着走，
+                // 原生 snap 会判反方向、边界回弹还会吃掉 fling 速度：横滑翻页在这里直接关掉，
+                // 只保留底栏点击切换（程序化动画不受 userScrollEnabled 影响）。
+                userScrollEnabled = false,
+                flingBehavior = PagerDefaults.flingBehavior(
+                    state = pagerState,
+                    snapAnimationSpec = PagerNavigationSpringSpec,
+                ),
+                key = { it },
+            ) { page ->
+                when (CardDetailTab.entries[page]) {
+                    CardDetailTab.Base -> CardBaseInfoTab(
+                        card = card,
+                        padding = padding,
+                        // 食神谱开关的体力 / 冷却时间加成直接改这两张卡里的数值。
+                        bonus = bonus,
+                        // 人话解释里的「单朵XX」按产火公式换成增幅后的单值（储能卡专属）。
+                        productionInputs = productionInputs,
+                        // 人话解释里的「攻击力」按攻击力公式换成各形态的增幅攻击力（固定形态攻击力卡专属）。
+                        attackInputs = attackInputs,
+                    )
+                    CardDetailTab.Stats -> CardStatsTab(
+                        card = card,
+                        padding = padding,
+                        // 增幅倍率加成（毛血旺这类 + 品阶选出来的融合附加倍率）直接加在星级倍率表的每一格上。
+                        amplifyBonus = amplifyBonus,
+                        // 攻击力列：食神谱 / 图鉴、真爱结晶、金卡援护与拐卡都在这里面。
+                        inputs = attackInputs,
+                        // 产火增幅列：火苗产量加成、真爱结晶、金卡援护与产能增幅卡（炎焱兔 / 防萤草灯笼二转）。
+                        productionInputs = productionInputs,
+                        // 融合卡的体力附加：深度融合 / 灵魂融合选中的档位叠在星级表体力列上。
+                        fusionSelection = fusionSelection,
+                    )
+                }
             }
         }
 

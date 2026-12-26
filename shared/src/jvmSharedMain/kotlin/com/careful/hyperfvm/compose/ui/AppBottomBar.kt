@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.liquid.IosLiquidGlassNavigationBar
+import com.careful.hyperfvm.compose.data.settings.AppSettings
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isBouncyGlassBar
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
@@ -29,18 +30,21 @@ import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.ui.theme.isInDarkTheme
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBarDefaults
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
 import top.yukonga.miuix.kmp.basic.FloatingToolbarDefaults
 import top.yukonga.miuix.kmp.basic.NavigationBar
+import top.yukonga.miuix.kmp.basic.NavigationBarDefaults
 import top.yukonga.miuix.kmp.basic.NavigationBarDisplayMode
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationItem
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurDefaults
-import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import top.yukonga.miuix.kmp.material.edgeStroke
@@ -58,8 +62,20 @@ private val GlassBottomBarSidePadding = 24.dp
  */
 private val CompactBarItemWidth = 88.dp
 
-/** 超过这个项数（主界面四项）照旧铺满整行。 */
+/** 超出这个项数（主界面四项）照旧铺满整行。 */
 private const val CompactBarMaxItemCount = 3
+
+/** 液态玻璃胶囊的高度：与 [IosLiquidGlassNavigationBar] 里 `height(64.dp)` 一致。 */
+private val LiquidGlassBarHeight = 64.dp
+
+/** 轻透磨砂悬浮栏的高度：与 miuix `FloatingNavigationBar` 的 `defaultMinSize(minHeight = 52.dp)` 一致。 */
+private val FloatingBarHeight = 52.dp
+
+/**
+ * 液态玻璃底栏的翻页按钮图标尺寸。底栏自身图标是 22dp（见 [IosLiquidGlassNavigationBar]），
+ * 但液态玻璃胶囊是各档里最高的（64dp），22dp 放进翻页按钮里显小，这里单独取 28dp。
+ */
+private val LiquidGlassFlipIconSize = 28.dp
 
 /** 收窄后的底栏总宽（含两侧外边距）；项数够多时返回 null，表示铺满整行。 */
 private fun compactBarWidth(itemCount: Int): Dp? =
@@ -68,6 +84,40 @@ private fun compactBarWidth(itemCount: Int): Dp? =
     } else {
         null
     }
+
+/**
+ * 当前设置下悬浮底栏胶囊的视觉高度；贴底底栏返回 null。
+ *
+ * 与 [AppBottomBar] 内部的样式判定同一口径，取的是胶囊本体的高度（不含底部安全区），
+ * 正常字号与项数下与各组件默认值一致。翻页按钮按这个高度定直径，
+ * 与底栏放同一行时上下边缘能对齐。
+ */
+internal fun floatingBottomBarHeight(settings: AppSettings): Dp? {
+    val floating = settings.isGlassStyle || settings.useFloatingNavigationBar
+    return when {
+        settings.isGlassStyle && !settings.isLiquidGlassBar -> GlassNavigationBarDefaults.Height
+        floating && settings.isLiquidGlassBar -> LiquidGlassBarHeight
+        floating -> FloatingBarHeight
+        else -> null
+    }
+}
+
+/**
+ * 当前设置下翻页按钮的图标尺寸，口径与各底栏样式挂钩：柔光玻璃 25dp
+ * （[GlassNavigationBarDefaults.IconSize]）、液态玻璃 28dp、轻透磨砂悬浮栏 28dp
+ * （[FloatingNavigationBarDefaults.IconSize]）、贴底导航栏 26dp
+ * （[NavigationBarDefaults.IconSize]）。液态玻璃底栏最高、底栏图标反而最小（22dp），
+ * 翻页按钮不照搬，单独取 28dp。
+ */
+internal fun bottomBarIconSize(settings: AppSettings): Dp {
+    val floating = settings.isGlassStyle || settings.useFloatingNavigationBar
+    return when {
+        settings.isGlassStyle && !settings.isLiquidGlassBar -> GlassNavigationBarDefaults.IconSize
+        floating && settings.isLiquidGlassBar -> LiquidGlassFlipIconSize
+        floating -> FloatingNavigationBarDefaults.IconSize
+        else -> NavigationBarDefaults.IconSize
+    }
+}
 
 /**
  * 底栏的一项：主界面的一级导航与防御卡详情页的版块切换共用同一套定义。
@@ -122,7 +172,7 @@ fun AppBottomBar(
     items: List<AppBottomBarItem>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
-    backdrop: LayerBackdrop?,
+    backdrop: Backdrop?,
 ) {
     val settings = LocalAppSettings.current
     // 柔光玻璃固定使用悬浮底栏（设置页那行开关只展示状态），不看
@@ -168,7 +218,7 @@ private fun GlassCapsuleBottomBar(
     items: List<AppBottomBarItem>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
-    backdrop: LayerBackdrop?,
+    backdrop: Backdrop?,
 ) {
     val compactWidth = compactBarWidth(items.size)
     GlassNavigationBar(
@@ -196,7 +246,7 @@ private fun LiquidGlassBottomBar(
     items: List<AppBottomBarItem>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
-    backdrop: LayerBackdrop?,
+    backdrop: Backdrop?,
 ) {
     val settings = LocalAppSettings.current
     val blurActive = settings.enableBlur && backdrop != null
@@ -220,7 +270,7 @@ private fun FloatingBottomBar(
     items: List<AppBottomBarItem>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
-    backdrop: LayerBackdrop?,
+    backdrop: Backdrop?,
 ) {
     val settings = LocalAppSettings.current
     val blurActive = settings.enableBlur && backdrop != null
@@ -275,7 +325,7 @@ private fun FlatBottomBar(
     items: List<AppBottomBarItem>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
-    backdrop: LayerBackdrop?,
+    backdrop: Backdrop?,
 ) {
     val settings = LocalAppSettings.current
     // 高级材质开且拿得到取样层才铺模糊，否则退回 surface 实色栏。

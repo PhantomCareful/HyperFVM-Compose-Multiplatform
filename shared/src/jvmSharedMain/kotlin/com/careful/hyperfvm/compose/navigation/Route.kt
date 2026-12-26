@@ -1,6 +1,8 @@
 package com.careful.hyperfvm.compose.navigation
 
 import top.yukonga.miuix.kmp.nav.core.NavKey
+import top.yukonga.miuix.kmp.nav.core.NavReplaceAnimated
+import top.yukonga.miuix.kmp.nav.core.NavReplaceDirection
 
 /**
  * 应用内的全部导航目标。
@@ -91,8 +93,19 @@ sealed interface Route : NavKey {
      * 只存形态卡图 id：详情内容从静态的
      * [com.careful.hyperfvm.compose.data.cardDetail.CardLibrary] 里取，返回栈恢复时
      * 只要有这张图就能拿到同一张卡。
+     *
+     * [fromCatalog] 标记本次进入来自防御卡目录（含目录内的筛选与排序），只有这类进入
+     * 才在详情页提供按目录顺序的「上一张 / 下一张」翻页；从食神谱、相关卡片等入口进入
+     * 不带该标记，因此不显示翻页按钮。
+     * [replaceDirection] 只在详情页内翻页时由目标路由给出，决定这次栈顶替换播放哪种
+     * 转场；它不参与路由 [id]，存档恢复后回到默认的 null（普通无动画替换）。
      */
-    data class CardDetail(val image: String, override val instance: Long = 0L) : Repeatable {
+    data class CardDetail(
+        val image: String,
+        override val instance: Long = 0L,
+        val fromCatalog: Boolean = false,
+        override val replaceDirection: NavReplaceDirection? = null,
+    ) : Repeatable, NavReplaceAnimated {
         override val pageId: String get() = "$CardDetailIdPrefix$image"
 
         override fun withInstance(instance: Long): CardDetail = copy(instance = instance)
@@ -479,7 +492,7 @@ sealed interface Route : NavKey {
             LuckyDraw -> "luckyDraw"
             ExchangeShop -> "exchangeShop"
             FoodContest -> "foodContest"
-            is CardDetail -> repeatableId(pageId, instance)
+            is CardDetail -> repeatableId(if (fromCatalog) "$CardDetailCatalogIdPrefix$image" else pageId, instance)
             is CookeryDetail -> repeatableId(pageId, instance)
             is WeaponGemDetail -> repeatableId(pageId, instance)
         }
@@ -514,6 +527,9 @@ sealed interface Route : NavKey {
 
         /** [CardDetail] 的 id 前缀，后面跟形态卡图 id。 */
         private const val CardDetailIdPrefix = "cardDetail/"
+
+        /** 从目录进入的 [CardDetail] 的 id 前缀：与普通进入区分，存档恢复后仍保留翻页能力。 */
+        private const val CardDetailCatalogIdPrefix = "cardDetailC/"
 
         /** [CookeryDetail] 的 id 前缀，后面跟食神谱卡图 id。 */
         private const val CookeryDetailIdPrefix = "cookeryDetail/"
@@ -589,6 +605,10 @@ sealed interface Route : NavKey {
             if (id.startsWith(CookeryDetailIdPrefix)) {
                 val (image, instance) = splitInstance(id.removePrefix(CookeryDetailIdPrefix))
                 return image.takeIf { it.isNotEmpty() }?.let { CookeryDetail(it, instance) }
+            }
+            if (id.startsWith(CardDetailCatalogIdPrefix)) {
+                val (image, instance) = splitInstance(id.removePrefix(CardDetailCatalogIdPrefix))
+                return image.takeIf { it.isNotEmpty() }?.let { CardDetail(it, instance, fromCatalog = true) }
             }
             if (id.startsWith(CardDetailIdPrefix)) {
                 val (image, instance) = splitInstance(id.removePrefix(CardDetailIdPrefix))

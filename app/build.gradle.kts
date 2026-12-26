@@ -257,7 +257,7 @@ dependencies {
     implementation(libs.miuix.preference)
     implementation(libs.miuix.blur)
     implementation(libs.miuix.squircle)
-    implementation(libs.miuix.nav)
+    implementation(project(":miuix-nav"))
     // 玻璃组件：0.9.5-rc06 直接用 Maven 依赖。
     implementation(libs.miuix.glass)
     implementation(libs.miuix.material)

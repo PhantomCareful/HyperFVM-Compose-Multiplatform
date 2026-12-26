@@ -247,7 +247,7 @@ fun SettingsScreen(outerPadding: PaddingValues) {
                         )
                         SwitchPreference(
                             title = "允许横滑返回",
-                            summary = "允许通过横向滑动返回上一个界面",
+                            summary = "可以通过横向滑动返回上一个界面",
                             checked = settings.slideBackEnabled,
                             onCheckedChange = { enabled -> update { it.copy(slideBackEnabled = enabled) } },
                         )
@@ -261,8 +261,8 @@ fun SettingsScreen(outerPadding: PaddingValues) {
                             )
                         }
                         SwitchPreference(
-                            title = "左右滑动切换页面",
-                            summary = "允许在主界面和带有分类标签的界面通过左右滑动来切换页面",
+                            title = "允许左右滑动切换页面",
+                            summary = "在主界面和带有分类标签的界面可以通过左右滑动来切换页面",
                             checked = settings.pageUserScroll,
                             onCheckedChange = { enabled -> update { it.copy(pageUserScroll = enabled) } },
                         )

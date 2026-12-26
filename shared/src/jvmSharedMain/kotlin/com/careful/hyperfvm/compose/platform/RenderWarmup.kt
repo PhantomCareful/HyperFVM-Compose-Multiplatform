@@ -228,7 +228,7 @@ private fun NavWarmupHost(
     }
 }
 
-/** 与 MainFrame 同一套转场效果配置：角标裁剪、背景变暗与转场输入拦截保持一致。 */
+/** 与 MainFrame 同一套转场效果配置：角标裁剪与背景变暗保持一致。 */
 @Composable
 private fun rememberWarmupEffects(settings: AppSettings): NavDisplayEffects {
     val navCornerRadius = rememberNavSystemCornerRadius()
@@ -245,7 +245,6 @@ private fun rememberWarmupEffects(settings: AppSettings): NavDisplayEffects {
             } else {
                 0.5f
             },
-            blockInputDuringTransition = false,
             backdropColor = backdropColor,
         )
     }

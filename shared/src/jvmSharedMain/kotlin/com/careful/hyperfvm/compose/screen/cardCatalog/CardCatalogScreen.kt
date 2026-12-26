@@ -114,7 +114,7 @@ private const val CardDetailComingSoonHint = "开发中，敬请期待"
  */
 private fun DefenseCard.detailRoute(): Route.CardDetail? {
     val image = forms.first().image
-    return if (CardLibrary.cardOf(image) != null) Route.CardDetail(image) else null
+    return if (CardLibrary.cardOf(image) != null) Route.CardDetail(image, fromCatalog = true) else null
 }
 
 /**
@@ -170,7 +170,9 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
     var query by rememberSaveable { mutableStateOf("") }
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
     // 卡片类型筛选：空集表示「全部卡片」，勾了哪些类型就只看哪些类型（可多选）。
-    var selectedKinds by rememberSaveable { mutableStateOf(setOf<CardKind>()) }
+    // 状态提到主框架上，详情页翻页时按同一条件生成队列。
+    val catalogFilter = LocalCardCatalogFilter.current
+    val selectedKinds = catalogFilter.selectedKinds
     val keyword = query.trim()
     val results = remember(keyword, selectedKinds, categoryMode) {
         if (keyword.isEmpty()) {
@@ -263,7 +265,7 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
                         summary = "共 ${CardCatalog.cardsOf(kind).size} 张",
                         selected = selected,
                         onClick = {
-                            selectedKinds = when {
+                            catalogFilter.selectedKinds = when {
                                 kind == CardKind.All -> emptySet()
                                 kind in selectedKinds -> selectedKinds - kind
                                 else -> selectedKinds + kind
