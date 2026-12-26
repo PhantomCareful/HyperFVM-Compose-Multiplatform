@@ -40,7 +40,7 @@ fun CoContributorTeamScreen(onBack: () -> Unit) {
                 )
             }
 
-            item(key = "card4399") {
+            item(key = "card4399_2_6") {
                 AboutContentCard {
                     ContributorRow(
                         title = "4399 2–6服·早睡日氪一元",
@@ -51,7 +51,16 @@ fun CoContributorTeamScreen(onBack: () -> Unit) {
                 }
             }
 
-            item(key = "cardQq18") {
+            item(key = "card4399_785_800") {
+                AboutContentCard {
+                    ContributorRow(
+                        title = "4399 785–800服·爆辣麻鸭面",
+                        summary = "感谢提出防御卡数据详情页翻页浏览功能的建议",
+                    )
+                }
+            }
+
+            item(key = "cardQzone_1_8") {
                 AboutContentCard {
                     ContributorRow(
                         title = "QQ空间1–8服·飛飛",
@@ -76,7 +85,7 @@ fun CoContributorTeamScreen(onBack: () -> Unit) {
                 }
             }
 
-            item(key = "cardQq1326") {
+            item(key = "cardQzone_13_26") {
                 AboutContentCard {
                     ContributorRow(
                         title = "QQ空间13–26服·一只小小明~",
