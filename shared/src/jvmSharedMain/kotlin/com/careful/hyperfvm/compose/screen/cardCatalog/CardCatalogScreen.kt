@@ -122,13 +122,13 @@ private fun DefenseCard.detailRoute(): Route.CardDetail? {
  *
  * 顶部的版本 / 收录数量概览区由 [CatalogOverview] 提供。目录支持两种排序模式，由设置里的
  * 「目录排序偏好」决定（[CardCatalogOrderMode]）：
- * - 按拼音顺序（默认）：列表按主名拼音分节（0 / A-Z / #），右侧悬浮字母索引条按分节跳转；
- *   顶栏右上角的筛选按钮可以只看某几类卡（全部 / 普通 / 融合 / 金 / 生肖 / 星座，可多选）。
+ * - 按拼音顺序（默认）：列表按主名拼音分节（0 / A-Z / #），右侧悬浮字母索引条按分节跳转。
  * - 按数据表类别顺序：列表按所属分类分节（见 [CardCategoryOrder]），每个分类前放
- *   [SmallTitle]；不显示字母索引条，列表也不再为索引条留出右侧间距；顶栏右上角换成
- *   目录按钮，菜单里选任意分类即可快速跳转。
+ *   [SmallTitle]；不显示字母索引条，列表也不再为索引条留出右侧间距，顶栏筛选按钮右侧
+ *   追加目录按钮，菜单里选任意分类即可快速跳转。
  *
- * 列表与搜索都跟着排序模式走；筛选入口只在拼音模式下提供，类别模式不显示残留筛选。
+ * 两种模式右上角都有筛选按钮（全部 / 普通 / 融合 / 金 / 生肖 / 星座，可多选）；列表与搜索
+ * 都跟着排序模式走，筛选结果再按当前排序模式排序分节。
  * 点击已登记的卡进详情页，未登记的卡片只弹「开发中」提示。
  *
  * 布局要点：
@@ -171,19 +171,17 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
     // 卡片类型筛选：空集表示「全部卡片」，勾了哪些类型就只看哪些类型（可多选）。
     var selectedKinds by rememberSaveable { mutableStateOf(setOf<CardKind>()) }
-    // 类别模式没有筛选入口，隐藏残留的类型筛选，避免出现清不掉的筛选态。
-    val effectiveKinds = if (categoryMode) emptySet() else selectedKinds
     val keyword = query.trim()
-    val results = remember(keyword, effectiveKinds, categoryMode) {
+    val results = remember(keyword, selectedKinds, categoryMode) {
         if (keyword.isEmpty()) {
             emptyList()
         } else {
-            CardCatalog.search(keyword, effectiveKinds, byCategory = categoryMode)
+            CardCatalog.search(keyword, selectedKinds, byCategory = categoryMode)
         }
     }
 
-    val sections = remember(categoryMode, effectiveKinds) {
-        if (categoryMode) CardCatalog.categorySectionsOf(effectiveKinds) else CardCatalog.sectionsOf(effectiveKinds)
+    val sections = remember(categoryMode, selectedKinds) {
+        if (categoryMode) CardCatalog.categorySectionsOf(selectedKinds) else CardCatalog.sectionsOf(selectedKinds)
     }
     val labels = remember(sections) { sections.map { it.label } }
     // 每个分节在 LazyColumn 里的起始项下标（下标 0 是概览行）：拼音模式没有分节标题，
@@ -239,7 +237,7 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
     //
     // 首次组合必须跳过：切到别的一级页再回来时，列表位置由 rememberSaveable 恢复，
     // 而 LaunchedEffect 也会重新跑一遍，不跳过就会把刚恢复的位置配着的顶栏冲成展开态。
-    val catalogKey = effectiveKinds to categoryMode
+    val catalogKey = selectedKinds to categoryMode
     val lastCatalogKey = remember { mutableStateOf(catalogKey) }
     LaunchedEffect(catalogKey) {
         if (lastCatalogKey.value == catalogKey) return@LaunchedEffect
@@ -277,7 +275,8 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
         )
     }
 
-    // 类别模式的目录菜单：每个所属分类一项，点击跳转到对应分节的 SmallTitle。
+    // 类别模式的目录菜单：按当前筛选后的分类分节生成，每个所属分类一项，
+    // 点击跳转到对应分节的 SmallTitle。
     val catalogMenu = remember(sections, sectionItemIndices) {
         if (sections.isEmpty()) {
             emptyList()
@@ -306,6 +305,18 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
         // 模糊带与按钮浮起按列表真实位置现算，不依赖 miuix 被手势改写的 contentOffset。
         contentScroll = topBarSync,
         actions = {
+            // 类型可多选，点某项不收起菜单；点空白处或再点图标才收起。
+            AppIconDropdownMenu(
+                entries = filterMenu,
+                collapseOnSelection = false,
+            ) {
+                AppTopBarIcon(
+                    base = AppIcons.Filter,
+                    glass = AppIcons.GlassFilter,
+                    contentDescription = "筛选卡片类型",
+                )
+            }
+            // 类别模式在筛选按钮右侧追加目录按钮；目录只列当前筛选后仍有卡片的分类。
             if (categoryMode) {
                 AppIconDropdownMenu(
                     entries = catalogMenu,
@@ -316,18 +327,6 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
                         base = AppIcons.ListView,
                         glass = AppIcons.GlassListView,
                         contentDescription = "目录",
-                    )
-                }
-            } else {
-                // 类型可多选，点某项不收起菜单；点空白处或再点图标才收起。
-                AppIconDropdownMenu(
-                    entries = filterMenu,
-                    collapseOnSelection = false,
-                ) {
-                    AppTopBarIcon(
-                        base = AppIcons.Filter,
-                        glass = AppIcons.GlassFilter,
-                        contentDescription = "筛选卡片类型",
                     )
                 }
             }
@@ -417,7 +416,7 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
                     }
                     // 索引条、顶栏同步与 fling 判定只认当前这一列。
                     SideEffect {
-                        if (kinds == effectiveKinds && byCategory == categoryMode) {
+                        if (kinds == selectedKinds && byCategory == categoryMode) {
                             activeCatalogListState = columnState
                         }
                     }
