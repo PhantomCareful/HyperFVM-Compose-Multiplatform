@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -52,16 +53,19 @@ private const val PrefetchWindow = 4
 private val PlaybackEpochNanos = System.nanoTime()
 
 /**
- * 防御卡形态大图 / 武器子弹样式的动态图。
+ * 防御卡形态大图 / 武器外显动态图。
  *
  * 数据与后台渲染由 [CardAnimations] 负责，本组件只做三件事：
  * - 加载中在图片原位置居中显示 [CircularProgressIndicator] 占位；
  * - 就绪后按 SWF 帧率循环播放，每帧按归一化位置贴到所有帧共用的公共画布上，
  *   公共画布按 Fit 居中铺进可用区域；
- * - 下载 / 渲染失败时回退到 [PackImage] 显示的静态大图；[staticImageId] 为 null（子弹动图
+ * - 下载 / 渲染失败时回退到 [PackImage] 显示的静态大图；[staticImageId] 为 null（武器动态图
  *   没有对应的静态图）时保持空白占位。
  *
  * 帧解码全部在后台线程完成，加载与解码期间不阻塞界面，页面转场不受影响。
+ *
+ * [blendMode] 为 [BlendMode.Plus] 时按加色混合到卡片底色上，对应游戏里添加了
+ * `blendMode = BlendMode.ADD` 的特效（如诸神之盾光球层，SWF 里的黑色占位底在加色下透明）。
  */
 @Composable
 internal fun AnimatedCardImage(
@@ -69,6 +73,7 @@ internal fun AnimatedCardImage(
     staticImageId: String? = null,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
+    blendMode: BlendMode = BlendMode.SrcOver,
 ) {
     val env = LocalAppEnv.current
     val packVersion by PackImages.version.collectAsState()
@@ -92,6 +97,7 @@ internal fun AnimatedCardImage(
                 staticImageId = staticImageId,
                 contentDescription = contentDescription,
                 modifier = modifier,
+                blendMode = blendMode,
             )
         }
         CardAnimState.Unavailable -> {
@@ -104,7 +110,7 @@ internal fun AnimatedCardImage(
     }
 }
 
-/** 动图不可用时的回退：有静态图就用 [PackImage]，没有（子弹动图）时保持空白占位。 */
+/** 动图不可用时的回退：有静态图就用 [PackImage]，没有（武器动态图）时保持空白占位。 */
 @Composable
 private fun StaticAnimFallback(
     staticImageId: String?,
@@ -134,6 +140,7 @@ internal fun AnimatedCardPoster(
     staticImageId: String? = null,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
+    blendMode: BlendMode = BlendMode.SrcOver,
 ) {
     if (poster == null) {
         StaticAnimFallback(
@@ -148,6 +155,7 @@ internal fun AnimatedCardPoster(
             animation = poster.animation,
             frameBox = poster.frameBox,
             bitmap = poster.bitmap,
+            blendMode = blendMode,
         )
     }
 }
@@ -188,6 +196,7 @@ private fun AnimatedFramePlayer(
     staticImageId: String?,
     contentDescription: String?,
     modifier: Modifier,
+    blendMode: BlendMode,
 ) {
     val foreground = rememberAppInForeground()
     // 同一时间轴上动画版本更新时保留旧画面，等新版本首帧解码好再替换
@@ -261,7 +270,12 @@ private fun AnimatedFramePlayer(
     Canvas(modifier = modifier) {
         val bitmap = current.bitmap ?: return@Canvas
         val box = frameBox ?: return@Canvas
-        drawAnimationFrame(animation = current.animation, frameBox = box, bitmap = bitmap)
+        drawAnimationFrame(
+            animation = current.animation,
+            frameBox = box,
+            bitmap = bitmap,
+            blendMode = blendMode,
+        )
     }
 }
 
@@ -273,6 +287,7 @@ private fun DrawScope.drawAnimationFrame(
     animation: CardAnimation,
     frameBox: FrameBox,
     bitmap: ImageBitmap,
+    blendMode: BlendMode,
 ) {
     val canvasWidth = size.width
     val canvasHeight = size.height
@@ -296,6 +311,7 @@ private fun DrawScope.drawAnimationFrame(
             srcSize = IntSize(bitmap.width, bitmap.height),
             dstOffset = IntOffset.Zero,
             dstSize = IntSize(bitmap.width, bitmap.height),
+            blendMode = blendMode,
             filterQuality = FilterQuality.Medium,
         )
     }

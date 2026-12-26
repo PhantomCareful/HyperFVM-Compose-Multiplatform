@@ -76,7 +76,6 @@ import com.careful.hyperfvm.compose.screen.cardDetail.StatStarCell
 import com.careful.hyperfvm.compose.screen.cardDetail.StatTableRowHeight
 import com.careful.hyperfvm.compose.screen.cardDetail.StatValueCell
 import com.careful.hyperfvm.compose.screen.cardDetail.StatsSidePadding
-import com.careful.hyperfvm.compose.screen.cardDetail.rememberStatAutoSize
 import com.careful.hyperfvm.compose.screen.cardDetail.rememberStatCellWidth
 import com.careful.hyperfvm.compose.screen.cardDetail.useRowDirectionTable
 import com.careful.hyperfvm.compose.ui.AppBottomBar
@@ -123,12 +122,13 @@ internal const val WeaponLevelHeader = "等级"
 /** 等级列：无宝石基准 + 0~15 级（共 17 格），0~15 级画防御卡星级数据表同款星级图。 */
 internal val WeaponLevelLabels: List<String> = listOf("无宝石") + (0..15).map { it.toString() }
 
-/** 手机竖屏表头里宝石图与数据名的间距，以及标题行占的高度。 */
+/**
+ * 手机竖屏表头里宝石图与数据名的间距，以及标题行占的高度：
+ * 单行标题 30dp，带 `\n` 限定说明的两行标题 40dp（放得下 title4 与 body2 两行）。
+ */
 private val WeaponStatHeaderGap = 2.dp
 private val WeaponStatHeaderTitleHeight = 30.dp
-
-/** 手机竖屏表头「宝石图在上、数据名在下」的总高度：宝石图 44dp + 间距 + 标题行。 */
-private val WeaponStatHeaderHeight = WeaponGemImageSize + WeaponStatHeaderGap + WeaponStatHeaderTitleHeight
+private val WeaponStatHeaderTitleTwoLineHeight = 40.dp
 
 /**
  * 宽屏转置表行头行首的宝石图与数据名间距。
@@ -182,7 +182,7 @@ private fun WeaponDetailTab.bottomBarItem(): AppBottomBarItem = when (this) {
  * 单把武器的数据详情页。
  *
  * 布局参照防御卡详情页：顶栏固定小标题，底栏切成「基本资料」与「各种数据」两版块，
- * 收录了外显数据的武器（海神镖枪 / 海神镖枪-7周年版）再补一个「外观&子弹」版块。
+ * 收录了外显数据的武器（四把主武器与诸神之盾 / 主宰之盾 / 荆棘玫瑰 / 国王披萨盾）再补一个「外观&子弹」版块。
  * 内容从静态的 [WeaponGemData] 按武器图 id 取，目录页点卡时只把这张图传进来；
  * 还没收录详情的武器显示一句居中提示。
  *
@@ -192,14 +192,14 @@ private fun WeaponDetailTab.bottomBarItem(): AppBottomBarItem = when (this) {
  * 数据名在下）吸顶停在顶栏下方；宽屏整表转置、行头行首是宝石图。表下方是「附加说明」，
  * 每颗宝石一张卡：手机竖屏单列，宽屏双列瀑布流；宝石 11~15 级这类没有数据的格画
  * 数据包里的占位图 `card_data_x`（[WeaponMissingDataImage]），不写横杠。
- * 「外观&子弹」见 [WeaponAppearanceTab]：变身外观的静态图与子弹样式的动态图。
- * 右上角导出按钮把「基本资料 / 各种数据」（有外显数据时连同下方的「变身外观 / 子弹样式」）
+ * 「外观&子弹」见 [WeaponAppearanceTab]：变身外观的静态图与各节动态图（单层或按舞台叠加）。
+ * 右上角导出按钮把「基本资料 / 各种数据」（有外显数据时连同下方的「变身外观」与动态图各节）
  * 离屏渲染成一张长图（见 [exportWeaponImage]）。
  */
 @Composable
 internal fun WeaponDetailScreen(image: String, onBack: () -> Unit) {
     val detail = remember(image) { WeaponGemData.detailOf(image) }
-    // 外显数据只有四把武器有（两把海神镖枪 / 宙斯神弩 / 星之神杖）；没有时底栏不加第三项，翻页也停在两项。
+    // 外显数据目前收录了四把主武器与四把副武器（见 WeaponAppearanceData）；没有时底栏不加第三项，翻页也停在两项。
     val appearance = remember(image) { WeaponAppearanceData.appearanceOf(image) }
     val tabs = remember(appearance) {
         if (appearance != null) BaseWeaponDetailTabs + WeaponDetailTab.Appearance else BaseWeaponDetailTabs
@@ -216,12 +216,12 @@ internal fun WeaponDetailScreen(image: String, onBack: () -> Unit) {
     var exportBusy by remember(image) { mutableStateOf(false) }
     var exportItem by remember(image) { mutableStateOf<DataImageViewerItem?>(null) }
     var showExportActions by remember(image) { mutableStateOf(false) }
-    // 退出页面后这些图不再显示：释放数据包图片缓存与子弹动图的帧内存缓存，
+    // 退出页面后这些图不再显示：释放数据包图片缓存与动态图的帧内存缓存，
     // 磁盘上的图片 / 渲染结果保留，下次进入按需重新解码。
     DisposableEffect(image) {
         onDispose {
             PackImages.clearCache()
-            appearance?.let { CardAnimations.release(it.bullets.map { bullet -> bullet.animationId }) }
+            appearance?.let { CardAnimations.release(it.animationIds) }
         }
     }
     // 导出图「各种数据」列宽由数值实测决定：17 个等级列横排时按最长数值撑宽。
@@ -678,6 +678,8 @@ private fun WeaponStatsStickyHeader(
 @Composable
 private fun WeaponStatsHeaderRow(stats: List<WeaponStatRow>, scrollState: ScrollState) {
     val (levelWidth, cellWidth) = rememberWeaponStatsColumnWidths(stats)
+    val titleHeight = weaponStatHeaderTitleHeight(stats)
+    val headerHeight = weaponStatHeaderHeight(titleHeight)
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
@@ -689,13 +691,13 @@ private fun WeaponStatsHeaderRow(stats: List<WeaponStatRow>, scrollState: Scroll
             Box(
                 modifier = Modifier
                     .width(levelWidth)
-                    .height(WeaponStatHeaderHeight),
+                    .height(headerHeight),
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 StatHeaderText(
                     text = WeaponLevelHeader,
                     modifier = Modifier.fillMaxWidth(),
-                    height = WeaponStatHeaderTitleHeight,
+                    height = titleHeight,
                 )
             }
             StatHorizontalScroll(
@@ -703,7 +705,11 @@ private fun WeaponStatsHeaderRow(stats: List<WeaponStatRow>, scrollState: Scroll
                 modifier = Modifier.width(dataWidth),
             ) {
                 stats.forEach { row ->
-                    WeaponStatHeader(row = row, modifier = Modifier.width(cellWidth))
+                    WeaponStatHeader(
+                        row = row,
+                        titleHeight = titleHeight,
+                        modifier = Modifier.width(cellWidth),
+                    )
                 }
             }
         }
@@ -762,13 +768,14 @@ private fun WeaponStatsBody(stats: List<WeaponStatRow>, scrollState: ScrollState
 
 /**
  * 手机竖屏表的左列「等级」列宽与每条数据列的列宽：左列只量「无宝石」（0~15 级画星级图），
- * 数据列按各数据名 / 数值实测。表头与表体各算一次，输入相同结果必然相同，左右两列才对得齐。
+ * 数据列按各数据名的每一行 / 数值实测（两行标题拆开各量各的，不把两行拼成一串长文）。
+ * 表头与表体各算一次，输入相同结果必然相同，左右两列才对得齐。
  */
 @Composable
 private fun rememberWeaponStatsColumnWidths(stats: List<WeaponStatRow>): Pair<Dp, Dp> {
     val levelWidth = rememberStatCellWidth(labels = listOf(WeaponLevelLabels.first()), values = emptyList())
     val cellWidth = rememberStatCellWidth(
-        labels = stats.map { it.title },
+        labels = weaponStatTitleLines(stats),
         // 缺数据格改画占位图，不参与文字测宽。
         values = stats.flatMap { row -> row.values.filter { it != WeaponGemData.MissingValue } },
     )
@@ -909,13 +916,44 @@ private fun WeaponStatsTable(stats: List<WeaponStatRow>) {
 }
 
 /**
+ * 数据行标题的主标题与副标题：源头数据表里用 `\n` 分隔，副标题写内圈 / 外圈 / 单方向这类限定。
+ */
+private class WeaponStatTitle(val main: String, val detail: String)
+
+/** 把数据行标题按 `\n` 拆成主标题与副标题；没有副标题时 [WeaponStatTitle.detail] 为空串。 */
+private fun splitWeaponStatTitle(title: String): WeaponStatTitle {
+    val lines = title.split('\n', limit = 2)
+    return WeaponStatTitle(main = lines[0], detail = lines.getOrElse(1) { "" }.trim())
+}
+
+/** 数据名的每一行（主标题与 `\n` 之后的限定说明分开）：列宽按每一行分别量，不把两行拼成一串长文。 */
+private fun weaponStatTitleLines(stats: List<WeaponStatRow>): List<String> =
+    stats.flatMap { row ->
+        val title = splitWeaponStatTitle(row.title)
+        listOf(title.main, title.detail)
+    }.filter { it.isNotEmpty() }
+
+/**
+ * 手机竖屏表头的标题行高度：任一条数据名分两行写时整张表一起加高，
+ * 各列宝石图与标题才逐列对齐；没有两行标题时保持单行高度。
+ */
+private fun weaponStatHeaderTitleHeight(stats: List<WeaponStatRow>): Dp =
+    if (stats.any { it.title.contains('\n') }) WeaponStatHeaderTitleTwoLineHeight else WeaponStatHeaderTitleHeight
+
+/** 手机竖屏表头「宝石图在上、数据名在下」的总高度：宝石图 44dp + 间距 + 标题行。 */
+private fun weaponStatHeaderHeight(titleHeight: Dp): Dp =
+    WeaponGemImageSize + WeaponStatHeaderGap + titleHeight
+
+/**
  * 手机竖屏的表头格：宝石图在上、数据名在下，整格与同一行的等级格等高。
- * 表头文字不换行，放不下时按阶梯字号缩字（与数据表的其它表头同一口径）。
+ * 数据名用 `\n` 分两行时，上行主标题、下行小一号的限定说明（与防御卡数据表同一个
+ * [StatHeaderText] 口径）；每行都不换行，放不下时按阶梯字号缩字。
  */
 @Composable
-private fun WeaponStatHeader(row: WeaponStatRow, modifier: Modifier = Modifier) {
+private fun WeaponStatHeader(row: WeaponStatRow, titleHeight: Dp, modifier: Modifier = Modifier) {
+    val title = remember(row.title) { splitWeaponStatTitle(row.title) }
     Box(
-        modifier = modifier.height(WeaponStatHeaderHeight),
+        modifier = modifier.height(weaponStatHeaderHeight(titleHeight)),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -929,15 +967,11 @@ private fun WeaponStatHeader(row: WeaponStatRow, modifier: Modifier = Modifier) 
                 contentScale = ContentScale.Fit,
             )
             Spacer(modifier = Modifier.height(WeaponStatHeaderGap))
-            Text(
-                text = row.title,
-                fontSize = MiuixTheme.textStyles.title4.fontSize,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                autoSize = rememberStatAutoSize(),
+            StatHeaderText(
+                text = title.main,
+                modifier = Modifier.fillMaxWidth(),
+                height = titleHeight,
+                detail = title.detail,
             )
         }
     }
@@ -945,6 +979,7 @@ private fun WeaponStatHeader(row: WeaponStatRow, modifier: Modifier = Modifier) 
 
 /**
  * 量宽屏转置表行头列的内容宽度：左右留白 + 宝石图 + 间距 + 最长数据名的自然宽度。
+ * 数据名用 `\n` 分两行时按主标题（title4 Medium）与副标题（body2 Normal）分别量宽，取较宽的一行。
  *
  * [density] 决定测宽时的字号缩放口径：页面传当前密度，导出图传 1x 基准密度，
  * 与导出图自身「固定 3x、不随系统字体缩放」的口径一致。
@@ -953,17 +988,20 @@ internal fun measureWeaponRowHeaderWidth(
     labels: List<String>,
     textMeasurer: TextMeasurer,
     fontSize: TextUnit,
+    detailFontSize: TextUnit,
     density: Density,
 ): Dp {
     val style = TextStyle(fontSize = fontSize, fontWeight = FontWeight.Medium)
-    val widest = labels.maxOfOrNull { text ->
-        textMeasurer.measure(
-            text = text,
-            style = style,
-            maxLines = 1,
-            softWrap = false,
-            density = density,
-        ).size.width
+    val detailStyle = TextStyle(fontSize = detailFontSize, fontWeight = FontWeight.Normal)
+    val widest = labels.maxOfOrNull { label ->
+        val title = splitWeaponStatTitle(label)
+        val mainWidth = measureWeaponRowHeaderLine(title.main, style, textMeasurer, density)
+        val detailWidth = if (title.detail.isEmpty()) {
+            0
+        } else {
+            measureWeaponRowHeaderLine(title.detail, detailStyle, textMeasurer, density)
+        }
+        maxOf(mainWidth, detailWidth)
     } ?: 0
     return WeaponRowHeaderSidePadding * 2 +
         WeaponGemImageSize +
@@ -972,24 +1010,41 @@ internal fun measureWeaponRowHeaderWidth(
         WeaponRowHeaderTextSlack
 }
 
+/** 量行头标题的一行：按传入的字号 / 字重量单行自然宽度，不换行。 */
+private fun measureWeaponRowHeaderLine(
+    text: String,
+    style: TextStyle,
+    textMeasurer: TextMeasurer,
+    density: Density,
+): Int = textMeasurer.measure(
+    text = text,
+    style = style,
+    maxLines = 1,
+    softWrap = false,
+    density = density,
+).size.width
+
 /** 页面宽屏转置表按当前密度量行头列宽。 */
 @Composable
 internal fun rememberWeaponRowHeaderWidth(stats: List<WeaponStatRow>): Dp {
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val fontSize = MiuixTheme.textStyles.title4.fontSize
+    val detailFontSize = MiuixTheme.textStyles.body2.fontSize
     val labels = remember(stats) { stats.map { it.title } }
-    return remember(labels, density, fontSize) {
-        measureWeaponRowHeaderWidth(labels, textMeasurer, fontSize, density)
+    return remember(labels, density, fontSize, detailFontSize) {
+        measureWeaponRowHeaderWidth(labels, textMeasurer, fontSize, detailFontSize, density)
     }
 }
 
 /**
  * 宽屏转置表的行头：宝石图在左、数据名在右，整组靠左对齐，列宽左右留白对称、紧贴最长数据名，
  * 裸排在页面底色上，高度与右侧数值格同高，逐行对齐。导出图的宽表行头也复用这一格。
+ * 数据名用 `\n` 分两行时，上行主标题、下行限定说明，两行都靠左与宝石图同一列。
  */
 @Composable
 internal fun WeaponStatRowHeader(row: WeaponStatRow, modifier: Modifier = Modifier) {
+    val title = remember(row.title) { splitWeaponStatTitle(row.title) }
     Row(
         modifier = modifier
             .height(WeaponTableRowHeight)
@@ -1003,16 +1058,12 @@ internal fun WeaponStatRowHeader(row: WeaponStatRow, modifier: Modifier = Modifi
             contentScale = ContentScale.Fit,
         )
         Spacer(modifier = Modifier.width(WeaponRowHeaderImageGap))
-        Text(
-            text = row.title,
+        StatHeaderText(
+            text = title.main,
             modifier = Modifier.weight(1f, fill = false),
-            fontSize = MiuixTheme.textStyles.title4.fontSize,
-            fontWeight = FontWeight.Medium,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            height = WeaponTableRowHeight,
+            detail = title.detail,
             textAlign = TextAlign.Start,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            autoSize = rememberStatAutoSize(),
         )
     }
 }

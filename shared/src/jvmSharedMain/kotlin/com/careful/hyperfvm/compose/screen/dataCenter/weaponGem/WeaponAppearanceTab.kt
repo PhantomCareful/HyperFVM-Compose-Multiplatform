@@ -24,22 +24,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.LineSectionTitle
 import com.careful.hyperfvm.compose.component.image.AnimatedCardImage
 import com.careful.hyperfvm.compose.data.catalog.CatalogImages
 import com.careful.hyperfvm.compose.data.catalog.CatalogRepository
+import com.careful.hyperfvm.compose.data.weaponGem.WeaponAnimLayer
+import com.careful.hyperfvm.compose.data.weaponGem.WeaponAnimStyle
 import com.careful.hyperfvm.compose.data.weaponGem.WeaponAppearance
 import com.careful.hyperfvm.compose.data.weaponGem.WeaponAppearanceSet
-import com.careful.hyperfvm.compose.data.weaponGem.WeaponBulletStyle
 import com.careful.hyperfvm.compose.data.weaponGem.starRangeText
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.isWideGridLayout
 import com.careful.hyperfvm.compose.ui.naturalGridLayout
+import kotlin.math.min
+import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -47,13 +53,13 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
 /** 网格列间距、卡片之间与页面左右两侧的间距：与婚礼页同一套节奏。 */
 internal val GridSpacing = 12.dp
 
-/** 卡片内容的内缩：外观卡里的图片与子弹卡里的动图都按 6dp 贴边。 */
+/** 卡片内容的内缩：外观卡里的图片与动态图卡里的画面都按 6dp 贴边。 */
 private val CardInset = 6.dp
 
 /** 外观卡内男女两张预览图之间的间距：与婚礼页一致。 */
 private val AppearanceCardImageGap = 4.dp
 
-/** 手机竖屏的固定列数：变身外观与子弹样式都每行两个。 */
+/** 手机竖屏的固定列数：变身外观与动态图各节都每行两个。 */
 private const val PortraitColumns = 2
 
 /** 预览图的宽高比（142×184），图片按它占位。 */
@@ -63,10 +69,10 @@ private const val AppearanceImageAspect = 142f / 184f
 internal val AppearanceCardNaturalWidth = 300.dp
 
 /**
- * 宽屏下一张子弹卡按自然尺寸展示的宽度：120dp 动图 + 两侧各 6dp 卡片内缩，
+ * 宽屏下一张动态图卡按自然尺寸展示的宽度：120dp 动图 + 两侧各 6dp 卡片内缩，
  * 再多留一段让 14sp 的「魔影圣衣（10-15）」「天神之影（0-5）」这类标题保持单行。
  */
-internal val BulletCardNaturalWidth = 180.dp
+internal val AnimCardNaturalWidth = 180.dp
 
 /** 卡片圆角，与婚礼页的预览卡一致。 */
 private val CardCornerRadius = 16.dp
@@ -77,24 +83,27 @@ private val CardCornerRadius = 16.dp
  */
 private val CellTitleMargin = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
 
-/** 两个分节标题的上下留白。 */
+/** 各分节标题的上下留白。 */
 internal val AppearanceTitleVerticalPadding = 8.dp
 
-/** 变身外观与子弹样式两节之间的间距。 */
+/** 相邻两节（变身外观与动态图各组）之间的间距。 */
 internal val AppearanceSectionGap = 12.dp
 
-/** 子弹动图的固定展示尺寸：120dp 见方，各档子弹统一按此方框 Fit 居中。 */
-internal val WeaponBulletAnimSize = 120.dp
+/** 动态图的固定展示尺寸：120dp 见方，单层样式统一按此方框 Fit 居中，叠加样式在框内按舞台比例摆放。 */
+internal val WeaponAnimSize = 120.dp
 
 /**
- * 「外观&子弹」版块（海神镖枪 / 7 周年版 / 宙斯神弩 / 星之神杖有数据，其余武器不显示）。
+ * 「外观&子弹」版块（四把主武器与诸神之盾 / 主宰之盾 / 荆棘玫瑰 / 国王披萨盾有数据，其余武器不显示）。
  *
- * 自上而下两节，分节标题都是带两侧细线的 [LineSectionTitle]：
+ * 自上而下分节，分节标题都是带两侧细线的 [LineSectionTitle]：
  * 1. 「--变身外观--」：每行两张卡（宽屏按自然宽度多列，卡宽 300dp），卡上方写
  *    「魔影圣衣（0-5）」这类 SmallTitle（单星档写作「天神之影（15）」）；卡内左右并排男女两套外观，
- *    布局与婚礼页的套装卡一致。
- * 2. 「--子弹样式--」：与变身外观同一套网格结构，每张卡上方写「无宝石 / 魔影圣衣（0-5）」，
- *    卡内居中展示 120dp 见方的子弹动图；手机竖屏每行两张，宽屏按自然宽度动态多列。
+ *    布局与婚礼页的套装卡一致。副武器没有变身外观，这一节不出现。
+ * 2. 动态图各组（主武器的「子弹样式」、诸神之盾与主宰之盾的「光球样式 / 阵法外观」、
+ *    荆棘玫瑰的「子弹模型 / 阵法外观」、国王披萨盾的「阵法外观」等）：与变身外观同一套网格结构，
+ *    每张卡上方写样式名（允许 `\n` 两行，如诸神之盾的「集齐前3个宝石 / 且总等级为0-23」），
+ *    卡内居中展示 120dp 见方的动态图，多层样式（诸神之盾光球 = 底环 + 顶光）在框内按舞台叠加；
+ *    手机竖屏每行两张，宽屏按自然宽度动态多列。
  */
 @Composable
 internal fun WeaponAppearanceTab(appearance: WeaponAppearance, padding: PaddingValues) {
@@ -111,10 +120,10 @@ internal fun WeaponAppearanceTab(appearance: WeaponAppearance, padding: PaddingV
         } else {
             null
         }
-        val bulletLayout = if (wide) {
+        val animLayout = if (wide) {
             naturalGridLayout(
                 availableWidth = maxWidth,
-                cardWidth = BulletCardNaturalWidth,
+                cardWidth = AnimCardNaturalWidth,
                 spacing = GridSpacing,
                 minGutter = GridSpacing,
             )
@@ -123,8 +132,10 @@ internal fun WeaponAppearanceTab(appearance: WeaponAppearance, padding: PaddingV
         }
         val appearanceColumns = appearanceLayout?.columns ?: PortraitColumns
         val appearanceGutter = appearanceLayout?.sideGutter ?: GridSpacing
-        val bulletColumns = bulletLayout?.columns ?: PortraitColumns
-        val bulletGutter = bulletLayout?.sideGutter ?: GridSpacing
+        val animColumns = animLayout?.columns ?: PortraitColumns
+        val animGutter = animLayout?.sideGutter ?: GridSpacing
+        // 最后一节不再加底部间距：列表自身的 contentPadding 已经留了底部空白。
+        val lastSectionIndex = appearance.sections.lastIndex
         LazyColumn(
             // 铺满内容区：内容不满一屏时空白处的手势也能进列表，顶栏折叠与回弹才会响应。
             modifier = Modifier.fillMaxSize(),
@@ -150,19 +161,24 @@ internal fun WeaponAppearanceTab(appearance: WeaponAppearance, padding: PaddingV
                     )
                 }
             }
-            if (appearance.bullets.isNotEmpty()) {
-                item(key = "bulletTitle") {
+            appearance.sections.forEachIndexed { index, section ->
+                item(key = "sectionTitle-$index") {
                     LineSectionTitle(
-                        text = "子弹样式",
-                        horizontalPadding = bulletGutter,
+                        text = section.title,
+                        horizontalPadding = animGutter,
                         verticalPadding = AppearanceTitleVerticalPadding,
                     )
                 }
-                item(key = "bulletGrid") {
-                    BulletStyleGrid(
-                        bullets = appearance.bullets,
-                        columns = bulletColumns,
-                        sideGutter = bulletGutter,
+                item(key = "sectionGrid-$index") {
+                    WeaponAnimGrid(
+                        styles = section.styles,
+                        columns = animColumns,
+                        sideGutter = animGutter,
+                        modifier = if (index != lastSectionIndex) {
+                            Modifier.padding(bottom = AppearanceSectionGap)
+                        } else {
+                            Modifier
+                        },
                     )
                 }
             }
@@ -172,7 +188,7 @@ internal fun WeaponAppearanceTab(appearance: WeaponAppearance, padding: PaddingV
 
 /**
  * 等宽单元格网格：每行 [columns] 个，逐行平分宽度，最后一行不足时右侧补空位。
- * 变身外观与子弹样式共用这一套排布，行距与列距都是 [GridSpacing]。
+ * 变身外观与动态图各节共用这一套排布，行距与列距都是 [GridSpacing]。
  */
 @Composable
 internal fun CellGrid(
@@ -287,20 +303,20 @@ private fun AppearanceImage(
     }
 }
 
-/** 子弹样式网格：与变身外观同一套排布，每张卡上方写样式名，卡内居中放 120dp 动图。 */
+/** 动态图网格：与变身外观同一套排布，每张卡上方写样式名，卡内居中放动态图（单层或叠加舞台）。 */
 @Composable
-private fun BulletStyleGrid(
-    bullets: List<WeaponBulletStyle>,
+private fun WeaponAnimGrid(
+    styles: List<WeaponAnimStyle>,
     columns: Int,
     sideGutter: Dp,
     modifier: Modifier = Modifier,
 ) {
-    CellGrid(itemCount = bullets.size, columns = columns, sideGutter = sideGutter, modifier = modifier) { index, cellModifier ->
-        BulletStyleCell(bullet = bullets[index], modifier = cellModifier)
+    CellGrid(itemCount = styles.size, columns = columns, sideGutter = sideGutter, modifier = modifier) { index, cellModifier ->
+        WeaponAnimCell(style = styles[index], modifier = cellModifier)
     }
 }
 
-/** 卡片上方的居中 SmallTitle：两节共用，只负责把标题水平居中。 */
+/** 卡片上方的居中 SmallTitle：各节共用，只负责把标题水平居中（允许 `\n` 两行）。 */
 @Composable
 private fun CellTitle(text: String) {
     Box(
@@ -311,28 +327,30 @@ private fun CellTitle(text: String) {
     }
 }
 
-/** 一种子弹样式：标题在卡片外居中，卡片内固定 120dp 高的方框里居中放动图；按 [WeaponBulletStyle.sizeScale] 只缩动图，卡片尺寸与其它档一致。 */
+/** 一种动态图样式：标题在卡片外居中，卡片内固定 120dp 高的方框里居中放动图。 */
 @Composable
-private fun BulletStyleCell(
-    bullet: WeaponBulletStyle,
+private fun WeaponAnimCell(
+    style: WeaponAnimStyle,
     modifier: Modifier = Modifier,
 ) {
-    WeaponBulletCard(label = bullet.label, modifier = modifier) {
-        AnimatedCardImage(
-            formId = bullet.animationId,
-            // 个别在画布里占比偏大的档位（如无宝石子弹）按 sizeScale 只缩动图，卡片尺寸不变。
-            modifier = Modifier.size(WeaponBulletAnimSize * bullet.sizeScale),
-            contentDescription = bullet.label,
-        )
+    WeaponAnimCard(label = style.label, modifier = modifier) {
+        WeaponAnimStyleFrame(style = style) { layer, frameModifier ->
+            AnimatedCardImage(
+                formId = layer.animationId,
+                modifier = frameModifier,
+                contentDescription = style.label,
+                blendMode = if (layer.additive) BlendMode.Plus else BlendMode.SrcOver,
+            )
+        }
     }
 }
 
 /**
- * 子弹卡外壳：上方居中标题（SmallTitle）+ 下方圆角卡，卡内是固定 120dp 高的方框，内容居中摆放。
+ * 动态图卡外壳：上方居中标题（SmallTitle）+ 下方圆角卡，卡内是固定 120dp 高的方框，内容居中摆放。
  * 页面在框里放 [AnimatedCardImage] 循环播放，导出图改放静态海报帧，卡片尺寸两边一致。
  */
 @Composable
-internal fun WeaponBulletCard(
+internal fun WeaponAnimCard(
     label: String,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
@@ -350,13 +368,78 @@ internal fun WeaponBulletCard(
             onClick = {},
         ) {
             Box(
-                // 固定按 120dp 占高：无宝石动图单独缩小后卡片高度仍与其它卡对齐。
+                // 固定按 120dp 占高：单层样式按 sizeScale 只缩动图，叠加样式按舞台比例占满方框。
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(WeaponBulletAnimSize),
+                    .height(WeaponAnimSize),
                 contentAlignment = Alignment.Center,
                 content = content,
             )
+        }
+    }
+}
+
+/**
+ * 一张动态图卡片里的画面：单层样式按 [WeaponAnimStyle.sizeScale] 在 120dp 方框内居中展示
+ * （让个别占比偏大的档位只缩动图、卡片尺寸不变），叠加样式铺满整框交给 [WeaponOverlayStage]。
+ * 页面与导出图共用，只换渲染方式：[content] 收到每一层的 [WeaponAnimLayer] 与应占的矩形修饰
+ * （由调用方按层的 `animationId` 取动图，并按 `additive` 决定是否加色混合）。
+ */
+@Composable
+internal fun WeaponAnimStyleFrame(
+    style: WeaponAnimStyle,
+    content: @Composable (layer: WeaponAnimLayer, modifier: Modifier) -> Unit,
+) {
+    if (style.isOverlay) {
+        WeaponOverlayStage(style = style, modifier = Modifier.fillMaxSize()) { layer, modifier ->
+            content(layer, modifier)
+        }
+    } else {
+        content(style.layers.first(), Modifier.size(WeaponAnimSize * style.sizeScale))
+    }
+}
+
+/**
+ * 多层动态图的叠加舞台：按 [WeaponAnimStyle.stageWidth] / [WeaponAnimStyle.stageHeight]
+ * （SWF 像素）等比例 Fit 进可用区域并居中，每一层再按自己的 left / top / width / height
+ * 摆成对应宽高比的矩形。层动图在 [AnimatedCardImage] / [AnimatedCardPoster] 里按公共画布
+ * Fit，容器宽高比与该层可见像素并集一致时画面恰好填满该矩形，叠起来就是游戏里的相对位置。
+ */
+@Composable
+internal fun WeaponOverlayStage(
+    style: WeaponAnimStyle,
+    modifier: Modifier = Modifier,
+    layer: @Composable (layer: WeaponAnimLayer, modifier: Modifier) -> Unit,
+) {
+    Layout(
+        modifier = modifier,
+        content = {
+            style.layers.forEach { item ->
+                layer(item, Modifier.fillMaxSize())
+            }
+        },
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val stageWidth = style.stageWidth
+        val stageHeight = style.stageHeight
+        if (width <= 0 || height <= 0 || stageWidth <= 0f || stageHeight <= 0f || measurables.size != style.layers.size) {
+            return@Layout layout(width, height) {}
+        }
+        val fit = min(width / stageWidth, height / stageHeight)
+        val originX = (width - stageWidth * fit) * 0.5f
+        val originY = (height - stageHeight * fit) * 0.5f
+        val placeables = style.layers.mapIndexed { index, item ->
+            val layerWidth = (item.width * fit).roundToInt().coerceAtLeast(1)
+            val layerHeight = (item.height * fit).roundToInt().coerceAtLeast(1)
+            measurables[index].measure(Constraints.fixed(layerWidth, layerHeight))
+        }
+        layout(width, height) {
+            style.layers.forEachIndexed { index, item ->
+                val x = (originX + item.left * fit).roundToInt()
+                val y = (originY + item.top * fit).roundToInt()
+                placeables[index].placeRelative(x, y)
+            }
         }
     }
 }

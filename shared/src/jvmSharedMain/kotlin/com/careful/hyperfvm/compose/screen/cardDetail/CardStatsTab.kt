@@ -1101,6 +1101,7 @@ internal fun rememberStatCellWidth(labels: List<String>, values: List<String>): 
  * 三行都不换行，放不下时各自按阶梯字号缩字；
  * [height] 要和同一张表的其它表头一致，否则列头高度不同、右侧逐行就不齐了；
  * 转置表里行首的数据名也用它画，传数据行高才能与右侧数值格逐行对齐。
+ * 默认整行居中；武器数据表的宽屏行头传 [TextAlign.Start]，文字靠左与宝石图同一列。
  */
 @Composable
 internal fun StatHeaderText(
@@ -1109,6 +1110,7 @@ internal fun StatHeaderText(
     height: Dp = StatTableHeaderHeight,
     detail: String = "",
     unit: String = "",
+    textAlign: TextAlign = TextAlign.Center,
 ) {
     Box(
         modifier = modifier.height(height),
@@ -1120,15 +1122,23 @@ internal fun StatHeaderText(
                 fontSize = MiuixTheme.textStyles.title4.fontSize,
                 fontWeight = FontWeight.Medium,
                 minFontSize = StatHeaderMinFontSize,
+                textAlign = textAlign,
             )
         } else {
             // 两 / 三行：上行是数据名，下面小一号、常规字重，写限定范围（形态 / 方向）与单位。
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                horizontalAlignment = when (textAlign) {
+                    TextAlign.Center -> Alignment.CenterHorizontally
+                    TextAlign.End -> Alignment.End
+                    else -> Alignment.Start
+                },
+            ) {
                 StatHeaderLine(
                     text = text,
                     fontSize = MiuixTheme.textStyles.title4.fontSize,
                     fontWeight = FontWeight.Medium,
                     minFontSize = StatHeaderMinFontSize,
+                    textAlign = textAlign,
                 )
                 if (detail.isNotEmpty()) {
                     StatHeaderLine(
@@ -1136,6 +1146,7 @@ internal fun StatHeaderText(
                         fontSize = MiuixTheme.textStyles.body2.fontSize,
                         fontWeight = FontWeight.Normal,
                         minFontSize = StatHeaderDetailMinFontSize,
+                        textAlign = textAlign,
                     )
                 }
                 if (unit.isNotEmpty()) {
@@ -1144,6 +1155,7 @@ internal fun StatHeaderText(
                         fontSize = MiuixTheme.textStyles.body2.fontSize,
                         fontWeight = FontWeight.Normal,
                         minFontSize = StatHeaderDetailMinFontSize,
+                        textAlign = textAlign,
                     )
                 }
             }
@@ -1151,20 +1163,21 @@ internal fun StatHeaderText(
     }
 }
 
-/** 表头的一行：单行居中，放不下时按 [minFontSize] 封底逐级缩字。 */
+/** 表头的一行：单行按 [textAlign] 对齐，放不下时按 [minFontSize] 封底逐级缩字。 */
 @Composable
 private fun StatHeaderLine(
     text: String,
     fontSize: TextUnit,
     fontWeight: FontWeight,
     minFontSize: TextUnit,
+    textAlign: TextAlign = TextAlign.Center,
 ) {
     Text(
         text = text,
         fontSize = fontSize,
         fontWeight = fontWeight,
         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        textAlign = TextAlign.Center,
+        textAlign = textAlign,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         autoSize = rememberStatAutoSize(maxFontSize = fontSize, minFontSize = minFontSize),

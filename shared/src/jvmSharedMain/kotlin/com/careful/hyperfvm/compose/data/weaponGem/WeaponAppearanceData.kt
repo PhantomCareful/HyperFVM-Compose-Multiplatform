@@ -1,7 +1,7 @@
 package com.careful.hyperfvm.compose.data.weaponGem
 
 /**
- * 武器外显数据（变身外观 + 子弹样式），按武器图 id 查。
+ * 武器外显数据（变身外观 + 若干组动态图），按武器图 id 查。
  *
  * 变身外观：静态图取道具表 `card_desc.xml` 里对应的套装条目（x14d02610 等），
  * 图床 0x14 档 142×184 直接展示，每套男女各一件：
@@ -10,18 +10,31 @@ package com.careful.hyperfvm.compose.data.weaponGem
  * - 星之神杖由星之焕 / 星之耀控制，两颗宝石各 0-8 / 9-14 / 15 星三档（道具表里叫
  *   星之焕变身1 / 2 / 3、星之耀变身1 / 2 / 3）。
  *
- * 子弹样式：来自《1.主武器.xlsx》的「子弹样式」行，不分男女；角色名都是 SWF 的 SymbolClass
+ * 动态图按分组（[WeaponAnimSection]）自上而下展示，不分男女；角色名都是 SWF 的 SymbolClass
  * 简单类名，动图由 CardAnimations 按 400% 比例渲染：
- * - 海神镖枪（x14120300）：无宝石走 0x010001.swf 的 TakoyakiFollowShotMovie，五档走
- *   0xF00001.swf 的 AvatarStarFishFollow*TransShotMovie；
- * - 海神镖枪-7周年版（x14120330）：无宝石走 0x010002.swf 的 Follow7ShotMovie，五档走
- *   0xF00001.swf 的 AvatarStarFish7Follow*TransShotMovie；
- * - 宙斯神弩（x14111800）：由天神之影控制，无宝石与 0-5 星共用 OneShot（拆成两张卡展示），
- *   之后 6-9 / 10-11 / 12-13 / 14-15 各一档，都走 0xF00001.swf 的 ZeusCrossbow*ShotMovie；
- * - 星之神杖（x14130200）：由星之闪控制，无宝石、0-5 / 6-10 / 11-14 / 15 各一档，
- *   都走 0xF00001.swf 的 AvatarStarStaff*ShotMovie。
+ * - 主武器的「子弹样式」来自《1.主武器.xlsx》的「子弹样式」行：
+ *   - 海神镖枪（x14120300）：无宝石走 0x010001.swf 的 TakoyakiFollowShotMovie，五档走
+ *     0xF00001.swf 的 AvatarStarFishFollow*TransShotMovie；
+ *   - 海神镖枪-7周年版（x14120330）：无宝石走 0x010002.swf 的 Follow7ShotMovie，五档走
+ *     0xF00001.swf 的 AvatarStarFish7Follow*TransShotMovie；
+ *   - 宙斯神弩（x14111800）：由天神之影控制，无宝石与 0-5 星共用 OneShot（拆成两张卡展示），
+ *     之后 6-9 / 10-11 / 12-13 / 14-15 各一档，都走 0xF00001.swf 的 ZeusCrossbow*ShotMovie；
+ *   - 星之神杖（x14130200）：由星之闪控制，无宝石、0-5 / 6-10 / 11-14 / 15 各一档，
+ *     都走 0xF00001.swf 的 AvatarStarStaff*ShotMovie。
+ * - 副武器的外显数据表里没写，从游戏 AS 与特效 SWF 里找出来：
+ *   - 诸神之盾（x14a10800）：「光球样式」3 档，由前 3 颗宝石（光能 / 撕裂 / 永恒之源）总等级
+ *     0-23 / 24-29 / 30-45 控制（生命之源不参与），游戏里 a_3927 把底环（Bottom）与顶光（Top）
+ *     两层特效叠在 60×64 格子里，这里按内容包围盒舞台换算相对位置叠加展示；两层在游戏里都是
+ *     `BlendMode.ADD` 加色混合，这里给层标了 additive；「阵法外观」撕裂之源 / 永恒之源 / 生命之源
+ *     各一档（均不分星级），走 0x030001.swf 的对应 SourceOf*SkillEffectMovie；
+ *   - 主宰之盾（x14a10900）：「光球样式」神佑之眼 + 「阵法外观」神护之眼 / 神忌之眼（均不分档），
+ *     都走 0x030001.swf 的 masterShield 特效符号（神圣之眼未收录）；
+ *   - 荆棘玫瑰（x14a20400）：「子弹模型」荆棘之刺 0-8 / 9-12 / 13-15（走 0x030001.swf）；
+ *     「阵法外观」玫瑰之护 / 玫瑰之心各 0-8 / 9-14 / 15 + 狡诈伪装 0-8 / 9-13 / 14-15
+ *     （走 0x040001.swf 的 ThornRoseShield 特效符号）；
+ *   - 国王披萨盾（x14a20200）：「阵法外观」泡椒宝石 0-14 星 3×3、15 星 5×5（走 0x030001.swf）。
  *
- * 目前只有这四把武器有外显，其余武器不显示「外观&子弹」版块。
+ * 目前收录了这八把武器（四把主武器 + 四把副武器）的外显，其余武器不显示「外观&子弹」版块。
  */
 internal object WeaponAppearanceData {
 
@@ -57,78 +70,78 @@ internal object WeaponAppearanceData {
         ),
     )
 
-    /** 子弹样式的文字：「宝石名（起-止）」，单星档只写一个星级。 */
-    private fun gemBulletLabel(gem: String, startStar: Int, endStar: Int): String =
+    /** 动态图档位的文字：「宝石名（起-止）」，单星档只写一个星级。 */
+    private fun gemStyleLabel(gem: String, startStar: Int, endStar: Int): String =
         "$gem（${starRangeText(startStar, endStar)}）"
 
-    /** 无宝石子弹没有爆炸特效，弹体在画布里占比偏大，展示时单独缩小一档。 */
-    private const val NoGemBulletScale = 0.55f
+    /** 没有范围 / 爆炸特效的纯弹体（海神镖枪无宝石、荆棘之刺）在画布里占比偏大，展示时单独缩小一档。 */
+    private const val PlainBulletScale = 0.55f
 
     /** 海神镖枪的 6 种子弹样式。 */
-    private val SeaTridentBullets: List<WeaponBulletStyle> = listOf(
-        WeaponBulletStyle(
+    private val SeaTridentBullets: List<WeaponAnimStyle> = listOf(
+        WeaponAnimStyle(
             label = "无宝石",
             swfId = "0x010001",
             rootSymbol = "TakoyakiFollowShotMovie",
-            sizeScale = NoGemBulletScale,
+            sizeScale = PlainBulletScale,
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("魔影圣衣", 0, 5),
+        WeaponAnimStyle(
+            label = gemStyleLabel("魔影圣衣", 0, 5),
             swfId = "0xF00001",
             rootSymbol = "AvatarStarFishFollowFirstTransShotMovie",
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("魔影圣衣", 6, 9),
+        WeaponAnimStyle(
+            label = gemStyleLabel("魔影圣衣", 6, 9),
             swfId = "0xF00001",
             rootSymbol = "AvatarStarFishFollowSecondTransShotMovie",
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("魔影圣衣", 10, 11),
+        WeaponAnimStyle(
+            label = gemStyleLabel("魔影圣衣", 10, 11),
             swfId = "0xF00001",
             rootSymbol = "AvatarStarFishFollowThirdTransShotMovie",
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("魔影圣衣", 12, 13),
+        WeaponAnimStyle(
+            label = gemStyleLabel("魔影圣衣", 12, 13),
             swfId = "0xF00001",
             rootSymbol = "AvatarStarFishFollowForthTransShotMovie",
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("魔影圣衣", 14, 15),
+        WeaponAnimStyle(
+            label = gemStyleLabel("魔影圣衣", 14, 15),
             swfId = "0xF00001",
             rootSymbol = "AvatarStarFishFollowFifthTransShotMovie",
         ),
     )
 
     /** 海神镖枪-7周年版的 6 种子弹样式。 */
-    private val SeaTridentSevenWeekBullets: List<WeaponBulletStyle> = listOf(
-        WeaponBulletStyle(
+    private val SeaTridentSevenWeekBullets: List<WeaponAnimStyle> = listOf(
+        WeaponAnimStyle(
             label = "无宝石",
             swfId = "0x010002",
             rootSymbol = "Follow7ShotMovie",
-            sizeScale = NoGemBulletScale,
+            sizeScale = PlainBulletScale,
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("魔影圣衣", 0, 5),
+        WeaponAnimStyle(
+            label = gemStyleLabel("魔影圣衣", 0, 5),
             swfId = "0xF00001",
             rootSymbol = "AvatarStarFish7FollowFirstTransShotMovie",
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("魔影圣衣", 6, 9),
+        WeaponAnimStyle(
+            label = gemStyleLabel("魔影圣衣", 6, 9),
             swfId = "0xF00001",
             rootSymbol = "AvatarStarFish7FollowSecondTransShotMovie",
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("魔影圣衣", 10, 11),
+        WeaponAnimStyle(
+            label = gemStyleLabel("魔影圣衣", 10, 11),
             swfId = "0xF00001",
             rootSymbol = "AvatarStarFish7FollowThirdTransShotMovie",
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("魔影圣衣", 12, 13),
+        WeaponAnimStyle(
+            label = gemStyleLabel("魔影圣衣", 12, 13),
             swfId = "0xF00001",
             rootSymbol = "AvatarStarFish7FollowForthTransShotMovie",
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("魔影圣衣", 14, 15),
+        WeaponAnimStyle(
+            label = gemStyleLabel("魔影圣衣", 14, 15),
             swfId = "0xF00001",
             rootSymbol = "AvatarStarFish7FollowFifthTransShotMovie",
         ),
@@ -160,34 +173,34 @@ internal object WeaponAppearanceData {
     )
 
     /** 宙斯神弩的 6 种子弹样式（由天神之影控制）：无宝石与 0-5 星同一个 OneShot，拆成两张卡。 */
-    private val ZeusBullets: List<WeaponBulletStyle> = listOf(
-        WeaponBulletStyle(
+    private val ZeusBullets: List<WeaponAnimStyle> = listOf(
+        WeaponAnimStyle(
             label = "无宝石",
             swfId = "0xF00001",
             rootSymbol = "ZeusCrossbowOneShotMovie",
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("天神之影", 0, 5),
+        WeaponAnimStyle(
+            label = gemStyleLabel("天神之影", 0, 5),
             swfId = "0xF00001",
             rootSymbol = "ZeusCrossbowOneShotMovie",
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("天神之影", 6, 9),
+        WeaponAnimStyle(
+            label = gemStyleLabel("天神之影", 6, 9),
             swfId = "0xF00001",
             rootSymbol = "ZeusCrossbowTwoShotMovie",
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("天神之影", 10, 11),
+        WeaponAnimStyle(
+            label = gemStyleLabel("天神之影", 10, 11),
             swfId = "0xF00001",
             rootSymbol = "ZeusCrossbowThreeShotMovie",
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("天神之影", 12, 13),
+        WeaponAnimStyle(
+            label = gemStyleLabel("天神之影", 12, 13),
             swfId = "0xF00001",
             rootSymbol = "ZeusCrossbowFourShotMovie",
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("天神之影", 14, 15),
+        WeaponAnimStyle(
+            label = gemStyleLabel("天神之影", 14, 15),
             swfId = "0xF00001",
             rootSymbol = "ZeusCrossbowFiveShotMovie",
         ),
@@ -240,39 +253,308 @@ internal object WeaponAppearanceData {
     )
 
     /** 星之神杖的 5 种子弹样式（由星之闪控制）。 */
-    private val StarStaffBullets: List<WeaponBulletStyle> = listOf(
-        WeaponBulletStyle(
+    private val StarStaffBullets: List<WeaponAnimStyle> = listOf(
+        WeaponAnimStyle(
             label = "无宝石",
             swfId = "0xF00001",
             rootSymbol = "AvatarStarStaffFirstShotMovie",
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("星之闪", 0, 5),
+        WeaponAnimStyle(
+            label = gemStyleLabel("星之闪", 0, 5),
             swfId = "0xF00001",
             rootSymbol = "AvatarStarStaffSecondShotMovie",
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("星之闪", 6, 10),
+        WeaponAnimStyle(
+            label = gemStyleLabel("星之闪", 6, 10),
             swfId = "0xF00001",
             rootSymbol = "AvatarStarStaffThirdShotMovie",
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("星之闪", 11, 14),
+        WeaponAnimStyle(
+            label = gemStyleLabel("星之闪", 11, 14),
             swfId = "0xF00001",
             rootSymbol = "AvatarStarStaffFourthShotMovie",
         ),
-        WeaponBulletStyle(
-            label = gemBulletLabel("星之闪", 15, 15),
+        WeaponAnimStyle(
+            label = gemStyleLabel("星之闪", 15, 15),
             swfId = "0xF00001",
             rootSymbol = "AvatarStarStaffFiveShotMovie",
         ),
     )
 
+    /**
+     * 诸神之盾 3 档光球样式（0xF00001.swf）：集齐前 3 颗宝石（光能 / 撕裂 / 永恒之源）且
+     * 总等级 0-23 / 24-29 / 30-45（生命之源不参与档位判断）。
+     *
+     * 游戏里由 a_3927 把底环（Bottom）与顶光（Top）两层特效叠在 60×64 的格子里
+     * （bottom 贴底居中、top 偏高居中，均无缩放翻转）；这里按可见像素并集（内容包围盒）
+     * 换算成公共舞台：stage 为两层并集大小，层坐标 / 尺寸都是 SWF 像素相对舞台左上角，
+     * 卡片里与游戏内的相对位置一致。
+     */
+    private val GodsShieldOrbStyles: List<WeaponAnimStyle> = listOf(
+        WeaponAnimStyle(
+            label = "集齐前3个宝石\n且总等级为0-23",
+            layers = listOf(
+                WeaponAnimLayer(
+                    swfId = "0xF00001",
+                    rootSymbol = "GodsShieldBottomPrimaryEffectMovie",
+                    left = 0f,
+                    top = 33.5f,
+                    width = 121f,
+                    height = 25f,
+                    additive = true,
+                ),
+                WeaponAnimLayer(
+                    swfId = "0xF00001",
+                    rootSymbol = "GodsShieldTopPrimaryEffectMovie",
+                    left = 8f,
+                    top = 0f,
+                    width = 111f,
+                    height = 46f,
+                    additive = true,
+                ),
+            ),
+            stageWidth = 121f,
+            stageHeight = 58.5f,
+        ),
+        WeaponAnimStyle(
+            label = "集齐前3个宝石\n且总等级为24-29",
+            layers = listOf(
+                WeaponAnimLayer(
+                    swfId = "0xF00001",
+                    rootSymbol = "GodsShieldBottomIntermediateEffectMovie",
+                    left = 0f,
+                    top = 33.5f,
+                    width = 149f,
+                    height = 30f,
+                    additive = true,
+                ),
+                WeaponAnimLayer(
+                    swfId = "0xF00001",
+                    rootSymbol = "GodsShieldTopIntermediateEffectMovie",
+                    left = 12.5f,
+                    top = 0f,
+                    width = 123f,
+                    height = 57f,
+                    additive = true,
+                ),
+            ),
+            stageWidth = 149f,
+            stageHeight = 63.5f,
+        ),
+        WeaponAnimStyle(
+            label = "集齐前3个宝石\n且总等级为30-45",
+            layers = listOf(
+                WeaponAnimLayer(
+                    swfId = "0xF00001",
+                    rootSymbol = "GodsShieldBottomAdvancedEffectMovie",
+                    left = 0f,
+                    top = 42.5f,
+                    width = 117f,
+                    height = 24f,
+                    additive = true,
+                ),
+                WeaponAnimLayer(
+                    swfId = "0xF00001",
+                    rootSymbol = "GodsShieldTopAdvancedEffectMovie",
+                    left = 10f,
+                    top = 0f,
+                    width = 127f,
+                    height = 60f,
+                    additive = true,
+                ),
+            ),
+            stageWidth = 137f,
+            stageHeight = 66.5f,
+        ),
+    )
+
+    /**
+     * 诸神之盾的动态图分组：光球样式（3 档）+ 阵法外观（撕裂之源 / 永恒之源 / 生命之源，均不分星级）。
+     */
+    private val GodsShieldSections: List<WeaponAnimSection> = listOf(
+        WeaponAnimSection(title = "光球样式", styles = GodsShieldOrbStyles),
+        WeaponAnimSection(
+            title = "阵法外观",
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = "撕裂之源",
+                    swfId = "0x030001",
+                    rootSymbol = "SourceOfTearingSkillEffectMovie",
+                ),
+                WeaponAnimStyle(
+                    label = "永恒之源",
+                    swfId = "0x030001",
+                    rootSymbol = "SourceOfEternalSkillEffectMovie",
+                ),
+                WeaponAnimStyle(
+                    label = "生命之源",
+                    swfId = "0x030001",
+                    rootSymbol = "SourceOfLifeSkillEffectMovie",
+                ),
+            ),
+        ),
+    )
+
+    /**
+     * 主宰之盾：数据表没写外显，按游戏特效符号收录（均不分档）：
+     * - 光球样式：神佑之眼；
+     * - 阵法外观：神护之眼、神忌之眼（神圣之眼没有对应的特效符号，未收录）。
+     */
+    private val MasterShieldSections: List<WeaponAnimSection> = listOf(
+        WeaponAnimSection(
+            title = "光球样式",
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = "神佑之眼",
+                    swfId = "0x030001",
+                    rootSymbol = "GodBlessEyeSkillEffectMovie",
+                ),
+            ),
+        ),
+        WeaponAnimSection(
+            title = "阵法外观",
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = "神护之眼",
+                    swfId = "0x030001",
+                    rootSymbol = "GodHuEyeSkillEffectMovie",
+                ),
+                WeaponAnimStyle(
+                    label = "神忌之眼",
+                    swfId = "0x030001",
+                    rootSymbol = "GodJiEyeSkillEffectMovie",
+                ),
+            ),
+        ),
+    )
+
+    /**
+     * 荆棘玫瑰的 2 组动态图（数据表只写了宝石，外观来自游戏特效符号）：
+     * - 子弹模型（0x030001.swf）：荆棘之刺 0-8 / 9-12 / 13-15（15 级与 13-14 级同一颗子弹，合并展示），
+     *   纯弹体在画布里占比偏大，按海神镖枪无宝石子弹同一比例缩小展示；
+     * - 阵法外观（0x040001.swf）：玫瑰之护、玫瑰之心各 0-8 / 9-14 / 15，以及狡诈伪装 0-8 / 9-13 / 14-15
+     *   （狡诈伪装的数据表行原文叫「外观&范围」，生成数据表时统一改称「阵法外观」，合并在这一节展示）。
+     */
+    private val ThornRoseSections: List<WeaponAnimSection> = listOf(
+        WeaponAnimSection(
+            title = "子弹模型",
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = gemStyleLabel("荆棘之刺", 0, 8),
+                    swfId = "0x030001",
+                    rootSymbol = "ThornThornsOneShotMovie",
+                    sizeScale = PlainBulletScale,
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("荆棘之刺", 9, 12),
+                    swfId = "0x030001",
+                    rootSymbol = "ThornThornsTwoShotMovie",
+                    sizeScale = PlainBulletScale,
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("荆棘之刺", 13, 15),
+                    swfId = "0x030001",
+                    rootSymbol = "ThornThornsThreeShotMovie",
+                    sizeScale = PlainBulletScale,
+                ),
+            ),
+        ),
+        WeaponAnimSection(
+            title = "阵法外观",
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = gemStyleLabel("玫瑰之护", 0, 8),
+                    swfId = "0x040001",
+                    rootSymbol = "RosesProtectionOneSkillEffectMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("玫瑰之护", 9, 14),
+                    swfId = "0x040001",
+                    rootSymbol = "RosesProtectionTwoSkillEffectMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("玫瑰之护", 15, 15),
+                    swfId = "0x040001",
+                    rootSymbol = "RosesProtectionThreeSkillEffectMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("玫瑰之心", 0, 8),
+                    swfId = "0x040001",
+                    rootSymbol = "RosesHeartOneSkillEffectMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("玫瑰之心", 9, 14),
+                    swfId = "0x040001",
+                    rootSymbol = "RosesHeartTwoSkillEffectMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("玫瑰之心", 15, 15),
+                    swfId = "0x040001",
+                    rootSymbol = "RosesHeartThreeSkillEffectMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("狡诈伪装", 0, 8),
+                    swfId = "0x040001",
+                    rootSymbol = "CunningDisguiseOneSkillEffectMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("狡诈伪装", 9, 13),
+                    swfId = "0x040001",
+                    rootSymbol = "CunningDisguiseTwoSkillEffectMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("狡诈伪装", 14, 15),
+                    swfId = "0x040001",
+                    rootSymbol = "CunningDisguiseThreeSkillEffectMovie",
+                ),
+            ),
+        ),
+    )
+
+    /**
+     * 国王披萨盾：数据表没写外显，按游戏特效符号收录「阵法外观」（均走 0x030001.swf）：
+     * 泡椒宝石 0-14 星 3×3 阵法、15 星 5×5 阵法（AS 里 `iAttackRange = m_iSkillDegree == 15 ? 2 : 1`，
+     * 3×3 / 5×5 同时决定伤害范围、攻击 buff 范围与 ThreeRect / FiveRect 两个特效符号，故分两档展示）。
+     */
+    private val KingPizzaShieldSections: List<WeaponAnimSection> = listOf(
+        WeaponAnimSection(
+            title = "阵法外观",
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = gemStyleLabel("泡椒宝石", 0, 14),
+                    swfId = "0x030001",
+                    rootSymbol = "PepperGemsThreeRectSkillEffectMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("泡椒宝石", 15, 15),
+                    swfId = "0x030001",
+                    rootSymbol = "PepperGemsFiveRectSkillEffectMovie",
+                ),
+            ),
+        ),
+    )
+
     private val appearances: Map<String, WeaponAppearance> = mapOf(
-        "x14120300" to WeaponAppearance(sets = ShadowAppearanceSets, bullets = SeaTridentBullets),
-        "x14120330" to WeaponAppearance(sets = ShadowAppearanceSets, bullets = SeaTridentSevenWeekBullets),
-        "x14111800" to WeaponAppearance(sets = ZeusAppearanceSets, bullets = ZeusBullets),
-        "x14130200" to WeaponAppearance(sets = StarStaffAppearanceSets, bullets = StarStaffBullets),
+        "x14120300" to WeaponAppearance(
+            sets = ShadowAppearanceSets,
+            sections = listOf(WeaponAnimSection("子弹样式", SeaTridentBullets)),
+        ),
+        "x14120330" to WeaponAppearance(
+            sets = ShadowAppearanceSets,
+            sections = listOf(WeaponAnimSection("子弹样式", SeaTridentSevenWeekBullets)),
+        ),
+        "x14111800" to WeaponAppearance(
+            sets = ZeusAppearanceSets,
+            sections = listOf(WeaponAnimSection("子弹样式", ZeusBullets)),
+        ),
+        "x14130200" to WeaponAppearance(
+            sets = StarStaffAppearanceSets,
+            sections = listOf(WeaponAnimSection("子弹样式", StarStaffBullets)),
+        ),
+        "x14a10800" to WeaponAppearance(sections = GodsShieldSections),
+        "x14a10900" to WeaponAppearance(sections = MasterShieldSections),
+        "x14a20200" to WeaponAppearance(sections = KingPizzaShieldSections),
+        "x14a20400" to WeaponAppearance(sections = ThornRoseSections),
     )
 
     /** 按武器图 id 找外显；没有外显数据的武器返回 null。 */

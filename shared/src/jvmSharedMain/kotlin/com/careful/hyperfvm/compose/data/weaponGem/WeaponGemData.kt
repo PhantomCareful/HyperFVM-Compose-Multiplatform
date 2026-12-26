@@ -1,14 +1,17 @@
 package com.careful.hyperfvm.compose.data.weaponGem
 
 /**
- * 武器宝石全能数据库的目录数据：主武器 24 把 / 副武器 12 把 / 超级武器 14 把，共 50 把；其中 24 把有详情数据。
+ * 武器宝石全能数据库的目录数据：主武器 24 把 / 副武器 12 把 / 超级武器 14 把，共 50 把；其中 36 把有详情数据。
  *
  * 名字、描述与图片 id 都是游戏内口径，取自 `card_desc.xml` 中类型为主武器 / 副武器 /
  * 超级武器的条目（数据表里的叫法可能与游戏内不一致，以这里为准）；只收录三个数据表里
  * 有的武器，没上线的废案已剔除；图片 id 与数据包里的图片文件一一对应（武器为图床 0x24 高清档，宝石为 0x14 低清档）。
- * 详情数据来自三个数据表，目前收录主武器表的全部 24 把（通用分组 7 把 + 专属分组 17 把；
- * 6 颗通用宝石对所有主武器共用且数据一致；海神镖枪与海神镖枪-7周年版共用同一张表、
- * 各有自己的攻击力与描述；变身外观暂不收录）。
+ * 详情数据来自数据表，目前收录主武器表的全部 24 把与副武器表的全部 12 把：
+ * 主武器通用分组 7 把 + 专属分组 17 把，6 颗通用宝石对所有主武器共用且数据一致，
+ * 海神镖枪与海神镖枪-7周年版共用同一张表、各有自己的攻击力与描述，变身外观暂不收录；
+ * 副武器通用宝石分组（小圆饼盾牌）1 把 + 专属分组 9 组 11 把（流血宝石 / 守护宝石各对应两把盾牌），
+ * 生产 / 体力 / 反伤 3 颗通用宝石按游戏配置只作用于 9 把副武器，
+ * 诸神之盾 / 主宰之盾 / 荆棘玫瑰只镶各自的专属宝石。
  * 由 `tool/weapon_gem_gen.py` 生成，勿手改。
  */
 internal object WeaponGemData {
@@ -285,8 +288,23 @@ internal object WeaponGemData {
         ),
     )
 
-    /** 已收录详情数据的武器，按图片 id 查。 */
-    val details: List<WeaponDetail> = listOf(
+    /**
+     * 已收录详情数据的武器，按图片 id 查。
+     *
+     * 详情按源码行数拆成多个 detailsPart 函数：object 的属性初始化器都会合进同一个
+     * <clinit>，几十把详情全部内联会超出 JVM 单个方法 64KB 的字节码上限。
+     */
+    val details: List<WeaponDetail> = buildList {
+        addAll(detailsPart1())
+        addAll(detailsPart2())
+        addAll(detailsPart3())
+        addAll(detailsPart4())
+        addAll(detailsPart5())
+        addAll(detailsPart6())
+        addAll(detailsPart7())
+    }
+
+    private fun detailsPart1(): List<WeaponDetail> = listOf(
         WeaponDetail(
             image = "x14110100",
             name = "小笼机枪(轻型机枪)",
@@ -1415,6 +1433,9 @@ internal object WeaponGemData {
                 ),
             ),
         ),
+    )
+
+    private fun detailsPart2(): List<WeaponDetail> = listOf(
         WeaponDetail(
             image = "x14120100",
             name = "威武枪(重型机枪)",
@@ -2437,6 +2458,9 @@ internal object WeaponGemData {
                 ),
             ),
         ),
+    )
+
+    private fun detailsPart3(): List<WeaponDetail> = listOf(
         WeaponDetail(
             image = "x14110300",
             name = "双向水枪",
@@ -2950,8 +2974,8 @@ internal object WeaponGemData {
                     gemImage = "x1480c010",
                     title = "秒产",
                     values = listOf(
-                        "0", "0.625", "0.625", "0.714285714285714", "1.25", "1.42857142857143", "1.66666666666667", "2.14285714285714",
-                        "2.5", "3.75", "5", "8.33333333333333", "8.66666666666667", "9", "9.66666666666667", "10.3333333333333",
+                        "0", "0.625", "0.625", "0.71", "1.25", "1.43", "1.67", "2.14",
+                        "2.5", "3.75", "5", "8.33", "8.67", "9", "9.67", "10.33",
                         "11",
                     ),
                 ),
@@ -3535,6 +3559,9 @@ internal object WeaponGemData {
                 ),
             ),
         ),
+    )
+
+    private fun detailsPart4(): List<WeaponDetail> = listOf(
         WeaponDetail(
             image = "x14120700",
             name = "月光流星枪",
@@ -4672,6 +4699,9 @@ internal object WeaponGemData {
                 ),
             ),
         ),
+    )
+
+    private fun detailsPart5(): List<WeaponDetail> = listOf(
         WeaponDetail(
             image = "x14120330",
             name = "海神镖枪-7周年版",
@@ -5462,6 +5492,1541 @@ internal object WeaponGemData {
                         "5%眩晕1.5s",
                         "可集火",
                         "装备星之闪时击杀灰烬",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14a10100",
+            name = "小圆饼盾牌",
+            type = "副武器",
+            description = "装备后增加10点体力",
+            renewal30Days = "200",
+            renewalPermanent = "500",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "生产宝石",
+                    description = "镶嵌后，间隔一定时间产出能量",
+                    image = "x14826010",
+                ),
+                WeaponGemSocket(
+                    name = "体力宝石",
+                    description = "镶嵌后，增加人物体力",
+                    image = "x14825010",
+                ),
+                WeaponGemSocket(
+                    name = "反伤宝石",
+                    description = "镶嵌后，攻击人物盾牌的老鼠都会受到对应老鼠体力的反弹伤害",
+                    image = "x14813010",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "火苗产量",
+                    values = listOf(
+                        "0", "5", "10", "15", "20", "25", "30", "40",
+                        "50", "60", "80", "100", "110", "120", "130", "140",
+                        "150",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "生产间隔",
+                    values = listOf(
+                        "∞", "25", "25", "25", "25", "25", "25", "25",
+                        "25", "25", "25", "25", "25", "25", "25", "25",
+                        "25",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "秒产",
+                    values = listOf(
+                        "0", "0.2", "0.4", "0.6", "0.8", "1", "1.2", "1.6",
+                        "2", "2.4", "3.2", "4", "4.4", "4.8", "5.2", "5.6",
+                        "6",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "体力宝石",
+                    gemImage = "x14825010",
+                    title = "体力附加",
+                    values = listOf(
+                        "0", "10", "20", "30", "40", "50", "60", "80",
+                        "100", "120", "150", "180", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "反伤宝石",
+                    gemImage = "x14813010",
+                    title = "反伤比例",
+                    values = listOf(
+                        "0", "0.02", "0.025", "0.03", "0.04", "0.05", "0.06", "0.08",
+                        "0.1", "0.12", "0.15", "0.18", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "体力宝石",
+                    entries = listOf(
+                        "关卡外体力附加为1/10",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "反伤宝石",
+                    entries = listOf(
+                        "每2.5s对4*3范围(左2右1)内鼠军造成[老鼠当前体力×反伤比例]伤害，上限2100",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14a10300",
+            name = "勇士之盾",
+            type = "副武器",
+            description = "装备后增加20点体力",
+            renewal30Days = "400",
+            renewalPermanent = "1000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "流血宝石",
+                    description = "镶嵌后，3*3范围内的老鼠都会受到流血伤害",
+                    image = "x14814010",
+                ),
+                WeaponGemSocket(
+                    name = "生产宝石",
+                    description = "镶嵌后，间隔一定时间产出能量",
+                    image = "x14826010",
+                ),
+                WeaponGemSocket(
+                    name = "体力宝石",
+                    description = "镶嵌后，增加人物体力",
+                    image = "x14825010",
+                ),
+                WeaponGemSocket(
+                    name = "反伤宝石",
+                    description = "镶嵌后，攻击人物盾牌的老鼠都会受到对应老鼠体力的反弹伤害",
+                    image = "x14813010",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "流血宝石",
+                    gemImage = "x14814010",
+                    title = "流血伤害",
+                    values = listOf(
+                        "0", "5", "10", "15", "20", "25", "30", "40",
+                        "50", "60", "80", "100", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "火苗产量",
+                    values = listOf(
+                        "0", "5", "10", "15", "20", "25", "30", "40",
+                        "50", "60", "80", "100", "110", "120", "130", "140",
+                        "150",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "生产间隔",
+                    values = listOf(
+                        "∞", "25", "25", "25", "25", "25", "25", "25",
+                        "25", "25", "25", "25", "25", "25", "25", "25",
+                        "25",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "秒产",
+                    values = listOf(
+                        "0", "0.2", "0.4", "0.6", "0.8", "1", "1.2", "1.6",
+                        "2", "2.4", "3.2", "4", "4.4", "4.8", "5.2", "5.6",
+                        "6",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "体力宝石",
+                    gemImage = "x14825010",
+                    title = "体力附加",
+                    values = listOf(
+                        "0", "10", "20", "30", "40", "50", "60", "80",
+                        "100", "120", "150", "180", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "反伤宝石",
+                    gemImage = "x14813010",
+                    title = "反伤比例",
+                    values = listOf(
+                        "0", "0.02", "0.025", "0.03", "0.04", "0.05", "0.06", "0.08",
+                        "0.1", "0.12", "0.15", "0.18", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "流血宝石",
+                    entries = listOf(
+                        "范围3×3",
+                        "作用间隔2s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "体力宝石",
+                    entries = listOf(
+                        "关卡外体力附加为1/10",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "反伤宝石",
+                    entries = listOf(
+                        "每2.5s对4*3范围(左2右1)内鼠军造成[老鼠当前体力×反伤比例]伤害，上限2100",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14a10400",
+            name = "队长之盾",
+            type = "副武器",
+            description = "装备后增加25点体力",
+            renewal30Days = "800",
+            renewalPermanent = "2000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "流血宝石",
+                    description = "镶嵌后，3*3范围内的老鼠都会受到流血伤害",
+                    image = "x14814010",
+                ),
+                WeaponGemSocket(
+                    name = "生产宝石",
+                    description = "镶嵌后，间隔一定时间产出能量",
+                    image = "x14826010",
+                ),
+                WeaponGemSocket(
+                    name = "体力宝石",
+                    description = "镶嵌后，增加人物体力",
+                    image = "x14825010",
+                ),
+                WeaponGemSocket(
+                    name = "反伤宝石",
+                    description = "镶嵌后，攻击人物盾牌的老鼠都会受到对应老鼠体力的反弹伤害",
+                    image = "x14813010",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "流血宝石",
+                    gemImage = "x14814010",
+                    title = "流血伤害",
+                    values = listOf(
+                        "0", "5", "10", "15", "20", "25", "30", "40",
+                        "50", "60", "80", "100", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "火苗产量",
+                    values = listOf(
+                        "0", "5", "10", "15", "20", "25", "30", "40",
+                        "50", "60", "80", "100", "110", "120", "130", "140",
+                        "150",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "生产间隔",
+                    values = listOf(
+                        "∞", "25", "25", "25", "25", "25", "25", "25",
+                        "25", "25", "25", "25", "25", "25", "25", "25",
+                        "25",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "秒产",
+                    values = listOf(
+                        "0", "0.2", "0.4", "0.6", "0.8", "1", "1.2", "1.6",
+                        "2", "2.4", "3.2", "4", "4.4", "4.8", "5.2", "5.6",
+                        "6",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "体力宝石",
+                    gemImage = "x14825010",
+                    title = "体力附加",
+                    values = listOf(
+                        "0", "10", "20", "30", "40", "50", "60", "80",
+                        "100", "120", "150", "180", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "反伤宝石",
+                    gemImage = "x14813010",
+                    title = "反伤比例",
+                    values = listOf(
+                        "0", "0.02", "0.025", "0.03", "0.04", "0.05", "0.06", "0.08",
+                        "0.1", "0.12", "0.15", "0.18", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "流血宝石",
+                    entries = listOf(
+                        "范围3×3",
+                        "作用间隔2s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "体力宝石",
+                    entries = listOf(
+                        "关卡外体力附加为1/10",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "反伤宝石",
+                    entries = listOf(
+                        "每2.5s对4*3范围(左2右1)内鼠军造成[老鼠当前体力×反伤比例]伤害，上限2100",
+                    ),
+                ),
+            ),
+        ),
+    )
+
+    private fun detailsPart6(): List<WeaponDetail> = listOf(
+        WeaponDetail(
+            image = "x14a10600",
+            name = "蛋挞盾牌",
+            type = "副武器",
+            description = "装备后增加30点体力",
+            renewal30Days = "1600",
+            renewalPermanent = "4000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "守护宝石",
+                    description = "镶嵌后，3*3范围内的人物和卡牌低于一定体力后会恢复血量",
+                    image = "x14816010",
+                ),
+                WeaponGemSocket(
+                    name = "生产宝石",
+                    description = "镶嵌后，间隔一定时间产出能量",
+                    image = "x14826010",
+                ),
+                WeaponGemSocket(
+                    name = "体力宝石",
+                    description = "镶嵌后，增加人物体力",
+                    image = "x14825010",
+                ),
+                WeaponGemSocket(
+                    name = "反伤宝石",
+                    description = "镶嵌后，攻击人物盾牌的老鼠都会受到对应老鼠体力的反弹伤害",
+                    image = "x14813010",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "守护宝石",
+                    gemImage = "x14816010",
+                    title = "体力下限",
+                    values = listOf(
+                        "0", "55", "60", "65", "70", "80", "90", "100",
+                        "120", "140", "170", "200", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "火苗产量",
+                    values = listOf(
+                        "0", "5", "10", "15", "20", "25", "30", "40",
+                        "50", "60", "80", "100", "110", "120", "130", "140",
+                        "150",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "生产间隔",
+                    values = listOf(
+                        "∞", "25", "25", "25", "25", "25", "25", "25",
+                        "25", "25", "25", "25", "25", "25", "25", "25",
+                        "25",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "秒产",
+                    values = listOf(
+                        "0", "0.2", "0.4", "0.6", "0.8", "1", "1.2", "1.6",
+                        "2", "2.4", "3.2", "4", "4.4", "4.8", "5.2", "5.6",
+                        "6",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "体力宝石",
+                    gemImage = "x14825010",
+                    title = "体力附加",
+                    values = listOf(
+                        "0", "10", "20", "30", "40", "50", "60", "80",
+                        "100", "120", "150", "180", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "反伤宝石",
+                    gemImage = "x14813010",
+                    title = "反伤比例",
+                    values = listOf(
+                        "0", "0.02", "0.025", "0.03", "0.04", "0.05", "0.06", "0.08",
+                        "0.1", "0.12", "0.15", "0.18", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "守护宝石",
+                    entries = listOf(
+                        "每1s为3*3低于体力下限的卡+10体力",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "体力宝石",
+                    entries = listOf(
+                        "关卡外体力附加为1/10",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "反伤宝石",
+                    entries = listOf(
+                        "每2.5s对4*3范围(左2右1)内鼠军造成[老鼠当前体力×反伤比例]伤害，上限2100",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14a10500",
+            name = "会长之盾",
+            type = "副武器",
+            description = "装备后增加30点体力",
+            renewal30Days = "1600",
+            renewalPermanent = "4000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "守护宝石",
+                    description = "镶嵌后，3*3范围内的人物和卡牌低于一定体力后会恢复血量",
+                    image = "x14816010",
+                ),
+                WeaponGemSocket(
+                    name = "生产宝石",
+                    description = "镶嵌后，间隔一定时间产出能量",
+                    image = "x14826010",
+                ),
+                WeaponGemSocket(
+                    name = "体力宝石",
+                    description = "镶嵌后，增加人物体力",
+                    image = "x14825010",
+                ),
+                WeaponGemSocket(
+                    name = "反伤宝石",
+                    description = "镶嵌后，攻击人物盾牌的老鼠都会受到对应老鼠体力的反弹伤害",
+                    image = "x14813010",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "守护宝石",
+                    gemImage = "x14816010",
+                    title = "体力下限",
+                    values = listOf(
+                        "0", "55", "60", "65", "70", "80", "90", "100",
+                        "120", "140", "170", "200", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "火苗产量",
+                    values = listOf(
+                        "0", "5", "10", "15", "20", "25", "30", "40",
+                        "50", "60", "80", "100", "110", "120", "130", "140",
+                        "150",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "生产间隔",
+                    values = listOf(
+                        "∞", "25", "25", "25", "25", "25", "25", "25",
+                        "25", "25", "25", "25", "25", "25", "25", "25",
+                        "25",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "秒产",
+                    values = listOf(
+                        "0", "0.2", "0.4", "0.6", "0.8", "1", "1.2", "1.6",
+                        "2", "2.4", "3.2", "4", "4.4", "4.8", "5.2", "5.6",
+                        "6",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "体力宝石",
+                    gemImage = "x14825010",
+                    title = "体力附加",
+                    values = listOf(
+                        "0", "10", "20", "30", "40", "50", "60", "80",
+                        "100", "120", "150", "180", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "反伤宝石",
+                    gemImage = "x14813010",
+                    title = "反伤比例",
+                    values = listOf(
+                        "0", "0.02", "0.025", "0.03", "0.04", "0.05", "0.06", "0.08",
+                        "0.1", "0.12", "0.15", "0.18", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "守护宝石",
+                    entries = listOf(
+                        "每1s为3*3低于体力下限的卡+10体力",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "体力宝石",
+                    entries = listOf(
+                        "关卡外体力附加为1/10",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "反伤宝石",
+                    entries = listOf(
+                        "每2.5s对4*3范围(左2右1)内鼠军造成[老鼠当前体力×反伤比例]伤害，上限2100",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14a10700",
+            name = "切糕盾牌",
+            type = "副武器",
+            description = "装备后增加25点体力",
+            renewal30Days = "800",
+            renewalPermanent = "2000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "蓄力宝石",
+                    description = "镶嵌后，3*3范围内的防御卡增加相应的攻击力",
+                    image = "x14817010",
+                ),
+                WeaponGemSocket(
+                    name = "生产宝石",
+                    description = "镶嵌后，间隔一定时间产出能量",
+                    image = "x14826010",
+                ),
+                WeaponGemSocket(
+                    name = "体力宝石",
+                    description = "镶嵌后，增加人物体力",
+                    image = "x14825010",
+                ),
+                WeaponGemSocket(
+                    name = "反伤宝石",
+                    description = "镶嵌后，攻击人物盾牌的老鼠都会受到对应老鼠体力的反弹伤害",
+                    image = "x14813010",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "蓄力宝石",
+                    gemImage = "x14817010",
+                    title = "增幅比例",
+                    values = listOf(
+                        "0", "0.05", "0.06", "0.07", "0.09", "0.11", "0.13", "0.16",
+                        "0.19", "0.22", "0.26", "0.3", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "火苗产量",
+                    values = listOf(
+                        "0", "5", "10", "15", "20", "25", "30", "40",
+                        "50", "60", "80", "100", "110", "120", "130", "140",
+                        "150",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "生产间隔",
+                    values = listOf(
+                        "∞", "25", "25", "25", "25", "25", "25", "25",
+                        "25", "25", "25", "25", "25", "25", "25", "25",
+                        "25",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "秒产",
+                    values = listOf(
+                        "0", "0.2", "0.4", "0.6", "0.8", "1", "1.2", "1.6",
+                        "2", "2.4", "3.2", "4", "4.4", "4.8", "5.2", "5.6",
+                        "6",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "体力宝石",
+                    gemImage = "x14825010",
+                    title = "体力附加",
+                    values = listOf(
+                        "0", "10", "20", "30", "40", "50", "60", "80",
+                        "100", "120", "150", "180", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "反伤宝石",
+                    gemImage = "x14813010",
+                    title = "反伤比例",
+                    values = listOf(
+                        "0", "0.02", "0.025", "0.03", "0.04", "0.05", "0.06", "0.08",
+                        "0.1", "0.12", "0.15", "0.18", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "蓄力宝石",
+                    entries = listOf(
+                        "增加3*3范围内的卡片攻击力",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "体力宝石",
+                    entries = listOf(
+                        "关卡外体力附加为1/10",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "反伤宝石",
+                    entries = listOf(
+                        "每2.5s对4*3范围(左2右1)内鼠军造成[老鼠当前体力×反伤比例]伤害，上限2100",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14a10200",
+            name = "奥利奥盾牌",
+            type = "副武器",
+            description = "装备后增加20点体力",
+            renewal30Days = "400",
+            renewalPermanent = "1000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "迟缓宝石",
+                    description = "镶嵌后，3*3范围内的老鼠一定几率会被冻住并减速",
+                    image = "x14815010",
+                ),
+                WeaponGemSocket(
+                    name = "生产宝石",
+                    description = "镶嵌后，间隔一定时间产出能量",
+                    image = "x14826010",
+                ),
+                WeaponGemSocket(
+                    name = "体力宝石",
+                    description = "镶嵌后，增加人物体力",
+                    image = "x14825010",
+                ),
+                WeaponGemSocket(
+                    name = "反伤宝石",
+                    description = "镶嵌后，攻击人物盾牌的老鼠都会受到对应老鼠体力的反弹伤害",
+                    image = "x14813010",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "迟缓宝石",
+                    gemImage = "x14815010",
+                    title = "作用间隔",
+                    values = listOf(
+                        "∞", "20", "19", "18", "17", "16", "15", "14",
+                        "12", "10", "9", "5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "火苗产量",
+                    values = listOf(
+                        "0", "5", "10", "15", "20", "25", "30", "40",
+                        "50", "60", "80", "100", "110", "120", "130", "140",
+                        "150",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "生产间隔",
+                    values = listOf(
+                        "∞", "25", "25", "25", "25", "25", "25", "25",
+                        "25", "25", "25", "25", "25", "25", "25", "25",
+                        "25",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "秒产",
+                    values = listOf(
+                        "0", "0.2", "0.4", "0.6", "0.8", "1", "1.2", "1.6",
+                        "2", "2.4", "3.2", "4", "4.4", "4.8", "5.2", "5.6",
+                        "6",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "体力宝石",
+                    gemImage = "x14825010",
+                    title = "体力附加",
+                    values = listOf(
+                        "0", "10", "20", "30", "40", "50", "60", "80",
+                        "100", "120", "150", "180", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "反伤宝石",
+                    gemImage = "x14813010",
+                    title = "反伤比例",
+                    values = listOf(
+                        "0", "0.02", "0.025", "0.03", "0.04", "0.05", "0.06", "0.08",
+                        "0.1", "0.12", "0.15", "0.18", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "迟缓宝石",
+                    entries = listOf(
+                        "3*3范围减速4s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "体力宝石",
+                    entries = listOf(
+                        "关卡外体力附加为1/10",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "反伤宝石",
+                    entries = listOf(
+                        "每2.5s对4*3范围(左2右1)内鼠军造成[老鼠当前体力×反伤比例]伤害，上限2100",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14a20200",
+            name = "国王披萨盾",
+            type = "副武器",
+            description = "装备后增加35点体力，并且物品掉率提高8%",
+            renewal30Days = "6000",
+            renewalPermanent = "15000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "泡椒宝石",
+                    description = "对范围内老鼠受到流血伤害，同时提高卡片攻击力",
+                    image = "x14841811",
+                ),
+                WeaponGemSocket(
+                    name = "生产宝石",
+                    description = "镶嵌后，间隔一定时间产出能量",
+                    image = "x14826010",
+                ),
+                WeaponGemSocket(
+                    name = "体力宝石",
+                    description = "镶嵌后，增加人物体力",
+                    image = "x14825010",
+                ),
+                WeaponGemSocket(
+                    name = "反伤宝石",
+                    description = "镶嵌后，攻击人物盾牌的老鼠都会受到对应老鼠体力的反弹伤害",
+                    image = "x14813010",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "泡椒宝石",
+                    gemImage = "x14841811",
+                    title = "攻击增幅",
+                    values = listOf(
+                        "0", "0.05", "0.06", "0.07", "0.08", "0.09", "0.1", "0.11",
+                        "0.12", "0.13", "0.14", "0.15", "0.2", "0.25", "0.3", "0.35",
+                        "0.4",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "泡椒宝石",
+                    gemImage = "x14841811",
+                    title = "流血伤害",
+                    values = listOf(
+                        "0", "10", "12", "14", "16", "20", "24", "28",
+                        "34", "40", "46", "52", "58", "68", "78", "88",
+                        "100",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "火苗产量",
+                    values = listOf(
+                        "0", "5", "10", "15", "20", "25", "30", "40",
+                        "50", "60", "80", "100", "110", "120", "130", "140",
+                        "150",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "生产间隔",
+                    values = listOf(
+                        "∞", "25", "25", "25", "25", "25", "25", "25",
+                        "25", "25", "25", "25", "25", "25", "25", "25",
+                        "25",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "秒产",
+                    values = listOf(
+                        "0", "0.2", "0.4", "0.6", "0.8", "1", "1.2", "1.6",
+                        "2", "2.4", "3.2", "4", "4.4", "4.8", "5.2", "5.6",
+                        "6",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "体力宝石",
+                    gemImage = "x14825010",
+                    title = "体力附加",
+                    values = listOf(
+                        "0", "10", "20", "30", "40", "50", "60", "80",
+                        "100", "120", "150", "180", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "反伤宝石",
+                    gemImage = "x14813010",
+                    title = "反伤比例",
+                    values = listOf(
+                        "0", "0.02", "0.025", "0.03", "0.04", "0.05", "0.06", "0.08",
+                        "0.1", "0.12", "0.15", "0.18", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "体力宝石",
+                    entries = listOf(
+                        "关卡外体力附加为1/10",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "反伤宝石",
+                    entries = listOf(
+                        "每2.5s对4*3范围(左2右1)内鼠军造成[老鼠当前体力×反伤比例]伤害，上限2100",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "武器说明",
+                    entries = listOf(
+                        "范围3*3，15星时5*5",
+                        "增加范围内防御卡攻击力，无衰减",
+                        "每2.5s对范围内鼠军造成一次流血伤害",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14a20300",
+            name = "曲奇盾牌",
+            type = "副武器",
+            description = "装备后增加33点体力，并且技能熟练度提高6%",
+            renewal30Days = "4000",
+            renewalPermanent = "9000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "莓果宝石",
+                    description = "每隔一段时间，在最右侧一列布置伤害陷阱",
+                    image = "x14841911",
+                ),
+                WeaponGemSocket(
+                    name = "生产宝石",
+                    description = "镶嵌后，间隔一定时间产出能量",
+                    image = "x14826010",
+                ),
+                WeaponGemSocket(
+                    name = "体力宝石",
+                    description = "镶嵌后，增加人物体力",
+                    image = "x14825010",
+                ),
+                WeaponGemSocket(
+                    name = "反伤宝石",
+                    description = "镶嵌后，攻击人物盾牌的老鼠都会受到对应老鼠体力的反弹伤害",
+                    image = "x14813010",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "莓果宝石",
+                    gemImage = "x14841911",
+                    title = "单次流血伤害",
+                    values = listOf(
+                        "0", "5", "6", "7", "8", "9", "10", "12",
+                        "15", "20", "25", "30", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "莓果宝石",
+                    gemImage = "x14841911",
+                    title = "攻击次数",
+                    values = listOf(
+                        "0", "2", "2", "2", "2", "2", "3", "3",
+                        "3", "4", "4", "5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "莓果宝石",
+                    gemImage = "x14841911",
+                    title = "特效持续时间",
+                    values = listOf(
+                        "0", "3", "3", "3", "3", "3", "5", "5",
+                        "5", "7", "7", "10", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "火苗产量",
+                    values = listOf(
+                        "0", "5", "10", "15", "20", "25", "30", "40",
+                        "50", "60", "80", "100", "110", "120", "130", "140",
+                        "150",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "生产间隔",
+                    values = listOf(
+                        "∞", "25", "25", "25", "25", "25", "25", "25",
+                        "25", "25", "25", "25", "25", "25", "25", "25",
+                        "25",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生产宝石",
+                    gemImage = "x14826010",
+                    title = "秒产",
+                    values = listOf(
+                        "0", "0.2", "0.4", "0.6", "0.8", "1", "1.2", "1.6",
+                        "2", "2.4", "3.2", "4", "4.4", "4.8", "5.2", "5.6",
+                        "6",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "体力宝石",
+                    gemImage = "x14825010",
+                    title = "体力附加",
+                    values = listOf(
+                        "0", "10", "20", "30", "40", "50", "60", "80",
+                        "100", "120", "150", "180", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "反伤宝石",
+                    gemImage = "x14813010",
+                    title = "反伤比例",
+                    values = listOf(
+                        "0", "0.02", "0.025", "0.03", "0.04", "0.05", "0.06", "0.08",
+                        "0.1", "0.12", "0.15", "0.18", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "莓果宝石",
+                    entries = listOf(
+                        "每20s对第9列鼠军造成[攻击次数]次[流血伤害]伤害的流血效果，间隔2s",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "体力宝石",
+                    entries = listOf(
+                        "关卡外体力附加为1/10",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "反伤宝石",
+                    entries = listOf(
+                        "每2.5s对4*3范围(左2右1)内鼠军造成[老鼠当前体力×反伤比例]伤害，上限2100",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14a10800",
+            name = "诸神之盾",
+            type = "副武器",
+            description = "装备后增加35点体力",
+            renewal30Days = "10000",
+            renewalPermanent = "25000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "光能之源",
+                    description = "镶嵌后，间隔一定时间产出能量",
+                    image = "x14836010",
+                ),
+                WeaponGemSocket(
+                    name = "撕裂之源",
+                    description = "镶嵌后，3*3范围内老鼠都会受到流血伤害及对应老鼠体力的反弹伤害",
+                    image = "x14837010",
+                ),
+                WeaponGemSocket(
+                    name = "永恒之源",
+                    description = "镶嵌后，5*5范围内的防御卡极大增加相应的攻击力",
+                    image = "x14838010",
+                ),
+                WeaponGemSocket(
+                    name = "生命之源",
+                    description = "镶嵌后，在战斗中给角色和5*5范围内的卡片增加体力",
+                    image = "x14838110",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "光能之源",
+                    gemImage = "x14836010",
+                    title = "火苗产量",
+                    values = listOf(
+                        "0", "6", "12", "18", "24", "30", "36", "48",
+                        "60", "72", "96", "120", "130", "140", "150", "160",
+                        "180",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "光能之源",
+                    gemImage = "x14836010",
+                    title = "生产间隔",
+                    values = listOf(
+                        "∞", "15", "15", "15", "14", "14", "14", "13",
+                        "13", "12", "11", "10", "10", "10", "10", "10",
+                        "10",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "光能之源",
+                    gemImage = "x14836010",
+                    title = "秒产",
+                    values = listOf(
+                        "0", "0.4", "0.8", "1.2", "1.71", "2.14", "2.57", "3.69",
+                        "4.62", "6", "8.73", "12", "13", "14", "15", "16",
+                        "18",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "撕裂之源",
+                    gemImage = "x14837010",
+                    title = "反伤比例",
+                    values = listOf(
+                        "0", "0.02", "0.025", "0.03", "0.04", "0.05", "0.06", "0.08",
+                        "0.1", "0.12", "0.15", "0.18", "0.19", "0.2", "0.23", "0.24",
+                        "0.26",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "撕裂之源",
+                    gemImage = "x14837010",
+                    title = "流血伤害",
+                    values = listOf(
+                        "0", "5", "10", "15", "20", "25", "30", "40",
+                        "50", "60", "80", "100", "110", "120", "130", "140",
+                        "150",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "永恒之源",
+                    gemImage = "x14838010",
+                    title = "攻击增幅\n内圈",
+                    values = listOf(
+                        "0", "0.05", "0.06", "0.07", "0.09", "0.11", "0.13", "0.16",
+                        "0.19", "0.22", "0.26", "0.3", "0.32", "0.34", "0.36", "0.38",
+                        "0.4",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "永恒之源",
+                    gemImage = "x14838010",
+                    title = "攻击增幅\n外圈",
+                    values = listOf(
+                        "0", "0.025", "0.03", "0.035", "0.045", "0.055", "0.065", "0.08",
+                        "0.095", "0.11", "0.13", "0.15", "0.16", "0.17", "0.18", "0.19",
+                        "0.2",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "生命之源",
+                    gemImage = "x14838110",
+                    title = "体力增幅",
+                    values = listOf(
+                        "0", "0.15", "0.2", "0.25", "0.3", "0.35", "0.4", "0.45",
+                        "0.5", "0.55", "0.6", "0.65", "0.7", "0.75", "0.8", "0.85",
+                        "0.95",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "武器说明",
+                    entries = listOf(
+                        "撕裂之源每2s对3*3范围鼠军造成[老鼠当前体力×反伤比例+流血伤害]伤害,上限2200,四舍五入",
+                        "永恒之源增加5*5范围防御卡攻击力(5*5外圈衰减50%)生命之源增加5*5范围生产卡、攻击卡、人物的体力，每个只作用1次",
+                        "特别说明：增伤类宝石在双人叠加情况下，优先计算房主的倍率加成，后计算房客的倍率加成，倍乘关系（感谢 空间2f 爱在春风中 提供的帮助）",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14a10900",
+            name = "主宰之盾",
+            type = "副武器",
+            description = "增加40点体力，镶嵌专属宝石时增加额外属性",
+            renewal30Days = "10000",
+            renewalPermanent = "25000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "神佑之眼",
+                    description = "镶嵌后可每隔一段时间便自动生产能量",
+                    image = "x14836011",
+                ),
+                WeaponGemSocket(
+                    name = "神忌之眼",
+                    description = "镶嵌后可对3*3范围内的老鼠产生流血伤害，以及对应体力的反弹效果",
+                    image = "x14837011",
+                ),
+                WeaponGemSocket(
+                    name = "神护之眼",
+                    description = "镶嵌后可大幅提升5*5范围内卡片的攻击力",
+                    image = "x14838011",
+                ),
+                WeaponGemSocket(
+                    name = "神圣之眼",
+                    description = "镶嵌后可使范围内老鼠减速并降低生命值",
+                    image = "x14839011",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "神佑之眼",
+                    gemImage = "x14836011",
+                    title = "火苗产量",
+                    values = listOf(
+                        "0", "20", "30", "40", "50", "60", "75", "90",
+                        "105", "120", "135", "150", "170", "190", "210", "230",
+                        "260",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神佑之眼",
+                    gemImage = "x14836011",
+                    title = "产火间隔",
+                    values = listOf(
+                        "∞", "15", "15", "15", "14", "14", "14", "13",
+                        "13", "12", "11", "10", "10", "10", "10", "10",
+                        "10",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神佑之眼",
+                    gemImage = "x14836011",
+                    title = "秒产",
+                    values = listOf(
+                        "0", "1.33", "2", "2.67", "3.57", "4.29", "5.36", "6.92",
+                        "8.08", "10", "12.27", "15", "17", "19", "21", "23",
+                        "26",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神忌之眼",
+                    gemImage = "x14837011",
+                    title = "反伤比例",
+                    values = listOf(
+                        "0", "0.02", "0.025", "0.03", "0.04", "0.05", "0.06", "0.08",
+                        "0.1", "0.12", "0.15", "0.18", "0.19", "0.2", "0.23", "0.24",
+                        "0.26",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神忌之眼",
+                    gemImage = "x14837011",
+                    title = "流血伤害",
+                    values = listOf(
+                        "0", "12", "14", "16", "18", "20", "22", "26",
+                        "32", "40", "55", "70", "85", "100", "120", "140",
+                        "160",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神护之眼",
+                    gemImage = "x14838011",
+                    title = "攻击增幅\n内圈",
+                    values = listOf(
+                        "0", "0.07", "0.08", "0.09", "0.11", "0.14", "0.17", "0.2",
+                        "0.23", "0.26", "0.29", "0.32", "0.35", "0.38", "0.42", "0.46",
+                        "0.5",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神护之眼",
+                    gemImage = "x14838011",
+                    title = "攻击增幅\n外圈",
+                    values = listOf(
+                        "0", "0.035", "0.04", "0.045", "0.055", "0.07", "0.085", "0.1",
+                        "0.115", "0.13", "0.145", "0.16", "0.175", "0.19", "0.21", "0.23",
+                        "0.25",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣之眼",
+                    gemImage = "x14839011",
+                    title = "体力削减",
+                    values = listOf(
+                        "0", "150", "200", "250", "300", "350", "400", "450",
+                        "500", "550", "600", "650", "700", "750", "800", "850",
+                        "1000",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "神圣之眼",
+                    gemImage = "x14839011",
+                    title = "减速时间",
+                    values = listOf(
+                        "0", "3", "3", "3", "3.5", "3.5", "3.5", "4",
+                        "4", "4", "4.5", "4.5", "4.5", "5", "5", "5",
+                        "6",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "武器说明",
+                    entries = listOf(
+                        "神忌之眼每2.5s对5*5范围鼠军造成[老鼠当前体力×反伤比例+流血伤害]伤害,上限3000,四舍五入",
+                        "神护之眼增加5*5范围防御卡攻击力(5*5外圈衰减50%)神佑之眼特效未启用",
+                        "神圣之眼每2.5s对5*5范围鼠军造成[体力削减]伤害并减速[减速时间]秒，每只鼠军仅作用1次",
+                    ),
+                ),
+            ),
+        ),
+    )
+
+    private fun detailsPart7(): List<WeaponDetail> = listOf(
+        WeaponDetail(
+            image = "x14a20400",
+            name = "荆棘玫瑰",
+            type = "副武器",
+            description = "增加大量体力，强力辅助战斗",
+            renewal30Days = "12000",
+            renewalPermanent = "30000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "光合作用",
+                    description = "镶嵌后每隔一段时间产出能量",
+                    image = "x14843011",
+                ),
+                WeaponGemSocket(
+                    name = "荆棘之刺",
+                    description = "镶嵌后可向固定方向发射荆棘刺",
+                    image = "x14843111",
+                ),
+                WeaponGemSocket(
+                    name = "玫瑰之护",
+                    description = "镶嵌后提升周围卡片攻击力，5*5范围内递减",
+                    image = "x14843211",
+                ),
+                WeaponGemSocket(
+                    name = "玫瑰之心",
+                    description = "镶嵌后大幅提升5*7范围卡片攻击力",
+                    image = "x14843511",
+                ),
+                WeaponGemSocket(
+                    name = "狡诈伪装",
+                    description = "镶嵌后可以让范围内的老鼠降低生命值并产生流血伤害，附加火爆",
+                    image = "x14843311",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "光合作用",
+                    gemImage = "x14843011",
+                    title = "火苗产量",
+                    values = listOf(
+                        "0", "30", "45", "60", "75", "90", "105", "120",
+                        "135", "150", "170", "190", "220", "260", "310", "360",
+                        "410",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "光合作用",
+                    gemImage = "x14843011",
+                    title = "产火间隔",
+                    values = listOf(
+                        "∞", "15", "15", "15", "14", "14", "14", "13",
+                        "13", "13", "12", "12", "11", "11", "10", "9",
+                        "8",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "光合作用",
+                    gemImage = "x14843011",
+                    title = "秒产",
+                    values = listOf(
+                        "0", "2", "3", "4", "5.36", "6.43", "7.5", "9.23",
+                        "10.38", "11.54", "14.17", "15.83", "20", "23.64", "31", "40",
+                        "51.25",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "荆棘之刺",
+                    gemImage = "x14843111",
+                    title = "攻击力",
+                    values = listOf(
+                        "0", "80", "90", "100", "110", "120", "130", "150",
+                        "170", "190", "210", "230", "260", "290", "320", "350",
+                        "385",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "荆棘之刺",
+                    gemImage = "x14843111",
+                    title = "子弹数量\n单方向",
+                    values = listOf(
+                        "0", "1", "1", "1", "1", "1", "1", "1",
+                        "2", "2", "2", "2", "2", "3", "3", "3",
+                        "3",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "荆棘之刺",
+                    gemImage = "x14843111",
+                    title = "攻击间隔",
+                    values = listOf(
+                        "∞", "20", "19.5", "19", "18.5", "18", "17.5", "17",
+                        "16.5", "16", "15.5", "15", "14", "13", "12", "11",
+                        "9",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "荆棘之刺",
+                    gemImage = "x14843111",
+                    title = "子弹模型",
+                    values = listOf(
+                        "无", "A", "A", "A", "A", "A", "A", "A",
+                        "A", "A", "B", "B", "B", "B", "C", "C",
+                        "D",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "玫瑰之护",
+                    gemImage = "x14843211",
+                    title = "攻击增幅\n内圈",
+                    values = listOf(
+                        "0", "0.24", "0.26", "0.28", "0.3", "0.32", "0.35", "0.38",
+                        "0.41", "0.44", "0.47", "0.5", "0.55", "0.6", "0.65", "0.7",
+                        "0.75",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "玫瑰之护",
+                    gemImage = "x14843211",
+                    title = "攻击增幅\n外圈",
+                    values = listOf(
+                        "0", "0.12", "0.13", "0.14", "0.15", "0.16", "0.175", "0.19",
+                        "0.205", "0.22", "0.235", "0.25", "0.4125", "0.45", "0.4875", "0.525",
+                        "0.5625",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "玫瑰之护",
+                    gemImage = "x14843211",
+                    title = "阵法外观",
+                    values = listOf(
+                        "无", "A", "A", "A", "A", "A", "A", "A",
+                        "B", "B", "B", "B", "B", "B", "B", "B",
+                        "C",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "玫瑰之心",
+                    gemImage = "x14843511",
+                    title = "攻击增幅",
+                    values = listOf(
+                        "0", "0.31", "0.33", "0.35", "0.37", "0.39", "0.43", "0.47",
+                        "0.51", "0.55", "0.59", "0.63", "0.67", "0.71", "0.75", "0.8",
+                        "0.85",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "玫瑰之心",
+                    gemImage = "x14843511",
+                    title = "阵法外观",
+                    values = listOf(
+                        "无", "A", "A", "A", "A", "A", "A", "A",
+                        "B", "B", "B", "B", "B", "B", "B", "B",
+                        "C",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "狡诈伪装",
+                    gemImage = "x14843311",
+                    title = "体力削减",
+                    values = listOf(
+                        "0", "3500", "3500", "3500", "3500", "3500", "3500", "3500",
+                        "3500", "3500", "3500", "3500", "4000", "4000", "4000", "4000",
+                        "4500",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "狡诈伪装",
+                    gemImage = "x14843311",
+                    title = "反伤比例",
+                    values = listOf(
+                        "0", "0.25", "0.26", "0.27", "0.28", "0.29", "0.3", "0.31",
+                        "0.32", "0.33", "0.34", "0.35", "0.36", "0.37", "0.38", "0.39",
+                        "0.4",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "狡诈伪装",
+                    gemImage = "x14843311",
+                    title = "流血伤害",
+                    values = listOf(
+                        "0", "20", "25", "30", "35", "40", "50", "60",
+                        "70", "80", "90", "100", "120", "140", "160", "180",
+                        "220",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "狡诈伪装",
+                    gemImage = "x14843311",
+                    title = "反伤流血上限",
+                    values = listOf(
+                        "0", "3500", "3500", "3500", "3500", "3500", "3500", "3500",
+                        "3500", "3500", "3500", "3500", "4000", "4000", "4000", "4000",
+                        "9000",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "狡诈伪装",
+                    gemImage = "x14843311",
+                    title = "阵法外观",
+                    values = listOf(
+                        "无", "A", "A", "A", "A", "A", "A", "A",
+                        "A", "A", "B", "B", "B", "B", "B", "C",
+                        "C",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "狡诈伪装",
+                    gemImage = "x14843311",
+                    title = "击杀产量",
+                    values = listOf(
+                        "0", "9", "10", "11", "12", "13", "14", "15",
+                        "16", "17", "18", "20", "22", "25", "30", "35",
+                        "40",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "狡诈伪装",
+                    gemImage = "x14843311",
+                    title = "转化概率",
+                    values = listOf(
+                        "0", "0.1", "0.1", "0.1", "0.11", "0.11", "0.11", "0.12",
+                        "0.13", "0.14", "0.16", "0.18", "0.2", "0.25", "0.3", "0.35",
+                        "0.4",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "狡诈伪装",
+                    gemImage = "x14843311",
+                    title = "转化单值",
+                    values = listOf(
+                        "0", "100", "115", "130", "145", "150", "165", "180",
+                        "195", "210", "225", "240", "270", "300", "350", "400",
+                        "450",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "武器说明",
+                    entries = listOf(
+                        "装备荆棘玫瑰时放置人物立即返还100火苗，定身3*3范围内鼠军2s，每只鼠军仅作用1次",
+                        "荆棘之刺子弹穿透，不反弹，不过火，可穿岩浆；攻击路径上全部鼠军",
+                        "对非精英鼠造成900灰烬爆炸；对精英鼠造成[攻击力]伤害",
+                        "方向:A:28.5°，169°，321.5°",
+                        "B:-151.1°,-48.5°,-7°,38°,157.8°",
+                        "C:-55°,-19°,17.3°,52.7°,159.7°,206.8°",
+                        "D:0°,±45°,±90°,±135°,180°",
+                        "玫瑰之护增加5*5范围防御卡攻击力(5*5外圈衰减)",
+                        "玫瑰之心增加5*7范围防御卡攻击力(无衰减)",
+                        "狡诈伪装每2.5s对范围(A:3*3;B:5*5;C:5*7)鼠军造成[体力削减+(老鼠当前体力×反伤比例+流血伤害)]伤害(\"反伤流血\"上限如上,“体力削减”每只鼠军仅作用1次);击杀灰烬;每个击杀目标产生[击杀产量]火苗;有[转化概率]将3*3范围生产类卡转化为2朵[转化单值]火苗",
                     ),
                 ),
             ),

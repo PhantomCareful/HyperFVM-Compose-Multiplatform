@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.text.TextStyle
@@ -104,14 +105,14 @@ private val WeaponWatermarkVerticalPadding = 14.dp
 
 /**
  * 导出长图的完整内容：上方两栏——左栏「基本资料」（武器图 → 基础信息 → 续费卡 → 可镶嵌的宝石），
- * 右栏「各种数据」（宽屏转置数据表 + 附加说明）；下方两节「变身外观」与「子弹样式」
+ * 右栏「各种数据」（宽屏转置数据表 + 附加说明）；下方「变身外观」与动态图各节
  * （仅收录了外显数据的武器有，见 [WeaponExportAppearanceSections]）。
  *
  * 与页面不同，这里不使用 `LazyColumn`、不读取窗口尺寸，也不挂任何跳转回调：
  * 内容一次性铺开，由离屏渲染器按实际高度测量后画到一张 PNG 上。
  * 左栏沿用手机竖屏宽度（[ExportSideColumnWidth]），右栏按宽屏布局排布（17 个等级列横向铺开），
  * 列宽 [statsColumnWidth] 由数值实测决定；右栏的「附加说明」卡片按双列瀑布流铺开。
- * 下方的外观与子弹两节横跨整张导出图宽度，按自然卡宽动态多列，每行卡片居中排布。
+ * 下方的外观与动态图各节横跨整张导出图宽度，按自然卡宽动态多列，每行卡片居中排布。
  * 整张长图最上方是一条完全不透明的顶部水印。
  */
 @Composable
@@ -119,7 +120,7 @@ internal fun WeaponExportContent(
     detail: WeaponDetail,
     statsColumnWidth: Dp = ExportStatsColumnWidth,
     appearance: WeaponAppearance? = null,
-    bulletPosters: Map<String, CardAnimPoster> = emptyMap(),
+    animPosters: Map<String, CardAnimPoster> = emptyMap(),
 ) {
     val canvasWidth = ExportSideColumnWidth + ExportColumnGap + statsColumnWidth
     Column(
@@ -145,23 +146,24 @@ internal fun WeaponExportContent(
             WeaponExportAppearanceSections(
                 appearance = appearance,
                 canvasWidth = canvasWidth,
-                bulletPosters = bulletPosters,
+                animPosters = animPosters,
             )
         }
     }
 }
 
 /**
- * 导出图下方的「变身外观」与「子弹样式」两节：横跨整张导出图宽度，
- * 与页面宽屏布局同一套网格（[naturalGridLayout]），外观卡按 300dp、子弹卡按 180dp 自然宽铺开；
- * 两节卡数（3 / 6 / 5 张）撑不满整行，统一走 [ExportCenteredGrid] 每行居中，不左对齐。
- * 子弹是动图，静态导出固定用 [CardAnimPoster] 的第一帧代替循环播放；个别子弹没取到海报帧时卡内留空。
+ * 导出图下方的「变身外观」与动态图各节：横跨整张导出图宽度，
+ * 与页面宽屏布局同一套网格（[naturalGridLayout]），外观卡按 300dp、动态图卡按 180dp 自然宽铺开；
+ * 卡数（3 / 6 / 5 张等）撑不满整行，统一走 [ExportCenteredGrid] 每行居中，不左对齐。
+ * 动态图是动图，静态导出固定用 [CardAnimPoster] 的第一帧代替循环播放（多层样式的每一层各取一张，
+ * 再由 [WeaponAnimStyleFrame] 按舞台叠加）；个别图没取到海报帧时卡内留空。
  */
 @Composable
 private fun WeaponExportAppearanceSections(
     appearance: WeaponAppearance,
     canvasWidth: Dp,
-    bulletPosters: Map<String, CardAnimPoster>,
+    animPosters: Map<String, CardAnimPoster>,
 ) {
     val appearanceLayout = remember(canvasWidth) {
         naturalGridLayout(
@@ -171,14 +173,15 @@ private fun WeaponExportAppearanceSections(
             minGutter = GridSpacing,
         )
     }
-    val bulletLayout = remember(canvasWidth) {
+    val animLayout = remember(canvasWidth) {
         naturalGridLayout(
             availableWidth = canvasWidth,
-            cardWidth = BulletCardNaturalWidth,
+            cardWidth = AnimCardNaturalWidth,
             spacing = GridSpacing,
             minGutter = GridSpacing,
         )
     }
+    val lastSectionIndex = appearance.sections.lastIndex
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -200,26 +203,33 @@ private fun WeaponExportAppearanceSections(
                 AppearanceSetCell(set = appearance.sets[index], modifier = cellModifier)
             }
         }
-        if (appearance.bullets.isNotEmpty()) {
+        appearance.sections.forEachIndexed { index, section ->
             LineSectionTitle(
-                text = "子弹样式",
-                horizontalPadding = bulletLayout.sideGutter,
+                text = section.title,
+                horizontalPadding = animLayout.sideGutter,
                 verticalPadding = AppearanceTitleVerticalPadding,
             )
             ExportCenteredGrid(
-                itemCount = appearance.bullets.size,
-                columns = bulletLayout.columns,
-                cardWidth = BulletCardNaturalWidth,
-                sideGutter = bulletLayout.sideGutter,
-            ) { index, cellModifier ->
-                val bullet = appearance.bullets[index]
-                WeaponBulletCard(label = bullet.label, modifier = cellModifier) {
-                    AnimatedCardPoster(
-                        poster = bulletPosters[bullet.animationId],
-                        // 无宝石档按 sizeScale 只缩海报帧，卡内方框与其它档一致。
-                        modifier = Modifier.size(WeaponBulletAnimSize * bullet.sizeScale),
-                        contentDescription = bullet.label,
-                    )
+                itemCount = section.styles.size,
+                columns = animLayout.columns,
+                cardWidth = AnimCardNaturalWidth,
+                sideGutter = animLayout.sideGutter,
+                modifier = if (index != lastSectionIndex) {
+                    Modifier.padding(bottom = AppearanceSectionGap)
+                } else {
+                    Modifier
+                },
+            ) { styleIndex, cellModifier ->
+                val style = section.styles[styleIndex]
+                WeaponAnimCard(label = style.label, modifier = cellModifier) {
+                    WeaponAnimStyleFrame(style = style) { layer, frameModifier ->
+                        AnimatedCardPoster(
+                            poster = animPosters[layer.animationId],
+                            modifier = frameModifier,
+                            contentDescription = style.label,
+                            blendMode = if (layer.additive) BlendMode.Plus else BlendMode.SrcOver,
+                        )
+                    }
                 }
             }
         }
@@ -227,7 +237,7 @@ private fun WeaponExportAppearanceSections(
 }
 
 /**
- * 导出图的外观 / 子弹网格：每张卡固定按自然宽 [cardWidth] 铺开，每行居中排布。
+ * 导出图的外观 / 动态图网格：每张卡固定按自然宽 [cardWidth] 铺开，每行居中排布。
  *
  * 卡片按固定列数分行，不足一行时右侧不再补空位：整行用
  * [Arrangement.spacedBy]（带 [Alignment.CenterHorizontally]）居中，排满的行总宽
@@ -420,11 +430,13 @@ private fun WeaponExportStatsTable(stats: List<WeaponStatRow>) {
 private fun rememberWeaponExportLabelWidth(stats: List<WeaponStatRow>): Dp {
     val textMeasurer = rememberTextMeasurer()
     val fontSize = MiuixTheme.textStyles.title4.fontSize
-    return remember(stats, fontSize) {
+    val detailFontSize = MiuixTheme.textStyles.body2.fontSize
+    return remember(stats, fontSize, detailFontSize) {
         measureWeaponRowHeaderWidth(
             labels = stats.map { it.title },
             textMeasurer = textMeasurer,
             fontSize = fontSize,
+            detailFontSize = detailFontSize,
             density = Density(1f, 1f),
         )
     }
@@ -447,7 +459,8 @@ internal fun rememberWeaponExportStatsColumnWidth(detail: WeaponDetail?): Dp {
     if (detail == null || detail.stats.isEmpty()) return ExportStatsColumnWidth
     val textMeasurer = rememberTextMeasurer()
     val fontSize = MiuixTheme.textStyles.title4.fontSize
-    return remember(detail, fontSize) {
+    val detailFontSize = MiuixTheme.textStyles.body2.fontSize
+    return remember(detail, fontSize, detailFontSize) {
         val baseDensity = Density(1f, 1f)
         // 数值格实际用常规字重渲染，按更宽的 Medium 量宽就同时覆盖两者。
         val style = TextStyle(fontSize = fontSize, fontWeight = FontWeight.Medium)
@@ -470,6 +483,7 @@ internal fun rememberWeaponExportStatsColumnWidth(detail: WeaponDetail?): Dp {
             labels = detail.stats.map { it.title },
             textMeasurer = textMeasurer,
             fontSize = fontSize,
+            detailFontSize = detailFontSize,
             density = baseDensity,
         )
         val tableWidth = StatsSidePadding * 2 +
@@ -488,7 +502,7 @@ internal fun rememberWeaponExportStatsColumnWidth(detail: WeaponDetail?): Dp {
  * 输出无损 PNG，落在缓存目录的 `card_exports` 下，每次导出顺手清理 24 小时前的旧图。
  *
  * 组合前先把所有会出现的图片（武器图、宝石图、表头里的宝石图、缺数据格的占位图、外观套装图）并行解码进
- * 各自的缓存，预热子弹动图并取好静态海报帧：`PackImage` / 外观图首次组合只同步取 `peek`，
+ * 各自的缓存，预热动态图（含叠加样式的每一层）并取好静态海报帧：`PackImage` / 外观图首次组合只同步取 `peek`，
  * 缓存未命中时会先画空位并异步加载，离屏渲染在首次组合就截图，不预热会得到没有图的导出图。
  *
  * 渲染失败或产物为空时删掉残缺文件并返回 null。
@@ -501,9 +515,9 @@ internal suspend fun exportWeaponImage(
     statsColumnWidth: Dp = ExportStatsColumnWidth,
 ): File? {
     warmUpWeaponExportImages(detail)
-    // 只有收录了外显数据的武器（海神镖枪两版 / 宙斯神弩 / 星之神杖）追加下方两节，没数据时导出图与原先完全一致。
+    // 只有收录了外显数据的武器追加下方的外观与动态图各节，没数据时导出图与原先完全一致。
     val appearance = WeaponAppearanceData.appearanceOf(detail.image)
-    val bulletPosters = if (appearance != null) {
+    val animPosters = if (appearance != null) {
         warmUpWeaponExportAppearance(env, appearance)
     } else {
         emptyMap()
@@ -550,7 +564,7 @@ internal suspend fun exportWeaponImage(
                     detail = detail,
                     statsColumnWidth = statsColumnWidth,
                     appearance = appearance,
-                    bulletPosters = bulletPosters,
+                    animPosters = animPosters,
                 )
             }
         }
@@ -587,10 +601,10 @@ private suspend fun warmUpWeaponExportImages(detail: WeaponDetail) {
 }
 
 /**
- * 预热导出图「外观&子弹」两节：
+ * 预热导出图「外观&子弹」版块：
  * - 变身外观的套装图先确保落盘并解码进 [CatalogImages]，离屏首帧才能同步取到图；
- * - 六种子弹都是动图，静态导出固定取第一帧作海报（[CardAnimations.loadPoster]），
- *   返回「动图 id → 海报帧」；单颗子弹失败只是卡内留空，不阻断整张导出图。
+ * - 动态图（含叠加样式的每一层）静态导出固定取第一帧作海报（[CardAnimations.loadPoster]），
+ *   返回「动图 id → 海报帧」；单张失败只是卡内留空，不阻断整张导出图。
  */
 private suspend fun warmUpWeaponExportAppearance(
     env: AppEnv,
@@ -606,10 +620,10 @@ private suspend fun warmUpWeaponExportAppearance(
             }
         }
     }
-    val posterJobs = appearance.bullets.map { bullet ->
+    val posterJobs = appearance.animationIds.distinct().map { animationId ->
         async {
-            val poster = runCatching { CardAnimations.loadPoster(env, bullet.animationId) }.getOrNull()
-            bullet.animationId to poster
+            val poster = runCatching { CardAnimations.loadPoster(env, animationId) }.getOrNull()
+            animationId to poster
         }
     }
     imageJobs.awaitAll()
