@@ -26,7 +26,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 火焰牛：生肖卡，产能类/主职产火/常规型。
+ * 火焰牛：生肖卡，产能类/主职产火/A.常规型。
  *
  * 形态：火焰牛 → 幽蓝火焰牛 → 幻紫火焰牛。星级曲线只有一条产火间隔（25 → 9 秒）。技能
  * 「火苗产量」分两行：不转一轮（2 朵）与一转一轮（3 朵）是整轮产量，后面各补一列增幅产量。
@@ -63,7 +63,7 @@ internal object FlameOxCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "35",
-        category = "产能类/主职产火/常规型",
+        category = "产能类/主职产火/A.常规型",
         energy = "150",
         subCard = "好卡😀",
     )

@@ -59,7 +59,7 @@ internal object PigBoosterCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "60/可强化",
         cooldown = "技能可提升",
-        category = "增幅类/子弹类增幅/投掷增幅",
+        category = "增幅类/子弹类增幅/B.投掷增幅",
         energy = "175",
         subCard = "好卡😀",
     )

@@ -19,7 +19,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 苏打气泡：普通卡，承载类/棉花类。
+ * 苏打气泡：普通卡，承载类/B.棉花类。
  *
  * 形态：苏打气泡 → 五彩香皂泡泡（不耗能量）；二转暂未开放，只记两个形态。星级表拆两块：「体力」
  * 的数值以万为单位（0.36 万 → 3600），迁过来直接写实际数值；「承受时长」带单位说明
@@ -53,7 +53,7 @@ internal object SodaBubbleCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "可强化",
         cooldown = "技能可提升",
-        category = "承载类/棉花类",
+        category = "承载类/B.棉花类",
         energy = "25/0",
         subCard = "差卡😡",
     )

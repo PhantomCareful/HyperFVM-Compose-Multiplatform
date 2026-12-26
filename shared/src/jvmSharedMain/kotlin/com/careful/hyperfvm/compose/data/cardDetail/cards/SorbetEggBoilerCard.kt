@@ -77,7 +77,7 @@ internal object SorbetEggBoilerCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "7",
-        category = "投掷类/中型投手",
+        category = "投掷类/单线投手",
         energy = "250",
         subCard = "好卡😀",
     )

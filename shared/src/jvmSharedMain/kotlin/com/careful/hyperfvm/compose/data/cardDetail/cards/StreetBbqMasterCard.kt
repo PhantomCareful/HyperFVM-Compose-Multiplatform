@@ -28,7 +28,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 街头烤肉大师：普通卡（直线射击类/B型穿透类（可过火，可反弹）/穿透整行类）。
+ * 街头烤肉大师：普通卡（直线射击类/B型穿透类（可过火，可反弹）/B.穿透整行类）。
  *
  * 形态：街头烤肉大师 → 户外烤肉大师 → BBQ烤肉大师。
  * 星级表只有单行「攻击力」（0~16 星），技能「攻击间隔」Lv0~Lv8 共 9 级；
@@ -74,7 +74,7 @@ internal object StreetBbqMasterCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "7",
-        category = "直线射击类/B型穿透类（可过火，可反弹）/穿透整行类",
+        category = "直线射击类/B型穿透类（可过火，可反弹）/B.穿透整行类",
         energy = "350",
         subCard = "好卡😀",
     )

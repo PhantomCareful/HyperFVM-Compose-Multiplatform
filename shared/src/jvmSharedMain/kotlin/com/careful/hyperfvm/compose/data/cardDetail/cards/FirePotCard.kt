@@ -61,7 +61,7 @@ internal object FirePotCard : DefenseCard {
         // 体力只写两段（不转 / 二转），三形态的完整体力在 traits 里。
         health = "50/250/250",
         cooldown = "7",
-        category = "增幅类/子弹类增幅/平射增幅",
+        category = "增幅类/子弹类增幅/A.平射增幅",
         energy = "175",
         subCard = "中卡😭",
     )

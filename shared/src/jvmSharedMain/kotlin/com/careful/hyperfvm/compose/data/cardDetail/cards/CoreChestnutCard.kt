@@ -21,7 +21,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 地心火栗：普通卡，产能类/主职产火/特殊型。
+ * 地心火栗：普通卡，产能类/主职产火/B.特殊型。
  *
  * 形态：地心火栗 → 碳烤地心火栗 → 焦糖地心火栗。
  * 星级曲线是「火苗产量」的两行（不转 / 二转），不是产火间隔；产量固定、
@@ -60,7 +60,7 @@ internal object CoreChestnutCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "15",
-        category = "产能类/主职产火/特殊型",
+        category = "产能类/主职产火/B.特殊型",
         energy = "50",
         subCard = "好卡😀",
     )

@@ -19,7 +19,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 蛇羹煲：普通卡，产能类/主职产火/特殊型。
+ * 蛇羹煲：普通卡，产能类/主职产火/B.特殊型。
  *
  * 形态：蛇羹煲 → 厨圣蛇羹煲 → 帝王蛇羹煲。
  * 星级曲线只有一条冷却时间（48 → 7 秒）。
@@ -57,7 +57,7 @@ internal object SnakeSoupPotCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "可强化",
-        category = "产能类/主职产火/特殊型",
+        category = "产能类/主职产火/B.特殊型",
         energy = "25/0/0",
         subCard = "差卡😡",
     )

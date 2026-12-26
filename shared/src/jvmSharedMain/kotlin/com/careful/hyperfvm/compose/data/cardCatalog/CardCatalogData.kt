@@ -24,10 +24,10 @@ internal data class CardForm(
 /**
  * 一张防御卡，对应目录页里的一个入口。
  *
- * 数据表里只要按顺序列出全部 [CardForm]，排序用的拼音、字母分节、搜索索引全部由
+ * 数据表里只要按顺序列出全部 [CardForm]，拼音排序、所属分类排序与搜索索引全部由
  * [CardCatalog] 推导：增删改卡只改数据表。
  *
- * @param forms 全部形态，第一个是主名（目录排序与分节都按主名拼音）；至少一个。
+ * @param forms 全部形态，第一个是主名（拼音排序、字母分节与同分类内兜底排序都按主名拼音）；至少一个。
  * @param keywords 额外的搜索词，原文与拼音都会被索引：别名、简称，或者直接写拼音。
  * @param pinyin 主名读音的纠正（无声调，音节可用空格分隔）。只在 ICU 读错多音字时用，
  *   例如「弹弹鸡」应写 `"tan tan ji"`。
@@ -51,7 +51,14 @@ internal class DefenseCard(
     val aliasText: String get() = forms.drop(1).joinToString(" / ") { it.name }
 }
 
-/** 目录页的一个字母分节。[label] 是 "0"、单个大写字母，或 "#"。 */
+/**
+ * 目录页的一个分节。
+ *
+ * @param label 分节标题：拼音顺序模式下是 "0"、单个大写字母或 "#"；
+ *   数据表类别顺序模式下是完整的所属分类名（如「管线类/水管类」）。
+ * @param cards 该分节下的卡片：拼音模式按主名拼音顺序，类别模式按 [CardCategoryOrder]
+ *   的登记顺序与详情库登记顺序。
+ */
 internal data class CardSection(
     val label: String,
     val cards: List<DefenseCard>,
@@ -74,18 +81,24 @@ internal enum class CardKind(val label: String) {
 }
 
 /**
- * 目录页的数据源：把 4 张静态卡表拼起来，按主名拼音排序、分节，并给搜索建索引。
+ * 目录页的数据源：把 4 张静态卡表拼起来，给搜索建索引，并同时提供两套排序分节：
+ * - 拼音顺序（默认）：按主名拼音排，按首字母 `0 / A-Z / #` 分节，见 [sectionsOf]；
+ * - 数据表类别顺序：先按 [CardCategoryOrder] 登记的分类顺序排，同一分类内按详情库
+ *   `CardLibrary.cards` 的登记顺序排，按所属分类分节，见 [categorySectionsOf]。
  *
  * 拼音来自系统 ICU（`Han-Latin; Latin-ASCII`），不引入第三方拼音库；ICU 不可用时
- * 退化为原文排序（分节只剩 "#"），功能不崩。所有推导结果都在第一次访问时算好并缓存。
+ * 退化为原文比较，功能不崩。所有推导结果都在第一次访问时算好并缓存。
  */
 internal object CardCatalog {
 
-    /** 数字开头的分节标签。 */
+    /** 数字开头的分节标签（拼音顺序模式）。 */
     const val LabelDigit = "0"
 
-    /** 无法归入 0-9 / A-Z 的分节标签。 */
+    /** 无法归入 0-9 / A-Z 的分节标签（拼音顺序模式）。 */
     const val LabelOther = "#"
+
+    /** 查不到详情卡分类时的兜底分节名（数据表类别顺序模式）。 */
+    const val FallbackCategory = "未分类"
 
     /** 星座卡固定 13 张（12 星座 + 雅典娜守护），位于生肖卡表的最前面。 */
     const val ConstellationCount = 13
@@ -115,20 +128,39 @@ internal object CardCatalog {
         }
     }
 
-    private val entries: List<IndexedCard> by lazy {
-        cards.map(::IndexedCard).sortedBy { it.sortKey }
+    /** 每张卡只算一次拼音与详情库排序信息，两套排序共用同一份。 */
+    private val indexedCards: List<IndexedCard> by lazy { cards.map(::IndexedCard) }
+
+    /** 拼音顺序的排序索引（默认目录顺序）。 */
+    private val entries: List<IndexedCard> by lazy { indexedCards.sortedBy { it.sortKey } }
+
+    /**
+     * 数据表类别顺序的排序索引：先按 [CardCategoryOrder] 登记的分类顺序排，同一分类内按
+     * 详情库登记顺序排，拼音兜底；分类名把未登记分类各自归拢，统一排在最后。
+     */
+    private val categoryEntries: List<IndexedCard> by lazy {
+        // 详情库出现未登记顺序的新分类时只告警一次，这些分类仍排在目录最后。
+        CardCategoryOrder.unknownCategories
+        indexedCards.sortedWith(
+            compareBy<IndexedCard> { it.categoryOrder }
+                .thenBy { it.category }
+                .thenBy { it.detailRank }
+                .thenBy { it.sortKey },
+        )
     }
 
     /**
-     * 多选筛选后的排序索引：空集（或含 [CardKind.All]）表示全部卡片，
+     * 按排序模式取索引，再按多选筛选过滤：空集（或含 [CardKind.All]）表示全部卡片，
      * 否则只留所选卡表。共用同一份 [IndexedCard]，换筛选不需要重算拼音。
      */
-    private fun entriesFor(kinds: Set<CardKind>): List<IndexedCard> =
-        if (kinds.isEmpty() || CardKind.All in kinds) {
-            entries
+    private fun entriesFor(kinds: Set<CardKind>, byCategory: Boolean = false): List<IndexedCard> {
+        val source = if (byCategory) categoryEntries else entries
+        return if (kinds.isEmpty() || CardKind.All in kinds) {
+            source
         } else {
-            entries.filter { kindOf.getValue(it.card) in kinds }
+            source.filter { kindOf.getValue(it.card) in kinds }
         }
+    }
 
     /**
      * 形态卡图 id → 所属防御卡。图片 id 在数据表内唯一，同一张图不会出现在两张卡里，
@@ -155,14 +187,34 @@ internal object CardCatalog {
         return cards.firstOrNull { card -> card.forms.any { it.name == key } }
     }
 
-    /** 某一筛选范围下按标签排好的分节，顺序 0 → A-Z → #，空桶不会出现；空集表示全部卡片。 */
+    /**
+     * 拼音顺序模式下某一筛选范围的分节：标签顺序 0 → A-Z → #，空桶不会出现；
+     * 空集表示全部卡片。
+     */
     fun sectionsOf(kinds: Set<CardKind> = emptySet()): List<CardSection> =
-        if (kinds.isEmpty() || CardKind.All in kinds) allSections else buildSections(entriesFor(kinds))
+        if (kinds.isEmpty() || CardKind.All in kinds) {
+            allSections
+        } else {
+            buildLetterSections(entriesFor(kinds))
+        }
 
-    private val allSections: List<CardSection> by lazy { buildSections(entries) }
+    private val allSections: List<CardSection> by lazy { buildLetterSections(entries) }
 
-    /** 把排好序的索引按首字母分桶，桶按 0 → A-Z → # 排。 */
-    private fun buildSections(source: List<IndexedCard>): List<CardSection> {
+    /**
+     * 数据表类别顺序模式下某一筛选范围的分节：顺序同 [CardCategoryOrder]，
+     * 空分类不会出现；空集表示全部卡片。
+     */
+    fun categorySectionsOf(kinds: Set<CardKind> = emptySet()): List<CardSection> =
+        if (kinds.isEmpty() || CardKind.All in kinds) {
+            allCategorySections
+        } else {
+            buildCategorySections(entriesFor(kinds, byCategory = true))
+        }
+
+    private val allCategorySections: List<CardSection> by lazy { buildCategorySections(categoryEntries) }
+
+    /** 把拼音排好序的索引按首字母分桶，桶按 0 → A-Z → # 排。 */
+    private fun buildLetterSections(source: List<IndexedCard>): List<CardSection> {
         val buckets = LinkedHashMap<String, MutableList<DefenseCard>>()
         source.forEach { entry ->
             buckets.getOrPut(entry.label) { mutableListOf() }.add(entry.card)
@@ -172,19 +224,33 @@ internal object CardCatalog {
             .map { (label, sectionCards) -> CardSection(label, sectionCards) }
     }
 
+    /** 把分类排好序的索引按所属分类分桶；桶的先后由排序索引决定，分类内保持排序后的次序。 */
+    private fun buildCategorySections(source: List<IndexedCard>): List<CardSection> {
+        val buckets = LinkedHashMap<String, MutableList<DefenseCard>>()
+        source.forEach { entry ->
+            buckets.getOrPut(entry.category) { mutableListOf() }.add(entry.card)
+        }
+        return buckets.map { (category, sectionCards) -> CardSection(category, sectionCards) }
+    }
+
     /**
      * 按关键词过滤：
      * - 原文：任意形态名或 [DefenseCard.keywords] 包含输入（忽略大小写）；
      * - 拼音：任意形态名或关键字的紧凑拼音包含输入的紧凑形式，
      *   所以「小笼」命中原文、「xiaolong」命中拼音。
      *
-     * [kinds] 指定时只在所选卡表里搜（多选），与顶栏的筛选保持一致。
+     * [kinds] 指定时只在所选卡表里搜（多选），与顶栏的筛选保持一致；
+     * [byCategory] 决定结果顺序：false 按拼音顺序（默认），true 按数据表类别顺序。
      */
-    fun search(query: String, kinds: Set<CardKind> = emptySet()): List<DefenseCard> {
+    fun search(
+        query: String,
+        kinds: Set<CardKind> = emptySet(),
+        byCategory: Boolean = false,
+    ): List<DefenseCard> {
         val text = query.trim().lowercase(Locale.ROOT)
         if (text.isEmpty()) return emptyList()
         val compact = compactOf(text)
-        return entriesFor(kinds)
+        return entriesFor(kinds, byCategory)
             .filter { entry ->
                 entry.nameKeys.any { it.contains(text) } ||
                     (compact.isNotEmpty() && entry.pinyinKeys.any { it.contains(compact) })
@@ -208,6 +274,18 @@ internal object CardCatalog {
  */
 private class IndexedCard(val card: DefenseCard) {
 
+    /** 详情库里的排序信息：所属分类取 `profile.category` 第一行，登记下标决定同分类内的顺序。 */
+    private val detailEntry: CardCategoryOrder.DetailEntry? = CardCategoryOrder.detailEntryOf(card)
+
+    /** 所属分类的展示顺序下标；未登记的分类排到最后。 */
+    val categoryOrder: Int = CardCategoryOrder.orderOf(detailEntry?.category)
+
+    /** 所属分类分组键（类别模式的分节标题）。 */
+    val category: String = detailEntry?.category ?: CardCatalog.FallbackCategory
+
+    /** 详情库登记下标；查不到详情卡时排到同分类最后。 */
+    val detailRank: Int = detailEntry?.rank ?: Int.MAX_VALUE
+
     /** 原文键：全部形态名 + 额外关键词，小写。 */
     val nameKeys: List<String> = (card.forms.map { it.name } + card.keywords)
         .map { it.lowercase(Locale.ROOT) }
@@ -222,7 +300,7 @@ private class IndexedCard(val card: DefenseCard) {
     /** 排序键：主名拼音的大写紧凑形式；主名没有字母数字时为空串。 */
     val sortKey: String = pinyinOf(card.primaryName, card.pinyin).uppercase(Locale.ROOT)
 
-    /** 分节标签。 */
+    /** 拼音模式的分节标签：0、单个大写字母或 #。 */
     val label: String = when {
         sortKey.isEmpty() -> CardCatalog.LabelOther
         sortKey[0] in '0'..'9' -> CardCatalog.LabelDigit
@@ -243,7 +321,7 @@ private const val LogTag = "CardCatalog"
 private val hanToLatin: ((String) -> String)? by lazy {
     createHanTransliterator().also { created ->
         if (created == null) {
-            Logs.w(LogTag, "ICU 拼音转写不可用，字母分节将退化为原文排序")
+            Logs.w(LogTag, "ICU 拼音转写不可用，拼音排序与搜索将退化为原文比较")
         }
     }
 }

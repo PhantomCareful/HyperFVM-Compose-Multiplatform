@@ -25,7 +25,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 大火炉：普通卡，产能类/主职产火/常规型。
+ * 大火炉：普通卡，产能类/主职产火/A.常规型。
  *
  * 形态：大火炉 → 高能火炉 → 超能燃气炉。星级曲线只有一条产火间隔（25 → 9 秒）。技能「火苗产量」
  * 分两行：不转一轮（双朵）与一转一轮（三朵）是整轮产量，后面各跟一列增幅产量。
@@ -62,7 +62,7 @@ internal object BigStoveCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "50",
-        category = "产能类/主职产火/常规型",
+        category = "产能类/主职产火/A.常规型",
         energy = "150+/150+/150",
         subCard = "好卡😀",
     )

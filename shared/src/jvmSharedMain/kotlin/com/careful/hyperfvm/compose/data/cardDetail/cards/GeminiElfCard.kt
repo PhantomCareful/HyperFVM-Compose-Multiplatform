@@ -27,7 +27,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 双子座精灵：星座卡，产能类/主职产火/常规型。
+ * 双子座精灵：星座卡，产能类/主职产火/A.常规型。
  *
  * 形态：双子座精灵 → 双子座战将 → 双子座星宿。星级曲线只有一条产火间隔（25 → 9 秒），没有 Max /
  * Ultra。技能「火苗产量」分两行：不转一轮（4 朵）与二转一轮（6 朵）是整轮产量，
@@ -67,7 +67,7 @@ internal object GeminiElfCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "50",
-        category = "产能类/主职产火/常规型",
+        category = "产能类/主职产火/A.常规型",
         energy = "200+/200/200",
         subCard = "好卡😀",
     )

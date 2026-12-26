@@ -895,10 +895,14 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
     // 页面内部的进度状态由更新页自己收集。
     val updateLocked by DataPackRepository.running.collectAsState(initial = false)
 
-    // 防御卡目录的拼音分节是静态数据：启动时先把全部分节算好，首次切到
-    // 「防御卡」Tab、切换筛选时都不用再等 ICU 转写（几百张卡约两千个名字）。
+    // 防御卡目录的两种排序分节都是静态数据：启动时先把拼音与分类两套分节都算好
+    // （含分类顺序索引与详情库反查），首次切到「防御卡」Tab、切换筛选或排序模式时
+    // 都不用再等首次构建。
     LaunchedEffect(Unit) {
-        withContext(Dispatchers.Default) { CardCatalog.sectionsOf() }
+        withContext(Dispatchers.Default) {
+            CardCatalog.sectionsOf()
+            CardCatalog.categorySectionsOf()
+        }
     }
     // 用 rememberSaveable 而不是 remember：Activity 因配置变更重建（旋转、字号、语言）
     // 或进程被系统回收后，返回栈能从 Bundle 恢复，不会莫名掉回主界面。

@@ -29,7 +29,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 阿波罗神使：金卡，产能类/主职产火/常规型。
+ * 阿波罗神使：金卡，产能类/主职产火/A.常规型。
  *
  * 形态：阿波罗神使 → 阿波罗圣神 → 太阳神·阿波罗 → 至尊太阳神（不转 / 三转 / 四转 / 终转）。
  * 星级曲线（0~16 星 + M / U）。技能「火苗产量」分五行：五条一轮产量行各写各自的朵数（不转 6 /
@@ -76,7 +76,7 @@ internal object ApolloEnvoyCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "50",
-        category = "产能类/主职产火/常规型",
+        category = "产能类/主职产火/A.常规型",
         energy = "200/200/200/25",
         subCard = "好卡😀",
     )

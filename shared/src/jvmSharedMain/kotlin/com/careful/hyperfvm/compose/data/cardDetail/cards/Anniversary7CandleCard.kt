@@ -20,7 +20,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.productionSlot
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 7周年蜡烛：普通卡，产能类/主职产火/常规型。
+ * 7周年蜡烛：普通卡，产能类/主职产火/A.常规型。
  *
  * 形态：只有不转的 7周年蜡烛（一转、二转暂未开放）。星级曲线只有一条产火间隔，且 0~16 星恒为 25
  * 秒，升星不缩短间隔。这张卡不支持技能，固定每 25 秒产 15（小）/ 25（大）火。真爱结晶留空：
@@ -44,7 +44,7 @@ internal object Anniversary7CandleCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "7",
-        category = "产能类/主职产火/常规型",
+        category = "产能类/主职产火/A.常规型",
         energy = "50",
         subCard = "差卡😡",
     )

@@ -22,7 +22,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.texts
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 禅心马：生肖卡，产能类/主职产火/特殊型。
+ * 禅心马：生肖卡，产能类/主职产火/B.特殊型。
  *
  * 形态：禅心马 → 一念禅心马 → 明镜禅心马。星级曲线是「返还比例」的百分比（10% → 55%），
  * 不参与产火增幅计算，只作展示。技能提升的是冷却时间（55 → 20 秒）。分解兑换的货币是
@@ -58,7 +58,7 @@ internal object ZenHorseCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "技能可提升",
-        category = "产能类/主职产火/特殊型",
+        category = "产能类/主职产火/B.特殊型",
         energy = "180",
         subCard = "好卡😀",
     )

@@ -30,7 +30,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 法师蛇：生肖卡（直线射击类/B型穿透类（可过火，可反弹）/穿透整行类）。
+ * 法师蛇：生肖卡（直线射击类/B型穿透类（可过火，可反弹）/B.穿透整行类）。
  *
  * 形态：法师蛇 → 幽冥法师蛇 → 奥术法师蛇。
  * 星级表只有单行「攻击力」（0~16 星），技能「攻击间隔」Lv0~Lv8 共 9 级；
@@ -77,7 +77,7 @@ internal object MageSnakeCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "7",
-        category = "直线射击类/B型穿透类（可过火，可反弹）/穿透整行类",
+        category = "直线射击类/B型穿透类（可过火，可反弹）/B.穿透整行类",
         energy = "350",
         subCard = "好卡😀",
     )

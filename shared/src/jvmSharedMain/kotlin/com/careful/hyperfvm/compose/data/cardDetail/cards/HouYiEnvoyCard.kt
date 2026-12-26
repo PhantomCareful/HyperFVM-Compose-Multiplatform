@@ -30,7 +30,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.straightSlot
 import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
 
 /**
- * 后羿神使：金卡（直线射击类/B型穿透类（可过火，可反弹）/穿透整行类）。
+ * 后羿神使：金卡（直线射击类/B型穿透类（可过火，可反弹）/B.穿透整行类）。
  *
  * 形态：后羿神使 → 后羿圣神（三转）→ 宗布神·后羿（四转）→ 至尊宗布神（终转）。
  * 三转提升灼烧效果并让中路子弹 +1，四转侧路两行子弹各 +1、子弹击杀灰烬，
@@ -85,7 +85,7 @@ internal object HouYiEnvoyCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "7",
-        category = "直线射击类/B型穿透类（可过火，可反弹）/穿透整行类",
+        category = "直线射击类/B型穿透类（可过火，可反弹）/B.穿透整行类",
         energy = "385",
         subCard = "好卡😀",
     )

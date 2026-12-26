@@ -69,7 +69,7 @@ internal object AuroraEnvoyCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "技能可提升",
-        category = "增幅类/子弹类增幅/投掷增幅",
+        category = "增幅类/子弹类增幅/B.投掷增幅",
         energy = "190",
         subCard = "好卡😀",
     )

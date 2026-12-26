@@ -21,7 +21,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 猫猫盘：生肖卡，承载类/木盘类。
+ * 猫猫盘：生肖卡，承载类/A.木盘类。
  *
  * 形态：猫猫盘 → 光能猫猫盘（不再消耗能量）→ 无敌猫猫盘（消失后产生3×3十字爆炸）。
  * 星级表只有一条体力曲线，与木盘子同档。这张卡不支持技能。分解兑换：两组数量全是 0
@@ -61,7 +61,7 @@ internal object CatPlateCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "可强化",
         cooldown = "7",
-        category = "承载类/木盘类",
+        category = "承载类/A.木盘类",
         energy = "25/0/0",
         subCard = "中卡😭",
     )

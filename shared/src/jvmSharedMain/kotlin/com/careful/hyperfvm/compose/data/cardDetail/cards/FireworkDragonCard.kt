@@ -22,7 +22,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 花火龙：生肖卡，产能类/主职产火/特殊型。
+ * 花火龙：生肖卡，产能类/主职产火/B.特殊型。
  *
  * 形态：花火龙 → 灼灼花火龙 → 炽焰花火龙。星级曲线是「火苗产量」的两行（不转 / 二转），
  * 不是产火间隔；产值固定、不参与产能增幅卡（炎焱兔 / 防萤草灯笼二转）与太阳饼的
@@ -60,7 +60,7 @@ internal object FireworkDragonCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "7",
-        category = "产能类/主职产火/特殊型",
+        category = "产能类/主职产火/B.特殊型",
         energy = "150",
         subCard = "中卡😭",
     )

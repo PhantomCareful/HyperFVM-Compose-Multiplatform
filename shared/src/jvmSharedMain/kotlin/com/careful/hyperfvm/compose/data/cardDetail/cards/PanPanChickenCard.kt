@@ -20,7 +20,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 盘盘鸡：生肖卡，承载类/木盘类。
+ * 盘盘鸡：生肖卡，承载类/A.木盘类。
  *
  * 形态：盘盘鸡 → 王者盘盘鸡（不消耗能量）→ 超神盘盘鸡（消失时产生十字范围爆炸）。
  * 星级表只有一条体力曲线，与木盘子同档。分解兑换的货币是「生肖宝珠」；只记分解所得。
@@ -59,7 +59,7 @@ internal object PanPanChickenCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "可强化",
         cooldown = "技能可提升",
-        category = "承载类/木盘类",
+        category = "承载类/A.木盘类",
         energy = "25/0/0",
         subCard = "好卡😀",
     )

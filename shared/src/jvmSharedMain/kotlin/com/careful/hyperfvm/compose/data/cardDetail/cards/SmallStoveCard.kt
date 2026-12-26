@@ -27,7 +27,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 小火炉：普通卡，产能类/主职产火/常规型。
+ * 小火炉：普通卡，产能类/主职产火/A.常规型。
  *
  * 形态：小火炉 → 日光炉 → 太阳能高效炉。星级曲线（0~16 星），只有一条产火间隔曲线。技能
  * 「火苗产量」分两行：不转一轮（单朵）与二转一轮（双朵），两行的数值都是整轮产量，单值由
@@ -68,7 +68,7 @@ internal object SmallStoveCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "7",
-        category = "产能类/主职产火/常规型",
+        category = "产能类/主职产火/A.常规型",
         energy = "50/25/25",
         subCard = "差卡😡/好卡😀/好卡😀",
     )

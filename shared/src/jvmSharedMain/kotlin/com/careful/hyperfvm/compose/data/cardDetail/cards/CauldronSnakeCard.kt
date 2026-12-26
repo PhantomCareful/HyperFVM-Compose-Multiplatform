@@ -56,7 +56,7 @@ internal object CauldronSnakeCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "技能可提升",
-        category = "增幅类/子弹类增幅",
+        category = "增幅类/子弹类增幅/A.平射增幅",
         energy = "280",
         subCard = "好卡😀",
     )

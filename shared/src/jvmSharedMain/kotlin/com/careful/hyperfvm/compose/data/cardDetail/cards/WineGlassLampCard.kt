@@ -25,7 +25,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 酒杯灯：普通卡，产能类/主职产火/常规型。
+ * 酒杯灯：普通卡，产能类/主职产火/A.常规型。
  *
  * 形态：酒杯灯 → 节能灯 → 高效节能灯。
  * 星级曲线只有一条产火间隔（25 → 9 秒）。
@@ -64,7 +64,7 @@ internal object WineGlassLampCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "7",
-        category = "产能类/主职产火/常规型",
+        category = "产能类/主职产火/A.常规型",
         energy = "25/15/15",
         subCard = "差卡😡/好卡😀/好卡😀",
     )

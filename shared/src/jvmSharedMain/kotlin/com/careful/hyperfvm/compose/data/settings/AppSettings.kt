@@ -60,6 +60,8 @@ data class AppSettings(
     /** 选项见 [FloatingBarStyle]：数值固定，名字与外观随「高级材质 + 主题风格」变化。 */
     val floatingNavigationBarStyle: Int = 0,
     // 防御卡全能数据库
+    /** 目录排序偏好，取值见 [CardCatalogOrderMode]：0 = 按拼音顺序，1 = 按数据表类别顺序。 */
+    val cardCatalogOrderMode: Int = CardCatalogOrderMode.Pinyin,
     /** 防御卡形态大图的展示偏好，取值见 [CardFormImageMode]：0 = 静态图，1 = 动态图。 */
     val cardFormImageMode: Int = CardFormImageMode.Static,
     /**
@@ -81,6 +83,19 @@ data class AppSettings(
 object CloseAction {
     const val MinimizeToTray = 0
     const val Exit = 1
+}
+
+/**
+ * 防御卡目录的排序偏好。
+ *
+ * 同时决定目录页的布局：按拼音顺序保留右侧字母索引条与筛选按钮；
+ * 按数据表类别顺序每个分类前放分节标题、右上角换成目录按钮。
+ */
+object CardCatalogOrderMode {
+    /** 按主名拼音排序，按首字母分节（默认）。 */
+    const val Pinyin = 0
+    /** 按数据表所属分类与详情库登记顺序排序，按分类分节。 */
+    const val Category = 1
 }
 
 /** 防御卡形态大图的展示偏好。 */
@@ -210,6 +225,8 @@ class SettingsStore(env: AppEnv) {
             navigationBarMode = prefs.getInt(KEY_NAV_MODE, d.navigationBarMode),
             useFloatingNavigationBar = prefs.getBoolean(KEY_NAV_FLOATING, d.useFloatingNavigationBar),
             floatingNavigationBarStyle = prefs.getInt(KEY_NAV_FLOATING_STYLE, d.floatingNavigationBarStyle),
+            cardCatalogOrderMode = prefs.getInt(KEY_CARD_CATALOG_ORDER_MODE, d.cardCatalogOrderMode)
+                .coerceIn(CardCatalogOrderMode.Pinyin, CardCatalogOrderMode.Category),
             cardFormImageMode = prefs.getInt(KEY_CARD_FORM_IMAGE_MODE, d.cardFormImageMode)
                 .coerceIn(CardFormImageMode.Static, CardFormImageMode.Animated),
             cardFormCanvasMode = prefs.getInt(KEY_CARD_FORM_CANVAS_MODE, d.cardFormCanvasMode)
@@ -236,6 +253,7 @@ class SettingsStore(env: AppEnv) {
         prefs.putInt(KEY_NAV_MODE, s.navigationBarMode)
         prefs.putBoolean(KEY_NAV_FLOATING, s.useFloatingNavigationBar)
         prefs.putInt(KEY_NAV_FLOATING_STYLE, s.floatingNavigationBarStyle)
+        prefs.putInt(KEY_CARD_CATALOG_ORDER_MODE, s.cardCatalogOrderMode)
         prefs.putInt(KEY_CARD_FORM_IMAGE_MODE, s.cardFormImageMode)
         prefs.putInt(KEY_CARD_FORM_CANVAS_MODE, s.cardFormCanvasMode)
         prefs.putBoolean(KEY_BIOMETRIC, s.contentBiometricAuth)
@@ -262,6 +280,7 @@ class SettingsStore(env: AppEnv) {
         private const val KEY_NAV_MODE = "navigationBarMode"
         private const val KEY_NAV_FLOATING = "useFloatingNavigationBar"
         private const val KEY_NAV_FLOATING_STYLE = "floatingNavigationBarStyle"
+        private const val KEY_CARD_CATALOG_ORDER_MODE = "cardCatalogOrderMode"
         private const val KEY_CARD_FORM_IMAGE_MODE = "cardFormImageMode"
         private const val KEY_CARD_FORM_CANVAS_MODE = "cardFormCanvasMode"
 

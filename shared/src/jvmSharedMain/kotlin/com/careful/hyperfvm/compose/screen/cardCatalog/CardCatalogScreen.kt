@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -36,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,9 +46,12 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.careful.hyperfvm.compose.component.card.DefenseCardRow
 import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
+import com.careful.hyperfvm.compose.data.cardCatalog.CardCategoryOrder
 import com.careful.hyperfvm.compose.data.cardCatalog.CardKind
 import com.careful.hyperfvm.compose.data.cardCatalog.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.CardLibrary
+import com.careful.hyperfvm.compose.data.settings.CardCatalogOrderMode
+import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
@@ -68,6 +73,7 @@ import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SearchBarDefaults
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -88,6 +94,15 @@ private val ResultSidePadding = 12.dp
 /** 列表内文字的左侧缩进：叠在列表 12dp 上后与卡片内文字（12 + 16dp）对齐。 */
 private val SectionHeaderIndent = 16.dp
 
+/**
+ * 类别模式分节标题的内边距：列表本身已有 12dp 内容边距，再加 16dp 正好与
+ * `SmallTitle` 默认的 28dp 起笔对齐，和项目其它页面一致。
+ */
+private val SectionTitleMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+
+/** 目录卡片之间的竖向间距。 */
+private val CardSpacing = 10.dp
+
 /** 点击未登记详情页的卡时弹出的提示。 */
 private const val CardDetailComingSoonHint = "开发中，敬请期待"
 
@@ -105,9 +120,16 @@ private fun DefenseCard.detailRoute(): Route.CardDetail? {
 /**
  * 「防御卡」Tab 的目录页。
  *
- * 顶部的版本 / 收录数量概览区由 [CatalogOverview] 提供。顶栏右上角的筛选按钮可以只看某几类卡
- * （全部 / 普通 / 融合 / 金 / 生肖 / 星座，可多选），列表与搜索都跟着筛选走，右侧字母索引条按
- * 筛选后的分节重排。点击已登记的卡进详情页，未登记的卡片只弹「开发中」提示。
+ * 顶部的版本 / 收录数量概览区由 [CatalogOverview] 提供。目录支持两种排序模式，由设置里的
+ * 「目录排序偏好」决定（[CardCatalogOrderMode]）：
+ * - 按拼音顺序（默认）：列表按主名拼音分节（0 / A-Z / #），右侧悬浮字母索引条按分节跳转；
+ *   顶栏右上角的筛选按钮可以只看某几类卡（全部 / 普通 / 融合 / 金 / 生肖 / 星座，可多选）。
+ * - 按数据表类别顺序：列表按所属分类分节（见 [CardCategoryOrder]），每个分类前放
+ *   [SmallTitle]；不显示字母索引条，列表也不再为索引条留出右侧间距；顶栏右上角换成
+ *   目录按钮，菜单里选任意分类即可快速跳转。
+ *
+ * 列表与搜索都跟着排序模式走；筛选入口只在拼音模式下提供，类别模式不显示残留筛选。
+ * 点击已登记的卡进详情页，未登记的卡片只弹「开发中」提示。
  *
  * 布局要点：
  * - 搜索框作为顶栏的 `bottomContent` 挂在标题下方，属于顶栏的一部分：内容从它
@@ -117,11 +139,16 @@ private fun DefenseCard.detailRoute(): Route.CardDetail? {
  *   `AnimatedVisibility` 从搜索框下方展开。
  * - 右侧索引条是悬浮层：顶部钉在「大标题展开时」的顶栏底部（取观察到的
  *   最大顶栏高度），滚动收起大标题后不再跟着下降；越界回弹时由 overlay 保证不动。
+ *   类别模式下不渲染它。
  */
 @Composable
 internal fun CardCatalogScreen(outerPadding: PaddingValues) {
-    // 目录列表随筛选换实例（FilterCrossfade 里旧列淡出、新列淡入）：
-    // 索引条、顶栏同步与点击判定都要跟着「当前筛选那一列」的滚动状态走。
+    val settings = LocalAppSettings.current
+    val categoryMode = settings.cardCatalogOrderMode == CardCatalogOrderMode.Category
+    val density = LocalDensity.current
+
+    // 目录列表随筛选 / 排序模式换实例（FilterCrossfade 里旧列淡出、新列淡入）：
+    // 索引条、顶栏同步与点击判定都要跟着「当前这一列」的滚动状态走。
     var activeCatalogListState by remember { mutableStateOf(LazyListState()) }
     val resultListState = rememberLazyListState()
     val scrollBehavior = MiuixScrollBehavior()
@@ -144,20 +171,31 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
     // 卡片类型筛选：空集表示「全部卡片」，勾了哪些类型就只看哪些类型（可多选）。
     var selectedKinds by rememberSaveable { mutableStateOf(setOf<CardKind>()) }
+    // 类别模式没有筛选入口，隐藏残留的类型筛选，避免出现清不掉的筛选态。
+    val effectiveKinds = if (categoryMode) emptySet() else selectedKinds
     val keyword = query.trim()
-    val results = remember(keyword, selectedKinds) {
-        if (keyword.isEmpty()) emptyList() else CardCatalog.search(keyword, selectedKinds)
+    val results = remember(keyword, effectiveKinds, categoryMode) {
+        if (keyword.isEmpty()) {
+            emptyList()
+        } else {
+            CardCatalog.search(keyword, effectiveKinds, byCategory = categoryMode)
+        }
     }
 
-    val sections = remember(selectedKinds) { CardCatalog.sectionsOf(selectedKinds) }
+    val sections = remember(categoryMode, effectiveKinds) {
+        if (categoryMode) CardCatalog.categorySectionsOf(effectiveKinds) else CardCatalog.sectionsOf(effectiveKinds)
+    }
     val labels = remember(sections) { sections.map { it.label } }
-    // 每个分节的第一张卡在 LazyColumn 里的下标（分节标题已去掉，只剩卡片；
-    // 下标 0 是概览行，所以卡片从 1 开始）。
-    val sectionItemIndices = remember(sections) {
+    // 每个分节在 LazyColumn 里的起始项下标（下标 0 是概览行）：拼音模式没有分节标题，
+    // 指向该节首张卡；类别模式每节前有 SmallTitle，指向标题项。字母索引条与目录菜单都按它跳转。
+    val sectionItemIndices = remember(sections, categoryMode) {
         var index = 1
-        sections.map { section -> index.also { index += section.cards.size } }
+        sections.map { section ->
+            index.also { index += (if (categoryMode) 1 else 0) + section.cards.size }
+        }
     }
     var jumpJob by remember { mutableStateOf<Job?>(null) }
+    var jumpTarget by remember { mutableIntStateOf(-1) }
 
     fun closeSearch() {
         searchExpanded = false
@@ -187,7 +225,7 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
     // 所以观察到的最大值就是展开态高度；0 表示还没测到，先用当前值。
     val indexTop = remember { mutableStateOf(0.dp) }
 
-    // 索引条跳转是程序化滚动，不派发 nested scroll，顶栏不会自己动；
+    // 索引条 / 目录菜单跳转是程序化滚动，不派发 nested scroll，顶栏不会自己动；
     // 这里提供「按下即折叠」的同步入口，并按列表真实位置兜底校正。
     val topBarSync = rememberTopBarScrollSync(
         scrollBehavior = scrollBehavior,
@@ -195,17 +233,19 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
         expandedBarHeight = { indexTop.value },
     )
 
-    // 换筛选后新结果从顶部开始（FilterCrossfade 里换了列表实例）：取消可能还在跑的
+    // 换筛选或换排序模式后新结果从顶部开始（FilterCrossfade 里换了列表实例）：取消可能还在跑的
     // 索引跳转，并把顶栏同步展开。搜索态下顶栏本来就要收起，这时不能再展开，
     // 否则结果区会被顶栏抬走半截。
     //
     // 首次组合必须跳过：切到别的一级页再回来时，列表位置由 rememberSaveable 恢复，
     // 而 LaunchedEffect 也会重新跑一遍，不跳过就会把刚恢复的位置配着的顶栏冲成展开态。
-    val lastSelectedKinds = remember { mutableStateOf(selectedKinds) }
-    LaunchedEffect(selectedKinds) {
-        if (lastSelectedKinds.value == selectedKinds) return@LaunchedEffect
-        lastSelectedKinds.value = selectedKinds
+    val catalogKey = effectiveKinds to categoryMode
+    val lastCatalogKey = remember { mutableStateOf(catalogKey) }
+    LaunchedEffect(catalogKey) {
+        if (lastCatalogKey.value == catalogKey) return@LaunchedEffect
+        lastCatalogKey.value = catalogKey
         jumpJob?.cancel()
+        jumpTarget = -1
         if (!searchExpanded) topBarSync.syncExpanded()
     }
 
@@ -237,6 +277,28 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
         )
     }
 
+    // 类别模式的目录菜单：每个所属分类一项，点击跳转到对应分节的 SmallTitle。
+    val catalogMenu = remember(sections, sectionItemIndices) {
+        if (sections.isEmpty()) {
+            emptyList()
+        } else {
+            listOf(
+                DropdownEntry(
+                    items = sections.mapIndexed { index, section ->
+                        DropdownItem(
+                            text = section.label,
+                            onClick = {
+                                // 程序化滚动不派发 nested scroll，先把顶栏同步到折叠态。
+                                topBarSync.syncCollapsed()
+                                jumpTarget = sectionItemIndices[index]
+                            },
+                        )
+                    },
+                ),
+            )
+        }
+    }
+
     ScreenScaffold(
         title = "防御卡全能数据库",
         outerPadding = outerPadding,
@@ -244,16 +306,30 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
         // 模糊带与按钮浮起按列表真实位置现算，不依赖 miuix 被手势改写的 contentOffset。
         contentScroll = topBarSync,
         actions = {
-            // 类型可多选，点某项不收起菜单；点空白处或再点图标才收起。
-            AppIconDropdownMenu(
-                entries = filterMenu,
-                collapseOnSelection = false,
-            ) {
-                AppTopBarIcon(
-                    base = AppIcons.Filter,
-                    glass = AppIcons.GlassFilter,
-                    contentDescription = "筛选卡片类型",
-                )
+            if (categoryMode) {
+                AppIconDropdownMenu(
+                    entries = catalogMenu,
+                    enabled = sections.isNotEmpty(),
+                    wrapItemText = true,
+                ) {
+                    AppTopBarIcon(
+                        base = AppIcons.ListView,
+                        glass = AppIcons.GlassListView,
+                        contentDescription = "目录",
+                    )
+                }
+            } else {
+                // 类型可多选，点某项不收起菜单；点空白处或再点图标才收起。
+                AppIconDropdownMenu(
+                    entries = filterMenu,
+                    collapseOnSelection = false,
+                ) {
+                    AppTopBarIcon(
+                        base = AppIcons.Filter,
+                        glass = AppIcons.GlassFilter,
+                        contentDescription = "筛选卡片类型",
+                    )
+                }
             }
         },
         bottomContent = {
@@ -272,80 +348,109 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
             SideEffect {
                 if (barBottom > indexTop.value) indexTop.value = barBottom
             }
-            // 索引条放在 overlay：不进 overScrollVertical 的位移层，
-            // 越界回弹时不会跟着内容被拖动。
-            AnimatedVisibility(
-                visible = !searchExpanded,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    CardCatalogLetterIndex(
-                        labels = labels,
-                        onLabelPicked = { index ->
-                            // animateScrollToItem 是程序化滚动，不派发 nested scroll：
-                            // 顶栏的折叠与柔光玻璃的模糊带 / 按钮浮起都不会自己更新，
-                            // 先同步到位再滚，按下索引条就能看到顶栏收起。
-                            topBarSync.syncCollapsed()
-                            jumpJob?.cancel()
-                            jumpJob = scope.launch {
-                                activeCatalogListState.animateScrollToItem(sectionItemIndices[index])
-                            }
-                        },
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .padding(
-                                // 钉在展开态顶栏底部：顶栏有多高都不遮它，收起后也不下降。
-                                top = if (indexTop.value > 0.dp) indexTop.value else barBottom,
-                                bottom = padding.calculateBottomPadding(),
-                            )
-                            .padding(end = 2.dp),
-                    )
+            // 字母索引条只在拼音顺序模式出现；类别顺序模式用顶栏目录按钮跳转。
+            if (!categoryMode) {
+                // 索引条放在 overlay：不进 overScrollVertical 的位移层，
+                // 越界回弹时不会跟着内容被拖动。
+                AnimatedVisibility(
+                    visible = !searchExpanded,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        CardCatalogLetterIndex(
+                            labels = labels,
+                            onLabelPicked = { index ->
+                                // animateScrollToItem 是程序化滚动，不派发 nested scroll：
+                                // 顶栏的折叠与柔光玻璃的模糊带 / 按钮浮起都不会自己更新，
+                                // 先同步到位再滚，按下索引条就能看到顶栏收起。
+                                topBarSync.syncCollapsed()
+                                jumpJob?.cancel()
+                                jumpJob = scope.launch {
+                                    activeCatalogListState.animateScrollToItem(sectionItemIndices[index])
+                                }
+                            },
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .padding(
+                                    // 钉在展开态顶栏底部：顶栏有多高都不遮它，收起后也不下降。
+                                    top = if (indexTop.value > 0.dp) indexTop.value else barBottom,
+                                    bottom = padding.calculateBottomPadding(),
+                                )
+                                .padding(end = 2.dp),
+                        )
+                    }
                 }
             }
         },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize()) {
+            // 类别模式目录菜单跳转的落点要减去顶栏高度：直接滚到 y=0 会被顶栏盖住。
+            LaunchedEffect(jumpTarget) {
+                val target = jumpTarget
+                if (target < 0) return@LaunchedEffect
+                val topInset = with(density) { padding.calculateTopPadding().roundToPx() }
+                activeCatalogListState.animateScrollToItem(target, -topInset)
+                jumpTarget = -1
+            }
+
             AnimatedVisibility(
                 visible = !searchExpanded,
                 enter = fadeIn(),
                 exit = fadeOut(),
             ) {
-                // 换筛选后整份结果刷新：旧列淡出、新列淡入（与公告合集同一套过渡）。
+                // 换筛选 / 换排序模式后整份结果刷新：旧列淡出、新列淡入（与公告合集同一套过渡）。
                 FilterCrossfade(
-                    targetState = selectedKinds,
+                    targetState = catalogKey,
                     modifier = Modifier.fillMaxSize(),
                     label = "catalogFilter",
-                ) { kinds ->
-                    // 过渡期间旧列还在淡出：分节按它自己那份筛选算。
-                    val shownSections = remember(kinds) { CardCatalog.sectionsOf(kinds) }
-                    // 每份筛选一份自己的滚动状态：过渡期间两份共存，不能共享；
+                ) { (kinds, byCategory) ->
+                    // 过渡期间旧列还在淡出：分节按它自己那份筛选与排序模式算。
+                    val shownSections = remember(kinds, byCategory) {
+                        if (byCategory) CardCatalog.categorySectionsOf(kinds) else CardCatalog.sectionsOf(kinds)
+                    }
+                    // 每份筛选 / 排序一份自己的滚动状态：过渡期间两份共存，不能共享；
                     // 新结果从顶部开始。
-                    val columnState = rememberSaveable(kinds, saver = LazyListState.Saver) {
+                    val columnState = rememberSaveable(kinds, byCategory, saver = LazyListState.Saver) {
                         LazyListState()
                     }
-                    // 索引条、顶栏同步与 fling 判定只认当前筛选这一列。
-                    SideEffect { if (kinds == selectedKinds) activeCatalogListState = columnState }
+                    // 索引条、顶栏同步与 fling 判定只认当前这一列。
+                    SideEffect {
+                        if (kinds == effectiveKinds && byCategory == categoryMode) {
+                            activeCatalogListState = columnState
+                        }
+                    }
                     LazyColumn(
                         state = columnState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             start = 12.dp,
-                            // 右侧给索引条让位：条宽 16dp，卡片不能钻到它底下。
-                            end = 28.dp,
+                            // 拼音模式右侧给索引条让位（条宽 16dp，卡片不能钻到它底下）；
+                            // 类别模式没有索引条，恢复常规的 12dp 边距。
+                            end = if (byCategory) 12.dp else 28.dp,
                             // 顶栏（含搜索框）的高度由脚手架给出；列表自身铺满整屏，
                             // 滚动时内容会从搜索框和顶栏底下穿过（顶栏模糊依赖这一点）。
                             // 额外 8dp 让第一张卡与搜索框拉开一点距离。
                             top = padding.calculateTopPadding() + 8.dp,
                             bottom = padding.calculateBottomPadding() + 12.dp,
                         ),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        // 类别模式的竖向间距由卡片自己的下边距提供，不用 Arrangement：否则
+                        // SmallTitle 与下方首张卡之间会叠成「SmallTitle 的 8dp + 行间距 10dp」，
+                        // 不符合 miuix 的分节标题规范。拼音模式保持原来的行间距写法。
+                        verticalArrangement = if (byCategory) Arrangement.Top else Arrangement.spacedBy(CardSpacing),
                     ) {
                         item(key = "catalog-overview") {
-                            CatalogOverview()
+                            CatalogOverview(
+                                modifier = if (byCategory) Modifier.padding(bottom = CardSpacing) else Modifier,
+                            )
                         }
                         shownSections.forEach { section ->
+                            if (byCategory) {
+                                item(key = "category-${section.label}") {
+                                    SmallTitle(text = section.label, insideMargin = SectionTitleMargin)
+                                }
+                            }
                             items(
                                 items = section.cards,
                                 key = { "card-${it.primaryName}" },
@@ -358,6 +463,13 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
                                 DefenseCardRow(
                                     card = card,
                                     modifier = Modifier
+                                        .then(
+                                            if (byCategory) {
+                                                Modifier.padding(bottom = CardSpacing)
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
                                         // 整份替换的过渡由外层 FilterCrossfade 负责；
                                         // 项级动画覆盖位置恢复等零散变化。
                                         .animateItem()

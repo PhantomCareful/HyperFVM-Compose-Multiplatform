@@ -6,9 +6,9 @@ import com.careful.hyperfvm.compose.shared.*
 /**
  * 金卡的静态卡表，共 37 张。
  *
- * 每张卡按 base_name 归并列出全部形态：一行一个 [CardForm]，名字与卡图一一对应，
- * 顺序就是目录页里的显示顺序。
- * 增删改卡直接改这一段：字母分节、拼音排序、搜索索引都由 [CardCatalog] 自动推导。
+ * 每张卡按 base_name 归并列出全部形态：一行一个 [CardForm]，名字与卡图一一对应。
+ * 增删改卡直接改这一段：拼音分节、所属分类分节与搜索索引都由 [CardCatalog] 自动推导；
+ * 目录页按拼音顺序或数据表类别顺序展示（分类顺序见 [CardCategoryOrder]）。
  *
  * 额外的搜索别名写在 [DefenseCard.keywords]；ICU 读错多音字的卡用 [DefenseCard.pinyin] 纠正。
  */

@@ -174,7 +174,7 @@ internal class StatBlock(
     /**
      * 仅增幅类 Block 需要：倍率落在哪个增幅类别上（反弹块填 [AmplifierCategory.Rebound]）。
      *
-     * 类别有时只写到「子弹类增幅」这一层（如坩埚蛇），推不出具体类别，
+     * 类别有时只写到「子弹类增幅」这一层（如能量喵），推不出具体类别，
      * 这时留 null：该块照常展示，但不进攻击力计算。
      */
     val amplifierCategory: AmplifierCategory? = null,

@@ -21,7 +21,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 棉花糖：普通卡，承载类/棉花类。
+ * 棉花糖：普通卡，承载类/B.棉花类。
  *
  * 形态：棉花糖 → 草莓棉花糖（耗能为0）→ 彩虹棉花糖（体力大幅度提升，死亡产生单格爆炸）。
  * 星级表拆两块：「体力」两行分别是不转与二转的体力，数值以万为单位（0.36 万 → 3600），
@@ -65,7 +65,7 @@ internal object CottonCandyCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "可强化",
         cooldown = "技能可提升",
-        category = "承载类/棉花类",
+        category = "承载类/B.棉花类",
         energy = "25/0/0",
         subCard = "差卡😡/中卡😭/好卡😀",
     )

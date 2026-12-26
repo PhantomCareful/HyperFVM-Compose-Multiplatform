@@ -19,7 +19,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.skillValues
 import com.careful.hyperfvm.compose.data.cardDetail.stars
 
 /**
- * 木盘子：普通卡，承载类/木盘类。
+ * 木盘子：普通卡，承载类/A.木盘类。
  *
  * 形态：木盘子 → 友情木盘子（不消耗能量）→ 坚韧木盘子（被啃咬后立即产生1次爆炸）。
  * 星级表只有一条体力曲线，是承载卡最朴素的一档。转职凭证按价格与解锁层数拆分。没有食神谱、
@@ -56,7 +56,7 @@ internal object WoodenPlateCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "可强化",
         cooldown = "技能可提升",
-        category = "承载类/木盘类",
+        category = "承载类/A.木盘类",
         energy = "25/0/0",
         subCard = "差卡😡/好卡😀/好卡😀",
     )

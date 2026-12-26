@@ -79,6 +79,8 @@ private val CloseActionOptions = listOf("最小化至托盘", "直接退出")
 private val CardFormImageModeOptions = listOf("静态图", "动态图")
 /** 下标与 [com.careful.hyperfvm.compose.data.settings.CardFormCanvasMode] 对应。 */
 private val CardFormCanvasModeOptions = listOf("固定尺寸", "自适应")
+/** 下标与 [com.careful.hyperfvm.compose.data.settings.CardCatalogOrderMode] 对应。 */
+private val CardCatalogOrderModeOptions = listOf("按拼音顺序", "按数据表类别顺序")
 
 /** 缩放输入的过滤：只放行纯数字，留空是合法中间态；粘贴进来的其它字符整段回退。 */
 private val ScaleDigitsOnly = InputTransformation {
@@ -279,6 +281,15 @@ fun SettingsScreen(outerPadding: PaddingValues) {
 
             item(key = "cardDatabase") {
                 SmallTitle("防御卡全能数据库")
+                // 目录排序偏好单独一张卡：它决定目录页的排序与布局，和下面只影响卡片大图的设置分开放。
+                AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    AppDropdownPreference(
+                        title = "目录排序偏好",
+                        items = CardCatalogOrderModeOptions,
+                        selectedIndex = settings.cardCatalogOrderMode,
+                        onSelectedIndexChange = { index -> update { it.copy(cardCatalogOrderMode = index) } },
+                    )
+                }
                 AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     AppDropdownPreference(
                         title = "防御卡形象展示偏好",

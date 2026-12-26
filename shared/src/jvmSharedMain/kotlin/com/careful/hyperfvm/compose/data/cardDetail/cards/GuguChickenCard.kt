@@ -26,7 +26,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.stars
 import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
 
 /**
- * 咕咕鸡：生肖卡，产能类/主职产火/常规型。
+ * 咕咕鸡：生肖卡，产能类/主职产火/A.常规型。
  *
  * 形态：咕咕鸡 → 萤火咕咕鸡 → 梦幻咕咕鸡。星级曲线只有一条产火间隔（25 → 9 秒）。技能
  * 「火苗产量」共六行：吃掉酒杯灯后火苗在大小之间变化，所以一轮产量按大 / 小各写一行。
@@ -65,7 +65,7 @@ internal object GuguChickenCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "25",
-        category = "产能类/主职产火/常规型",
+        category = "产能类/主职产火/A.常规型",
         energy = "75",
         subCard = "好卡😀",
     )

@@ -56,7 +56,7 @@ internal object WarmStovePupCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "可强化",
         cooldown = "7",
-        category = "增幅类/子弹类增幅/平射增幅",
+        category = "增幅类/子弹类增幅/A.平射增幅",
         energy = "175/125/125",
         subCard = "好卡😀",
     )
