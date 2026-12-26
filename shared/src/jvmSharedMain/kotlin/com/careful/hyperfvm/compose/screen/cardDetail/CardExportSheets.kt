@@ -30,9 +30,14 @@ import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.GoldenSupportSelection
 import com.careful.hyperfvm.compose.data.cardDetail.StarLevel
+import com.careful.hyperfvm.compose.data.cardDetail.WeaponGemKind
+import com.careful.hyperfvm.compose.data.cardDetail.WeaponGemPick
+import com.careful.hyperfvm.compose.data.cardDetail.WeaponGemSelection
+import com.careful.hyperfvm.compose.data.cardDetail.WeaponGemSide
 import com.careful.hyperfvm.compose.data.cardDetail.affectsAttackCalculation
 import com.careful.hyperfvm.compose.data.cardDetail.affectsAttackSpeedCalculation
 import com.careful.hyperfvm.compose.data.cardDetail.affectsProductionCalculation
+import com.careful.hyperfvm.compose.data.cardDetail.affectsWeaponGemCalculation
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierBonus
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierValue
 import com.careful.hyperfvm.compose.data.cardDetail.formOf
@@ -58,6 +63,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 与弹层不同，这里不收起任何未启用的组件：品阶的三段开关与滑杆、结晶 / 承载的滑杆、
  * 拐卡当前选中的那一枚形态 chip 与星级滑杆、金卡援护的两把滑杆都直接打印出来，
  * 当前选择体现为开关的 checked、滑杆的位置与选中 chip 的强调色。
+ * 公式说明卡固定展开打印正文（弹层里默认只露标题行，点 show 图标才展开）。
  * 品阶小节与弹层同口径，只在融合卡的品阶有可调计算项时出现（[CardFusion.hasServiceItems]）：
  * 火炉菠萝面包的品阶没有开关与滑杆，导出图也不出品阶卡。
  * 所有回调都是空实现——图片只负责把当前状态画清楚。
@@ -75,6 +81,7 @@ internal fun ExportServiceSection(
     amplifierSelection: AmplifierSelection,
     amplifierServices: Map<String, AmplifierAdjustment>,
     goldenSupportSelection: GoldenSupportSelection,
+    weaponGem: WeaponGemSelection,
     carrySelection: CarrySelection,
     carryAttack: Int,
 ) {
@@ -96,15 +103,34 @@ internal fun ExportServiceSection(
     }
 
     // 版块顺序与主弹层一致：公式小抄 → 品阶 → 档位增幅 → 叠加增幅 → 食神谱 →
-    // 真爱结晶 → 图鉴加成 → 金卡援护 → 承载 → 拐卡（按公式顺序）→ 独立开关 → 其他分组。
+    // 真爱结晶 → 图鉴加成 → 金卡援护 → 副武器宝石 → 承载 → 拐卡（按公式顺序）→ 独立开关 → 其他分组。
     // 组顺序按来源顺序（先食神谱、后图鉴）：groupBy 用的是 LinkedHashMap。
     val groups = sources.groupBy { it.group }
     val crossRowBoost = card.crossRowBoost?.takeIf { it.attackMultiplier != null }
     if (card.affectsAttackCalculation) {
-        TipsCard(tips = AttackFormulaTips)
+        FormulaTipsCard(
+            title = AttackFormulaTitle,
+            markdown = AttackFormulaMarkdown,
+            // 导出图是静态长图：公式正文固定展开打印，看长图也能看到完整规则。
+            expanded = true,
+            onExpandedChange = {},
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ContentSidePadding)
+                .padding(bottom = 10.dp),
+        )
     }
     if (card.affectsAttackSpeedCalculation) {
-        TipsCard(tips = AttackSpeedTips)
+        FormulaTipsCard(
+            title = AttackSpeedTitle,
+            markdown = AttackSpeedMarkdown,
+            expanded = true,
+            onExpandedChange = {},
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ContentSidePadding)
+                .padding(bottom = 10.dp),
+        )
     }
     if (card.affectsProductionCalculation) {
         TipsCard(tips = ProductionFormulaTips)
@@ -158,6 +184,15 @@ internal fun ExportServiceSection(
             onSelectionChange = {},
             horizontalPadding = ContentSidePadding,
         )
+    }
+    if (card.affectsWeaponGemCalculation) {
+        WeaponGemSide.entries.forEach { side ->
+            SmallTitle(side.sectionTitle)
+            ExportWeaponGemSlotCard(
+                pick = weaponGem.pickOf(side),
+                combinedMultiplier = weaponGem.multiplier,
+            )
+        }
     }
     card.carry?.let { carry ->
         SmallTitle("承载")
@@ -518,5 +553,104 @@ private fun ExportSelectedAmplifierChip(
             onClick = {},
             modifier = modifier,
         )
+    }
+}
+
+/**
+ * 副武器槽位（房主 / 房客各一节）：状态行、当前选中的那一枚副武器 chip、每颗增伤宝石的调参卡。
+ *
+ * 与拐卡槽位同一排法：页面里 chip 是一整排横滑的候选，导出图只打印当前选中的那一枚
+ * （没选则打印「不选」），并让它与其他卡片一样撑满整栏宽度。选中副武器后每颗增伤宝石
+ * 一张卡，携带开关、0~15 级滑杆与（有外圈衰减的宝石）「位于外圈」开关全部常驻打印。
+ */
+@Composable
+private fun ExportWeaponGemSlotCard(
+    pick: WeaponGemPick,
+    combinedMultiplier: Double,
+) {
+    Column {
+        AppCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ContentSidePadding)
+                .padding(bottom = 10.dp),
+            cornerRadius = 20.dp,
+            colors = CardDefaults.defaultColors(color = sheetCardColor()),
+        ) {
+            BasicComponent(
+                title = weaponGemStateText(pick),
+                summary = weaponGemStateSummary(pick, combinedMultiplier),
+            )
+        }
+        val chipModifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ContentSidePadding)
+            .padding(bottom = 10.dp)
+        val weapon = pick.weapon
+        if (weapon != null) {
+            AmplifierChip(
+                image = weapon.image,
+                title = weapon.weaponName,
+                summary = weapon.gems.joinToString("、") { it.gemName },
+                selected = true,
+                onClick = {},
+                modifier = chipModifier,
+            )
+            weapon.gems.forEach { gem ->
+                ExportWeaponGemGemCard(gem = gem, pick = pick)
+            }
+        } else {
+            AmplifierChip(
+                image = PlaceholderCardImage,
+                title = NoAmplifierLabel,
+                summary = NoAmplifierSummary,
+                selected = true,
+                onClick = {},
+                modifier = chipModifier,
+            )
+        }
+    }
+}
+
+/** 一颗增伤宝石的调参卡：携带开关（左侧挂宝石图）+ 0~15 级滑杆 +（有外圈衰减时）外圈开关，全部常驻打印。 */
+@Composable
+private fun ExportWeaponGemGemCard(gem: WeaponGemKind, pick: WeaponGemPick) {
+    val carried = gem !in pick.uncarried
+    val level = pick.levelOf(gem)
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ContentSidePadding)
+            .padding(bottom = 10.dp),
+        cornerRadius = 20.dp,
+        colors = CardDefaults.defaultColors(color = sheetCardColor()),
+    ) {
+        SwitchPreference(
+            title = "携带${gem.gemName}",
+            summary = weaponGemGemSummary(gem, pick),
+            checked = carried,
+            onCheckedChange = {},
+            startAction = { WeaponGemThumb(gem = gem) },
+        )
+        SliderPreference(
+            value = level.toFloat(),
+            onValueChange = {},
+            title = "${gem.gemName}等级：Lv$level",
+            enabled = carried,
+            valueRange = 0f..WeaponGemKind.MaxLevel.toFloat(),
+            // 0~15 共 16 档：两端之外再插 14 个离散档位。
+            steps = WeaponGemKind.MaxLevel - 1,
+            showKeyPoints = true,
+            keyPoints = (0..WeaponGemKind.MaxLevel).map { it.toFloat() },
+        )
+        if (gem.hasOuter) {
+            SwitchPreference(
+                title = "位于外圈",
+                summary = gem.outerSummary.orEmpty(),
+                checked = pick.isOuter(gem),
+                enabled = carried,
+                onCheckedChange = {},
+            )
+        }
     }
 }

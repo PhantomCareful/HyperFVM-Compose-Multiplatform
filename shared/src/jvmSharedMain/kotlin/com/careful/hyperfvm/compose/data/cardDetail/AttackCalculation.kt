@@ -832,6 +832,7 @@ internal class AttackSeries(
  * [tierBonus]，热狗耗油双菇的对地 / 对空分行附加与机枪咖啡杯、仙人球海星刺身的单行附加走
  * [tierBonusRows]）；
  * [crystal] 与 [goldenSupport] 是售后服务里真爱结晶与金卡援护选出来的两段；
+ * [weaponGem] 是售后服务里房主 / 房客副武器增伤宝石连乘出来的倍率（乘在总攻击力上）；
  * [amplifiers] 是拐小节选出来的拐卡数值，按类别索引；[carry] 是国王体内小笼包的总攻击力。
  */
 internal class AttackInputs(
@@ -855,6 +856,13 @@ internal class AttackInputs(
     val crystal: Double = 1.0,
     /** 金卡援护的固定加值；只有金卡有这一项。 */
     val goldenSupport: Double = 0.0,
+    /**
+     * 副武器增伤宝石倍率：房主与房客各自携带的增伤宝石逐颗按 (1 + 增幅) 连乘后的合并倍率
+     * （先房主、后房客，倍乘关系）；1.0 表示没选副武器或没有携带增伤宝石。
+     *
+     * 与金卡援护同一层：乘在总攻击力上（金卡援护之后、外层增幅之前），只向下取整一次。
+     */
+    val weaponGem: Double = 1.0,
     val amplifiers: Map<AmplifierCategory, Double> = emptyMap(),
     /**
      * 承载的附加攻击力：被承载卡自己的总攻击力，在增幅攻击力之后整体加上；0 表示没开。
@@ -883,16 +891,16 @@ internal class AttackInputs(
     val stackScale: Double = 1.0,
 ) {
     /**
-     * 内部四段里除了食神谱以外的增益、品阶附加与承载里有没有任何一项生效。
+     * 内部四段里除了食神谱以外的增益、品阶附加、副武器宝石与承载里有没有任何一项生效。
      *
      * 不吃食神谱的行（猪猪料理机后方子弹）用它判断强调色：只开食神谱时那一列不变、不点亮。
      */
     fun hasBaseBoostExceptCookery(): Boolean =
         bonus.collectionAttack != 1.0 || crystal != 1.0 ||
-            goldenSupport != 0.0 || tierBonus != 0.0 || tierBonusRows.values.any { it != 0.0 } ||
-            carry != 0 || stackScale != 1.0
+            goldenSupport != 0.0 || weaponGem != 1.0 || tierBonus != 0.0 ||
+            tierBonusRows.values.any { it != 0.0 } || carry != 0 || stackScale != 1.0
 
-    /** 内部四段（食神谱 / 结晶 / 图鉴 / 金卡援护）、品阶附加与承载里有没有任何一项生效。 */
+    /** 内部四段（食神谱 / 结晶 / 图鉴 / 金卡援护）、副武器宝石、品阶附加与承载里有没有任何一项生效。 */
     fun hasBaseBoost(): Boolean =
         hasBaseBoostExceptCookery() || bonus.cookeryAttack != 1.0
 }
@@ -1047,8 +1055,9 @@ private fun baseAt(row: StatRow, index: Int): Double? =
     (row.values.getOrNull(index) as? StatValue.Num)?.value
 
 /**
- * 增幅攻击力：内部算出总攻击力（基础攻击力 × 自身叠加系数 + 品阶附加，乘内部三段、加金卡援护），
- * 再乘这一路的名单类 / 子弹类增幅、加反弹增伤、叠全能增幅，最后加上国王承载的小笼包攻击力。
+ * 增幅攻击力：内部算出总攻击力（基础攻击力 × 自身叠加系数 + 品阶附加，乘内部三段、加金卡援护、
+ * 乘副武器宝石倍率），再乘这一路的名单类 / 子弹类增幅、加反弹增伤、叠全能增幅，
+ * 最后加上国王承载的小笼包攻击力。
  *
  * [cookery] 一般是食神谱的攻击力倍率；不吃食神谱的路线由调用方传 1.0。
  * [tierBonus] 是这一行的品阶附加攻击力（分行附加优先，回退到不分行的那一份）。
@@ -1072,6 +1081,7 @@ private fun attackFinal(
         crystal = inputs.crystal,
         collection = inputs.bonus.collectionAttack,
         goldenSupport = inputs.goldenSupport,
+        weaponGem = inputs.weaponGem,
         listAmplifier = outer.listAmplifier,
         rebound = outer.rebound,
         bulletAmplifier = outer.bulletAmplifier,

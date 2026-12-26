@@ -98,9 +98,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.GoldenSupportSelection
 import com.careful.hyperfvm.compose.data.cardDetail.ProductionInputs
 import com.careful.hyperfvm.compose.data.cardDetail.TransferCertificate
+import com.careful.hyperfvm.compose.data.cardDetail.WeaponGemSelection
 import com.careful.hyperfvm.compose.data.cardDetail.affectsAttackCalculation
 import com.careful.hyperfvm.compose.data.cardDetail.affectsAttackSpeedCalculation
 import com.careful.hyperfvm.compose.data.cardDetail.affectsProductionCalculation
+import com.careful.hyperfvm.compose.data.cardDetail.affectsWeaponGemCalculation
 import com.careful.hyperfvm.compose.data.cardDetail.amplifiedFixedAttack
 import com.careful.hyperfvm.compose.data.cardDetail.amplifiedSingleValue
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierBonus
@@ -437,6 +439,8 @@ internal fun CardDetailScreen(
     }
     // 金卡援护：两张原材料卡的技能等级（没存过时都是 0 级，援护加值为 0）。
     var goldenSupportSelection by remember(image) { mutableStateOf(savedConfig.goldenSupport) }
+    // 副武器增伤宝石：房主 / 房客各一把副武器，选副武器并调增伤宝石的等级、是否携带与内外圈。
+    var weaponGemSelection by remember(image) { mutableStateOf(savedConfig.weaponGem) }
     // 承载：国王体内那张小笼包的星级与它自己的非拐卡增幅；
     // 长按售后服务里的说明行再调出它自己的售后服务。
     var carrySelection by remember(image) { mutableStateOf(savedConfig.carry) }
@@ -456,6 +460,7 @@ internal fun CardDetailScreen(
         amplifiers = amplifierSelection,
         amplifierAdjustments = amplifierAdjustments,
         goldenSupport = goldenSupportSelection,
+        weaponGem = weaponGemSelection,
         carry = carrySelection,
         carryAdjustment = carryAdjustment,
         stackCount = stackCount,
@@ -500,13 +505,14 @@ internal fun CardDetailScreen(
             (if (amplifyToggleEnabled) card?.amplifyToggle?.bonus ?: 0.0 else 0.0)
     }
 
-    // 星级表里攻击力列的全部输入：食神谱 / 图鉴、真爱结晶、金卡援护、品阶附加攻击力、承载与拐卡。
+    // 星级表里攻击力列的全部输入：食神谱 / 图鉴、真爱结晶、金卡援护、副武器宝石、品阶附加攻击力、承载与拐卡。
     val attackInputs = remember(
         bonus,
         card,
         fusionSelection,
         crystalSelection,
         goldenSupportSelection,
+        weaponGemSelection,
         amplifiers,
         carrySelection.enabled,
         carryAttack,
@@ -524,6 +530,8 @@ internal fun CardDetailScreen(
                 goldenSupportSelection.horizontal,
                 goldenSupportSelection.vertical,
             ) ?: 0.0,
+            // 副武器增伤宝石：房主 × 房客的合并倍率，乘在总攻击力上（金卡援护之后）。
+            weaponGem = weaponGemSelection.multiplier,
             amplifiers = amplifiers,
             // 承载的小笼包攻击力在增幅攻击力之后整体加上；关掉开关就是 0。
             carry = if (carrySelection.enabled) carryAttack else 0,
@@ -555,7 +563,7 @@ internal fun CardDetailScreen(
     }
 
     // 售后服务里至少要有一项能调，右上角入口才有意义：食神谱 / 图鉴、品阶（有可调项时）、结晶、
-    // 独立开关、金卡援护、承载、拐。与导出图的售后服务列同一口径（公式小抄不算独立的售后服务项），
+    // 独立开关、金卡援护、副武器宝石、承载、拐。与导出图的售后服务列同一口径（公式小抄不算独立的售后服务项），
     // 一项都没有的卡（如能量喵、艾草粑粑）不显示按钮，否则点开只剩一句空态。
     val hasCalculationItems = card?.hasCalculationItems(calculationSources) == true
 
@@ -684,6 +692,7 @@ internal fun CardDetailScreen(
                                         amplifierSelection = amplifierSelection,
                                         amplifierAdjustments = amplifierAdjustments,
                                         goldenSupportSelection = goldenSupportSelection,
+                                        weaponGem = weaponGemSelection,
                                         carrySelection = carrySelection,
                                         carryAttack = carryAttack,
                                         statsColumnWidth = exportStatsColumnWidth,
@@ -942,6 +951,10 @@ internal fun CardDetailScreen(
             goldenSupport = card.goldenSupport,
             goldenSupportSelection = goldenSupportSelection,
             onGoldenSupportSelectionChange = { goldenSupportSelection = it },
+            // 副武器增伤宝石：房主 / 房客各一节，倍率乘在总攻击力上（金卡援护之后、承载之前）。
+            weaponGem = weaponGemSelection,
+            onWeaponGemChange = { weaponGemSelection = it },
+            showWeaponGem = card.affectsWeaponGemCalculation,
             carry = card.carry,
             carrySelection = carrySelection,
             carryAttack = carryAttack,

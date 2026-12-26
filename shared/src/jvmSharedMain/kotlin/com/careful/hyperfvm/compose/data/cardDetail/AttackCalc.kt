@@ -6,7 +6,7 @@ import kotlin.math.floor
  * 一次攻击力计算的输入。
  *
  * 字段分成两组，与游戏内的两段公式一一对应：
- * - 内部：[base] ~ [goldenSupport]，算出来的是「总攻击力」；
+ * - 内部：[base] ~ [weaponGem]，算出来的是「总攻击力」；
  * - 外部：[listAmplifier] ~ [universal]，把总攻击力换成增幅攻击力。
  *
  * 缺项时取默认值即等价于「不参与计算」：乘法位默认 1，加法位默认 0。
@@ -25,6 +25,14 @@ internal data class AttackFactors(
     val collection: Double = 1.0,
     /** 金卡援护，固定加值（按位置取表）。 */
     val goldenSupport: Double = 0.0,
+    /**
+     * 副武器增伤宝石倍率：房主 × 房客，同一把副武器的多颗宝石逐颗连乘。
+     *
+     * 乘在总攻击力上：内部段的最后一段乘法（金卡援护之后），对应游戏内
+     * `m_AttackBuffsTotalRate`——所有宝石的 (1 + 增幅) 连乘成这一个倍率，乘完只向下取整一次。
+     * 没有携带宝石时是 1.0，不计入。
+     */
+    val weaponGem: Double = 1.0,
     /** 名单类增幅卡倍率（追踪 / 五向 / 喷壶 / 固定轨迹 / 产能）。 */
     val listAmplifier: Double = 1.0,
     /** 反弹类增伤，固定加值。 */
@@ -52,7 +60,7 @@ internal class AttackOutput(val label: String, val result: AttackResult)
 /**
  * 按游戏内的两段公式计算攻击力。
  *
- * 内部：总攻击力 = (基础攻击力 × 自身叠加倍率 + 品阶附加攻击力) × 食神谱 × 结晶 × 图鉴 + 金卡援护
+ * 内部：总攻击力 = ((基础攻击力 × 自身叠加倍率 + 品阶附加攻击力) × 食神谱 × 结晶 × 图鉴 + 金卡援护) × 副武器宝石倍率
  * 外部：(总攻击力 × 名单类 + 反弹) × 子弹类 + 总攻击力 × 全能增幅 = 增幅攻击力
  *
  * 每算完一步都向下取整一次——这不是取巧，是游戏内的实际行为：
@@ -64,6 +72,7 @@ internal fun computeAttack(factors: AttackFactors): AttackResult {
     v = floorToInt(v * factors.crystal)
     v = floorToInt(v * factors.collection)
     v = floorToInt(v + factors.goldenSupport)
+    v = floorToInt(v * factors.weaponGem)
     val total = v
     v = floorToInt(v * factors.listAmplifier)
     v = floorToInt(v + factors.rebound)

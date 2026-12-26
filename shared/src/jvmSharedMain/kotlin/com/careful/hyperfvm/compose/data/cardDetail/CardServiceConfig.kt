@@ -10,7 +10,8 @@ import org.json.JSONObject
  *
  * 关掉弹层、换一张卡再回来、甚至重启 App 再进来，读到的都是上次停下的样子；
  * 字段与详情页里那组状态一一对应：食神谱 / 图鉴开关、品阶、真爱结晶、独立开关、
- * 拐卡槽位、各拐卡自己的售后服务、金卡援护、承载与承载卡的售后服务、叠加增幅的只数。
+ * 拐卡槽位、各拐卡自己的售后服务、金卡援护、副武器增伤宝石、承载与承载卡的售后服务、
+ * 叠加增幅的只数。
  *
  * 只存选择、不存数据：卡片条目有增删时，读不到的 id 自然不生效，
  * 不会因为存档里留着旧条目而打不开详情页。
@@ -37,6 +38,8 @@ internal data class CardServiceConfig(
     /** 长按拐卡调出来的售后服务：按拐卡 id 存它自己的选择。 */
     val amplifierAdjustments: Map<String, AmplifierAdjustment> = emptyMap(),
     val goldenSupport: GoldenSupportSelection = GoldenSupportSelection(),
+    /** 副武器增伤宝石：房主 / 房客两把副武器，各增伤宝石的等级、内外圈与是否携带。 */
+    val weaponGem: WeaponGemSelection = WeaponGemSelection(),
     val carry: CarrySelection = CarrySelection(),
     /** 长按「承载」说明行调出来的被承载卡售后服务。 */
     val carryAdjustment: AmplifierAdjustment = AmplifierAdjustment(),
@@ -131,6 +134,7 @@ internal class CardServiceConfigStore(env: AppEnv) {
                 .put("horizontal", config.goldenSupport.horizontal)
                 .put("vertical", config.goldenSupport.vertical),
         )
+        .put("weaponGem", encodeWeaponGem(config.weaponGem))
         .put(
             "carry",
             JSONObject()
@@ -156,6 +160,7 @@ internal class CardServiceConfigStore(env: AppEnv) {
                 vertical = support.optInt("vertical", 0).coerceAtLeast(0),
             )
         } ?: GoldenSupportSelection(),
+        weaponGem = json.optJSONObject("weaponGem").toWeaponGem(),
         carry = json.optJSONObject("carry")?.let { carry ->
             CarrySelection(
                 enabled = carry.optBoolean("enabled", false),
@@ -213,6 +218,46 @@ private fun JSONObject?.toCrystal(): CrystalSelection {
     )
 }
 
+/** 副武器增伤宝石选择；缺项按「不选副武器」算。 */
+private fun JSONObject?.toWeaponGem(): WeaponGemSelection {
+    if (this == null) return WeaponGemSelection()
+    return WeaponGemSelection(
+        host = optJSONObject("host").toWeaponGemPick(),
+        guest = optJSONObject("guest").toWeaponGemPick(),
+    )
+}
+
+/** 一侧副武器的选择；认不出的副武器 / 宝石名直接跳过，等级按 0~15 兜底。 */
+private fun JSONObject?.toWeaponGemPick(): WeaponGemPick {
+    if (this == null) return WeaponGemPick()
+    val weapon = optString("weapon").takeIf { it.isNotEmpty() }
+        ?.let { name -> WeaponGemWeapon.entries.firstOrNull { it.name == name } }
+    val levelsJson = optJSONObject("levels")
+    val levels = buildMap {
+        levelsJson?.keys()?.forEach { name ->
+            val gem = WeaponGemKind.entries.firstOrNull { it.name == name } ?: return@forEach
+            put(gem, levelsJson.optInt(name, 0).coerceIn(0, WeaponGemKind.MaxLevel))
+        }
+    }
+    return WeaponGemPick(
+        weapon = weapon,
+        levels = levels,
+        uncarried = optJSONArray("uncarried").toGemSet(),
+        outer = optJSONArray("outer").toGemSet(),
+    )
+}
+
+/** JSON 里的宝石名数组 → 宝石集合；缺项与认不出的名字都跳过。 */
+private fun JSONArray?.toGemSet(): Set<WeaponGemKind> {
+    if (this == null) return emptySet()
+    return buildSet {
+        for (index in 0 until length()) {
+            val name = optString(index)
+            WeaponGemKind.entries.firstOrNull { it.name == name }?.let(::add)
+        }
+    }
+}
+
 /** 一条拐卡 / 被承载卡的售后服务选择。 */
 private fun JSONObject?.toAdjustment(): AmplifierAdjustment {
     if (this == null) return AmplifierAdjustment()
@@ -258,6 +303,26 @@ private fun encodeFusion(selection: FusionSelection): JSONObject = JSONObject()
 private fun encodeCrystal(selection: CrystalSelection): JSONObject = JSONObject()
     .put("enabled", selection.enabled)
     .put("level", selection.level)
+
+private fun encodeWeaponGem(selection: WeaponGemSelection): JSONObject = JSONObject()
+    .put("host", encodeWeaponGemPick(selection.host))
+    .put("guest", encodeWeaponGemPick(selection.guest))
+
+/**
+ * 一侧副武器的选择：等级 / 未携带 / 外圈都按宝石整张存（不只存当前副武器的宝石）——
+ * 换一把副武器再换回来时，上一把宝石的档位不会丢。
+ */
+private fun encodeWeaponGemPick(pick: WeaponGemPick): JSONObject = JSONObject().apply {
+    pick.weapon?.let { put("weapon", it.name) }
+    put(
+        "levels",
+        JSONObject().apply {
+            pick.levels.forEach { (gem, level) -> put(gem.name, level) }
+        },
+    )
+    put("uncarried", JSONArray(pick.uncarried.map { it.name }))
+    put("outer", JSONArray(pick.outer.map { it.name }))
+}
 
 /** 五谷丰登一转 / 二转的叠加增幅：第二张五向增幅卡与它自己的售后服务。 */
 private fun encodeStack(stack: AmplifierStack): JSONObject = JSONObject()

@@ -91,6 +91,13 @@ internal class CardFusion(
      */
     val hasServiceItems: Boolean get() = series.any { it.effect != null && !it.fusionTierAttack }
 
+    /**
+     * 品阶表里有没有按完整攻击力公式现算的行（[FusionSeries.fusionTierAttack]，火炉菠萝面包的
+     * 「攻击力 / 灵魂融合」）：这类卡即使没有攻击路线，攻击力也会吃到总攻击力上的全部增幅
+     * （如副武器增伤宝石，见 [DefenseCard.affectsWeaponGemCalculation]）。
+     */
+    val usesAttackFormula: Boolean get() = series.any { it.fusionTierAttack }
+
     private val primaryAmplify: List<Double>? = series.numbersOf(FusionEffect.PrimaryAmplify)
     private val primaryGroundAttack: List<Double>? = series.numbersOf(FusionEffect.PrimaryGroundAttack)
     private val primaryAirAttack: List<Double>? = series.numbersOf(FusionEffect.PrimaryAirAttack)

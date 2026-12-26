@@ -1,6 +1,11 @@
 package com.careful.hyperfvm.compose.screen.cardDetail
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -21,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +35,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -38,6 +45,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.card.accentCardColors
@@ -67,6 +75,11 @@ import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.GoldenSupportSelection
 import com.careful.hyperfvm.compose.data.cardDetail.GrainHarvestStackResult
 import com.careful.hyperfvm.compose.data.cardDetail.StarLevel
+import com.careful.hyperfvm.compose.data.cardDetail.WeaponGemKind
+import com.careful.hyperfvm.compose.data.cardDetail.WeaponGemPick
+import com.careful.hyperfvm.compose.data.cardDetail.WeaponGemSelection
+import com.careful.hyperfvm.compose.data.cardDetail.WeaponGemSide
+import com.careful.hyperfvm.compose.data.cardDetail.WeaponGemWeapon
 import com.careful.hyperfvm.compose.data.cardDetail.affectsAttack
 import com.careful.hyperfvm.compose.data.cardDetail.allowedFormIndices
 import com.careful.hyperfvm.compose.data.cardDetail.amplifierBlock
@@ -83,12 +96,17 @@ import com.careful.hyperfvm.compose.data.cardDetail.tierNumeral
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppCardSummaryAlpha
+import com.careful.hyperfvm.compose.ui.AppIcons
+import com.careful.hyperfvm.compose.ui.MarkdownText
 import com.careful.hyperfvm.compose.ui.TagLabel
 import com.careful.hyperfvm.compose.ui.desktopHorizontalScroll
 import com.careful.hyperfvm.compose.ui.sheetCardColor
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.SliderPreference
@@ -109,6 +127,27 @@ private val SheetSectionTitleMargin = PaddingValues(horizontal = SheetContentIns
 /** 弹层内容卡之间的标准间距。 */
 private val SheetCardBottomPadding = 10.dp
 
+/**
+ * 卡片文字行数变化时的高度过渡：与显隐展开同一套弹簧（[folmeSpring]：阻尼 1.0、响应 0.35s），
+ * 挂在 [clipToBounds] 之后，裁剪边缘跟着最新尺寸走。
+ */
+private val SheetCardResizeSpec = folmeSpring<IntSize>(damping = 1.0f, response = 0.35f)
+
+/**
+ * 显隐展开的透明度 / 尺寸弹簧：miuix 组件内部的常用组合（展开 1.0 / 0.35s，收起 0.95 / 0.2s）。
+ * 售后服务里所有开关展开、卡片显隐都共用这一组规格，快慢一致。
+ */
+private val SheetRevealAlphaSpec = folmeSpring<Float>(damping = 1.0f, response = 0.35f)
+private val SheetRevealSizeSpec = folmeSpring<IntSize>(damping = 1.0f, response = 0.35f)
+private val SheetHideAlphaSpec = folmeSpring<Float>(damping = 0.95f, response = 0.2f)
+private val SheetHideSizeSpec = folmeSpring<IntSize>(damping = 0.95f, response = 0.2f)
+
+/** 统一的显隐过渡：高度与透明度同起同落（[AnimatedVisibility] 的 enter / exit）。 */
+private val SheetRevealEnter = expandVertically(animationSpec = SheetRevealSizeSpec) +
+    fadeIn(animationSpec = SheetRevealAlphaSpec)
+private val SheetRevealExit = shrinkVertically(animationSpec = SheetHideSizeSpec) +
+    fadeOut(animationSpec = SheetHideAlphaSpec)
+
 /** 「叠加增幅」小节的标题：五谷丰登一转 / 二转的叠加与元气牛自卡的同名小节同一叫法。 */
 private const val AmplifierStackSection = "叠加增幅"
 
@@ -119,28 +158,35 @@ private const val AmplifierStackEmptyText = "未选叠加卡，不叠加倍率"
 internal val CookeryThumbSize = 44.dp
 
 /**
- * 攻击力公式小抄：涉及攻击力计算的卡，售后服务最顶上挂这一张。
+ * 攻击力公式卡的标题与正文（[FormulaTipsCard]）：涉及攻击力计算的卡，售后服务最顶上挂这一张。
  *
+ * 正文按 Markdown 无序列表写成每条一行（[MarkdownText] 不支持有序列表），
  * 第二段的顺序就是售后版块与拐槽的排列顺序；「无需考虑战旗马是否同台」是游戏规则的说明，
  * 计算器直接把数据表里的值代入，不另设排除条件。
  */
-internal const val AttackFormulaTips = "攻击力计算公式：\n" +
-    "1.总攻击力 = (基础攻击力 × 自身叠加倍率 + 品阶附加攻击力) × 食神谱加成 × 真爱结晶加成 × 图鉴加成 + 金卡援护。" +
-    "其中，每一步乘法运算都需要对结果向下取整。\n" +
-    "2.最终攻击力 = (总攻击力 × 名单类增幅卡倍率 + 布丁反弹增伤) × 子弹类增幅卡倍率 + 总攻击力 × 战旗马增幅倍率。" +
-    "此公式无需考虑战旗马是否和其他增幅卡同台的情况，直接将数据表中的值代入计算即可。"
+internal const val AttackFormulaTitle = "攻击力计算公式"
+internal const val AttackFormulaMarkdown =
+    "- **总攻击力** = ((基础攻击力 × 自身叠加倍率 + 品阶附加攻击力) × 食神谱加成 × 真爱结晶加成 × 图鉴加成 + 金卡援护) × 副武器宝石增幅倍率。" +
+        "其中，每一步乘法运算都需要对结果向下取整。\n" +
+        "- **最终攻击力** = (总攻击力 × 名单类增幅卡倍率 + 布丁反弹增伤) × 子弹类增幅卡倍率 + 总攻击力 × 战旗马增幅倍率。" +
+        "此公式无需考虑战旗马是否和其他增幅卡同台的情况，直接将数据表中的值代入计算即可。\n" +
+        "- **副武器宝石增幅倍率** = 房主增伤宝石与房客增伤宝石的 (1 + 攻击增幅) 全部连乘：" +
+        "双人组队时优先计算房主的倍率加成，后计算房客的倍率加成，为倍乘关系；" +
+        "同一把副武器的多颗增伤宝石（如玫瑰之护与玫瑰之心）同样逐颗连乘。" +
+        "所有宝石先连乘成这一个倍率，再按第 1 条乘进总攻击力并向下取整（宝石之间不取整）。"
 
 /**
- * 攻速计算机制小抄：售后服务里挂着攻速加成的卡，在攻击力公式之后挂这一张。
+ * 攻速计算机制卡（[FormulaTipsCard]）的标题与正文：售后服务里挂着攻速加成的卡，在攻击力公式之后挂这一张。
  *
  * 与攻击力公式分开：攻速不乘倍率，而是把秒换成帧、算「帧数缩减量」再换回秒。
  * 多条加成叠加后的实际表现没有可靠的参考公式（食神谱里就可能同时挂着两条攻速加成），
  * 所以只写「按帧衡量」这一条口径，并注明结果仅供参考，不给出取整与先后顺序的规则。
  */
-internal const val AttackSpeedTips = "攻速计算机制：\n" +
-    "1.由于游戏帧率为20帧，因此不能直接通过秒数来计算，而是需要转换为帧数。\n" +
-    "2.通过“帧数的缩减量”来衡量各种加成对攻速提升的效果。" +
-    "由于目前没有任何可供参考的计算公式，因此计算结果可能和实际表现不同，仅供参考。"
+internal const val AttackSpeedTitle = "攻速计算机制"
+internal const val AttackSpeedMarkdown =
+    "- 由于游戏帧率为20帧，因此不能直接通过秒数来计算，而是需要转换为帧数。\n" +
+        "- 通过“帧数的缩减量”来衡量各种加成对攻速提升的效果。" +
+        "由于目前没有任何可供参考的计算公式，因此计算结果可能和实际表现不同，仅供参考。"
 
 /**
  * 产火公式小抄：涉及产能计算的卡（产火卡与产能增幅卡：炎焱兔 / 防萤草灯笼二转），售后服务最顶上挂这一张。
@@ -156,6 +202,64 @@ internal const val ProductionFormulaTips = "产火计算公式：\n" +
     "（炎焱兔 / 防萤草灯笼二转）。每一步乘法运算都需要对结果向下取整。\n" +
     "3.增幅后一轮产量 = 增幅后火苗单值 × 产火朵数。"
 
+/**
+ * 公式说明卡：仿附加说明的样式（20dp 圆角卡片），把公式拆成上下两个 [BasicComponent]。
+ *
+ * 第一个 [BasicComponent] 只放标题，右侧是 show / hide 图标按钮，点一下切换下方正文的显隐；
+ * 第二个 [BasicComponent] 放 [MarkdownText] 正文。正文显隐走 [SheetRevealEnter] / [SheetRevealExit]
+ * 弹簧过渡，与其它售后卡展开同一套规格。
+ *
+ * 卡片自身不带外边距（与 [NoteSectionCard] 同一约定）：弹层里由调用方补版心与卡片间距；
+ * 展开状态由调用方提升到弹层层级（默认收起），列表项滚出屏幕被回收再滚回来不会丢；
+ * 导出图的静态长图固定传 `expanded = true` 直接展开打印。
+ */
+@Composable
+internal fun FormulaTipsCard(
+    title: String,
+    markdown: String,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AppCard(
+        modifier = modifier,
+        cornerRadius = 20.dp,
+        insideMargin = PaddingValues(0.dp),
+        colors = CardDefaults.defaultColors(color = sheetCardColor()),
+    ) {
+        // 右侧留 8dp：IconButton 自带 40dp 的最小红钮，图标到卡片右缘的视觉留白正好与左侧 16dp 对齐，
+        // 上下各留 8dp 让这一行正好是 56dp 的最小高度。
+        BasicComponent(
+            title = title,
+            insideMargin = PaddingValues(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp),
+            endActions = {
+                IconButton(onClick = { onExpandedChange(!expanded) }) {
+                    Icon(
+                        imageVector = if (expanded) AppIcons.Hide else AppIcons.Show,
+                        contentDescription = if (expanded) "隐藏$title" else "显示$title",
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                    )
+                }
+            },
+        )
+        AnimatedVisibility(
+            visible = expanded,
+            enter = SheetRevealEnter,
+            exit = SheetRevealExit,
+        ) {
+            // 正文紧贴在标题行下面，顶部不留额外空白，左右与标题文字对齐 16dp。
+            BasicComponent(
+                insideMargin = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 16.dp),
+            ) {
+                MarkdownText(
+                    markdown = markdown,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
 /** 图鉴标识图（数据包里的 handbook）：114×55 的横幅，按图片原始像素尺寸显示。 */
 internal const val HandbookImageId = "handbook"
 internal val HandbookBadgeWidth = 114.dp
@@ -168,7 +272,7 @@ internal val HandbookBadgeHeight = 55.dp
  * 才参与「各种数据」与基础资料里的计算。
  *
  * 版块顺序与攻击力公式一致：品阶 → 档位增幅（叠加/跨行）→ 食神谱 → 真爱结晶 →
- * 图鉴加成 → 金卡援护 → 承载 → 增幅类别 → 其他独立开关。品阶选出来的附加倍率与食神谱项
+ * 图鉴加成 → 金卡援护 → 副武器宝石 → 承载 → 增幅类别 → 其他独立开关。品阶选出来的附加倍率与食神谱项
  * 一样会叠到星级倍率表上，灵魂融合的附加攻击力则进攻击力公式的「品阶附加攻击力」
  * （[fusion] 为 null，或该融合卡的品阶没有可调计算项时整段不出现——火炉菠萝面包的品阶
  * 攻击力行在品阶表里常驻现算，售后服务不出品阶卡）；品阶小节在品阶卡下方挂一张可选的提示卡
@@ -179,10 +283,11 @@ internal val HandbookBadgeHeight = 55.dp
  * 有独立规则开关的卡（阿斯特神使的「四转攻击力提升」）排在最后。
  *
  * 与攻击力计算有关的卡（自己走攻击路线，或会作为攻击拐参与别人的计算）在最顶上多一张
- * 攻击力公式 TipsCard（[AttackFormulaTips]）；纯辅助卡不挂。售后服务里挂着攻速加成的卡
- * 再跟一张攻速计算机制 TipsCard（[AttackSpeedTips]）：攻速按帧算，与攻击力公式不是同一套口径，
+ * 攻击力公式卡（[FormulaTipsCard]，[AttackFormulaTitle] / [AttackFormulaMarkdown]）；纯辅助卡不挂。
+ * 公式卡默认只露标题行，点右侧 show 图标才展开 Markdown 正文。售后服务里挂着攻速加成的卡
+ * 再跟一张攻速计算机制卡（[AttackSpeedTitle] / [AttackSpeedMarkdown]）：攻速按帧算，与攻击力公式不是同一套口径，
  * 叠加后的实际结果没有可靠公式，提示里只说明换帧口径并注明仅供参考。
- * 涉及产火计算的卡（产火卡与产能增幅卡：炎焱兔 / 防萤草灯笼二转）另挂一张产火公式 TipsCard（[ProductionFormulaTips]），
+ * 涉及产火计算的卡（产火卡与产能增幅卡：炎焱兔 / 防萤草灯笼二转）仍挂一张产火公式 TipsCard（[ProductionFormulaTips]），
  * 它走的是「固定加值 → 食谱百分比 → 增幅倍率」另一条链条。
  *
  * 攻击卡（管线类的 8 张）在金卡援护之后按增幅类别逐节列出：这张卡能吃的每一类增幅
@@ -208,6 +313,12 @@ internal val HandbookBadgeHeight = 55.dp
  *
  * 金卡在图鉴与拐之间有一节「金卡援护」：两张原材料卡的技能等级各一把滑杆，拖到几级
  * 就看几级的援护加值，完整的数据表不铺给用户看。
+ *
+ * 会走攻击力公式的卡（[showWeaponGem]）在金卡援护之后多出「房主副武器」「房客副武器」两节：
+ * 每节一枚副武器 chip（单选四把能提供增伤宝石的副武器，或「不选」），选中后每颗增伤宝石
+ * 一张卡（携带开关 + 0~15 级滑杆 + 有衰减的宝石附「位于外圈」开关）；荆棘玫瑰的玫瑰之护与
+ * 玫瑰之心可同时携带、逐颗连乘。双人组队时先算房主、后算房客，为倍乘关系，
+ * 合并倍率乘在总攻击力上（[AttackFactors.weaponGem]）。
  *
  * 国王小笼包在拐之前多一节「承载」（[carry]）：开关 + 被承载卡的星级滑杆，算出的
  * 总攻击力直接加在增幅攻击力之后；长按说明行打开被承载卡自己的售后服务（拐卡小节留空），
@@ -277,6 +388,15 @@ internal fun CardCalculationSheet(
     goldenSupport: CardGoldenSupport?,
     goldenSupportSelection: GoldenSupportSelection,
     onGoldenSupportSelectionChange: (GoldenSupportSelection) -> Unit,
+    /**
+     * 副武器增伤宝石（房主 / 房客两节）：倍率乘在总攻击力上，排在金卡援护之后、承载之前。
+     *
+     * 两节都只在 [showWeaponGem] 为 true（这张卡会走攻击力公式）时出现；默认关闭，
+     * 拐卡 / 被承载卡的嵌套弹层不传这一组参数，自动没有这一节。
+     */
+    weaponGem: WeaponGemSelection = WeaponGemSelection(),
+    onWeaponGemChange: (WeaponGemSelection) -> Unit = {},
+    showWeaponGem: Boolean = false,
     carry: CardCarry?,
     carrySelection: CarrySelection,
     carryAttack: Int,
@@ -314,6 +434,10 @@ internal fun CardCalculationSheet(
     // 品阶小节只在融合卡的品阶有可调开关 / 滑杆时出现：火炉菠萝面包的攻击力行直接在
     // 品阶表里现算，没有开关可调，售后服务里整段不出品阶（见 [CardFusion.hasServiceItems]）。
     val serviceFusion = fusion?.takeIf { it.hasServiceItems }
+    // 公式卡默认收起，展开状态放在弹层层级而不是列表项里：列表项滚出屏幕会被回收，
+    // 放进去再滚回来就又收回去了。
+    var attackFormulaExpanded by remember { mutableStateOf(false) }
+    var attackSpeedFormulaExpanded by remember { mutableStateOf(false) }
     AppBottomSheet(
         show = show,
         title = title,
@@ -328,7 +452,7 @@ internal fun CardCalculationSheet(
         if (!showAttackFormula && !showAttackSpeedFormula && !showProductionFormula && groups.isEmpty() &&
             serviceFusion == null && crystal == null && amplifyToggle == null && stackAmplify == null &&
             crossRowBoost == null && amplifierStackSlot == null && goldenSupport == null &&
-            carry == null && amplifierSlots.isEmpty()
+            !showWeaponGem && carry == null && amplifierSlots.isEmpty()
         ) {
             // 能量喵这类没有食神谱、没有图鉴也没有结晶的卡：说明为什么这里是空的。
             Text(
@@ -350,31 +474,35 @@ internal fun CardCalculationSheet(
         ) {
             // 版块顺序与攻击力公式一致：品阶 → 档位增幅（叠加/跨行）→ 叠加增幅（元气牛；
             // 五谷丰登的叠加在拐卡自己那一层）→ 食神谱 → 真爱结晶 → 图鉴加成 → 金卡援护
-            // → 承载 → 增幅类别 → 其他独立开关。
+            // → 副武器宝石 → 承载 → 增幅类别 → 其他独立开关。
             // 跟攻击力计算有关的卡，最顶上先给一张公式小抄。
             if (showAttackFormula) {
                 item(key = "attackFormula") {
-                    TipsCard(
-                        tips = AttackFormulaTips,
-                        // 内容区不再有左右边距，这里把内容留白补回来，只额外加深卡片之间的底部间距。
-                        outerPadding = PaddingValues(
-                            start = SheetContentInset,
-                            end = SheetContentInset,
-                            bottom = SheetCardBottomPadding,
-                        ),
+                    FormulaTipsCard(
+                        title = AttackFormulaTitle,
+                        markdown = AttackFormulaMarkdown,
+                        expanded = attackFormulaExpanded,
+                        onExpandedChange = { attackFormulaExpanded = it },
+                        // 内容区不再有左右边距，公式卡不自带外边距，这里把版心留白补回来。
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = SheetContentInset)
+                            .padding(bottom = SheetCardBottomPadding),
                     )
                 }
             }
-            // 攻速按帧算，与攻击力公式不是同一套口径，单独一张小抄跟在公式后面。
+            // 攻速按帧算，与攻击力公式不是同一套口径，单独一张公式卡跟在后面。
             if (showAttackSpeedFormula) {
                 item(key = "attackSpeedFormula") {
-                    TipsCard(
-                        tips = AttackSpeedTips,
-                        outerPadding = PaddingValues(
-                            start = SheetContentInset,
-                            end = SheetContentInset,
-                            bottom = SheetCardBottomPadding,
-                        ),
+                    FormulaTipsCard(
+                        title = AttackSpeedTitle,
+                        markdown = AttackSpeedMarkdown,
+                        expanded = attackSpeedFormulaExpanded,
+                        onExpandedChange = { attackSpeedFormulaExpanded = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = SheetContentInset)
+                            .padding(bottom = SheetCardBottomPadding),
                     )
                 }
             }
@@ -513,6 +641,22 @@ internal fun CardCalculationSheet(
                     )
                 }
             }
+            if (showWeaponGem) {
+                // 副武器增伤宝石：房主、房客各一节，倍率乘在总攻击力上（金卡援护之后、承载之前）。
+                // 双人叠加时先房主、后房客，为倍乘关系；同一把副武器的两颗宝石逐颗连乘。
+                WeaponGemSide.entries.forEach { side ->
+                    item(key = "weaponGemTitle-${side.name}") {
+                        SmallTitle(text = side.sectionTitle, insideMargin = SheetSectionTitleMargin)
+                    }
+                    item(key = "weaponGemCard-${side.name}") {
+                        WeaponGemSlotCard(
+                            pick = weaponGem.pickOf(side),
+                            combinedMultiplier = weaponGem.multiplier,
+                            onPickChange = { pick -> onWeaponGemChange(weaponGem.withPick(side, pick)) },
+                        )
+                    }
+                }
+            }
             if (carry != null) {
                 item(key = "carryTitle") {
                     SmallTitle(text = "承载", insideMargin = SheetSectionTitleMargin)
@@ -589,7 +733,10 @@ private fun LazyListScope.calculationGroup(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = SheetContentInset)
-                .padding(bottom = SheetCardBottomPadding),
+                .padding(bottom = SheetCardBottomPadding)
+                // 文字行数变化时高度走弹簧过渡。
+                .clipToBounds()
+                .animateContentSize(animationSpec = SheetCardResizeSpec),
             cornerRadius = 20.dp,
             // 同其它弹层：换成弹层内容卡底色才能分辨出卡片边界。
             colors = CardDefaults.defaultColors(color = sheetCardColor()),
@@ -698,7 +845,11 @@ private fun FusionCard(
         // 有第一段的卡先开初级才出现；没有第一段的卡（子母三线酒架）直接出现。
         // 关掉它时把灵魂段一起复位（灵魂融合建立在深度融合之上）。
         if (fusion.hasDeepAttack) {
-            AnimatedVisibility(visible = !hasFirstStage || selection.primaryEnabled) {
+            AnimatedVisibility(
+                visible = !hasFirstStage || selection.primaryEnabled,
+                enter = SheetRevealEnter,
+                exit = SheetRevealExit,
+            ) {
                 SwitchPreference(
                     title = "启用深度融合附加攻击力",
                     summary = "将自动计算出启用后的数据",
@@ -722,6 +873,8 @@ private fun FusionCard(
             AnimatedVisibility(
                 visible = (!hasFirstStage || selection.primaryEnabled) &&
                     (!fusion.hasDeepAttack || selection.deepEnabled),
+                enter = SheetRevealEnter,
+                exit = SheetRevealExit,
             ) {
                 SwitchPreference(
                     title = fusionStageTitle(fusion, firstStage = false),
@@ -733,10 +886,16 @@ private fun FusionCard(
         }
         AnimatedVisibility(
             visible = selection.primaryEnabled || selection.deepEnabled || selection.soulEnabled,
+            enter = SheetRevealEnter,
+            exit = SheetRevealExit,
         ) {
             SliderPreference(
                 value = selection.level.toFloat(),
                 onValueChange = { value -> onSelectionChange(selection.copy(level = value.roundToInt())) },
+                // 高度过渡只挂在滑杆自身上：外层卡片再挂 animateContentSize 会和这里的展开动画两级追帧。
+                modifier = Modifier
+                    .clipToBounds()
+                    .animateContentSize(animationSpec = SheetCardResizeSpec),
                 // 状态行直接当滑杆标题：与滑杆同属一个组件，间距最紧凑。
                 title = "当前品阶：${tierNumeral(selection.level)}，${fusionActiveText(fusion, selection)}",
                 valueRange = 1f..fusion.maxLevel.toFloat(),
@@ -853,11 +1012,19 @@ private fun CrystalCard(
             onCheckedChange = { checked -> onSelectionChange(selection.copy(enabled = checked)) },
             enabled = crystal.enabled,
         )
-        AnimatedVisibility(visible = crystal.enabled && selection.enabled) {
+        AnimatedVisibility(
+            visible = crystal.enabled && selection.enabled,
+            enter = SheetRevealEnter,
+            exit = SheetRevealExit,
+        ) {
             Column {
                 SliderPreference(
                     value = selection.level.toFloat(),
                     onValueChange = { value -> onSelectionChange(selection.copy(level = value.roundToInt())) },
+                    // 高度过渡只挂在滑杆自身上：外层卡片再挂 animateContentSize 会和这里的展开动画两级追帧。
+                    modifier = Modifier
+                        .clipToBounds()
+                        .animateContentSize(animationSpec = SheetCardResizeSpec),
                     // 状态行直接当滑杆标题：与滑杆同属一个组件，间距最紧凑。
                     title = "当前等级：${selection.level}，${crystal.kind.label}提升：" +
                         crystalLevelValueText(crystal, selection.level),
@@ -897,7 +1064,10 @@ internal fun AmplifyToggleCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = horizontalPadding)
-            .padding(bottom = SheetCardBottomPadding),
+            .padding(bottom = SheetCardBottomPadding)
+            // 文字行数变化时高度走弹簧过渡。
+            .clipToBounds()
+            .animateContentSize(animationSpec = SheetCardResizeSpec),
         cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(color = sheetCardColor()),
     ) {
@@ -929,7 +1099,10 @@ internal fun CrossRowBoostCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = horizontalPadding)
-            .padding(bottom = SheetCardBottomPadding),
+            .padding(bottom = SheetCardBottomPadding)
+            // 文字行数变化时高度走弹簧过渡。
+            .clipToBounds()
+            .animateContentSize(animationSpec = SheetCardResizeSpec),
         cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(color = sheetCardColor()),
     ) {
@@ -963,7 +1136,10 @@ internal fun StackAmplifyCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = horizontalPadding)
-            .padding(bottom = SheetCardBottomPadding),
+            .padding(bottom = SheetCardBottomPadding)
+            // 文字行数变化时高度走弹簧过渡。
+            .clipToBounds()
+            .animateContentSize(animationSpec = SheetCardResizeSpec),
         cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(color = sheetCardColor()),
     ) {
@@ -1091,11 +1267,14 @@ private fun AmplifierSlotCard(
     }
     Column {
         // 顶部卡：当前选中的拐卡与倍率。类别名已经由外面的小标题承载，这里只写状态。
+        // 状态行的文字行数会随星级与叠加变化，卡片高度跟着走弹簧过渡。
         AppCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = SheetContentInset)
-                .padding(bottom = SheetCardBottomPadding),
+                .padding(bottom = SheetCardBottomPadding)
+                .clipToBounds()
+                .animateContentSize(animationSpec = SheetCardResizeSpec),
             cornerRadius = 20.dp,
             colors = CardDefaults.defaultColors(color = sheetCardColor()),
         ) {
@@ -1198,12 +1377,18 @@ private fun AmplifierSlotCard(
             }
         }
         // 底部卡：拐卡星级滑杆。固定倍率拐卡没有星级曲线，整张卡隐藏。
-        AnimatedVisibility(visible = !fixed) {
+        AnimatedVisibility(
+            visible = !fixed,
+            enter = SheetRevealEnter,
+            exit = SheetRevealExit,
+        ) {
             AppCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = SheetContentInset)
-                    .padding(bottom = SheetCardBottomPadding),
+                    .padding(bottom = SheetCardBottomPadding)
+                    .clipToBounds()
+                    .animateContentSize(animationSpec = SheetCardResizeSpec),
                 cornerRadius = 20.dp,
                 colors = CardDefaults.defaultColors(color = sheetCardColor()),
             ) {
@@ -1223,6 +1408,217 @@ private fun AmplifierSlotCard(
             }
         }
     }
+}
+
+/**
+ * 副武器槽位（房主 / 房客各一节）：三部分从上到下——当前增幅倍率、可横滑的副武器 chip 行、
+ * 选中副武器后每颗增伤宝石一张调参卡。版块名由上一层的 [SmallTitle] 承载，顶部卡里不重复。
+ *
+ * chip 行仿照 [AmplifierSlotCard]：第一枚是「不选」，后面平铺四把能提供增伤宝石的副武器
+ * （诸神之盾 → 永恒之源、主宰之盾 → 神护之眼、荆棘玫瑰 → 玫瑰之护 + 玫瑰之心、
+ * 国王披萨盾 → 泡椒宝石），左图右文、单选一把。换选时保留各颗宝石上一次调好的
+ * 等级 / 携带 / 内外圈（按宝石存，不按副武器存），换回来不用重新调。
+ *
+ * 荆棘玫瑰有两颗可同时携带的增伤宝石，各自一张卡、各自携带开关与滑杆，逐颗连乘进倍率；
+ * 带外圈衰减的宝石（永恒之源、神护之眼、玫瑰之护）多一条「位于外圈」开关。
+ *
+ * 顶部状态行报这一侧副武器增伤宝石的倍率；双人组队时若另一侧也带了增伤宝石，
+ * 摘要里再补上房主 × 房客合并后的总倍率，与攻击力公式里实乘上的倍率同口径。
+ *
+ * 弹层重新打开时与拐卡槽位一样，把当前选中的副武器摆到视口正中（只首次定位一次，不带动画）。
+ * 选中的每颗增伤宝石各自一张卡，出现 / 收起按宝石逐颗独立过渡（换选副武器时离开的卡片也会收起）。
+ */
+@Composable
+private fun WeaponGemSlotCard(
+    pick: WeaponGemPick,
+    combinedMultiplier: Double,
+    onPickChange: (WeaponGemPick) -> Unit,
+) {
+    val chipScrollState = rememberScrollState()
+    // chip 行视口宽度（Row 是 fillMaxWidth，宽度就是可视区宽），居中换算要用。
+    var chipViewportWidth by remember { mutableIntStateOf(0) }
+    // 选中 chip 中心在内容行里的位置（加回了滚动量，换算成内容里的静态坐标）。
+    var selectedChipCenter by remember { mutableStateOf<Float?>(null) }
+    // chip 行从最左端起步：视口宽与选中 chip 中心都量到后，把它的中心对准视口正中。
+    var restoreSelection by remember { mutableStateOf(pick.weapon != null) }
+    fun restoreChipPosition() {
+        if (!restoreSelection) return
+        val center = selectedChipCenter ?: return
+        val viewport = chipViewportWidth
+        if (viewport <= 0) return
+        restoreSelection = false
+        val target = (center - viewport / 2f).roundToInt().coerceIn(0, chipScrollState.maxValue)
+        chipScrollState.dispatchRawDelta((target - chipScrollState.value).toFloat())
+    }
+    Column {
+        // 顶部卡：这一侧副武器增伤宝石的倍率与逐颗明细。
+        // 状态行与摘要的文字行数会随选中的副武器与宝石等级变化，卡片高度跟着走弹簧过渡。
+        AppCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = SheetContentInset)
+                .padding(bottom = SheetCardBottomPadding)
+                .clipToBounds()
+                .animateContentSize(animationSpec = SheetCardResizeSpec),
+            cornerRadius = 20.dp,
+            colors = CardDefaults.defaultColors(color = sheetCardColor()),
+        ) {
+            BasicComponent(
+                // 纯展示项：与金卡援护卡一样只补点按阴影，不挂点击语义。
+                modifier = Modifier.pressable(
+                    interactionSource = null,
+                    indication = LocalIndication.current,
+                ),
+                title = weaponGemStateText(pick),
+                summary = weaponGemStateSummary(pick, combinedMultiplier),
+            )
+        }
+        // 中部：副武器 chip 横排（每枚 chip 自己就是卡，不再套一层大卡）。
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned {
+                    chipViewportWidth = it.size.width
+                    restoreChipPosition()
+                }
+                .padding(bottom = SheetCardBottomPadding)
+                .desktopHorizontalScroll(chipScrollState)
+                .horizontalScroll(chipScrollState)
+                .padding(horizontal = SheetContentInset),
+            horizontalArrangement = Arrangement.spacedBy(AmplifierChipGap),
+        ) {
+            AmplifierChip(
+                image = PlaceholderCardImage,
+                title = NoAmplifierLabel,
+                summary = NoAmplifierSummary,
+                selected = pick.weapon == null,
+                // 换成不选时保留各宝石的档位：再选回来不用重新调。
+                onClick = { onPickChange(pick.copy(weapon = null)) },
+            )
+            WeaponGemWeapon.entries.forEach { weapon ->
+                val selected = weapon == pick.weapon
+                AmplifierChip(
+                    image = weapon.image,
+                    title = weapon.weaponName,
+                    summary = weapon.gems.joinToString("、") { it.gemName },
+                    selected = selected,
+                    onClick = { onPickChange(pick.copy(weapon = weapon)) },
+                    // 打开弹层时把当前选中的这枚摆到正中央：只定位一次。
+                    modifier = if (selected) {
+                        Modifier.onGloballyPositioned { coordinates ->
+                            selectedChipCenter = coordinates.positionInParent().x +
+                                chipScrollState.value +
+                                coordinates.size.width / 2f
+                            restoreChipPosition()
+                        }
+                    } else {
+                        Modifier
+                    },
+                )
+            }
+        }
+        // 底部：选中副武器的增伤宝石，每颗一张卡（携带开关 + 等级滑杆 + 外圈开关）。
+        // 按宝石逐颗挂显隐：取消选中 / 换选副武器时，离开的那颗宝石也有独立的收起动画
+        // （整段只套一个 AnimatedVisibility 的话，取消选中的瞬间内容就先变空，没有可收缩的卡片）；
+        // 荆棘玫瑰的两颗宝石各自出现 / 收起，互不影响。
+        // 收起过程中用上一次可见时的 pick 快照渲染（回调也不接），卡片不会先跳成「未携带」的摘要
+        // 再消失；快照只在仍可见时更新，换选副武器时离开的旧卡不会被新选择覆盖。
+        val gems = pick.weapon?.gems.orEmpty()
+        WeaponGemKind.entries.forEach { gem ->
+            val gemVisible = gem in gems
+            var exitPick by remember { mutableStateOf(pick) }
+            SideEffect { if (gemVisible) exitPick = pick }
+            AnimatedVisibility(visible = gemVisible, enter = SheetRevealEnter, exit = SheetRevealExit) {
+                WeaponGemGemCard(
+                    gem = gem,
+                    pick = if (gemVisible) pick else exitPick,
+                    // 退出动画期间不接回调，避免对已离开的卡片操作又把选择写回来。
+                    onPickChange = if (gemVisible) onPickChange else { _: WeaponGemPick -> },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 一颗增伤宝石的调参卡：携带开关（左侧挂宝石图）+ 0~15 级滑杆，带外圈衰减的宝石再跟一条「位于外圈」开关。
+ *
+ * 数据表第一格「无宝石」的基准用「不携带」表达（等级 0 本身仍有增幅）；
+ * 关掉携带开关时滑杆与外圈开关禁用但仍显示，不收起，与其它售后卡一致。
+ */
+@Composable
+private fun WeaponGemGemCard(
+    gem: WeaponGemKind,
+    pick: WeaponGemPick,
+    onPickChange: (WeaponGemPick) -> Unit,
+) {
+    val carried = gem !in pick.uncarried
+    val level = pick.levelOf(gem)
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = SheetContentInset)
+            .padding(bottom = SheetCardBottomPadding)
+            // 摘要随内 / 外圈与携带状态变化，文字行数变化时高度走弹簧过渡。
+            .clipToBounds()
+            .animateContentSize(animationSpec = SheetCardResizeSpec),
+        cornerRadius = 20.dp,
+        colors = CardDefaults.defaultColors(color = sheetCardColor()),
+    ) {
+        SwitchPreference(
+            title = "携带${gem.gemName}",
+            summary = weaponGemGemSummary(gem, pick),
+            checked = carried,
+            onCheckedChange = { checked ->
+                onPickChange(
+                    pick.copy(uncarried = if (checked) pick.uncarried - gem else pick.uncarried + gem),
+                )
+            },
+            startAction = { WeaponGemThumb(gem = gem) },
+        )
+        SliderPreference(
+            value = level.toFloat(),
+            onValueChange = { value ->
+                onPickChange(pick.copy(levels = pick.levels + (gem to value.roundToInt())))
+            },
+            title = "${gem.gemName}等级：Lv$level",
+            enabled = carried,
+            valueRange = 0f..WeaponGemKind.MaxLevel.toFloat(),
+            // 0~15 共 16 档：两端之外再插 14 个离散档位。
+            steps = WeaponGemKind.MaxLevel - 1,
+            showKeyPoints = true,
+            keyPoints = (0..WeaponGemKind.MaxLevel).map { it.toFloat() },
+        )
+        if (gem.hasOuter) {
+            SwitchPreference(
+                title = "位于外圈",
+                summary = gem.outerSummary.orEmpty(),
+                checked = pick.isOuter(gem),
+                enabled = carried,
+                onCheckedChange = { checked ->
+                    onPickChange(pick.copy(outer = if (checked) pick.outer + gem else pick.outer - gem))
+                },
+            )
+        }
+    }
+}
+
+/**
+ * 增伤宝石的缩略图：挂在「携带XX宝石」开关的 startAction 上。
+ *
+ * 与食神谱缩略图同规格（44dp、右侧 12dp 与标题文字隔开）；页面弹层与导出图共用这一份，
+ * 两边的图尺寸与留白保持一致。
+ */
+@Composable
+internal fun WeaponGemThumb(gem: WeaponGemKind) {
+    PackImage(
+        id = gem.image,
+        modifier = Modifier
+            .padding(end = 12.dp)
+            .size(CookeryThumbSize),
+        contentDescription = gem.gemName,
+        contentScale = ContentScale.Fit,
+    )
 }
 
 /**
@@ -1335,7 +1731,10 @@ internal fun GoldenSupportCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = horizontalPadding)
-            .padding(bottom = SheetCardBottomPadding),
+            .padding(bottom = SheetCardBottomPadding)
+            // 文字行数变化时高度走弹簧过渡。
+            .clipToBounds()
+            .animateContentSize(animationSpec = SheetCardResizeSpec),
         cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(color = sheetCardColor()),
     ) {
@@ -1449,10 +1848,18 @@ private fun CarryCard(
             checked = selection.enabled,
             onCheckedChange = { checked -> onSelectionChange(selection.copy(enabled = checked)) },
         )
-        AnimatedVisibility(visible = selection.enabled) {
+        AnimatedVisibility(
+            visible = selection.enabled,
+            enter = SheetRevealEnter,
+            exit = SheetRevealExit,
+        ) {
             SliderPreference(
                 value = selection.star.toFloat(),
                 onValueChange = { value -> onSelectionChange(selection.copy(star = value.roundToInt())) },
+                // 高度过渡只挂在滑杆自身上：外层卡片再挂 animateContentSize 会和这里的展开动画两级追帧。
+                modifier = Modifier
+                    .clipToBounds()
+                    .animateContentSize(animationSpec = SheetCardResizeSpec),
                 // 状态行直接当滑杆标题：与滑杆同属一个组件，间距最紧凑。
                 title = "${StarLevel.of(selection.star).starText}：附加攻击力$attack",
                 valueRange = 0f..(carry.card.starLevelCount - 1).toFloat(),
@@ -1553,4 +1960,47 @@ internal fun stackedSlotStateText(
     } ?: "叠加卡"
     return "$head：增幅倍率 ${formatStatNumber(current)} 倍，" +
         "与$stackName ${formatStatNumber(stack.value)} 倍相加再减 1，叠加后 ${formatStatNumber(stack.total)} 倍"
+}
+
+/** 副武器槽位的状态行：没选副武器 / 选了但没携带宝石 / 这一侧的增幅倍率。 */
+internal fun weaponGemStateText(pick: WeaponGemPick): String {
+    val weapon = pick.weapon ?: return "未选副武器，不计入攻击力"
+    if (pick.carriedGems.isEmpty()) return "已选${weapon.weaponName}，未携带增伤宝石，不计入攻击力"
+    return "副武器增幅倍率 ${formatStatNumber(pick.multiplier)} 倍"
+}
+
+/**
+ * 副武器槽位的摘要：逐颗列携带的增伤宝石（等级、内外圈与增幅）；
+ * 双人叠加时另一侧也带了宝石，再补上房主 × 房客合并后的总倍率。
+ */
+internal fun weaponGemStateSummary(pick: WeaponGemPick, combinedMultiplier: Double): String? {
+    if (pick.carriedGems.isEmpty()) return null
+    val gems = pick.carriedGems.joinToString("；") { gem ->
+        val level = pick.levelOf(gem)
+        val outer = pick.isOuter(gem)
+        val position = when {
+            !gem.hasOuter -> ""
+            outer -> "·外圈"
+            else -> "·内圈"
+        }
+        "${gem.gemName} Lv$level$position：+${formatStatNumber(gem.rateAt(level, outer) * 100)}%"
+    }
+    return if (combinedMultiplier != pick.multiplier) {
+        "$gems；双人叠加总倍率 ${formatStatNumber(combinedMultiplier)} 倍"
+    } else {
+        gems
+    }
+}
+
+/** 一颗增伤宝石的摘要：没携带时说明不计入，携带时写内外圈与当前增幅。 */
+internal fun weaponGemGemSummary(gem: WeaponGemKind, pick: WeaponGemPick): String {
+    if (gem !in pick.carriedGems) return "未携带，不计入攻击力"
+    val outer = pick.isOuter(gem)
+    val rate = gem.rateAt(pick.levelOf(gem), outer)
+    val position = when {
+        !gem.hasOuter -> ""
+        outer -> "外圈："
+        else -> "内圈："
+    }
+    return "${position}攻击增幅 +${formatStatNumber(rate * 100)}%"
 }

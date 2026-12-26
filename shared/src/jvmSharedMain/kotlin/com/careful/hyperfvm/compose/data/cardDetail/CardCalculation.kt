@@ -124,8 +124,10 @@ internal fun DefenseCard.calculationSources(): List<CalculationSource> = buildLi
  * 这张卡的「售后服务」是否有可调内容：页面右上角入口与导出图的售后服务列都按这一口径判断。
  *
  * 只看真实存在的计算项（食神谱 / 图鉴、品阶、结晶、独立开关、档位增幅、叠加增幅、
- * 金卡援护、承载、拐槽）。品阶只在存在可调开关 / 滑杆时才算（[CardFusion.hasServiceItems]）：
+ * 金卡援护、副武器宝石、承载、拐槽）。品阶只在存在可调开关 / 滑杆时才算（[CardFusion.hasServiceItems]）：
  * 火炉菠萝面包的品阶攻击力行直接在品阶表里现算，售后服务不出品阶卡，不算这一项。
+ * 副武器增伤宝石按 [affectsWeaponGemCalculation] 判定：会走攻击力公式的卡（有攻击路线、
+ * 固定形态攻击力、融合物理伤害行或按公式现算的品阶行）都能在售后服务里调房主 / 房客副武器。
  * [affectsAttackCalculation] 这类公式小抄只是已有计算项之后的附加提示，
  * 不能单独作为有售后服务的依据——像艾草粑粑只登记为反弹增幅卡，本身一项能调的都没有；
  * 拐卡的档位增幅只在长按嵌套的售后服务里出现（[crossRowBoost] 不带 [CardCrossRowBoost.attackMultiplier]），
@@ -134,7 +136,7 @@ internal fun DefenseCard.calculationSources(): List<CalculationSource> = buildLi
 internal fun DefenseCard.hasCalculationItems(sources: List<CalculationSource>): Boolean =
     sources.isNotEmpty() || fusion?.hasServiceItems == true || crystal != null || amplifyToggle != null ||
         stackAmplify != null || crossRowBoost?.attackMultiplier != null ||
-        goldenSupport != null || carry != null || amplifierSlots.isNotEmpty()
+        goldenSupport != null || affectsWeaponGemCalculation || carry != null || amplifierSlots.isNotEmpty()
 
 /**
  * 「参与计算」里勾选出来的加成。

@@ -38,6 +38,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.GoldenSupportSelection
 import com.careful.hyperfvm.compose.data.cardDetail.ProductionInputs
 import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
+import com.careful.hyperfvm.compose.data.cardDetail.WeaponGemSelection
 import com.careful.hyperfvm.compose.data.cardDetail.hasCalculationItems
 import com.careful.hyperfvm.compose.data.cardDetail.toNoteSections
 import com.careful.hyperfvm.compose.shared.Res
@@ -129,6 +130,7 @@ internal fun CardExportContent(
     amplifierSelection: AmplifierSelection,
     amplifierAdjustments: Map<String, AmplifierAdjustment>,
     goldenSupportSelection: GoldenSupportSelection,
+    weaponGem: WeaponGemSelection,
     carrySelection: CarrySelection,
     carryAttack: Int,
     statsColumnWidth: Dp = ExportStatsColumnWidth,
@@ -180,6 +182,7 @@ internal fun CardExportContent(
                         amplifierSelection = amplifierSelection,
                         amplifierServices = amplifierAdjustments,
                         goldenSupportSelection = goldenSupportSelection,
+                        weaponGem = weaponGem,
                         carrySelection = carrySelection,
                         carryAttack = carryAttack,
                     )

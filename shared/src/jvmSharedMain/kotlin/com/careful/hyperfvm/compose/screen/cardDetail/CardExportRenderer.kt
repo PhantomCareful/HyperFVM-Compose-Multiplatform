@@ -15,6 +15,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.FusionSelection
 import com.careful.hyperfvm.compose.data.cardDetail.GoldenSupportSelection
 import com.careful.hyperfvm.compose.data.cardDetail.ProductionInputs
 import com.careful.hyperfvm.compose.data.cardDetail.StarLevel
+import com.careful.hyperfvm.compose.data.cardDetail.WeaponGemKind
+import com.careful.hyperfvm.compose.data.cardDetail.WeaponGemSelection
+import com.careful.hyperfvm.compose.data.cardDetail.WeaponGemWeapon
 import com.careful.hyperfvm.compose.data.datapack.PackImages
 import com.careful.hyperfvm.compose.data.settings.AppSettings
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
@@ -88,6 +91,7 @@ internal suspend fun exportCardImage(
     amplifierSelection: AmplifierSelection,
     amplifierAdjustments: Map<String, AmplifierAdjustment>,
     goldenSupportSelection: GoldenSupportSelection,
+    weaponGem: WeaponGemSelection,
     carrySelection: CarrySelection,
     carryAttack: Int,
     statsColumnWidth: Dp = ExportStatsColumnWidth,
@@ -147,6 +151,7 @@ internal suspend fun exportCardImage(
                     amplifierSelection = amplifierSelection,
                     amplifierAdjustments = amplifierAdjustments,
                     goldenSupportSelection = goldenSupportSelection,
+                    weaponGem = weaponGem,
                     carrySelection = carrySelection,
                     carryAttack = carryAttack,
                     statsColumnWidth = statsColumnWidth,
@@ -164,7 +169,7 @@ internal suspend fun exportCardImage(
 
 /**
  * 预热导出内容里会用到的全部数据包图片：卡面大图与小图、转职凭证、分解物品、技能书、
- * 食神谱卡图、结晶 / 承载 / 相关卡片图、拐卡各形态图、附加说明里的图片、占位图、
+ * 食神谱卡图、结晶 / 承载 / 相关卡片图、拐卡各形态图、副武器图与增伤宝石图、附加说明里的图片、占位图、
  * 图鉴标识与星级 / 品阶徽章。
  * 解码失败返回 null 不抛异常，缺图的格子照常显示空位。
  */
@@ -189,6 +194,9 @@ private suspend fun warmUpExportImages(card: DefenseCard, sources: List<Calculat
                 CardLibrary.cardOf(ref.cardId)?.forms?.forEach { form -> add(form.image) }
             }
         }
+        // 副武器增伤宝石小节：副武器 chip 的副武器图与「携带XX宝石」开关左侧的宝石图。
+        WeaponGemWeapon.entries.forEach { weapon -> add(weapon.image) }
+        WeaponGemKind.entries.forEach { gem -> add(gem.image) }
         add(PlaceholderCardImage)
         add(HandbookImageId)
         StarLevel.Standard.forEach { level -> add("star_image_${level.label}") }

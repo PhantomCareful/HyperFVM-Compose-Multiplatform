@@ -23,6 +23,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Document
 import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.Email
 import top.yukonga.miuix.kmp.icon.symbol.Filter
+import top.yukonga.miuix.kmp.icon.symbol.Hide
 import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
 import top.yukonga.miuix.kmp.icon.symbol.Image
 import top.yukonga.miuix.kmp.icon.symbol.Link
@@ -92,6 +93,8 @@ object AppIcons {
     val Download: ImageVector by lazy { icon(MiuixIcons.Symbol.Download, 24.dp) }
     val Email: ImageVector by lazy { icon(MiuixIcons.Symbol.Email, 24.dp) }
     val Filter: ImageVector by lazy { icon(MiuixIcons.Symbol.Filter, 24.dp) }
+
+    val Hide: ImageVector by lazy { icon(MiuixIcons.Symbol.Hide, 24.dp) }
 
     val Home: ImageVector by lazy { icon(MiuixIcons.Symbol.HomeScreen, 24.dp) }
 
