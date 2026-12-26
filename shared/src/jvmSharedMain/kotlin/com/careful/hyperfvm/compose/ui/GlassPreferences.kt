@@ -40,7 +40,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * miuix 的 [top.yukonga.miuix.kmp.glass.GlassDropdownPreference] 会把整行也做成玻璃；
  * 设置页的其它行仍是磨砂 [BasicComponent]，混在一起反而突兀。
  * 这里采用磨砂行 + 玻璃弹层：[BasicComponent] + 右端的选中值 + [DropdownArrowEndAction]；
- * 面板登记到页面根宿主（[GlassMenuPanelHosted]），与顶栏图标菜单同一套几何，才能取样页面背板。
+ * 面板登记到应用根宿主（[GlassMenuPanelHosted]），与顶栏图标菜单同一套几何，才能取样页面背板。
  *
  * 参数取两条分支共有的交集，调用方换名字即可。
  */
@@ -105,8 +105,8 @@ fun AppDropdownPreference(
  * 柔光玻璃分支：磨砂的行 + 玻璃的弹层。
  *
  * 行结构沿用 OverlayDropdownPreference（选中值、箭头、按住态、
- * 点击音效反馈），弹层换成玻璃面板；面板走 [GlassMenuPanelHosted] 挂到页面根，
- * 不在宿主里（如不在 ScreenScaffold 内）时退回原生磨砂实现。
+ * 点击音效反馈），弹层换成玻璃面板；面板走 [GlassMenuPanelHosted] 挂到应用根宿主，
+ * 不在宿主里（如弹层内部）时退回原生磨砂实现。
  */
 @Composable
 private fun GlassDropdownPreference(
@@ -148,7 +148,7 @@ private fun GlassDropdownPreference(
         }
     }
 
-    // 面板登记到页面根宿主：用内容区层，不用整窗层（面板本身就在页面里）。
+    // 面板登记到应用根宿主：取当前页面的内容区层作背板，宿主本身已在取样层之外。
     val backdrop = menuBackdrop()
     val hosted = GlassMenuPanelHosted {
         GlassDropdownPopup(
@@ -171,7 +171,7 @@ private fun GlassDropdownPreference(
     }
 
     if (!hosted) {
-        // 没有页面根宿主：面板会被取样层裁掉或录到自己，只能退回原生磨砂下拉。
+        // 没有可登记的应用根宿主：面板会落进取样层或录到自己，只能退回原生磨砂下拉。
         OverlayDropdownPreference(
             items = items,
             selectedIndex = selectedIndex,

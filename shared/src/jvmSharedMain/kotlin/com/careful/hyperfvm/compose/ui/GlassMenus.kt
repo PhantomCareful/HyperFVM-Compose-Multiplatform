@@ -52,13 +52,15 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixIndication
 
 /**
- * 页面根宿主：柔光玻璃的弹出菜单都渲染在这里。
+ * 应用根宿主：柔光玻璃的弹出菜单都渲染在这里。
  *
- * 玻璃面板要取样页面背板（[LocalBlurBackdrop]），而取样层录的是内容区子树；
- * 面板本身必须是取样层的兄弟节点，落在内容区里就会录到自己，RenderThread 会栈溢出。
- * [com.careful.hyperfvm.compose.screen.ScreenScaffold] 把宿主挂在 Scaffold 之外
- * （与整块 Scaffold 平级，后绘制），菜单通过 [GlassMenuPanelHosted] 登记到这里：
- * 既与内容取样层是兄弟，也不会被顶栏盖住。
+ * 由应用最外层 Scaffold（HyperFVMApp 的 RootPopupHostLayer）提供并摆放，排在导航内容之后、
+ * 根 popupHost 之下，因此：
+ * - 菜单的全屏透明遮罩能盖住一级页的底栏与宽屏侧栏，菜单开着时不会误触底栏；
+ * - 宿主不在一级页的 HorizontalPager 子树里，在面板内横向拖动不会被 Pager 接走；
+ * - 面板落在页面取样层（[LocalBlurBackdrop]）之外，取样页面背板不会录到自己。
+ * 没有根宿主的独立舞台（预热、预览等）由 [com.careful.hyperfvm.compose.screen.ScreenScaffold]
+ * 在页面内自建兜底宿主；菜单通过 [GlassMenuPanelHosted] 登记到当前宿主。
  */
 @Stable
 class GlassMenuHostState {
@@ -72,17 +74,18 @@ internal class GlassMenuPanel {
 
 val LocalGlassMenuHost = staticCompositionLocalOf<GlassMenuHostState?> { null }
 
-/** 由 [com.careful.hyperfvm.compose.screen.ScreenScaffold] 调用，把登记的玻璃面板摆到页面根上。 */
+/** 由应用最外层 Scaffold 调用（独立舞台由 ScreenScaffold 兜底调用），把登记的玻璃面板摆到宿主上。 */
 @Composable
 fun BoxScope.GlassMenuHost(state: GlassMenuHostState) {
     state.panels.forEach { panel -> panel.content?.invoke(this) }
 }
 
 /**
- * 把一块玻璃面板登记到页面根宿主，返回是否登记成功。
+ * 把一块玻璃面板登记到当前宿主，返回是否登记成功。
  *
- * 返回 false 表示当前不在 [com.careful.hyperfvm.compose.screen.ScreenScaffold] 内容区里，
- * 调用方应退回非玻璃实现——没有宿主时面板会落在取样层内部，既会被裁切也可能闪退。
+ * 返回 false 表示当前不在 [com.careful.hyperfvm.compose.screen.ScreenScaffold] 或其根宿主范围内
+ * （如弹层内部），调用方应退回非玻璃实现——没有宿主时面板会落在取样层内部，
+ * 既会被裁切也可能闪退。
  */
 @Composable
 fun GlassMenuPanelHosted(content: @Composable BoxScope.() -> Unit): Boolean {
@@ -133,7 +136,7 @@ fun AppIconDropdownMenu(
     val actualEnabled = enabled && entries.any { it.items.isNotEmpty() }
     var show by remember { mutableStateOf(false) }
     val anchor = rememberGlassPopupAnchor()
-    // 菜单挂在页面根宿主上：用内容区层，不用整窗层（面板本身就在页面里）。
+    // 菜单挂在应用根宿主上：取登记方所在页面的内容区层作背板，宿主已在取样层之外。
     val backdrop = menuBackdrop()
     val hosted = GlassMenuPanelHosted {
         if (wrapItemText) {

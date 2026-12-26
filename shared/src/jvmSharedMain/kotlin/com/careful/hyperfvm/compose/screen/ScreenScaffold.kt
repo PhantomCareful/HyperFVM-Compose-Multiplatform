@@ -183,8 +183,15 @@ fun ScreenScaffold(
     } else {
         null
     }
-    // 柔光玻璃弹出菜单的根宿主：它摆在取样层外面，面板才敢取样页面背板。
-    val glassMenuHost = remember { GlassMenuHostState() }
+    // 柔光玻璃弹出菜单挂在应用根宿主（应用最外层 Scaffold 的 RootPopupHostLayer 提供，
+    // 位于 Pager、底栏与侧栏之上，根 popupHost 之下）：菜单的全屏遮罩要盖住整窗，
+    // 宿主也不能与 HorizontalPager 同子树，否则在面板里横滑会被 Pager 接走，
+    // 面板留屏并跟着锚点变形。这里直接复用根宿主；
+    // 只有没有根宿主的独立舞台（预热、预览等）才退回页面内宿主。
+    val rootGlassMenuHost = LocalGlassMenuHost.current
+    val glassMenuHost = remember(rootGlassMenuHost) {
+        rootGlassMenuHost ?: GlassMenuHostState()
+    }
     // 回弹位移写给顶栏状态：越界回弹把内容推得碰进顶栏时，模糊带与按钮浮起也要跟着出现，
     // 而 GlassTopAppBar 的弹性材质也读这个字段。
     // 回调必须在组合之间保持同一实例：overScrollVertical 检测到引用变化会先清零点再回放，
@@ -292,8 +299,10 @@ fun ScreenScaffold(
                     }
                 }
             }
-            // 玻璃菜单宿主与内容取样层是兄弟节点：面板取样页面背板不会录到自己。
-            GlassMenuHost(glassMenuHost)
+            if (rootGlassMenuHost == null) {
+                // 独立舞台的兜底宿主：与内容取样层是兄弟节点，面板取样页面背板不会录到自己。
+                GlassMenuHost(glassMenuHost)
+            }
         }
     }
 }

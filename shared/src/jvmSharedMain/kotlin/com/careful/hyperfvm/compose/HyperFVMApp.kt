@@ -162,8 +162,11 @@ import com.careful.hyperfvm.compose.shared.ic_splash_branding
 import com.careful.hyperfvm.compose.ui.AppBottomBar
 import com.careful.hyperfvm.compose.ui.AppBottomBarItem
 import com.careful.hyperfvm.compose.ui.AppNavBadge
+import com.careful.hyperfvm.compose.ui.GlassMenuHost
+import com.careful.hyperfvm.compose.ui.GlassMenuHostState
 import com.careful.hyperfvm.compose.ui.LocalBackStackDepth
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
+import com.careful.hyperfvm.compose.ui.LocalGlassMenuHost
 import com.careful.hyperfvm.compose.ui.LocalMainTabPage
 import com.careful.hyperfvm.compose.ui.LocalOverlayBackdrop
 import com.careful.hyperfvm.compose.ui.LocalRailContentInset
@@ -1232,22 +1235,34 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
 }
 
 /**
- * 应用最外层 Scaffold：本身不画背景，只承载全局弹层宿主。
+ * 应用最外层 Scaffold：本身不画背景，只承载全局弹层宿主与柔光玻璃菜单宿主。
  *
  * miuix 的 OverlayDialog / OverlayBottomSheet 会渲染在「最外层 Scaffold」的 popupHost 里。
  * 页面内部的整窗取样层（[com.careful.hyperfvm.compose.ui.LocalOverlayBackdrop]）要录到
  * 顶栏与底栏，就必须让弹层宿主落在那一层外面，否则玻璃面板会采到自己（取样环栈溢出）。
  *
+ * 柔光玻璃菜单也挂在这里，排在导航内容之后、根 popupHost 之下：
+ * - 菜单的全屏透明遮罩要盖住整窗，包括一级页的底栏与宽屏侧栏，否则菜单开着还能点底栏；
+ * - 菜单不能与一级页的 HorizontalPager 同子树，否则在面板里横向滑动会冒泡给 Pager：
+ *   页面跟着翻，按窗口坐标定位的面板留在屏幕上，并随着锚点窗口位置变化不断变形。
+ * 宿主放在 Scaffold 内容里而不是包在 Scaffold 外面，是为了让根 popupHost 里的
+ * 对话框 / 底部弹层仍画在菜单之上，弹层里的下拉也不会误登记到这个宿主上。
  * 内容铺在一层整窗 [Box] 里，调用方的导航宿主与覆盖层直接当兄弟叠放。
  */
 @Composable
 private fun RootPopupHostLayer(content: @Composable BoxScope.() -> Unit) {
+    val glassMenuHost = remember { GlassMenuHostState() }
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) {
-        Box(modifier = Modifier.fillMaxSize(), content = content)
+        CompositionLocalProvider(LocalGlassMenuHost provides glassMenuHost) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                content()
+                GlassMenuHost(glassMenuHost)
+            }
+        }
     }
 }
 

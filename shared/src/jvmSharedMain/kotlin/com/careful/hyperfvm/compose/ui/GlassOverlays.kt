@@ -56,9 +56,9 @@ internal fun overlayBackdrop(): Backdrop? {
 /**
  * 菜单 / 下拉面板取样用的内容区层。
  *
- * 它们挂在页面根宿主（[GlassMenuHost]）上，与整窗层是兄弟，但整窗层录的是
- * 「页面 + 栏」这块画面，面板自己也在页面里；用内容区层既够用（菜单不会盖住顶栏/底栏），
- * 也不会因为宿主恰好落在某一层录制的子树里而采到自己。
+ * 它们挂在应用根宿主（[GlassMenuHost]）上，面板本身落在页面取样层之外，采样不会录到自己。
+ * 这里沿用内容区层（[LocalBlurBackdrop]）：菜单主体盖在页面内容上，背板取自面板所属页；
+ * 即使面板延伸到顶栏 / 底栏区域，也仍按页面内容区背板模糊。
  */
 @Composable
 internal fun menuBackdrop(): Backdrop? {
