@@ -218,6 +218,35 @@ class AndroidAppEnv(context: Context) : AppEnv {
         }
     }
 
+    override fun saveFileToDownloads(file: File, displayName: String): String? {
+        if (!file.isFile) return null
+        val resolver = appContext.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, displayName)
+            put(
+                MediaStore.Downloads.MIME_TYPE,
+                if (displayName.endsWith(".zip", ignoreCase = true)) "application/zip"
+                else "application/octet-stream",
+            )
+            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + File.separator + DownloadsFolderName)
+            put(MediaStore.Downloads.IS_PENDING, 1)
+        }
+        val uri = runCatching {
+            resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+        }.getOrNull() ?: return null
+        return try {
+            val output = resolver.openOutputStream(uri) ?: error("openOutputStream returned null")
+            output.use { out -> file.inputStream().use { input -> input.copyTo(out) } }
+            values.clear()
+            values.put(MediaStore.Downloads.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+            "${Environment.DIRECTORY_DOWNLOADS}/$DownloadsFolderName/$displayName"
+        } catch (_: Exception) {
+            runCatching { resolver.delete(uri, null, null) }
+            null
+        }
+    }
+
     override fun shareImage(file: File, mimeType: String): Boolean {
         val uri = try {
             FileProvider.getUriForFile(appContext, "${appContext.packageName}.dataimages", file)
@@ -269,5 +298,8 @@ class AndroidAppEnv(context: Context) : AppEnv {
 
         /** Chrome 约定的 `intent://` 降级地址 extra 名。 */
         const val BrowserFallbackUrlExtra = "browser_fallback_url"
+
+        /** 导出文件在系统「下载」目录下的子目录名。 */
+        const val DownloadsFolderName = "HyperFVM"
     }
 }

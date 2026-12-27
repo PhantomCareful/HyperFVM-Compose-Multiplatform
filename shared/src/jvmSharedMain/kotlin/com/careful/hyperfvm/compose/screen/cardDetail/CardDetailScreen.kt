@@ -68,8 +68,6 @@ import com.careful.hyperfvm.compose.component.card.strongAccentCardColors
 import com.careful.hyperfvm.compose.component.dialog.openUrl
 import com.careful.hyperfvm.compose.component.image.AnimatedCardImage
 import com.careful.hyperfvm.compose.component.image.PackImage
-import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerActionsSheet
-import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerItem
 import com.careful.hyperfvm.compose.component.liquid.rememberCombinedBackdrop
 import com.careful.hyperfvm.compose.data.cardanim.CardAnimState
 import com.careful.hyperfvm.compose.data.cardanim.CardAnimations
@@ -161,14 +159,12 @@ import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.nav.core.NavReplaceDirection
-import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -392,13 +388,9 @@ internal fun CardDetailScreen(
     val calculationSources = remember(card) { card?.calculationSources().orEmpty() }
     val pagerState = rememberPagerState(pageCount = { CardDetailTab.entries.size })
     val scope = rememberCoroutineScope()
-    // 导出为图片：离屏渲染器、当前外观设置与失败提示。
+    // 导出：离屏渲染器与当前外观设置；打开「图片操作」面板后才按需绘制大图。
     val renderer = rememberComposableImageRenderer()
     val appSettings = LocalAppSettings.current
-    val toaster = LocalToaster.current
-    // 导出进行中禁用按钮防重入；导出走完拉起与数据图查看器共用的保存 / 分享面板。
-    var exportBusy by remember(image) { mutableStateOf(false) }
-    var exportItem by remember(image) { mutableStateOf<DataImageViewerItem?>(null) }
     var showExportActions by remember(image) { mutableStateOf(false) }
     // 参与计算弹层的开关：换卡（image 变化）时随 remember 一起重置。
     var showCalculation by remember(image) { mutableStateOf(false) }
@@ -674,68 +666,12 @@ internal fun CardDetailScreen(
                 }
             }
             if (card != null) {
-                AppTopBarIconButton(
-                    onClick = {
-                        if (!exportBusy) {
-                            exportBusy = true
-                            scope.launch {
-                                try {
-                                    val file = exportCardImage(
-                                        renderer = renderer,
-                                        env = env,
-                                        settings = appSettings,
-                                        card = card,
-                                        bonus = bonus,
-                                        amplifyBonus = amplifyBonus,
-                                        inputs = attackInputs,
-                                        productionInputs = productionInputs,
-                                        calculationSources = calculationSources,
-                                        enabledSources = enabledSources,
-                                        fusionSelection = fusionSelection,
-                                        crystalSelection = crystalSelection,
-                                        amplifyToggleEnabled = amplifyToggleEnabled,
-                                        stackCount = stackCount,
-                                        crossRowBoostEnabled = crossRowBoostEnabled,
-                                        amplifierSelection = amplifierSelection,
-                                        amplifierAdjustments = amplifierAdjustments,
-                                        goldenSupportSelection = goldenSupportSelection,
-                                        weaponGem = weaponGemSelection,
-                                        carrySelection = carrySelection,
-                                        carryAttack = carryAttack,
-                                        showServiceDerived = hasActiveService,
-                                        statsColumnWidth = exportStatsColumnWidth,
-                                    )
-                                    if (file != null) {
-                                        exportItem = DataImageViewerItem(
-                                            file = file,
-                                            title = card.primaryName,
-                                            name = file.name,
-                                        )
-                                        showExportActions = true
-                                    } else {
-                                        toaster.show("导出失败，请稍后重试")
-                                    }
-                                } catch (t: Throwable) {
-                                    env.log("CardExport", "export failed: ${t.stackTraceToString()}")
-                                    toaster.show("导出失败，请稍后重试")
-                                } finally {
-                                    exportBusy = false
-                                }
-                            }
-                        }
-                    },
-                    enabled = !exportBusy,
-                ) {
-                    if (exportBusy) {
-                        // 导出耗时较长：进行中把图标换成细环，与桌面端刷新按钮同一套做法。
-                        InfiniteProgressIndicator(color = LocalContentColor.current)
-                    } else {
-                        AppTopBarIcon(
-                            base = AppIcons.Image,
-                            glass = AppIcons.GlassImage,
-                            contentDescription = "导出为图片",
-                        )
-                    }
+                AppTopBarIconButton(onClick = { showExportActions = true }) {
+                    AppTopBarIcon(
+                        base = AppIcons.Image,
+                        glass = AppIcons.GlassImage,
+                        contentDescription = "导出为图片",
+                    )
                 }
             }
         },
@@ -1237,10 +1173,37 @@ internal fun CardDetailScreen(
                 title = carry.card.primaryName,
             )
         }
-        DataImageViewerActionsSheet(
-            item = exportItem,
+        CardDetailExportSheet(
+            card = card,
             show = showExportActions,
             onDismiss = { showExportActions = false },
+            onRenderImage = {
+                exportCardImage(
+                    renderer = renderer,
+                    env = env,
+                    settings = appSettings,
+                    card = card,
+                    bonus = bonus,
+                    amplifyBonus = amplifyBonus,
+                    inputs = attackInputs,
+                    productionInputs = productionInputs,
+                    calculationSources = calculationSources,
+                    enabledSources = enabledSources,
+                    fusionSelection = fusionSelection,
+                    crystalSelection = crystalSelection,
+                    amplifyToggleEnabled = amplifyToggleEnabled,
+                    stackCount = stackCount,
+                    crossRowBoostEnabled = crossRowBoostEnabled,
+                    amplifierSelection = amplifierSelection,
+                    amplifierAdjustments = amplifierAdjustments,
+                    goldenSupportSelection = goldenSupportSelection,
+                    weaponGem = weaponGemSelection,
+                    carrySelection = carrySelection,
+                    carryAttack = carryAttack,
+                    showServiceDerived = hasActiveService,
+                    statsColumnWidth = exportStatsColumnWidth,
+                )
+            },
         )
     }
 }

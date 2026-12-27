@@ -104,6 +104,15 @@ interface AppEnv {
     fun saveImageToGallery(file: File, mimeType: String): Boolean = false
 
     /**
+     * 把一个文件保存到系统「下载」目录的 HyperFVM 子目录
+     * （Android 落 `Download/HyperFVM`，桌面落「下载\HyperFVM」，同名文件覆盖）。
+     *
+     * @return 成功时返回给用户看的保存路径（Android `Download/HyperFVM/文件名`，桌面完整绝对路径）；
+     * 失败返回 null。
+     */
+    fun saveFileToDownloads(file: File, displayName: String): String? = null
+
+    /**
      * 把一张图片交给系统的分享入口。
      *
      * Android 拉起分享面板；桌面端没有等价能力，降级为在资源管理器里定位该文件。

@@ -158,6 +158,19 @@ class DesktopAppEnv : AppEnv {
         file.copyTo(File(dir, file.name), overwrite = true)
     }.isSuccess
 
+    /** 导出素材落用户的「下载\HyperFVM」目录，返回完整路径供界面提示。 */
+    override fun saveFileToDownloads(file: File, displayName: String): String? {
+        if (!file.isFile) return null
+        return runCatching {
+            val dir = File(File(System.getProperty("user.home"), "Downloads"), "HyperFVM").apply { mkdirs() }
+            val base = displayName.substringBeforeLast('.', displayName)
+            val ext = displayName.substringAfterLast('.', "")
+            val target = File(dir, base.toDisplayFileName(ext))
+            file.copyTo(target, overwrite = true)
+            target.absolutePath
+        }.getOrNull()
+    }
+
     /**
      * 桌面端没有系统分享面板，降级为在资源管理器里选中这个文件，用户可以直接拖到聊天窗口。
      *
