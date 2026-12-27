@@ -132,7 +132,7 @@ private const val FetchFailedKeepSummary = "获取失败，当前为上次获取
  *   声望奖励与百万消费来自 `new_year.xml`、兑换商店来自 `animals_card.xml`，都在这份配置包里；
  *   幸运转转来自明文 `dog_card.xml`；
  *   标题里的 X 是按农历算的生肖（如「马年活动」），春节之后自动换成下一年；
- * -「内容直达」：今日运势、资源储备计算器与强卡成功率计算器。
+ * -「内容直达」：今日运势、资源储备计算器、强卡成功率计算器与分解兑换计算器。
  *
  * 七组入口各收在一张大卡里：头部是 [BasicComponent]（荣誉殿堂带摘要与刷新按钮，
  * 游戏小百科等带固定摘要），下面的入口排成一排按文字宽度自适应的气泡（[BubbleTag]，
@@ -264,11 +264,12 @@ fun ToolsScreen(outerPadding: PaddingValues) {
         BubbleEntry(title = "幸运转转·兑换商店", route = Route.ExchangeShop),
         BubbleEntry(title = "百万消费", route = Route.LimitedGift),
     )
-    // 「实用工具」版块下的三个气泡：今日运势、资源储备计算器与强卡成功率计算器。
+    // 「实用工具」版块下的四个气泡：今日运势、资源储备计算器、强卡成功率计算器与分解兑换计算器。
     val toolsBubbles = listOf(
         BubbleEntry(title = "今日运势", route = Route.TodayLucky),
         BubbleEntry(title = "资源储备计算器", route = Route.ResourceCalculator),
         BubbleEntry(title = "强卡成功率计算器", route = Route.CardOddsCalculator),
+        BubbleEntry(title = "分解兑换计算器", route = Route.DecomposeCalculatorIndex),
     )
 
     // 大卡拖拽：用 reorderable，把命中的 key 换到新位置。
@@ -487,7 +488,7 @@ private fun NewYearCard(
     }
 }
 
-/** 「实用工具」大卡：今日运势 / 资源储备计算器 / 强卡成功率计算器三个气泡。 */
+/** 「实用工具」大卡：今日运势 / 资源储备计算器 / 强卡成功率计算器 / 分解兑换计算器四个气泡。 */
 @Composable
 private fun ToolsCard(
     modifier: Modifier,

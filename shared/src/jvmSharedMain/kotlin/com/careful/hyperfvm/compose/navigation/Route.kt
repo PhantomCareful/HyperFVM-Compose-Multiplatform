@@ -66,6 +66,20 @@ sealed interface Route : NavKey {
     /** 强卡成功率计算器页：按主卡/副卡/四叶草/VIP/公会组合估算强化成功率。 */
     data object CardOddsCalculator : Route
 
+    /** 分解兑换计算器目录页：星座卡 / 生肖卡 / 至尊金卡三页，点击卡片进入对应计算界面。 */
+    data object DecomposeCalculatorIndex : Route
+
+    /**
+     * 分解兑换计算界面（星座卡 / 生肖卡 / 金卡）。
+     *
+     * 只存形态卡图 id：内容从静态的
+     * [com.careful.hyperfvm.compose.data.cardDetail.CardLibrary] 里取，返回栈恢复时
+     * 只要有这张图就能拿到同一张卡。
+     * [fromDetail] 为 true 表示从卡片数据详情页进入（右上角 Tune 跳目录），
+     * false 表示从目录页进入（右上角 Notes 跳该卡数据详情页，不带翻页）。
+     */
+    data class DecomposeCalculator(val image: String, val fromDetail: Boolean = false) : Route
+
     /** 概率公示合集目录页：宝箱概率 / 抽奖概率两页，按类别分列全部条目。 */
     data object OddsDisclosure : Route
 
@@ -459,6 +473,8 @@ sealed interface Route : NavKey {
             TodayLucky -> "todayLucky"
             ResourceCalculator -> "resourceCalculator"
             CardOddsCalculator -> "cardOddsCalculator"
+            DecomposeCalculatorIndex -> "decomposeCalculatorIndex"
+            is DecomposeCalculator -> if (fromDetail) "$DecomposeCalculatorDetailIdPrefix$image" else "$DecomposeCalculatorIdPrefix$image"
             OddsDisclosure -> "oddsDisclosure"
             is OddsDisclosureInfo -> "oddsDisclosureInfo/$categoryIndex/$boxIndex"
             is LotteryOddsInfo -> "lotteryOddsInfo/$categoryIndex/$drawIndex"
@@ -530,6 +546,12 @@ sealed interface Route : NavKey {
 
         /** 从目录进入的 [CardDetail] 的 id 前缀：与普通进入区分，存档恢复后仍保留翻页能力。 */
         private const val CardDetailCatalogIdPrefix = "cardDetailC/"
+
+        /** [DecomposeCalculator] 从目录进入的 id 前缀，后面跟形态卡图 id。 */
+        private const val DecomposeCalculatorIdPrefix = "decomposeCalculator/"
+
+        /** [DecomposeCalculator] 从卡片详情页进入的 id 前缀：与目录进入区分，恢复后右上角仍是 Tune。 */
+        private const val DecomposeCalculatorDetailIdPrefix = "decomposeCalculatorD/"
 
         /** [CookeryDetail] 的 id 前缀，后面跟食神谱卡图 id。 */
         private const val CookeryDetailIdPrefix = "cookeryDetail/"
@@ -606,6 +628,14 @@ sealed interface Route : NavKey {
                 val (image, instance) = splitInstance(id.removePrefix(CookeryDetailIdPrefix))
                 return image.takeIf { it.isNotEmpty() }?.let { CookeryDetail(it, instance) }
             }
+            if (id.startsWith(DecomposeCalculatorDetailIdPrefix)) {
+                val image = id.removePrefix(DecomposeCalculatorDetailIdPrefix)
+                return image.takeIf { it.isNotEmpty() }?.let { DecomposeCalculator(it, fromDetail = true) }
+            }
+            if (id.startsWith(DecomposeCalculatorIdPrefix)) {
+                val image = id.removePrefix(DecomposeCalculatorIdPrefix)
+                return image.takeIf { it.isNotEmpty() }?.let { DecomposeCalculator(it) }
+            }
             if (id.startsWith(CardDetailCatalogIdPrefix)) {
                 val (image, instance) = splitInstance(id.removePrefix(CardDetailCatalogIdPrefix))
                 return image.takeIf { it.isNotEmpty() }?.let { CardDetail(it, instance, fromCatalog = true) }
@@ -635,6 +665,7 @@ sealed interface Route : NavKey {
                 "todayLucky" -> TodayLucky
                 "resourceCalculator" -> ResourceCalculator
                 "cardOddsCalculator" -> CardOddsCalculator
+                "decomposeCalculatorIndex" -> DecomposeCalculatorIndex
                 "oddsDisclosure" -> OddsDisclosure
                 "luckyEggRewards" -> LuckyEggRewards
                 "luckyEggAwards" -> LuckyEggAwards

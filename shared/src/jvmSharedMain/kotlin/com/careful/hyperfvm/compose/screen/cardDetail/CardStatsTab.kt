@@ -70,16 +70,22 @@ import com.careful.hyperfvm.compose.data.cardDetail.amplified
 import com.careful.hyperfvm.compose.data.cardDetail.amplifiedProductionAt
 import com.careful.hyperfvm.compose.data.cardDetail.attackInterval
 import com.careful.hyperfvm.compose.data.cardDetail.attackSeries
+import com.careful.hyperfvm.compose.data.cardDetail.decomposeCurrencyIcon
 import com.careful.hyperfvm.compose.data.cardDetail.formatStatNumber
 import com.careful.hyperfvm.compose.data.cardDetail.fusionAttackFinal
 import com.careful.hyperfvm.compose.data.cardDetail.fusionTierAttackFinal
 import com.careful.hyperfvm.compose.data.cardDetail.tierNumeral
+import com.careful.hyperfvm.compose.navigation.LocalNavigator
+import com.careful.hyperfvm.compose.navigation.Route
+import com.careful.hyperfvm.compose.navigation.navExpansionSource
+import com.careful.hyperfvm.compose.screen.about.AboutContentCard
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.desktopHorizontalScroll
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.overScrollHorizontal
@@ -242,6 +248,8 @@ internal fun CardStatsTab(
     }
     val decompose = card.decompose
     val decomposeTable = if (decompose != null) rememberDecomposeTableData(decompose) else null
+    // 分解兑换计算器入口左侧的货币图：只有星座卡 / 生肖卡 / 金卡才有，其它卡种为 null。
+    val calculatorCurrencyIcon = decomposeCurrencyIcon(card.kind)
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -325,6 +333,12 @@ internal fun CardStatsTab(
                     )
                 }
             }
+            // 分解兑换数据表下方的计算器入口：星座卡 / 生肖卡 / 金卡才有。
+            if (decomposeTable != null && calculatorCurrencyIcon != null) {
+                item(key = "decomposeCalculatorEntry") {
+                    DecomposeCalculatorEntry(card = card, currencyIcon = calculatorCurrencyIcon)
+                }
+            }
         }
         // 手机竖屏的表头吸顶：宽屏整表转置后行头列本来就是冻结的，不需要。
         // 吸顶的是整块表头块（分节标题 + 表头行），与表项里的块是同一套组合。
@@ -358,6 +372,48 @@ internal fun CardStatsTab(
                 }
             }
         }
+    }
+}
+
+/**
+ * 分解兑换数据表下方的计算器入口卡：只出现在星座卡 / 生肖卡 / 金卡的数据详情页里。
+ *
+ * 左侧是这张卡对应的分解兑换货币图（星座水晶 / 生肖宝珠 / 神谕之石），点击直接进入
+ * 这张卡的分解兑换计算界面；[Route.DecomposeCalculator.fromDetail] 为 true，
+ * 界面右上角换成跳目录页的 Tune 按钮。
+ */
+@Composable
+private fun DecomposeCalculatorEntry(
+    card: DefenseCard,
+    currencyIcon: String,
+) {
+    val navigator = LocalNavigator.current
+    val route = remember(card) {
+        Route.DecomposeCalculator(image = card.forms.first().image, fromDetail = true)
+    }
+    AboutContentCard(
+        // 卡片自身作一镜到底的源：底色传卡片默认的 surfaceContainer，圆角与卡片一致。
+        modifier = Modifier.navExpansionSource(
+            route = route,
+            containerColor = MiuixTheme.colorScheme.surfaceContainer,
+        ),
+    ) {
+        ArrowPreference(
+            title = "分解兑换计算器",
+            summary = "顾名思义，自助求和",
+            startAction = {
+                PackImage(
+                    id = currencyIcon,
+                    // BasicComponent 在 startAction 与文字之间另有 8dp 间距：这里只补 8dp，
+                    // 图文间距与卡片四边 insideMargin（16dp）一致，四边等距。
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .size(44.dp),
+                    contentScale = ContentScale.Fit,
+                )
+            },
+            onClick = { navigator.push(route) },
+        )
     }
 }
 

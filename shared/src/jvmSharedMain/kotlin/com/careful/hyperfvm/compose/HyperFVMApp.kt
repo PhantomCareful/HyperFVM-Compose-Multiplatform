@@ -123,6 +123,8 @@ import com.careful.hyperfvm.compose.screen.ToolsScreen
 import com.careful.hyperfvm.compose.screen.tools.CardOddsCalculatorScreen
 import com.careful.hyperfvm.compose.screen.tools.ResourceCalculatorScreen
 import com.careful.hyperfvm.compose.screen.tools.TodayLuckyScreen
+import com.careful.hyperfvm.compose.screen.tools.decomposeCalculator.DecomposeCalculatorIndexScreen
+import com.careful.hyperfvm.compose.screen.tools.decomposeCalculator.DecomposeCalculatorScreen
 import com.careful.hyperfvm.compose.screen.web.DataStationScreen
 import com.careful.hyperfvm.compose.screen.web.InAppBrowserScreen
 import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImageCategoryScreen
@@ -1070,6 +1072,18 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     }
                     entry<Route.CardOddsCalculator>(swipeDismiss = swipeBackDirection) {
                         CardOddsCalculatorScreen(onBack = { navigator.pop() })
+                    }
+                    // 分解兑换计算器目录页：从内容直达的「实用工具」气泡进入，气泡挂了源，继承全局转场样式。
+                    entry<Route.DecomposeCalculatorIndex>(swipeDismiss = swipeBackDirection) {
+                        DecomposeCalculatorIndexScreen(onBack = { navigator.pop() })
+                    }
+                    // 分解兑换计算界面：目录页卡片与卡片详情页的入口各自挂了源，继承全局转场样式。
+                    entry<Route.DecomposeCalculator>(swipeDismiss = swipeBackDirection) { route ->
+                        DecomposeCalculatorScreen(
+                            image = route.image,
+                            fromDetail = route.fromDetail,
+                            onBack = { navigator.pop() },
+                        )
                     }
                     // 目录页从内容直达的「游戏小百科」气泡进入，气泡挂了源，继承全局转场样式。
                     entry<Route.OddsDisclosure>(swipeDismiss = swipeBackDirection) {
