@@ -112,6 +112,7 @@ import com.careful.hyperfvm.compose.screen.announcement.OfficialSpaceScreen
 import com.careful.hyperfvm.compose.screen.bilibili.BiliLoginScreen
 import com.careful.hyperfvm.compose.screen.cardCatalog.LocalCardCatalogFilter
 import com.careful.hyperfvm.compose.screen.cardCatalog.rememberCardCatalogFilterState
+import com.careful.hyperfvm.compose.screen.cardDetail.AmplifierRosterScreen
 import com.careful.hyperfvm.compose.screen.cardDetail.CardDetailScreen
 import com.careful.hyperfvm.compose.screen.DashboardScreen
 import com.careful.hyperfvm.compose.screen.DefenseCardScreen
@@ -1244,6 +1245,11 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                             fromCatalog = route.fromCatalog,
                             onBack = { navigator.pop() },
                         )
+                    }
+                    // 增幅名单页：入口在卡详情页「相关卡片」区（整类名单与拐卡自身名单），
+                    // 入口挂着「一镜到底」源，继承全局转场样式。
+                    entry<Route.AmplifierRoster>(swipeDismiss = swipeBackDirection) { route ->
+                        AmplifierRosterScreen(key = route.key, onBack = { navigator.pop() })
                     }
                 }
             }

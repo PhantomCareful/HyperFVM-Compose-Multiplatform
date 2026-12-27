@@ -75,6 +75,7 @@ import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierAdjustment
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierCategory
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierRef
+import com.careful.hyperfvm.compose.data.cardDetail.AmplifierRoster
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSelection
 import com.careful.hyperfvm.compose.data.cardDetail.AmplifierStack
 import com.careful.hyperfvm.compose.data.cardDetail.AttackInputs
@@ -143,6 +144,7 @@ import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppIcons
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
+import com.careful.hyperfvm.compose.ui.BubbleTags
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
 import com.careful.hyperfvm.compose.ui.MarkdownText
 import com.careful.hyperfvm.compose.ui.TagLabel
@@ -165,6 +167,7 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.nav.core.NavReplaceDirection
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -1227,6 +1230,11 @@ internal fun CardDetailScreen(
  * 相关卡片按合成关系的两个方向展示：金卡页列两张原材料（二转形态），原材料页反过来列
  * 它合成的那张金卡（不转形态）；融合卡页列四张材料卡（二转形态），材料卡页反过来列
  * 融合卡的对应形态。点击都进对应详情页。
+ *
+ * 相关卡片区还自动追加增幅名单入口（[AmplifierRoster.entriesOf]）：被平射 / 投掷 / 五向 /
+ * 固定轨迹 / 产能增幅卡整类增幅的卡列一条整类入口，逐卡指定的追踪 / 喷壶增幅卡各列一条
+ * 单卡入口（摘要写明形态限定）；自己就是增幅卡的页末尾多一条「查看此卡片的增幅名单」。
+ * 名单从各卡自己的 amplifierSlots 推导，不再手工维护增幅名单。
  */
 @Composable
 private fun CardBaseInfoTab(
@@ -1238,6 +1246,7 @@ private fun CardBaseInfoTab(
 ) {
     val explanationEntries = remember(card) { card.traits }
     val noteSections = remember(card) { card.notes.toNoteSections() }
+    val amplifierEntries = remember(card) { AmplifierRoster.entriesOf(card) }
     val settings = LocalAppSettings.current
     val formImageMode = settings.cardFormImageMode
     val env = LocalAppEnv.current
@@ -1293,11 +1302,15 @@ private fun CardBaseInfoTab(
                 )
             }
         }
-        if (card.relatedCards.isNotEmpty()) {
+        if (card.relatedCards.isNotEmpty() || amplifierEntries.isNotEmpty()) {
             item(key = "relatedCardsTitle") { SmallTitle("相关卡片") }
             // 一条一张卡：每张卡只放一个 BasicComponent，卡片之间的节奏与凭证、人话解释一致。
             items(card.relatedCards, key = { "related-${it.form.image}" }) { relation ->
                 RelatedCardItem(relation)
+            }
+            // 增幅名单入口：整类 / 单卡入口带代表形态卡图，拐卡自身入口带右箭头。
+            items(amplifierEntries, key = { "amplifier-${it.key}" }) { entry ->
+                AmplifierRosterEntryItem(entry)
             }
         }
         if (noteSections.isNotEmpty()) {
@@ -1606,6 +1619,93 @@ private fun RelatedCardItem(relation: RelatedCard) {
                     contentScale = ContentScale.Fit,
                 )
             },
+        )
+    }
+}
+
+/**
+ * 相关卡片区的一条增幅名单入口，数据由 [AmplifierRoster.entriesOf] 自动推导。
+ *
+ * 整类 / 单卡增幅入口（[AmplifierRoster.Entry.image] 非空）第一行是主名 / 摘要与右侧
+ * 代表形态卡图（单卡限定了形态时取第一个允许形态，如塔利亚限四转起就显示四转图），
+ * 形态限定 / 固定倍率不混进摘要，拆成卡片第二行的气泡标签（[BubbleTags]：
+ * 如「四转及以上形态」「固定 ×1.3」），与内容直达的入口气泡同色；整卡宽度自动折行，
+ * 宽屏时多枚标签并排在同一行。排版与目录页的 `DefenseCardRow` 一致：16dp insideMargin、
+ * headline1 Medium 标题、body2 摘要；不用 BasicComponent 是因为它的副标题塞不下额外的标签行。
+ *
+ * 拐卡自身入口（「查看此卡片的增幅名单」）没有对应卡图，用标准 `ArrowPreference` 布局，
+ * 右箭头由它自己画。点整行进增幅名单页（新开一页，返回回到本卡），
+ * 点击与 Sink 按压反馈挂在卡片本身，与目录页的防御卡行、相关卡片同一套手感。
+ */
+@Composable
+private fun AmplifierRosterEntryItem(entry: AmplifierRoster.Entry) {
+    val navigator = LocalNavigator.current
+    // 一镜到底的起点绑定这次入栈实际使用的 key：同一份名单已经在栈里时会换实例号。
+    val target = rememberNavExpansionTarget(Route.AmplifierRoster(entry.key))
+    val image = entry.image
+    if (image == null) {
+        // 拐卡自身入口（「查看此卡片的增幅名单」）：与账号列表、查看器动作卡同一个写法，
+        // 标题 / 摘要 / 右箭头全交给 ArrowPreference；点击与 Sink 按压反馈留给外层 AppCard，
+        // 内层不传 onClick，否则它会再挂一层 clickable，把卡片的反馈和点击都挡掉。
+        AppCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ContentSidePadding)
+                .padding(bottom = 10.dp)
+                .navExpansionSource(target),
+            cornerRadius = 20.dp,
+            pressFeedbackType = PressFeedbackType.Sink,
+            showIndication = true,
+            onClick = { navigator.push(target) },
+        ) {
+            ArrowPreference(
+                title = entry.title,
+                summary = entry.summary,
+            )
+        }
+        return
+    }
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ContentSidePadding)
+            .padding(bottom = 10.dp)
+            .navExpansionSource(target),
+        cornerRadius = 20.dp,
+        insideMargin = BasicComponentDefaults.InsideMargin,
+        pressFeedbackType = PressFeedbackType.Sink,
+        showIndication = true,
+        onClick = { navigator.push(target) },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = entry.title,
+                    style = MiuixTheme.textStyles.headline1,
+                    fontWeight = FontWeight.Medium,
+                    color = MiuixTheme.colorScheme.onSurfaceContainer,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = entry.summary,
+                    modifier = Modifier.padding(top = 4.dp),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                )
+            }
+            PackImage(
+                id = image,
+                modifier = Modifier
+                    .padding(start = 12.dp)
+                    .size(width = FormThumbWidth, height = FormThumbHeight),
+                contentDescription = entry.title,
+                contentScale = ContentScale.Fit,
+            )
+        }
+        BubbleTags(
+            tags = entry.tags,
+            modifier = Modifier.padding(top = 8.dp),
         )
     }
 }

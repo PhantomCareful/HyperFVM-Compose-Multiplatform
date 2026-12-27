@@ -138,6 +138,20 @@ sealed interface Route : NavKey {
     }
 
     /**
+     * 一张增幅卡或某一类增幅卡的增幅名单页：上方列增幅卡，下方列被它们增幅的防御卡。
+     *
+     * [key] 是名单标识：整类名单为 `category/类别名`（如 `category/Straight`），
+     * 拐卡自身名单为 `card/拐卡 id`。名单全部从各卡的 amplifierSlots 自动推导
+     * （见 [com.careful.hyperfvm.compose.data.cardDetail.AmplifierRoster]），
+     * 不随路由携带；返回栈恢复后按 key 就能找回同一份。
+     */
+    data class AmplifierRoster(val key: String, override val instance: Long = 0L) : Repeatable {
+        override val pageId: String get() = "$AmplifierRosterIdPrefix$key"
+
+        override fun withInstance(instance: Long): AmplifierRoster = copy(instance = instance)
+    }
+
+    /**
      * 数据图的一个浏览页：单个分类，或分类内的一个分组（米鼠的图分氪金 / 资料两组）。
      *
      * 入口是内容直达「数据图合集」大卡下的气泡：只存分类 id 与分组名，图片目录与
@@ -510,6 +524,7 @@ sealed interface Route : NavKey {
             FoodContest -> "foodContest"
             is CardDetail -> repeatableId(if (fromCatalog) "$CardDetailCatalogIdPrefix$image" else pageId, instance)
             is CookeryDetail -> repeatableId(pageId, instance)
+            is AmplifierRoster -> repeatableId(pageId, instance)
             is WeaponGemDetail -> repeatableId(pageId, instance)
         }
 
@@ -555,6 +570,9 @@ sealed interface Route : NavKey {
 
         /** [CookeryDetail] 的 id 前缀，后面跟食神谱卡图 id。 */
         private const val CookeryDetailIdPrefix = "cookeryDetail/"
+
+        /** [AmplifierRoster] 的 id 前缀，后面跟名单 key（`category/类别名` 或 `card/拐卡 id`，自身带斜杠，解析时整段取回）。 */
+        private const val AmplifierRosterIdPrefix = "amplifierRoster/"
 
         /** [WeaponGemDetail] 的 id 前缀，后面跟武器图 id。 */
         private const val WeaponGemDetailIdPrefix = "weaponGemDetail/"
@@ -627,6 +645,11 @@ sealed interface Route : NavKey {
             if (id.startsWith(CookeryDetailIdPrefix)) {
                 val (image, instance) = splitInstance(id.removePrefix(CookeryDetailIdPrefix))
                 return image.takeIf { it.isNotEmpty() }?.let { CookeryDetail(it, instance) }
+            }
+            if (id.startsWith(AmplifierRosterIdPrefix)) {
+                // key 自身带斜杠（category/Straight、card/x11190141），前缀之后整段取回。
+                val (key, instance) = splitInstance(id.removePrefix(AmplifierRosterIdPrefix))
+                return key.takeIf { it.isNotEmpty() }?.let { AmplifierRoster(it, instance) }
             }
             if (id.startsWith(DecomposeCalculatorDetailIdPrefix)) {
                 val image = id.removePrefix(DecomposeCalculatorDetailIdPrefix)

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -17,8 +18,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.data.cardCatalog.DefenseCard
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import com.careful.hyperfvm.compose.ui.AppCard
+import com.careful.hyperfvm.compose.ui.BubbleTags
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -29,13 +31,15 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
 private val CardActionSpacing = 8.dp
 
 /**
- * 一张防御卡：左侧主名 + 其余形态名，右侧按顺序排全部卡图。
+ * 一张防御卡：左侧主名（+ 其余形态名），右侧按顺序排全部卡图，第二行可选一排气泡标签。
  *
  * 排版参照 `BasicComponent`：16dp insideMargin、headline1 Medium 标题、body2 摘要、
- * 文字区与右侧卡图之间 8dp 间距。防御卡全能数据库与食神谱的增幅名单共用本组件，
- * 两处的卡片布局因此始终一致。
+ * 文字区与右侧卡图之间 8dp 间距。防御卡全能数据库、食神谱与增幅名单共用本组件，
+ * 几处的卡片布局因此始终一致。
  *
- * @param colors 卡片配色；两处场景底色不同由调用方传入。
+ * @param colors 卡片配色；各场景底色不同由调用方传入。
+ * @param tags 可选的气泡标签（增幅名单里的形态限定 / 固定倍率），单独占整卡第二行、排在
+ *   标题 / 形态名与右侧卡图之下；整卡宽度自动折行，宽屏时多枚标签并排在同一行；空表不占位。
  * @param onClick 点击动作；默认只为按压反馈保留空实现（只需展示的场景）。
  */
 @Composable
@@ -43,6 +47,7 @@ internal fun DefenseCardRow(
     card: DefenseCard,
     modifier: Modifier = Modifier,
     colors: CardColors = CardDefaults.defaultColors(),
+    tags: List<String> = emptyList(),
     onClick: () -> Unit = {},
 ) {
     val alias = remember(card) { card.aliasText }
@@ -86,5 +91,10 @@ internal fun DefenseCardRow(
                 }
             }
         }
+        // 第二行：整卡宽度的一排气泡标签（形态限定 / 固定倍率），宽屏时多枚可并排在同一行。
+        BubbleTags(
+            tags = tags,
+            modifier = Modifier.padding(top = 8.dp),
+        )
     }
 }

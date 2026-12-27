@@ -1,6 +1,8 @@
 package com.careful.hyperfvm.compose.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -24,6 +26,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 圆角与内边距不变；不要让调用点自己拼一份标签背景。
  *
  * 长文案（如「爱情徽章|5级」）单行截断；需要换行时把 [maxLines] 传大。
+ * 整排展示、自动换行用 [BubbleTags]。
  */
 @Composable
 fun TagLabel(
@@ -44,4 +47,28 @@ fun TagLabel(
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+/**
+ * 一排气泡标签：每枚都是默认配色的 [TagLabel]（[bubbleBackgroundColor] / [bubbleContentColor]），
+ * 与内容直达的入口气泡同色；同一行放不下时自动折行，标签之间与折行后的行间都留 4dp，
+ * 宽屏时多枚标签会并排在同一行。
+ *
+ * [tags] 为空时整块不占位（调用方给的 modifier 也不会生效），调用点不用再包一层 if。
+ */
+@Composable
+fun BubbleTags(
+    tags: List<String>,
+    modifier: Modifier = Modifier,
+) {
+    if (tags.isEmpty()) return
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        tags.forEach { tag ->
+            TagLabel(text = tag)
+        }
+    }
 }
