@@ -53,6 +53,39 @@ internal data class CardServiceConfig(
 )
 
 /**
+ * 这份售后服务选择里有没有任何一项真的开启（且对这张卡生效）。
+ *
+ * 详情页「各种数据」与导出图用它决定要不要展示派生列（增幅攻击力 / 增幅产量）：
+ * 一项都没开时这些列与原始列数值完全一致，摆在那里只会让没了解过计算公式的用户困惑。
+ *
+ * 按实际生效口径判断，不把禁用项或空选择算成开启：
+ * - 食神谱 / 图鉴：条目本身可开关（[CalculationSource.switchEnabled]）且在 [enabledSources] 里；
+ * - 品阶：卡有可调品阶项（[CardFusion.hasServiceItems]）且任一段开关打开；
+ * - 真爱结晶：卡上有可用结晶且开关打开；
+ * - 独立开关（[CardAmplifyToggle]）与攻击卡自己的档位增幅（[CardCrossRowBoost.attackMultiplier]）：开关打开；
+ * - 拐卡：有任一槽位选出有效数值（[DefenseCard.amplifierValues] 非空，含产能增幅卡）；
+ * - 金卡援护：两轴滑杆任意一轴离开 0 级（0 级加值为 0）；
+ * - 副武器增伤宝石：会走攻击力公式且合并倍率不是 1.0（没选副武器或未携带宝石不算）；
+ * - 承载：开关打开；
+ * - 叠加增幅：只数大于 1（只有这一张时系数 ×1，不算开启）。
+ */
+internal fun CardServiceConfig.hasActiveService(
+    card: DefenseCard,
+    sources: List<CalculationSource>,
+): Boolean =
+    sources.any { it.switchEnabled && it.id in enabledSources } ||
+        (card.fusion?.hasServiceItems == true &&
+            (fusion.primaryEnabled || fusion.deepEnabled || fusion.soulEnabled)) ||
+        (card.crystal?.enabled == true && crystal.enabled) ||
+        (card.amplifyToggle != null && amplifyToggle) ||
+        (card.crossRowBoost?.attackMultiplier != null && crossRowBoost) ||
+        card.amplifierValues(amplifiers, amplifierAdjustments).isNotEmpty() ||
+        (card.goldenSupport != null && (goldenSupport.horizontal > 0 || goldenSupport.vertical > 0)) ||
+        (card.affectsWeaponGemCalculation && weaponGem.multiplier != 1.0) ||
+        (card.carry != null && carry.enabled) ||
+        (card.stackAmplify != null && stackCount > 1)
+
+/**
  * 售后服务选择的存储。
  *
  * 按卡 id（[DefenseCard.id]，即不转形态的卡图 id）各存一段 JSON，与设置、

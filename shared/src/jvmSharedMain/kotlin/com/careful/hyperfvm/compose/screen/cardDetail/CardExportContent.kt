@@ -111,7 +111,8 @@ internal fun exportCanvasWidth(
  * 中间「各种数据」栏按宽屏布局排布（数据横向展开），列宽 [statsColumnWidth] 由星级表决定。
  * 整张长图最上方是一条完全不透明的顶部水印（左侧 App 图标与名称，右侧数据来源与数据库版本）。
  * 售后服务当前的全部选择都直接体现在组件状态里（开关的 checked、滑杆的位置），
- * 没启用的部分同样完整展示。
+ * 没启用的部分同样完整展示；[showServiceDerived] 与详情页同一口径，没开任何售后服务时
+ * 不画「增幅攻击力」「增幅产量」这类派生行（导出是静态渲染，直接不排布）。
  */
 @Composable
 internal fun CardExportContent(
@@ -133,6 +134,7 @@ internal fun CardExportContent(
     weaponGem: WeaponGemSelection,
     carrySelection: CarrySelection,
     carryAttack: Int,
+    showServiceDerived: Boolean,
     statsColumnWidth: Dp = ExportStatsColumnWidth,
 ) {
     val hasService = card.hasCalculationItems(calculationSources)
@@ -165,6 +167,7 @@ internal fun CardExportContent(
                     inputs = inputs,
                     productionInputs = productionInputs,
                     fusionSelection = fusionSelection,
+                    showServiceDerived = showServiceDerived,
                 )
             }
             if (hasService) {

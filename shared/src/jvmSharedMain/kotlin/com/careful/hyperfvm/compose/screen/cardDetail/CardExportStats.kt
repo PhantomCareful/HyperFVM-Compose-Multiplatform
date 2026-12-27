@@ -79,6 +79,9 @@ private val ExportWideSkillBookSize = 32.dp
  * 导出图整体是三栏宽屏布局，「各种数据」独占中间一列：每张表都按页面宽屏布局
  * （行方向转置）排——等级横排成列头行，每条数据各占一行、行首写数据名，
  * 所有等级一次性完整铺开，不再像手机竖屏那样把等级分成多块重复标签列。
+ *
+ * [showServiceDerived] 与详情页同一口径（[com.careful.hyperfvm.compose.data.cardDetail.hasActiveService]）：
+ * 没开任何售后服务时直接不排「增幅攻击力」「增幅产量」这类派生行，导出图是静态渲染不分步动画。
  */
 @Composable
 internal fun ExportStatsSection(
@@ -87,10 +90,11 @@ internal fun ExportStatsSection(
     inputs: AttackInputs,
     productionInputs: ProductionInputs,
     fusionSelection: FusionSelection,
+    showServiceDerived: Boolean,
 ) {
     LineSectionTitle(text = "各种数据", horizontalPadding = ContentSidePadding)
     if (card.blocks.isNotEmpty()) {
-        ExportStarSection(card, amplifyBonus, inputs, fusionSelection)
+        ExportStarSection(card, amplifyBonus, inputs, fusionSelection, showServiceDerived)
     }
     if (card.tiers.isNotEmpty()) {
         ExportTierSection(card, inputs, fusionSelection)
@@ -100,6 +104,7 @@ internal fun ExportStatsSection(
         cooldownReduction = inputs.bonus.cooldownReduction,
         attackSpeeds = inputs.bonus.attackSpeeds,
         productionInputs = productionInputs,
+        showServiceDerived = showServiceDerived,
     )
     card.decompose?.let { ExportDecomposeSection(it) }
 }
@@ -147,6 +152,8 @@ private fun exportStarTable(
             },
             amplified = series.amplified,
             detail = series.detail,
+            // 售后服务派生列：没开任何售后服务时导出图同样不排这一行。
+            serviceDerived = true,
         )
     }
     return ExportStarTable(levels = levels, columns = columns)
@@ -159,12 +166,13 @@ private fun ExportStarSection(
     amplifyBonus: Double,
     inputs: AttackInputs,
     fusionSelection: FusionSelection,
+    showServiceDerived: Boolean,
 ) {
     StatSectionTitle("星级数据")
     card.starTableWarning?.let { warning -> WarningCard(text = warning) }
     val table = exportStarTable(card, amplifyBonus, inputs, fusionSelection)
     ExportLevelTable(
-        columns = table.columns,
+        columns = if (showServiceDerived) table.columns else table.columns.filterNot { it.serviceDerived },
         levels = table.levels,
         levelHeader = "星级",
         levelCell = { level, modifier -> StatStarCell(StarLevel.of(level), modifier) },
@@ -178,6 +186,7 @@ private fun ExportStarSection(
  * 再加上文字留白与最小格宽；整列宽 = 版心留白 + 左侧行头列 + 各等级数据格 + 格子间距。
  * 星级表不需要那么宽时不低于 [ExportStatsColumnWidth]，保证技能表与分解表仍排得开；
  * 没有星级数据或卡还没就绪时同样退回 [ExportStatsColumnWidth]。
+ * [showServiceDerived] 为 false 时派生列不参与测宽，与导出图实际排出的行同一口径。
  *
  * 测量固定用 1x 密度、1 倍字体缩放，与导出图自身「固定 3x、不随系统字体缩放」的口径一致。
  */
@@ -187,24 +196,28 @@ internal fun rememberExportStatsColumnWidth(
     amplifyBonus: Double,
     inputs: AttackInputs,
     fusionSelection: FusionSelection,
+    showServiceDerived: Boolean,
 ): Dp {
     if (card == null || card.blocks.isEmpty()) return ExportStatsColumnWidth
     val textMeasurer = rememberTextMeasurer()
     val fontSize = MiuixTheme.textStyles.title4.fontSize
-    return remember(card, amplifyBonus, inputs, fusionSelection, fontSize) {
+    return remember(card, amplifyBonus, inputs, fusionSelection, showServiceDerived, fontSize) {
         val table = exportStarTable(card, amplifyBonus, inputs, fusionSelection)
         val baseDensity = Density(1f, 1f)
         // 数值格实际用常规字重渲染，按更宽的 Medium 量宽就同时覆盖两者。
         val style = TextStyle(fontSize = fontSize, fontWeight = FontWeight.Medium)
-        val widest = table.columns.flatMap { it.values }.maxOfOrNull { text ->
-            textMeasurer.measure(
-                text = text,
-                style = style,
-                maxLines = 1,
-                softWrap = false,
-                density = baseDensity,
-            ).size.width
-        } ?: 0
+        val widest = table.columns
+            .filter { showServiceDerived || !it.serviceDerived }
+            .flatMap { it.values }
+            .maxOfOrNull { text ->
+                textMeasurer.measure(
+                    text = text,
+                    style = style,
+                    maxLines = 1,
+                    softWrap = false,
+                    density = baseDensity,
+                ).size.width
+            } ?: 0
         val cellWidth = (with(baseDensity) { widest.toDp() } + StatCellTextPadding * 2)
             .coerceAtLeast(StatCellMinWidth)
         val tableWidth = StatsSidePadding * 2 +
@@ -365,6 +378,7 @@ private fun ExportSkillSection(
     cooldownReduction: Double,
     attackSpeeds: List<Double>,
     productionInputs: ProductionInputs,
+    showServiceDerived: Boolean,
 ) {
     StatSectionTitle("技能数据")
     if (!skill.supported) {
@@ -374,6 +388,7 @@ private fun ExportSkillSection(
     // 个别卡只记了技能数值、没记技能点，这时不铺技能点列与总计卡。
     val hasCosts = skill.costs.size == CardSkill.LevelCount - 1
     val columns = skillColumns(skill, hasCosts, cooldownReduction, attackSpeeds, productionInputs)
+        .let { list -> if (showServiceDerived) list else list.filterNot { it.serviceDerived } }
     ExportSkillTable(skill, columns)
     if (skill.detail.isNotEmpty() && skill.detail != skill.title) {
         Text(

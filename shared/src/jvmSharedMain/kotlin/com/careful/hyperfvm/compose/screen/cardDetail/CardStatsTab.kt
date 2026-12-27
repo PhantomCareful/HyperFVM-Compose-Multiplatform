@@ -1,5 +1,13 @@
 package com.careful.hyperfvm.compose.screen.cardDetail
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -43,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,6 +90,7 @@ import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.screen.about.AboutContentCard
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.desktopHorizontalScroll
+import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -124,6 +134,30 @@ internal val StatTableRowHeight = 46.dp
 
 /** 吸顶表头与顶栏下沿的间距：与列表内容距顶栏的间距一致。 */
 private val StatPinnedHeaderTopPadding = 12.dp
+
+/**
+ * 派生列（增幅攻击力 / 增幅产量）显隐过渡：与售后服务里开关展开同一套弹簧
+ * （[folmeSpring]：展开阻尼 1.0、响应 0.35s；收起阻尼 0.95、响应 0.2s）。
+ * 宽度、高度、透明度与表头高度 / 列宽都用这一组规格，竖屏列与 PAD 行同起同落。
+ */
+private val StatRevealAlphaSpec = folmeSpring<Float>(damping = 1.0f, response = 0.35f)
+private val StatRevealSizeSpec = folmeSpring<IntSize>(damping = 1.0f, response = 0.35f)
+private val StatRevealDpSpec = folmeSpring<Dp>(damping = 1.0f, response = 0.35f)
+private val StatHideAlphaSpec = folmeSpring<Float>(damping = 0.95f, response = 0.2f)
+private val StatHideSizeSpec = folmeSpring<IntSize>(damping = 0.95f, response = 0.2f)
+private val StatHideDpSpec = folmeSpring<Dp>(damping = 0.95f, response = 0.2f)
+
+/** 手机竖屏的派生列显隐：横向展开 / 收起，同时淡入淡出。 */
+private val StatColumnRevealEnter = expandHorizontally(animationSpec = StatRevealSizeSpec) +
+    fadeIn(animationSpec = StatRevealAlphaSpec)
+private val StatColumnRevealExit = shrinkHorizontally(animationSpec = StatHideSizeSpec) +
+    fadeOut(animationSpec = StatHideAlphaSpec)
+
+/** PAD 布局转置表的派生行显隐：纵向展开 / 收起，同时淡入淡出。 */
+private val StatRowRevealEnter = expandVertically(animationSpec = StatRevealSizeSpec) +
+    fadeIn(animationSpec = StatRevealAlphaSpec)
+private val StatRowRevealExit = shrinkVertically(animationSpec = StatHideSizeSpec) +
+    fadeOut(animationSpec = StatHideAlphaSpec)
 
 /** 数据包里的星级图是 57×55，表格里画 32dp 就够看清星数。 */
 private val StatStarImageSize = 32.dp
@@ -197,6 +231,10 @@ internal val SkillRowHeight = DecomposeImageSize + BasicComponentInsideMargin * 
  * 与品阶表「电流攻击力」也靠它叠上灵魂融合按当前档位选出来的纯加值；
  * 火炉菠萝面包的品阶攻击力行没有开关，逐档按完整攻击力公式常驻现算（[fusionTierAttackFinal]），
  * 不依赖 [fusionSelection]。
+ *
+ * [showServiceDerived] 表示售后服务里有没有任何一项开启：为 false 时隐藏
+ * 「增幅攻击力」「增幅产量」这类由售后服务派生出来的列（一项都没开时它们与原始列数值完全相同），
+ * 开启任意一项后带着过渡动画展开，全部关掉时再收起。
  */
 @Composable
 internal fun CardStatsTab(
@@ -206,6 +244,7 @@ internal fun CardStatsTab(
     inputs: AttackInputs,
     productionInputs: ProductionInputs,
     fusionSelection: FusionSelection,
+    showServiceDerived: Boolean,
 ) {
     val rowDirection = useRowDirectionTable()
     val listState = rememberLazyListState()
@@ -223,7 +262,7 @@ internal fun CardStatsTab(
     // 表的数据（列、表头高度、列宽）在这里一次算好，表项与吸顶表头共用同一份，
     // 列宽只测一次，两边逐列对得齐。
     val starTable = if (card.blocks.isNotEmpty()) {
-        rememberStarTableData(card, amplifyBonus, inputs, fusionSelection)
+        rememberStarTableData(card, amplifyBonus, inputs, fusionSelection, showServiceDerived)
     } else {
         null
     }
@@ -242,6 +281,7 @@ internal fun CardStatsTab(
             cooldownReduction = inputs.bonus.cooldownReduction,
             attackSpeeds = inputs.bonus.attackSpeeds,
             productionInputs = productionInputs,
+            showServiceDerived = showServiceDerived,
         )
     } else {
         null
@@ -271,6 +311,7 @@ internal fun CardStatsTab(
                         data = starTable,
                         scrollState = starScrollState,
                         onBlockHeight = { starBlockHeight.intValue = it },
+                        showServiceDerived = showServiceDerived,
                         levelCell = { level ->
                             StatStarCell(StarLevel.of(level), modifier = Modifier.fillMaxWidth())
                         },
@@ -284,6 +325,8 @@ internal fun CardStatsTab(
                         data = tierTable,
                         scrollState = tierScrollState,
                         onBlockHeight = { tierBlockHeight.intValue = it },
+                        // 品阶表没有售后服务派生列，全部行常驻显示。
+                        showServiceDerived = true,
                         levelCell = { level ->
                             StatTierCell(level, modifier = Modifier.fillMaxWidth())
                         },
@@ -302,6 +345,7 @@ internal fun CardStatsTab(
                         data = skillTable,
                         scrollState = skillScrollState,
                         onBlockHeight = { skillBlockHeight.intValue = it },
+                        showServiceDerived = showServiceDerived,
                     )
                 }
                 // 多行技能已经按 series 在列头里逐行写名（产能卡、糖人马、星穹马、奥西里斯神使等）；
@@ -346,21 +390,21 @@ internal fun CardStatsTab(
             starTable?.let { data ->
                 PinnedStatHeader(listState, "starTable", topInset, starBlockHeight.intValue) {
                     StatPinnedBlock(title = "星级数据", warning = card.starTableWarning) {
-                        StatTableHeaderRow(data, starScrollState)
+                        StatTableHeaderRow(data, starScrollState, showServiceDerived)
                     }
                 }
             }
             tierTable?.let { data ->
                 PinnedStatHeader(listState, "tierTable", topInset, tierBlockHeight.intValue) {
                     StatPinnedBlock(title = "品阶数据") {
-                        StatTableHeaderRow(data, tierScrollState)
+                        StatTableHeaderRow(data, tierScrollState, showServiceDerived = true)
                     }
                 }
             }
             skillTable?.let { data ->
                 PinnedStatHeader(listState, "skillTable", topInset, skillBlockHeight.intValue) {
                     StatPinnedBlock(title = "技能数据") {
-                        SkillTableHeaderRow(data, skillScrollState)
+                        SkillTableHeaderRow(data, skillScrollState, showServiceDerived)
                     }
                 }
             }
@@ -570,6 +614,7 @@ private fun rememberStarTableData(
     amplifyBonus: Double,
     inputs: AttackInputs,
     fusionSelection: FusionSelection,
+    showServiceDerived: Boolean,
 ): StatTableData {
     val blocks = card.blocks
     val fusion = card.fusion
@@ -614,10 +659,17 @@ private fun rememberStarTableData(
                     amplified = series.amplified,
                     // 表头第二行写形态与方向（「不转·水平」）：手机竖屏分两行、PAD 拼回一行。
                     detail = series.detail,
+                    // 售后服务派生列：没开任何售后服务时隐藏（见 [CardServiceConfig.hasActiveService]）。
+                    serviceDerived = true,
                 )
             }
     }
-    return rememberStatTableData(columns = columns, levels = levels, levelHeader = "星级")
+    return rememberStatTableData(
+        columns = columns,
+        levels = levels,
+        levelHeader = "星级",
+        showServiceDerived = showServiceDerived,
+    )
 }
 
 /**
@@ -653,7 +705,13 @@ private fun rememberTierTableData(
             fusionTierAttack = { raw -> card.fusionTierAttackFinal(raw, inputs) },
         )
     }
-    return rememberStatTableData(columns = columns, levels = levels, levelHeader = "品阶")
+    return rememberStatTableData(
+        columns = columns,
+        levels = levels,
+        levelHeader = "品阶",
+        // 品阶表没有售后服务派生列，全部列常驻显示。
+        showServiceDerived = true,
+    )
 }
 
 /**
@@ -673,23 +731,41 @@ private fun rememberStatTableData(
     columns: List<StatColumn>,
     levels: List<Int>,
     levelHeader: String,
+    showServiceDerived: Boolean,
 ): StatTableData {
+    // 隐藏派生列时表头高度与列宽只按剩下的列量：否则收起增幅攻击力列后还会留着两行表头的高度。
+    val visibleColumns = if (showServiceDerived) columns else columns.filterNot { it.serviceDerived }
     // 表头有三行（带单位说明）时最高、两行（攻击力列与带形态小标题的列）次之，否则单行；
     // 整张表一起统一高度，各行行首才能与右侧逐行对齐。
-    val headerHeight = when {
-        columns.any { it.unit.isNotEmpty() } -> StatTableHeaderThreeLineHeight
-        columns.any { it.detail.isNotEmpty() } -> StatTableHeaderTwoLineHeight
+    val targetHeaderHeight = when {
+        visibleColumns.any { it.unit.isNotEmpty() } -> StatTableHeaderThreeLineHeight
+        visibleColumns.any { it.detail.isNotEmpty() } -> StatTableHeaderTwoLineHeight
         else -> StatTableHeaderHeight
     }
     // 列宽按表头的每一行分别量：三行各放各的，不把几段拼起来算成一串长文。
-    val cellWidth = rememberStatCellWidth(
-        labels = columns.flatMap { listOf(it.title, it.detail, it.unit) }.filter { it.isNotEmpty() },
-        values = columns.flatMap { it.values },
+    val targetCellWidth = rememberStatCellWidth(
+        labels = visibleColumns.flatMap { listOf(it.title, it.detail, it.unit) }.filter { it.isNotEmpty() },
+        values = visibleColumns.flatMap { it.values },
     )
+    // 列显隐的同时把表头高度与列宽一起缓动过去，不会瞬间跳成另一种尺寸。
+    val headerHeight = rememberAnimatedStatMetric(targetHeaderHeight, showServiceDerived)
+    val cellWidth = rememberAnimatedStatMetric(targetCellWidth, showServiceDerived)
     return remember(columns, levels, levelHeader, headerHeight, cellWidth) {
         StatTableData(columns, levels, levelHeader, headerHeight, cellWidth)
     }
 }
+
+/**
+ * 表头高度 / 列宽这类尺寸随派生列显隐缓动：[reveal] 为 true 用展开弹簧、false 用收起弹簧，
+ * 与列本身的显隐动画同一组规格；首次组合直接取目标值，进入页面时不会凭空播一遍过渡。
+ */
+@Composable
+private fun rememberAnimatedStatMetric(target: Dp, reveal: Boolean): Dp =
+    animateDpAsState(
+        targetValue = target,
+        animationSpec = if (reveal) StatRevealDpSpec else StatHideDpSpec,
+        label = "statDerivedMetric",
+    ).value
 
 /**
  * 一张星级 / 品阶表：星级做行，每条曲线做一列。
@@ -726,6 +802,8 @@ private fun rememberStatTableData(
  * 摊平各个 Block 得到）、真正有数据的等级与手机竖屏的表头高度 / 列宽；
  * [levelCell] 画一格的等级标识：星级格画星级图，品阶格画品阶徽章。
  * [scrollState] 与吸顶表头（[StatTableHeaderRow]）共用，两边横滑同步。
+ * [showServiceDerived] 控制售后服务派生列（[StatColumn.serviceDerived]）的显隐：
+ * 手机竖屏横向展开 / 收起列，PAD 布局纵向展开 / 收起对应行，同时缓动表头高度与列宽。
  * 首列表头的标题（「星级」/「品阶」）写在 [StatTableData.levelHeader]：
  * 手机端写左列顶上，PAD 端写左上角。
  */
@@ -735,6 +813,7 @@ private fun StatTable(
     data: StatTableData,
     scrollState: ScrollState,
     onBlockHeight: (Int) -> Unit,
+    showServiceDerived: Boolean,
     levelCell: @Composable (level: Int) -> Unit,
     warning: String? = null,
 ) {
@@ -746,18 +825,36 @@ private fun StatTable(
         // PAD 布局：标题照旧在上，整表转置——星级图横排成列头行，每条曲线各占一行、行首写数据名。
         // 行首一行写完整表头（「增幅攻击力（不转·水平）」）：宽屏横向管够，不必拆行。
         val rowLabels = columns.map { it.oneLineLabel }
+        // 隐藏派生行时行头列宽与数据列宽只按剩下的行量；切换时与行的显隐同一组弹簧缓动。
+        val visibleRowLabels = if (showServiceDerived) {
+            rowLabels
+        } else {
+            columns.filterNot { it.serviceDerived }.map { it.oneLineLabel }
+        }
+        val rowHeaderWidth = rememberAnimatedStatMetric(
+            target = rememberStatCellWidth(labels = visibleRowLabels, values = emptyList()),
+            reveal = showServiceDerived,
+        )
+        val columnWidth = rememberAnimatedStatMetric(
+            target = rememberStatCellWidth(
+                labels = emptyList(),
+                values = columns.filter { showServiceDerived || !it.serviceDerived }.flatMap { it.values },
+            ),
+            reveal = showServiceDerived,
+        )
         Column(modifier = Modifier.fillMaxWidth()) {
             StatSectionTitle(title)
             warning?.let { WarningCard(text = it) }
             TransposedStatTable(
                 rowLabels = rowLabels,
                 cornerTitle = data.levelHeader,
-                rowHeaderWidth = rememberStatCellWidth(labels = rowLabels, values = emptyList()),
+                rowHeaderWidth = rowHeaderWidth,
                 // 列头是星级图：列宽只按数值量，星级图在格子里居中。
-                columnWidth = rememberStatCellWidth(labels = emptyList(), values = columns.flatMap { it.values }),
+                columnWidth = columnWidth,
                 headerHeight = StatTableRowHeight,
                 rowHeight = StatTableRowHeight,
                 columnCount = levels.size,
+                rowVisible = { row -> !columns[row].serviceDerived || showServiceDerived },
                 headerCell = { column -> levelCell(levels[column]) },
                 dataCell = { row, column ->
                     val statColumn = columns[row]
@@ -778,7 +875,7 @@ private fun StatTable(
             warning = warning,
             modifier = Modifier.onSizeChanged { onBlockHeight(it.height) },
         ) {
-            StatTableHeaderRow(data, scrollState)
+            StatTableHeaderRow(data, scrollState, showServiceDerived)
         }
         // 表头与第一行之间的缝隙：与原来表头、数据行同列时的 spacedBy 一致。
         Spacer(modifier = Modifier.height(StatCellGap))
@@ -804,18 +901,30 @@ private fun StatTable(
                 StatHorizontalScroll(
                     scrollState = scrollState,
                     modifier = Modifier.width(dataWidth),
+                    // 列间距挪进每一项内部：派生列收起时缝隙跟着一起收成 0，
+                    // 不会在显隐切换的瞬间凭空多出 / 少掉一份 8dp 间距。
+                    itemSpacing = 0.dp,
+                    trailingPadding = StatsSidePadding - StatCellGap,
                 ) {
                     columns.forEach { column ->
-                        Column(
-                            modifier = Modifier.width(data.cellWidth),
-                            verticalArrangement = Arrangement.spacedBy(StatCellGap),
+                        AnimatedVisibility(
+                            visible = !column.serviceDerived || showServiceDerived,
+                            enter = StatColumnRevealEnter,
+                            exit = StatColumnRevealExit,
                         ) {
-                            column.values.forEach { text ->
-                                StatValueCell(
-                                    text = text,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = if (column.amplified) amplifiedColors else normalColors,
-                                )
+                            Box(modifier = Modifier.padding(end = StatCellGap)) {
+                                Column(
+                                    modifier = Modifier.width(data.cellWidth),
+                                    verticalArrangement = Arrangement.spacedBy(StatCellGap),
+                                ) {
+                                    column.values.forEach { text ->
+                                        StatValueCell(
+                                            text = text,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            colors = if (column.amplified) amplifiedColors else normalColors,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -828,9 +937,14 @@ private fun StatTable(
 /**
  * 手机竖屏星级 / 品阶表的表头行：吸顶时由 [PinnedStatHeader] 盖在列表上方重画。
  * 左列「星级 / 品阶」固定，右侧各列表头与表体共用同一个横向滚动位置（[scrollState]）。
+ * 派生列的显隐动画与表体同一套（[showServiceDerived] 与表体同一份状态）。
  */
 @Composable
-private fun StatTableHeaderRow(data: StatTableData, scrollState: ScrollState) {
+private fun StatTableHeaderRow(
+    data: StatTableData,
+    scrollState: ScrollState,
+    showServiceDerived: Boolean,
+) {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
@@ -846,15 +960,25 @@ private fun StatTableHeaderRow(data: StatTableData, scrollState: ScrollState) {
             StatHorizontalScroll(
                 scrollState = scrollState,
                 modifier = Modifier.width(dataWidth),
+                itemSpacing = 0.dp,
+                trailingPadding = StatsSidePadding - StatCellGap,
             ) {
                 data.columns.forEach { column ->
-                    StatHeaderText(
-                        text = column.title,
-                        modifier = Modifier.width(data.cellWidth),
-                        height = data.headerHeight,
-                        detail = column.detail,
-                        unit = column.unit,
-                    )
+                    AnimatedVisibility(
+                        visible = !column.serviceDerived || showServiceDerived,
+                        enter = StatColumnRevealEnter,
+                        exit = StatColumnRevealExit,
+                    ) {
+                        Box(modifier = Modifier.padding(end = StatCellGap)) {
+                            StatHeaderText(
+                                text = column.title,
+                                modifier = Modifier.width(data.cellWidth),
+                                height = data.headerHeight,
+                                detail = column.detail,
+                                unit = column.unit,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -874,6 +998,8 @@ private fun StatTableHeaderRow(data: StatTableData, scrollState: ScrollState) {
  * [headerHeight] 是列头行（星级格 / 等级格 / 物品格）的高度，
  * [rowHeight] 是数据行的高度；[headerCell] 画第 `column` 个列头格，
  * [dataCell] 画第 `row` 行第 `column` 列的数据格。
+ * [rowVisible] 控制第 `row` 行是否显示（默认全显示）：隐藏时整行纵向收起 / 展开，
+ * 行头列与每个数据列同步，行间距写在每一项内部随行一起收缩。
  */
 @Composable
 private fun TransposedStatTable(
@@ -886,33 +1012,43 @@ private fun TransposedStatTable(
     columnCount: Int,
     headerCell: @Composable (column: Int) -> Unit,
     dataCell: @Composable (row: Int, column: Int) -> Unit,
+    rowVisible: (row: Int) -> Boolean = { true },
 ) {
     val scrollState = rememberScrollState()
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = StatsSidePadding)
-            .padding(bottom = 16.dp),
+            // 行间距已挪进每一项内部：这 8dp 是给最后一行补的外边距，总留白仍为 16dp，
+            // 隐藏最后一行时它自己的 8dp 缝隙跟着收起，不会留下多余空隙。
+            .padding(bottom = 16.dp - StatCellGap),
     ) {
         // 与手机端一致：行头列与数据区之间也留一个格子缝。
         val dataWidth = maxWidth - rowHeaderWidth - StatCellGap
         Row(horizontalArrangement = Arrangement.spacedBy(StatCellGap)) {
-            Column(
-                modifier = Modifier.width(rowHeaderWidth),
-                verticalArrangement = Arrangement.spacedBy(StatCellGap),
-            ) {
+            Column(modifier = Modifier.width(rowHeaderWidth)) {
                 // 左上角格写首列标题；高度与列头行一致，行首的数据名才逐行对齐。
-                StatHeaderText(
-                    text = cornerTitle,
-                    modifier = Modifier.fillMaxWidth(),
-                    height = headerHeight,
-                )
-                rowLabels.forEach { label ->
+                Box(modifier = Modifier.padding(bottom = StatCellGap)) {
                     StatHeaderText(
-                        text = label,
+                        text = cornerTitle,
                         modifier = Modifier.fillMaxWidth(),
-                        height = rowHeight,
+                        height = headerHeight,
                     )
+                }
+                rowLabels.forEachIndexed { row, label ->
+                    AnimatedVisibility(
+                        visible = rowVisible(row),
+                        enter = StatRowRevealEnter,
+                        exit = StatRowRevealExit,
+                    ) {
+                        Box(modifier = Modifier.padding(bottom = StatCellGap)) {
+                            StatHeaderText(
+                                text = label,
+                                modifier = Modifier.fillMaxWidth(),
+                                height = rowHeight,
+                            )
+                        }
+                    }
                 }
             }
             StatHorizontalScroll(
@@ -920,12 +1056,21 @@ private fun TransposedStatTable(
                 modifier = Modifier.width(dataWidth),
             ) {
                 repeat(columnCount) { column ->
-                    Column(
-                        modifier = Modifier.width(columnWidth),
-                        verticalArrangement = Arrangement.spacedBy(StatCellGap),
-                    ) {
-                        headerCell(column)
-                        rowLabels.indices.forEach { row -> dataCell(row, column) }
+                    Column(modifier = Modifier.width(columnWidth)) {
+                        Box(modifier = Modifier.padding(bottom = StatCellGap)) {
+                            headerCell(column)
+                        }
+                        rowLabels.indices.forEach { row ->
+                            AnimatedVisibility(
+                                visible = rowVisible(row),
+                                enter = StatRowRevealEnter,
+                                exit = StatRowRevealExit,
+                            ) {
+                                Box(modifier = Modifier.padding(bottom = StatCellGap)) {
+                                    dataCell(row, column)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -945,11 +1090,17 @@ private fun TransposedStatTable(
  * 末尾的 12dp 写在横滑内侧，跟着内容一起滑走：滑到最后一张卡时才露出来，
  * 不影响滑动中右缘的出血。桌面端摸不到触摸拖拽，鼠标拖动与竖向滚轮由
  * [desktopHorizontalScroll] 补上。
+ *
+ * [itemSpacing] / [trailingPadding] 默认是格子缝与末尾 12dp；需要把间距包进子项内部做显隐动画的
+ * 表格（竖屏星级 / 技能表）会传 `0.dp` 与 `StatsSidePadding - StatCellGap`，
+ * 自行在每一项末尾补 [StatCellGap]，滑到末列时的总留白保持不变。
  */
 @Composable
 internal fun StatHorizontalScroll(
     scrollState: ScrollState,
     modifier: Modifier = Modifier,
+    itemSpacing: Dp = StatCellGap,
+    trailingPadding: Dp = StatsSidePadding,
     content: @Composable RowScope.() -> Unit,
 ) {
     Box(
@@ -961,8 +1112,8 @@ internal fun StatHorizontalScroll(
             modifier = Modifier
                 .desktopHorizontalScroll(scrollState)
                 .horizontalScroll(scrollState, overscrollEffect = null)
-                .padding(end = StatsSidePadding),
-            horizontalArrangement = Arrangement.spacedBy(StatCellGap),
+                .padding(end = trailingPadding),
+            horizontalArrangement = Arrangement.spacedBy(itemSpacing),
             content = content,
         )
     }
@@ -974,6 +1125,10 @@ internal fun StatHorizontalScroll(
  * 表头拆成 [title]、[detail]、[unit] 三段：普通列只有 [title]；攻击力列（「攻击力」+「紫红子弹」）
  * 与只写形态（「不转」「初级融合」）的列带 [detail] 作小标题；承载卡的「承受时长」列
  * 再带 [unit]（「单位为分钟」）作第三行——手机竖屏分三行写，[oneLineLabel] 再供 PAD 拼回一行。
+ *
+ * [serviceDerived] 标记这一列是由售后服务派生出来的（星级表的「增幅攻击力」、
+ * 技能表的「增幅产量」）：一项售后服务都没开时与原始列数值完全相同，隐藏不显示；
+ * 开启任意一项后才带过渡动画展开。
  */
 internal class StatColumn(
     val title: String,
@@ -981,6 +1136,7 @@ internal class StatColumn(
     val amplified: Boolean,
     val detail: String = "",
     val unit: String = "",
+    val serviceDerived: Boolean = false,
 ) {
     /** PAD 布局一行放下的写法：「承受时长（不转·岩浆/海底，单位为分钟）」；没有后两段时只写标题。 */
     val oneLineLabel: String
@@ -1454,6 +1610,9 @@ private class SkillTableData(
  * 大小火苗也放在第二行，写作「不转·大」）。
  * 该行后面再跟一列「增幅产量」（[amplifiedProductionAt]）；火苗单值行不再单独成列。
  *
+ * [showServiceDerived] 与星级表同一口径：为 false 时隐藏「增幅产量」这类售后服务派生列，
+ * 表头高度与列宽只按剩下的列量并用同一组弹簧缓动。
+ *
  * 不支持技能的卡也保留这一节：标题照旧，内容换成一张提示卡（[SkillUnsupportedCard]）。
  */
 @Composable
@@ -1463,21 +1622,27 @@ private fun rememberSkillTableData(
     cooldownReduction: Double,
     attackSpeeds: List<Double>,
     productionInputs: ProductionInputs,
+    showServiceDerived: Boolean,
 ): SkillTableData {
     val columns = remember(skill, showCosts, cooldownReduction, attackSpeeds, productionInputs) {
         skillColumns(skill, showCosts, cooldownReduction, attackSpeeds, productionInputs)
     }
+    // 隐藏派生列时只按剩下的列量宽高，避免收起增幅产量列后还留着两行表头的高度。
+    val visibleColumns = if (showServiceDerived) columns else columns.filterNot { it.serviceDerived }
     // 有分两行写的表头（增幅列）时整张表一起加高：各列逐行对齐。
-    val headerHeight = if (columns.any { it.detail.isNotEmpty() }) {
+    val targetHeaderHeight = if (visibleColumns.any { it.detail.isNotEmpty() }) {
         StatTableHeaderTwoLineHeight
     } else {
         StatTableHeaderHeight
     }
     // 所有列共用同一个宽度：与星级表一致，整表按最长的那一格定宽，不出现长的长短的短。
-    val cellWidth = rememberStatCellWidth(
-        labels = columns.flatMap { listOf(it.title, it.detail) }.filter { it.isNotEmpty() },
-        values = columns.flatMap { it.values },
+    val targetCellWidth = rememberStatCellWidth(
+        labels = visibleColumns.flatMap { listOf(it.title, it.detail) }.filter { it.isNotEmpty() },
+        values = visibleColumns.flatMap { it.values },
     )
+    // 列显隐的同时把表头高度与列宽一起缓动过去，与星级表同一套弹簧。
+    val headerHeight = rememberAnimatedStatMetric(targetHeaderHeight, showServiceDerived)
+    val cellWidth = rememberAnimatedStatMetric(targetCellWidth, showServiceDerived)
     return remember(columns, headerHeight, cellWidth) {
         SkillTableData(columns = columns, headerHeight = headerHeight, cellWidth = cellWidth)
     }
@@ -1506,12 +1671,17 @@ internal fun SkillUnsupportedCard() {
  * 技能表的一列：表头两段与 Lv0~Lv8 的文字。
  *
  * [detail] 是第二行的限定说明（增幅列写它对应的一轮产量行名）；其余列留空。
+ *
+ * [serviceDerived] 标记这一列是由售后服务派生出来的（「增幅产量」）：
+ * 一项售后服务都没开时与原始的一轮产量列数值完全相同，隐藏不显示；
+ * 开启任意一项后才带过渡动画展开。
  */
 internal class SkillColumn(
     val title: String,
     val detail: String,
     val values: List<String>,
     val amplified: Boolean,
+    val serviceDerived: Boolean = false,
 ) {
     /** PAD 布局一行放下的写法：「增幅产量（不转）」；没有第二段时只写标题。 */
     val oneLineLabel: String get() = if (detail.isEmpty()) title else "$title（$detail）"
@@ -1613,6 +1783,7 @@ internal fun skillColumns(
                             ?: MissingCellText
                     },
                     amplified = productionInputs.hasBoost,
+                    serviceDerived = true,
                 ),
             )
         }
@@ -1651,6 +1822,8 @@ internal fun skillColumns(
  * 吸顶时整块由 [PinnedStatHeader] 钉住；[onBlockHeight] 报告实测的表头块高度（像素）。
  * [data] 是已经算好的一整张表：各列（[SkillColumn]）与手机竖屏的表头高度 / 列宽；
  * [scrollState] 与吸顶表头（[SkillTableHeaderRow]）共用，两边横滑同步。
+ * [showServiceDerived] 控制售后服务派生列（[SkillColumn.serviceDerived]，即「增幅产量」）的显隐：
+ * 手机竖屏横向展开 / 收起列，PAD 布局纵向展开 / 收起对应行，与星级表同一套动画。
  */
 @Composable
 private fun SkillValueTable(
@@ -1659,6 +1832,7 @@ private fun SkillValueTable(
     data: SkillTableData,
     scrollState: ScrollState,
     onBlockHeight: (Int) -> Unit,
+    showServiceDerived: Boolean,
 ) {
     val columns = data.columns
     val normalColors = CardDefaults.defaultColors()
@@ -1666,16 +1840,27 @@ private fun SkillValueTable(
     if (useRowDirectionTable()) {
         // PAD 布局：标题照旧在上，Lv0~Lv8 横排成列头行，每一列技能数据各占一行。
         val rowLabels = columns.map { it.oneLineLabel }
+        // 隐藏派生行时行头列宽只按剩下的行量；切换时与行的显隐同一组弹簧缓动。
+        val visibleRowLabels = if (showServiceDerived) {
+            rowLabels
+        } else {
+            columns.filterNot { it.serviceDerived }.map { it.oneLineLabel }
+        }
+        val rowHeaderWidth = rememberAnimatedStatMetric(
+            target = rememberStatCellWidth(labels = visibleRowLabels, values = emptyList()),
+            reveal = showServiceDerived,
+        )
         Column(modifier = Modifier.fillMaxWidth()) {
             StatSectionTitle(title)
             TransposedStatTable(
                 rowLabels = rowLabels,
                 cornerTitle = SkillLevelHeader,
-                rowHeaderWidth = rememberStatCellWidth(labels = rowLabels, values = emptyList()),
+                rowHeaderWidth = rowHeaderWidth,
                 columnWidth = SkillLevelWidth,
                 headerHeight = SkillRowHeight,
                 rowHeight = StatTableRowHeight,
                 columnCount = CardSkill.LevelCount,
+                rowVisible = { row -> !columns[row].serviceDerived || showServiceDerived },
                 headerCell = { level ->
                     StatLabelCell(modifier = Modifier.fillMaxWidth(), height = SkillRowHeight) {
                         SkillLevelCell(level = level, image = skillBookImageOf(skill, level))
@@ -1699,7 +1884,7 @@ private fun SkillValueTable(
             title = title,
             modifier = Modifier.onSizeChanged { onBlockHeight(it.height) },
         ) {
-            SkillTableHeaderRow(data, scrollState)
+            SkillTableHeaderRow(data, scrollState, showServiceDerived)
         }
         // 表头与第一行之间的缝隙：与原来表头、数据行同列时的 spacedBy 一致。
         Spacer(modifier = Modifier.height(StatCellGap))
@@ -1725,19 +1910,30 @@ private fun SkillValueTable(
                 StatHorizontalScroll(
                     scrollState = scrollState,
                     modifier = Modifier.width(dataWidth),
+                    // 与星级表一致：列间距挪进每一项内部，派生列收起时缝隙跟着一起收成 0。
+                    itemSpacing = 0.dp,
+                    trailingPadding = StatsSidePadding - StatCellGap,
                 ) {
                     columns.forEach { column ->
-                        Column(
-                            modifier = Modifier.width(data.cellWidth),
-                            verticalArrangement = Arrangement.spacedBy(StatCellGap),
+                        AnimatedVisibility(
+                            visible = !column.serviceDerived || showServiceDerived,
+                            enter = StatColumnRevealEnter,
+                            exit = StatColumnRevealExit,
                         ) {
-                            column.values.forEach { text ->
-                                StatValueCell(
-                                    text = text,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = if (column.amplified) amplifiedColors else normalColors,
-                                    height = SkillRowHeight,
-                                )
+                            Box(modifier = Modifier.padding(end = StatCellGap)) {
+                                Column(
+                                    modifier = Modifier.width(data.cellWidth),
+                                    verticalArrangement = Arrangement.spacedBy(StatCellGap),
+                                ) {
+                                    column.values.forEach { text ->
+                                        StatValueCell(
+                                            text = text,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            colors = if (column.amplified) amplifiedColors else normalColors,
+                                            height = SkillRowHeight,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -1750,9 +1946,14 @@ private fun SkillValueTable(
 /**
  * 手机竖屏技能表的表头行：吸顶时由 [PinnedStatHeader] 盖在列表上方重画。
  * 左列「技能等级」固定，右侧各列表头与表体共用同一个横向滚动位置（[scrollState]）。
+ * 派生列的显隐动画与表体同一套（[showServiceDerived] 与表体同一份状态）。
  */
 @Composable
-private fun SkillTableHeaderRow(data: SkillTableData, scrollState: ScrollState) {
+private fun SkillTableHeaderRow(
+    data: SkillTableData,
+    scrollState: ScrollState,
+    showServiceDerived: Boolean,
+) {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
@@ -1768,14 +1969,24 @@ private fun SkillTableHeaderRow(data: SkillTableData, scrollState: ScrollState) 
             StatHorizontalScroll(
                 scrollState = scrollState,
                 modifier = Modifier.width(dataWidth),
+                itemSpacing = 0.dp,
+                trailingPadding = StatsSidePadding - StatCellGap,
             ) {
                 data.columns.forEach { column ->
-                    StatHeaderText(
-                        text = column.title,
-                        modifier = Modifier.width(data.cellWidth),
-                        height = data.headerHeight,
-                        detail = column.detail,
-                    )
+                    AnimatedVisibility(
+                        visible = !column.serviceDerived || showServiceDerived,
+                        enter = StatColumnRevealEnter,
+                        exit = StatColumnRevealExit,
+                    ) {
+                        Box(modifier = Modifier.padding(end = StatCellGap)) {
+                            StatHeaderText(
+                                text = column.title,
+                                modifier = Modifier.width(data.cellWidth),
+                                height = data.headerHeight,
+                                detail = column.detail,
+                            )
+                        }
+                    }
                 }
             }
         }

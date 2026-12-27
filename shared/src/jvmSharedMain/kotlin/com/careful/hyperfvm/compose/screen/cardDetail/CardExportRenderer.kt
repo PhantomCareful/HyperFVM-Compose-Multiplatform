@@ -63,6 +63,7 @@ private const val MaxFusionTierImage = 16
  * 主题固定为浅色，但跟随用户设置的主题样式：开了 Monet 的走 Monet 浅色，
  * 否则走 miuix 静态浅色；高斯模糊与界面缩放都关掉，保证不同设备上排版一致。
  * 画布宽度按卡片实际要画的列换算（见 [exportCanvasWidth]），其中「各种数据」列宽由星级表决定（[statsColumnWidth]）；
+ * [showServiceDerived] 与详情页同一口径，没开任何售后服务时导出图不排「增幅攻击力」「增幅产量」这类派生行。
  * 输出无损 PNG；
  * 结果落在缓存目录的 `card_exports` 下，每次导出顺手清理 24 小时前的旧图。
  *
@@ -94,6 +95,7 @@ internal suspend fun exportCardImage(
     weaponGem: WeaponGemSelection,
     carrySelection: CarrySelection,
     carryAttack: Int,
+    showServiceDerived: Boolean,
     statsColumnWidth: Dp = ExportStatsColumnWidth,
 ): File? {
     warmUpExportImages(card, calculationSources)
@@ -154,6 +156,7 @@ internal suspend fun exportCardImage(
                     weaponGem = weaponGem,
                     carrySelection = carrySelection,
                     carryAttack = carryAttack,
+                    showServiceDerived = showServiceDerived,
                     statsColumnWidth = statsColumnWidth,
                 )
             }

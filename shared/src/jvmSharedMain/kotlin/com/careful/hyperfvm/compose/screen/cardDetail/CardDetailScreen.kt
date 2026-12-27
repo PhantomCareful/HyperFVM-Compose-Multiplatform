@@ -115,6 +115,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.calculationSources
 import com.careful.hyperfvm.compose.data.cardDetail.carriedAttack
 import com.careful.hyperfvm.compose.data.cardDetail.formatStatNumber
 import com.careful.hyperfvm.compose.data.cardDetail.grainHarvestStackSlot
+import com.careful.hyperfvm.compose.data.cardDetail.hasActiveService
 import com.careful.hyperfvm.compose.data.cardDetail.hasCalculationItems
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialCooldown
 import com.careful.hyperfvm.compose.data.cardDetail.isSpecialHealth
@@ -566,6 +567,11 @@ internal fun CardDetailScreen(
     // 独立开关、金卡援护、副武器宝石、承载、拐。与导出图的售后服务列同一口径（公式小抄不算独立的售后服务项），
     // 一项都没有的卡（如能量喵、艾草粑粑）不显示按钮，否则点开只剩一句空态。
     val hasCalculationItems = card?.hasCalculationItems(calculationSources) == true
+    // 售后服务里任何一项真的开启（按实际生效口径）：决定「各种数据」与导出图是否展示
+    // 「增幅攻击力」「增幅产量」这类派生列；一项都没开时它们与原始列完全相同，不展示。
+    val hasActiveService = remember(card, serviceConfig, calculationSources) {
+        card != null && serviceConfig.hasActiveService(card, calculationSources)
+    }
 
     // 从目录进入时按目录当前的筛选与排序生成翻页队列；其它入口不给队列（不显示按钮）。
     val catalogFilter = LocalCardCatalogFilter.current
@@ -646,6 +652,7 @@ internal fun CardDetailScreen(
         amplifyBonus = amplifyBonus,
         inputs = attackInputs,
         fusionSelection = fusionSelection,
+        showServiceDerived = hasActiveService,
     )
 
     ScreenScaffold(
@@ -695,6 +702,7 @@ internal fun CardDetailScreen(
                                         weaponGem = weaponGemSelection,
                                         carrySelection = carrySelection,
                                         carryAttack = carryAttack,
+                                        showServiceDerived = hasActiveService,
                                         statsColumnWidth = exportStatsColumnWidth,
                                     )
                                     if (file != null) {
@@ -914,6 +922,8 @@ internal fun CardDetailScreen(
                         productionInputs = productionInputs,
                         // 融合卡的体力附加：深度融合 / 灵魂融合选中的档位叠在星级表体力列上。
                         fusionSelection = fusionSelection,
+                        // 售后服务是否开了任意一项：控制增幅攻击力 / 增幅产量这类派生列的显隐。
+                        showServiceDerived = hasActiveService,
                     )
                 }
             }
