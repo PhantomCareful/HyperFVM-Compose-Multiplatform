@@ -5,12 +5,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
@@ -32,8 +35,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  * 一转攻击力提升并眩晕巨型鼠，二转子弹数量 +2。星级曲线（0~16 星）只有「攻击间隔」一条
  * 曲线；攻击力 900/1200/1200 不随星级成长，不列进星级表，记成固定形态攻击力
  * （[fixedAttack]），由人话解释里的「攻击力」条目按攻击力公式算成各形态的增幅攻击力。
- * 技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」。没有食神谱、图鉴与
- * 真爱结晶；附加说明记进 [notes]，眩晕记在人话解释的一转条目里。
+ * 技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是「生肖宝珠」。没有食神谱与图鉴；
+ * 真爱结晶「导弹蛇结晶」（0x14900123）按攻击力公式作用在固定形态攻击力上。附加说明记进 [notes]，
+ * 眩晕记在人话解释的一转条目里。
  *
  * 售后服务：柿子导弹定点轰炸目标位置（[AttackRoutes.BombardThrowTracking]）；拐卡名单是
  * 投掷增幅卡、塔利亚神使、精灵龙，游戏内多个增幅卡同时在场时只取倍率最高的一张，
@@ -141,6 +145,15 @@ internal object MissileSnakeCard : DefenseCard {
     override val cookeries: List<CardCookery> = emptyList()
 
     override val collections: List<String> = emptyList()
+
+    // 真爱结晶「导弹蛇结晶」（0x14900123），「嵌入真爱谱中，可以加强导弹蛇的攻击力」→
+    // 攻击力 ×1.01~×1.5（按攻击力公式乘在固定形态攻击力上）。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "导弹蛇结晶",
+        image = "x14900123",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
+    )
 
     override val notes: String = """
         ## 附加说明

@@ -12,6 +12,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
@@ -31,7 +33,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  *
  * 形态：双鱼座精灵 → 双鱼座战将 → 双鱼座星宿。星级曲线（0~16 星，金卡另有 M / U）。
  * 技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是「星座碎片」。食神谱记在 [cookeries]；
- * 图鉴的攻速加成参与技能表的攻速计算。真爱结晶一栏留空：没有这张卡的结晶道具。售后服务：
+ * 图鉴的攻速加成参与技能表的攻速计算。真爱结晶「双鱼座结晶」（0x14900022）。售后服务：
  * 投掷物是抛物线，吃投掷增幅而不是平射（[AttackRoutes.SingleLineThrow]）；投掷物不会被反弹，
  * 不挂反弹槽。
  */
@@ -148,7 +150,13 @@ internal object PiscesElfCard : DefenseCard {
         "攻速提升10%，星座卡收集点≥30可激活",
     )
 
-    override val crystal: CardCrystal? = null
+    // 真爱结晶「双鱼座结晶」（0x14900022），「嵌入真爱谱中，可以加强双鱼座的攻击力」→ 攻击力 ×1.01~×1.5。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "双鱼座结晶",
+        image = "x14900022",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
+    )
 
     override val notes: String = ""
 

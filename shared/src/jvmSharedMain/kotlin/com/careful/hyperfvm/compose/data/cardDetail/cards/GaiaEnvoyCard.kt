@@ -5,12 +5,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
@@ -35,7 +38,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 两条（三转为不转 ×1.3）；终转沿用四转子弹数与攻击力，不另加行。技能 Lv0~Lv8 共 9 级。
  * 凭证一栏留空。分解兑换的货币是「神谕之石」，进化凭证的图是真图 x12100a00。
  * 食神谱记在 [cookeries]（怀石料理：攻击间隔减少 2 秒、冷却时间减少 2 秒、攻击力提升 10%）。
- * 附加说明记进 [notes]，眩晕记在人话解释的三转条目里。
+ * 真爱结晶「大地女神结晶」（0x14900097，四转形态「大地女神·盖亚」）。附加说明记进 [notes]，
+ * 眩晕记在人话解释的三转条目里。
  *
  * 售后服务：巨石对本行老鼠进行海陆空全方位轰炸（[AttackRoutes.BombardThrowTracking]）；
  * 拐卡名单是投掷增幅卡、香料虎、塔利亚神使，游戏内多个增幅卡同时在场时只取倍率最高的一张，
@@ -189,6 +193,15 @@ internal object GaiaEnvoyCard : DefenseCard {
     )
 
     override val collections: List<String> = emptyList()
+
+    // 真爱结晶「大地女神结晶」（0x14900097，四转形态「大地女神·盖亚」），
+    // 「嵌入真爱谱中，可以加强大地女神盖亚的攻击力」→ 攻击力 ×1.01~×1.5。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "大地女神结晶",
+        image = "x14900097",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
+    )
 
     override val notes: String = """
         ## 附加说明

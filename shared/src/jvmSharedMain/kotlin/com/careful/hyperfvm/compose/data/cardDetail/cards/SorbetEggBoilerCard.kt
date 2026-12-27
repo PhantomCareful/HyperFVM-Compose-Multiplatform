@@ -5,6 +5,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardFusion
@@ -12,6 +13,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.FusionEffect
 import com.careful.hyperfvm.compose.data.cardDetail.FusionSeries
@@ -39,8 +42,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 融合卡没有转职凭证，凭证一栏不展示。星级曲线（0~16 星）；M / U 没有数据。品阶数据：
  * 定身概率与定身时间（初级融合）、毒气伤害（深度融合）只展示；灵魂融合的附加攻击力参与
  * 「售后服务」里的攻击力计算（[FusionEffect.SoulAttack]）。技能 Lv0~Lv8 共 9 级。
- * 没有可展示的分解兑换数据，也没有结晶。食神谱记在 [cookeries]；
- * 图鉴的攻速加成参与技能表的攻速计算。
+ * 没有可展示的分解兑换数据；真爱结晶跟随第一张材料卡煮蛋器投手的「煮蛋器投手结晶」。
+ * 食神谱记在 [cookeries]；图鉴的攻速加成参与技能表的攻速计算。
  *
  * 售后服务：三种融合形态投出的都是抛物线投掷物，吃投掷增幅而不是平射
  * （[AttackRoutes.ThreeLaneThrow]；初级 / 深度为单线、灵魂融合后三行齐投，数值同构）；
@@ -177,6 +180,15 @@ internal object SorbetEggBoilerCard : DefenseCard {
     )
 
     override val collections: List<String> = emptyList()
+
+    // 真爱结晶跟随第一张材料卡煮蛋器投手（[EggBoilerThrowerCard]）的「煮蛋器投手结晶」（0x14900007），
+    // 「嵌入真爱谱中，可以加强煮蛋器投手的攻击力」→ 攻击力 ×1.01~×1.5。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "煮蛋器投手结晶",
+        image = "x14900007",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
+    )
 
     override val notes: String = ""
 

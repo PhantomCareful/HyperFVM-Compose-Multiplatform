@@ -5,12 +5,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.StatBlock
@@ -27,7 +30,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.zodiacDecompose
  *
  * 形态：奶茶猪 → 紫薯奶茶猪 → 爆弹奶茶猪。星级曲线（0~16 星），两行攻击力（对空 / 对地，
  * 对空在前）；M / U 没有数据。技能 Lv0~Lv8 共 9 级。凭证一栏留空。分解兑换的货币是
- * 「生肖宝珠」。图鉴「攻击力提升5%」记在 [collections]；没有结晶。
+ * 「生肖宝珠」。图鉴「攻击力提升5%」记在 [collections]；真爱结晶「奶茶猪结晶」（0x14900062）。
  *
  * 售后服务：对地子弹直线飞行、对空子弹全屏追踪，但拐卡名单是「无」
  * ——无论直线还是追踪都不在任何子弹类 / 名单类增幅的名单里，两行都吃不到外部倍率
@@ -138,6 +141,15 @@ internal object MilkTeaPigCard : DefenseCard {
 
     override val collections: List<String> = listOf(
         "攻击力提升5%，猪年生肖卡收集点≥48可激活",
+    )
+
+    // 真爱结晶「奶茶猪结晶」（0x14900062），「嵌入真爱谱中，可以加强奶茶猪的攻击力」→
+    // 攻击力 ×1.01~×1.5。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "奶茶猪结晶",
+        image = "x14900062",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
     )
 
     override val notes: String = ""

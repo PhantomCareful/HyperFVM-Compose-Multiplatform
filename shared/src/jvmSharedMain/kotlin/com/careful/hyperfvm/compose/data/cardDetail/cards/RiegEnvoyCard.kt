@@ -6,12 +6,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
 import com.careful.hyperfvm.compose.data.cardDetail.CardCrossRowBoost
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
@@ -33,6 +36,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * + M / U），只有「不转攻击力」「三转攻击力」两条曲线：四转 / 终转增幅前的攻击力与三转相同，
  * 所以不占星级表的新行，只在增幅攻击力里补一列「四转/终转」常驻。技能 Lv0~Lv8 共 9 级。
  * 凭证一栏留空。分解兑换的货币是「神谕之石」。食神谱记在 [cookeries]。
+ * 真爱结晶「守护神结晶」（0x14900094，四转形态「守护神·里格」）。
  *
  * 售后服务：五向子弹（[AttackRoutes.SeaStarFiveWay]），五个方向的子弹对增幅卡一视同仁：
  * 五向增幅、全能增幅对五个方向全部有效，所以不分方向。拐卡名单只有「五向增幅卡」，这是
@@ -169,6 +173,15 @@ internal object RiegEnvoyCard : DefenseCard {
     )
 
     override val collections: List<String> = emptyList()
+
+    // 真爱结晶「守护神结晶」（0x14900094，四转形态「守护神·里格」），
+    // 「嵌入真爱谱中，可以加强守护神里格的攻击力」→ 攻击力 ×1.01~×1.5。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "守护神结晶",
+        image = "x14900094",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
+    )
 
     override val notes: String = """
         ## 同类卡伤害叠加说明

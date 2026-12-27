@@ -5,6 +5,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardFusion
@@ -12,6 +13,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.FusionEffect
 import com.careful.hyperfvm.compose.data.cardDetail.FusionSeries
@@ -42,7 +45,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * （[FusionEffect.PrimarySingleAttack] / [FusionEffect.SoulSingleAttack]）按开关与滑杆叠加，
  * 直接加在唯一的「攻击力」行上；深度融合的爆炸伤害 / 爆炸周期只展示、不参与计算。
  * 技能 Lv0~Lv8 共 9 级，技能书沿用糖炒栗子那一套。融合卡没有转职凭证、分解兑换数据、
- * 食神谱、图鉴与真爱结晶。附加说明记进 [notes]。
+ * 食神谱与图鉴；真爱结晶跟随第一张材料卡糖炒栗子的「糖炒栗子结晶」。附加说明记进 [notes]。
  *
  * 售后服务：与糖炒栗子一样，栗子子弹是抛物线投掷物，吃投掷增幅而不是平射
  * （[AttackRoutes.BurnThrow]）；拐卡名单是「投手增幅卡」，挂投掷与全能两个槽位。
@@ -176,6 +179,15 @@ internal object SaucePotRoastedChestnutCard : DefenseCard {
     override val cookeries: List<CardCookery> = emptyList()
 
     override val collections: List<String> = emptyList()
+
+    // 真爱结晶跟随第一张材料卡糖炒栗子（[SugarRoastedChestnutCard]）的「糖炒栗子结晶」（0x14900136），
+    // 「嵌入真爱谱中，可以加强糖炒栗子的攻击力」→ 攻击力 ×1.01~×1.5。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "糖炒栗子结晶",
+        image = "x14900136",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
+    )
 
     override val notes: String = """
         ## 附加说明

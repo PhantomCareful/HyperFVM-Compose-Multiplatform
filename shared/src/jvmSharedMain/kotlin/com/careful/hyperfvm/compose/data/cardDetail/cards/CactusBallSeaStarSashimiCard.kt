@@ -5,6 +5,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardFusion
@@ -12,6 +13,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.FusionEffect
 import com.careful.hyperfvm.compose.data.cardDetail.FusionSeries
@@ -42,8 +45,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * （[FusionEffect.PrimarySingleAttack] / [FusionEffect.SoulSingleAttack]），
  * 按品阶滑杆与开关叠加；深度融合的溅射伤害（百分比）只展示。「两个附加总和」是初级 +
  * 灵魂手动相加的结果，界面按开关现算。技能 Lv0~Lv8 共 9 级；技能书沿用炭烧海星那一套。
- * 没有可展示的分解兑换数据，没有图鉴与真爱结晶；附加说明为空（[notes] 不写）。食神谱
- * 「海鲜大咖」攻击力提升 10%，记在 [cookeries]；人话解释里另有「无需气泡」「反弹」两条。
+ * 没有可展示的分解兑换数据，没有图鉴；真爱结晶跟随第一张材料卡炭烧海星，用「炭烧海星结晶」。
+ * 附加说明为空（[notes] 不写）。食神谱「海鲜大咖」攻击力提升 10%，记在 [cookeries]；
+ * 人话解释里另有「无需气泡」「反弹」两条。
  *
  * 售后服务：五向子弹（[AttackRoutes.SeaStarFiveWay]），五个方向对增幅卡一视同仁、不分方向；
  * 拐卡名单是「五向增幅卡」，与其它海星类卡一样挂五向 / 反弹 / 全能三个槽位。灵魂融合后 ±35.26°
@@ -174,6 +178,15 @@ internal object CactusBallSeaStarSashimiCard : DefenseCard {
     )
 
     override val collections: List<String> = emptyList()
+
+    // 真爱结晶跟随第一张材料卡炭烧海星（[CharcoalGrilledSeaStarCard]）的「炭烧海星结晶」（0x14900054），
+    // 「嵌入真爱谱中，可以加强炭烧海星的攻击力」→ 攻击力 ×1.01~×1.5。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "炭烧海星结晶",
+        image = "x14900054",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
+    )
 
     override val notes: String = ""
 

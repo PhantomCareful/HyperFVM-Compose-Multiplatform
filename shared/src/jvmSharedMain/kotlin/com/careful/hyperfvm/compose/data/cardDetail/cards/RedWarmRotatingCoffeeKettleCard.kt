@@ -5,6 +5,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardFusion
@@ -12,6 +13,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.FusionEffect
 import com.careful.hyperfvm.compose.data.cardDetail.FusionSeries
@@ -42,8 +45,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 「攻击力」上（[FusionEffect.PrimarySingleAttack] / [FusionEffect.DeepSingleAttack] /
  * [FusionEffect.SoulSingleAttack]），按品阶滑杆与三个开关叠加。「两个附加总和 / 三个附加总和」
  * 是手动相加的结果，界面按开关现算。技能 Lv0~Lv8 共 9 级；技能书沿用旋转咖啡喷壶
- * 那一套。融合卡没有转职凭证；没有真爱结晶，没有食神谱，也没有分解兑换数据。
- * 附加说明只有一轮总伤害口径，写在 [starTableWarning]。
+ * 那一套。融合卡没有转职凭证；真爱结晶跟随第一张材料卡旋转咖啡喷壶的「旋转喷壶结晶」，
+ * 没有食神谱，也没有分解兑换数据。附加说明只有一轮总伤害口径，写在 [starTableWarning]。
  *
  * 售后服务：向周边喷出攻击气体，吃喷壶增幅（[AttackRoutes.SprayLine]）。拐卡名单是「喷壶增幅卡」：
  * 魔杖蛇与塔拉萨神使之外，加速榨汁机只增幅旋转喷壶类（[rotatingSpraySlot]），另挂全能槽
@@ -166,6 +169,14 @@ internal object RedWarmRotatingCoffeeKettleCard : DefenseCard {
     override val cookeries: List<CardCookery> = emptyList()
 
     override val collections: List<String> = emptyList()
+
+    // 真爱结晶跟随第一张材料卡旋转咖啡喷壶（[RotatingCoffeeKettleCard]）的「旋转喷壶结晶」（0x14900016）。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "旋转喷壶结晶",
+        image = "x14900016",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
+    )
 
     override val notes: String = ""
 

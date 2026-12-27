@@ -5,6 +5,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardFusion
@@ -12,6 +13,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.FusionEffect
 import com.careful.hyperfvm.compose.data.cardDetail.FusionSeries
@@ -41,9 +44,10 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 品阶数据三行：燃烧伤害（初级融合）与穿透数量（灵魂融合）只展示，深度融合的附加攻击力
  * 加在唯一一行「攻击力」上（[FusionEffect.DeepSingleAttack]），这张卡没有初级段，
  * 由深度开关直接当闸门，按品阶滑杆与开关叠加。技能 Lv0~Lv8 共 9 级；技能书沿用三线酒架
- * 那一套。没有可展示的分解兑换数据，没有图鉴与真爱结晶；附加说明为空（[notes] 不写）。
- * 食神谱「葡式蛋挞」冷却时间减少 1 秒、「葡萄美酒」攻击力提升 10%、「拉菲限量版」攻速提升 3%
- * （游戏原文写 5%，与三线酒架同样按实测记 3%，20 帧 / 秒下只缩减 0.6 帧、无实际效果）。
+ * 那一套。没有可展示的分解兑换数据，没有图鉴；真爱结晶跟随第一张材料卡三线酒架的「三线酒架结晶」。
+ * 附加说明为空（[notes] 不写）。食神谱「葡式蛋挞」冷却时间减少 1 秒、「葡萄美酒」攻击力提升 10%、
+ * 「拉菲限量版」攻速提升 3%（游戏原文写 5%，与三线酒架同样按实测记 3%，20 帧 / 秒下只缩减 0.6 帧、
+ * 无实际效果）。
  *
  * 售后服务：三行子弹都沿正前方直飞（[AttackRoutes.ThreeLane]），全部吃平射增幅；
  * 子弹被反弹时吃反弹卡的附伤，与其它三线类卡一样挂平射 / 全能 / 反弹三个槽位。
@@ -168,6 +172,15 @@ internal object SubmachineThreeLineRackCard : DefenseCard {
     )
 
     override val collections: List<String> = emptyList()
+
+    // 真爱结晶跟随第一张材料卡三线酒架（[TripleLineRackCard]）的「三线酒架结晶」（0x14900005），
+    // 「嵌入真爱谱中，可以加强三线酒架的攻击力」→ 攻击力 ×1.01~×1.5。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "三线酒架结晶",
+        image = "x14900005",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
+    )
 
     override val notes: String = ""
 

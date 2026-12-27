@@ -5,12 +5,15 @@ import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DecomposeEntry
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.RelatedCard
@@ -32,8 +35,9 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * 是四转起附带的那一发子弹，归入 [StatKind.Other] 只进星级表展示，不参与增幅计算
  * （与冥神哈迪斯的蓝子弹同口径）。技能 Lv0~Lv8 共 9 级。分解兑换用金卡模板：本体 4 形态 + 4
  * 本技能书 + 三 / 四 / 终转凭证各 3 张 + 进化凭证；进化凭证的图是占位符 `card_data_x`。
- * 食神谱与图鉴记在 [cookeries] / [collections]；没有真爱结晶记录。附加说明记进 [notes]；
- * 定身记在人话解释的三转条目里。定身时点的说法自相矛盾（一处写「一转后」，
+ * 食神谱与图鉴记在 [cookeries] / [collections]；真爱结晶「天神结晶」（0x14900044，四转形态
+ * 「天神·宙斯」）。附加说明记进 [notes]；定身记在人话解释的三转条目里。
+ * 定身时点的说法自相矛盾（一处写「一转后」，
  * 三转形态的能力与附加说明都写「三转后」），按三转记录。
  *
  * 售后服务：全屏跟踪闪电，索敌单个目标、3×3 群体伤害、可对空
@@ -185,6 +189,15 @@ internal object ZeusEnvoyCard : DefenseCard {
 
     override val collections: List<String> = listOf(
         "攻击力提升5%，金卡收集点≥180可激活",
+    )
+
+    // 真爱结晶「天神结晶」（0x14900044，四转形态「天神·宙斯」），
+    // 「嵌入真爱谱中，可以加强天神的攻击力」→ 攻击力 ×1.01~×1.5。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "天神结晶",
+        image = "x14900044",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
     )
 
     override val notes: String = """

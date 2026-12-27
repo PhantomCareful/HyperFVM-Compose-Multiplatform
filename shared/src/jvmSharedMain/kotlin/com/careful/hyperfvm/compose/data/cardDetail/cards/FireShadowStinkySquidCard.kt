@@ -5,6 +5,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.AmplifierSlot
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoute
 import com.careful.hyperfvm.compose.data.cardDetail.AttackRoutes
 import com.careful.hyperfvm.compose.data.cardDetail.CardCookery
+import com.careful.hyperfvm.compose.data.cardDetail.CardCrystal
 import com.careful.hyperfvm.compose.data.cardDetail.CardDecompose
 import com.careful.hyperfvm.compose.data.cardDetail.CardForm
 import com.careful.hyperfvm.compose.data.cardDetail.CardFusion
@@ -12,6 +13,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardProfile
 import com.careful.hyperfvm.compose.data.cardDetail.CardSkill
 import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.cardDetail.CardTrait
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalKind
+import com.careful.hyperfvm.compose.data.cardDetail.CrystalValues
 import com.careful.hyperfvm.compose.data.cardDetail.DefenseCard
 import com.careful.hyperfvm.compose.data.cardDetail.FusionEffect
 import com.careful.hyperfvm.compose.data.cardDetail.FusionSeries
@@ -42,8 +45,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.universalSlot
  * （[FusionEffect.PrimarySingleAttack] / [FusionEffect.DeepSingleAttack] /
  * [FusionEffect.SoulSingleAttack]），按品阶滑杆与三个开关叠加。「两个附加总和 / 三个附加总和」
  * 是手动相加的结果，界面按开关现算。技能 Lv0~Lv8 共 9 级；技能书沿用怪味鱿鱼那一套。
- * 融合卡没有转职凭证；没有真爱结晶。食神谱「奇境下午茶」攻击力提升15%。过火说明与反弹小节记进
- * [notes]。
+ * 融合卡没有转职凭证；真爱结晶跟随第一张材料卡怪味鱿鱼的「怪味鱿鱼结晶」。食神谱「奇境下午茶」
+ * 攻击力提升15%。过火说明与反弹小节记进 [notes]。
  *
  * 售后服务：子弹向 0°、±30°、±60°、±90°、±135°、180° 十个方向射出，
  * 拐卡名单是「平射增幅卡 + 五向增幅卡」：本体的五向名单（[eightDirectionFiveWaySlot]：
@@ -172,6 +175,15 @@ internal object FireShadowStinkySquidCard : DefenseCard {
     )
 
     override val collections: List<String> = emptyList()
+
+    // 真爱结晶跟随第一张材料卡怪味鱿鱼（[StinkySquidCard]）的「怪味鱿鱼结晶」（0x14900113），
+    // 「嵌入真爱谱中，可以加强怪味鱿鱼的攻击力」→ 攻击力 ×1.01~×1.5。
+    override val crystal: CardCrystal = CardCrystal(
+        name = "怪味鱿鱼结晶",
+        image = "x14900113",
+        kind = CrystalKind.Attack,
+        values = CrystalValues.Attack,
+    )
 
     override val notes: String = """
         ## 过火说明
