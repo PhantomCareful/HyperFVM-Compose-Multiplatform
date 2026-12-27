@@ -72,10 +72,13 @@ import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityState
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.data.rechargeActivity.foodContestCardNames
 import com.careful.hyperfvm.compose.data.rechargeActivity.foodContestExchanges
+import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.platform.AppEnv
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.Toaster
+import com.careful.hyperfvm.compose.screen.cardCatalog.CardDetailComingSoonHint
+import com.careful.hyperfvm.compose.screen.cardCatalog.detailRoute
 import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImageCard
 import com.careful.hyperfvm.compose.screen.holidayDeals.EntryCardNaturalWidth
 import com.careful.hyperfvm.compose.screen.holidayDeals.ExchangeEntryCard
@@ -144,7 +147,8 @@ private const val CalendarNoteKey = "添加到系统日历"
  *
  * 各卡按数据里带回来的字段自由组合：时间概览卡、返场卡片名单、版本不足提示、
  * 米鼠的图预览卡、场次列表（长按加日程）与底部链接按钮（外链或站内阅读的
- * B 站图文动态）。美食悬赏的弹层不用图：直接把内容直达的声望奖励档位铺进来
+ * B 站图文动态）。返场卡片名单里的防御卡可点进对应的数据详情页（压栈后弹层随主界面
+ * 一起被盖住，返回仍在原处）；美食悬赏的弹层不用图：直接把内容直达的声望奖励档位铺进来
  * （[DashboardSheet.popularityRewards]）。需要时也可以只放一个站内入口按钮
  * （[DashboardSheet.entry]），不在弹层里重复内容直达已有的时间与图片。
  *
@@ -180,6 +184,7 @@ internal fun DashboardDetailSheet(
     onOpenImage: (DataImageViewerState) -> Unit,
     onLink: (DashboardLink) -> Unit,
     onOpenRoute: (String) -> Unit,
+    onOpenCard: (Route.CardDetail) -> Unit,
     resizeAnimated: Boolean = true,
 ) {
     if (sheet == null) return
@@ -271,6 +276,7 @@ internal fun DashboardDetailSheet(
                 onOpenImage = onOpenImage,
                 onLink = onLink,
                 onOpenRoute = onOpenRoute,
+                onOpenCard = onOpenCard,
             )
         }
     }
@@ -303,6 +309,7 @@ private fun DashboardDetailContent(
     onOpenImage: (DataImageViewerState) -> Unit,
     onLink: (DashboardLink) -> Unit,
     onOpenRoute: (String) -> Unit,
+    onOpenCard: (Route.CardDetail) -> Unit,
 ) {
     val env = LocalAppEnv.current
     val toaster = LocalToaster.current
@@ -485,7 +492,7 @@ private fun DashboardDetailContent(
                 item(key = "cards-title") { SheetSectionTitle(sectionTitle) }
             }
             items(items = sheetCards, key = { "card/$it" }) { name ->
-                DashboardCardRow(name)
+                DashboardCardRow(name, onOpenCard = onOpenCard)
             }
         }
 
@@ -866,17 +873,33 @@ private fun DashboardTimeFullCard(line: DashboardTimeLine) {
 }
 
 /**
- * 名单里的一张防御卡：与防御卡目录页共用 [DefenseCardRow]，
+ * 名单里的一张防御卡：与防御卡目录页共用 [DefenseCardRow]，点整行进对应的数据详情页；
  * 目录里查不到时退回一行同名文字卡，至少让名单完整可读。
+ *
+ * 详情数据还没迁移的卡（`detailRoute` 返回 null）与目录页一样只弹「开发中」提示。
+ * 弹层在 NavDisplay 之外，一镜到底源不能挂在弹层里，这次跳转不挂源、miuix 自动退回
+ * 默认转场；从返场名单进详情页也不带目录翻页标记（与食神谱、相关卡片一致）。
  */
 @Composable
-private fun DashboardCardRow(name: String) {
+private fun DashboardCardRow(
+    name: String,
+    onOpenCard: (Route.CardDetail) -> Unit,
+) {
+    val toaster = LocalToaster.current
     val card = remember(name) { CardCatalog.cardNamed(name) }
     if (card != null) {
+        val route = remember(card) { card.detailRoute(fromCatalog = false) }
         DefenseCardRow(
             card = card,
             modifier = Modifier.padding(bottom = SheetCardBottomPadding),
             colors = CardDefaults.defaultColors(color = sheetCardColor()),
+            onClick = {
+                if (route != null) {
+                    onOpenCard(route)
+                } else {
+                    toaster.show(CardDetailComingSoonHint)
+                }
+            },
         )
     } else {
         SheetCard {

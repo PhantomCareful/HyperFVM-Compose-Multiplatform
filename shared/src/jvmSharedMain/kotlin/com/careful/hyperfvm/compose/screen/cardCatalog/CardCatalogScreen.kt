@@ -103,18 +103,20 @@ private val SectionTitleMargin = PaddingValues(horizontal = 16.dp, vertical = 8.
 /** 目录卡片之间的竖向间距。 */
 private val CardSpacing = 10.dp
 
-/** 点击未登记详情页的卡时弹出的提示。 */
-private const val CardDetailComingSoonHint = "开发中，敬请期待"
+/** 点击未登记详情页的卡时弹出的提示（目录页与仪表盘返场名单共用）。 */
+internal const val CardDetailComingSoonHint = "开发中，敬请期待"
 
 /**
  * 这张卡详情页的目标路由；未登记在 [CardLibrary] 的卡返回 null（点击只弹「开发中」）。
  *
  * 目录列表与搜索结果都靠它决定挂不挂「一镜到底」的起点：
  * 没有详情页的卡不跳转，挂了源反而会在提示弹出时多折一层空转场。
+ * [fromCatalog] 为 true 时详情页提供按目录顺序的上一张 / 下一张翻页；
+ * 仪表盘返场名单这类其它入口传 false，与食神谱、相关卡片保持一致。
  */
-private fun DefenseCard.detailRoute(): Route.CardDetail? {
+internal fun DefenseCard.detailRoute(fromCatalog: Boolean = true): Route.CardDetail? {
     val image = forms.first().image
-    return if (CardLibrary.cardOf(image) != null) Route.CardDetail(image, fromCatalog = true) else null
+    return if (CardLibrary.cardOf(image) != null) Route.CardDetail(image, fromCatalog = fromCatalog) else null
 }
 
 /**

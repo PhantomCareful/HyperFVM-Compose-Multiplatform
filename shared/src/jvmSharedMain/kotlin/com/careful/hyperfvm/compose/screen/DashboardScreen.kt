@@ -657,6 +657,9 @@ fun DashboardScreen(outerPadding: PaddingValues) {
             onOpenRoute = { routeId ->
                 Route.fromId(routeId)?.let { navigator.push(it) }
             },
+            // 返场卡片名单里点防御卡：直接进对应数据详情页；弹层不收起，
+            // 压栈后随主界面一起被盖住，返回后仍在原处。
+            onOpenCard = { route -> navigator.push(route) },
         )
 
         // 欢乐扭蛋的活动弹层：入口是队列里的欢乐扭蛋卡。
