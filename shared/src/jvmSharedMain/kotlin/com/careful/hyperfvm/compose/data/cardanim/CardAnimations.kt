@@ -79,6 +79,12 @@ internal class CardAnimation(
     val canvasWidth: Int,
     val canvasHeight: Int,
     val boxes: List<FrameBox>,
+    /**
+     * 根角色时间轴上的帧标签（帧号已换算成从本动画第 0 帧起的下标，只保留落在本次渲染
+     * 区间内的）。导出静态海报帧时按「待机 / 攻击 / …爆炸」等标签挑代表帧（见
+     * [selectPosterFrame]）；防御卡与旧格式缓存没有该信息，为空。
+     */
+    val labels: List<Pair<Int, String>> = emptyList(),
 ) {
     val frameCount: Int get() = boxes.size
 }
@@ -171,10 +177,14 @@ internal object CardAnimations {
     private const val SwfUrlPrefix = "https://cdn-qq-ms.123u.com/cdn.qq.123u.com/resource/"
 
     /**
-     * 子弹动图的 id 前缀：`shot:<SWF 裸十六进制 id>:<SymbolClass 根角色名>`。
+     * 子弹动图的 id 前缀：`shot:<SWF 裸十六进制 id>:<SymbolClass 根角色名>`，
+     * 需要只播放根角色时间轴上其中一段时额外追加 `#<起始帧标签>[~<结束帧标签>]`
+     * （如 `shot:0xF00001:AvatarSuperExplosivesShotMovie#路径1~路径2`：从「路径1」所在帧起、
+     * 到「路径2」所在帧前止，不给结束标签则播到片尾）。
      *
      * 子弹 SWF 里塞着几十个 `...ShotMovie` 角色，同一份 SWF 的不同星级子弹也并存其中，
-     * 要按角色名指定根；前缀与防御卡形态 id（纯十六进制）区分开，缓存目录也随之分开。
+     * 要按角色名指定根；前缀与防御卡形态 id（纯十六进制）区分开，缓存目录也随之分开，
+     * 同一角色的不同帧区间各自占一份缓存。
      */
     private const val ShotIdPrefix = "shot:"
 
@@ -183,6 +193,24 @@ internal object CardAnimations {
      * 即每 twip 输出 0.2 px（防御卡仍走 [TargetOutputDimPx] 的目标尺寸启发式，不受此限）。
      */
     private const val ShotOutputPxPerTwip = 0.2f
+
+    /** 帧标签：形态稳定展示段（超级武器器灵的「待机」）。 */
+    private const val PosterStandbyLabel = "待机"
+
+    /** 帧标签：登场 / 召唤前缀段，画面只是光效或远景小形态，不能当海报帧。 */
+    private val PosterPrefixLabels = setOf("出现", "出生", "待机")
+
+    /** 帧标签后缀：投掷物的爆炸段（爆破专家按 4 条投掷路径切出的卡片）。 */
+    private const val PosterBlastLabelSuffix = "爆炸"
+
+    /**
+     * 待机段最大画面占到全片最大画面的这个比例以上，才认为待机就是正常大小的展示形态；
+     * 否则待机只是远景 / 小形态，改挑后续「攻击 / 施法 / 射击」等主段落里画面最大的一帧。
+     */
+    private const val PosterStandbyMinAreaRatio = 0.5f
+
+    /** 子弹动图缓存目录名前缀（[formDirName] 把 `shot:` 的冒号换成了下划线）。 */
+    private const val ShotCacheDirPrefix = "shot_"
 
     private val SafeDirName = Regex("[A-Za-z0-9_.-]+")
 
@@ -359,25 +387,125 @@ internal object CardAnimations {
     }
 
     /**
-     * 确保动图可用并取第一帧作为静态海报帧，供导出长图这类不能播放动画的场景使用。
+     * 确保动图可用并挑一张代表帧作为静态海报帧，供导出长图这类不能播放动画的场景使用。
+     *
+     * 取哪一帧交给 [selectPosterFrame]：超级武器的器灵与子弹动画多带「出现」「出生」等召唤/
+     * 等待前缀，第 0 帧往往只是登场光效或远景小形态，会改取待机段、后续主段落或爆炸段里
+     * 画面最大的一帧；没有这类标签的动画（普通武器子弹、防御卡）仍取第 0 帧。
      *
      * 与 [ensureAndAwait] 共用同一张在途任务表：页面正在加载或已就绪时直接复用。
-     * 动图不可用、首帧为空或取帧失败时返回 null，由调用方留空白。
+     * 动图不可用、该帧为空或取帧失败时返回 null，由调用方留空白。
      */
     suspend fun loadPoster(env: AppEnv, formId: String): CardAnimPoster? {
         val id = formId.trim()
         if (id.isEmpty()) return null
         if (!ensureAndAwait(env, id)) return null
         val animation = (stateFlowInternal(id).value as? CardAnimState.Ready)?.animation ?: return null
-        val box = animation.boxes.firstOrNull() ?: return null
-        if (box.isEmpty) return null
-        val bitmap = loadFrame(animation, index = 0) ?: return null
+        var index = selectPosterFrame(animation.frameCount, animation.boxes, animation.labels)
+        var box = animation.boxes.getOrNull(index) ?: FrameBox.Empty
+        if (box.isEmpty) {
+            // 标签指到了空帧（理论上不会）：退回第 0 帧的既有行为
+            index = 0
+            box = animation.boxes.firstOrNull() ?: return null
+            if (box.isEmpty) return null
+        }
+        val bitmap = loadFrame(animation, index) ?: return null
         return CardAnimPoster(
             animation = animation,
-            frameIndex = 0,
+            frameIndex = index,
             frameBox = box,
             bitmap = bitmap,
         )
+    }
+
+    private class PosterSegment(val label: String, val start: Int, val end: Int)
+
+    /**
+     * 为静态导出挑选动画的代表帧（[loadPoster] 用）。
+     *
+     * 普通动图从第 0 帧就是完整画面；超级武器的器灵与子弹动画不同，时间轴上带「出现」「出生」
+     * 等召唤 / 等待前缀，第 0 帧往往只是登场光效或还没成形的远景，看不到需要的形象。按帧标签选帧：
+     * 1. 有「待机」段且整段动画不只是待机循环时：待机是形态的稳定展示段——画面占到全片最大画面
+     *    的一半以上（[PosterStandbyMinAreaRatio]）就取待机段中点；若待机只是远景小形态
+     *    （如爆破专家、许愿精灵），改取「攻击 / 施法 / 射击」等后续主段落里画面最大的一帧。
+     * 2. 没有「待机」但有「…爆炸」段（爆破专家按 4 条投掷路径切出的卡片）：取爆炸段里画面最大
+     *    的一帧，而不是切片起点近乎空白的首帧。
+     * 3. 其余情况（「开始」「动画」等普通子弹、整段待机循环、无标签动画）保持第 0 帧。
+     *
+     * 画面大小用每帧可见像素裁剪框（[FrameBox]）的面积近似。
+     */
+    internal fun selectPosterFrame(
+        frameCount: Int,
+        boxes: List<FrameBox>,
+        labels: List<Pair<Int, String>>,
+    ): Int {
+        if (frameCount <= 0) return 0
+        val sorted = labels.filter { it.first in 0 until frameCount }.sortedBy { it.first }
+        if (sorted.isEmpty()) return 0
+        val areas = FloatArray(frameCount) { index ->
+            val box = boxes.getOrNull(index) ?: return@FloatArray 0f
+            if (box.isEmpty) 0f else (box.right - box.left) * (box.bottom - box.top)
+        }
+        val maxArea = areas.maxOrNull() ?: 0f
+        if (maxArea <= 0f) return 0
+        val segments = ArrayList<PosterSegment>(sorted.size)
+        for (i in sorted.indices) {
+            val start = sorted[i].first
+            val end = sorted.getOrNull(i + 1)?.first ?: frameCount
+            if (end > start) segments.add(PosterSegment(sorted[i].second, start, end))
+        }
+        if (segments.isEmpty()) return 0
+
+        fun peakIn(ranges: List<PosterSegment>): Int {
+            var best = -1
+            var bestArea = 0f
+            for (segment in ranges) {
+                for (frame in segment.start until segment.end) {
+                    if (areas[frame] > bestArea) {
+                        bestArea = areas[frame]
+                        best = frame
+                    }
+                }
+            }
+            return best
+        }
+
+        fun middleNonEmpty(segment: PosterSegment): Int {
+            val middle = (segment.start + segment.end) / 2
+            if (areas[middle] > 0f) return middle
+            val span = maxOf(middle - segment.start, segment.end - 1 - middle)
+            for (offset in 1..span) {
+                val left = middle - offset
+                if (left >= segment.start && areas[left] > 0f) return left
+                val right = middle + offset
+                if (right < segment.end && areas[right] > 0f) return right
+            }
+            return middle
+        }
+
+        // 1. 待机段：整段只有待机（纯待机循环动画）时第 0 帧本来就是待机画面，保持原样
+        val standby = segments.firstOrNull { it.label == PosterStandbyLabel }
+        if (standby != null) {
+            val standbyOnly = segments.size == 1 && standby.start == 0 && standby.end == frameCount
+            if (!standbyOnly) {
+                val standbyPeak = (standby.start until standby.end).maxOf { areas[it] }
+                if (standbyPeak >= maxArea * PosterStandbyMinAreaRatio) return middleNonEmpty(standby)
+                val main = segments.filter { it.label !in PosterPrefixLabels }
+                val best = peakIn(main)
+                if (best >= 0) return best
+                return middleNonEmpty(standby)
+            }
+        }
+
+        // 2. 「…爆炸」段：爆破专家的每张卡取爆炸段里画面最大的一帧
+        val blast = segments.filter { it.label.endsWith(PosterBlastLabelSuffix) }
+        if (blast.isNotEmpty()) {
+            val best = peakIn(blast)
+            if (best >= 0) return best
+        }
+
+        // 3. 其余动画保持第 0 帧
+        return 0
     }
 
     /**
@@ -529,13 +657,31 @@ internal object CardAnimations {
 
     /**
      * 把 SWF id 与 SymbolClass 根角色名拼成子弹动图 id（格式见 [ShotIdPrefix]）。
-     * [swfId] 可带 `0x` 前缀，[rootSymbol] 为简单类名或全名。
+     * [swfId] 可带 `0x` 前缀，[rootSymbol] 为简单类名或全名；
+     * [frameStartLabel] / [frameEndLabel] 是根角色时间轴上的帧标签，用于只播放其中一段
+     * （[frameStartLabel] 为 null 时忽略 [frameEndLabel]，播放整段）。
      */
-    internal fun shotFormId(swfId: String, rootSymbol: String): String =
-        ShotIdPrefix + swfId.trim() + ":" + rootSymbol.trim()
+    internal fun shotFormId(
+        swfId: String,
+        rootSymbol: String,
+        frameStartLabel: String? = null,
+        frameEndLabel: String? = null,
+    ): String {
+        val base = ShotIdPrefix + swfId.trim() + ":" + rootSymbol.trim()
+        val start = frameStartLabel?.trim()?.takeIf { it.isNotEmpty() } ?: return base
+        val end = frameEndLabel?.trim()?.takeIf { it.isNotEmpty() }
+        return if (end != null) "$base#$start~$end" else "$base#$start"
+    }
 
-    /** 子弹动图 id 的解析结果：SWF 裸十六进制 id 与按名选中的根角色。 */
-    private class ShotSpec(val swfHexId: String, val rootSymbol: String)
+    /** 子弹动图 id 的解析结果：SWF 裸十六进制 id、按名选中的根角色与可选的帧标签区间。 */
+    private class ShotSpec(
+        val swfHexId: String,
+        val rootSymbol: String,
+        /** 起始帧标签（含该标签所在帧）；null 表示从根角色第一帧开始。 */
+        val frameStartLabel: String? = null,
+        /** 结束帧标签（不含该标签所在帧）；null 表示播到根角色片尾。 */
+        val frameEndLabel: String? = null,
+    )
 
     private fun shotSpec(formId: String): ShotSpec? {
         val trimmed = formId.trim()
@@ -544,9 +690,41 @@ internal object CardAnimations {
         val separator = rest.indexOf(':')
         if (separator <= 0 || separator >= rest.length - 1) return null
         val swfHex = swfHexId(rest.substring(0, separator)) ?: return null
-        val symbol = rest.substring(separator + 1).trim()
-        if (symbol.isEmpty() || symbol.any { it == ':' || it.isWhitespace() }) return null
-        return ShotSpec(swfHex, symbol)
+        val body = rest.substring(separator + 1)
+        val hash = body.indexOf('#')
+        val symbol = (if (hash >= 0) body.substring(0, hash) else body).trim()
+        if (symbol.isEmpty() || symbol.any { it == ':' || it == '#' || it.isWhitespace() }) return null
+        if (hash < 0) return ShotSpec(swfHex, symbol)
+        val rangeText = body.substring(hash + 1)
+        val tilde = rangeText.indexOf('~')
+        val startLabel = (if (tilde >= 0) rangeText.substring(0, tilde) else rangeText).trim()
+        val endLabel = if (tilde >= 0) rangeText.substring(tilde + 1).trim() else null
+        if (!isFrameLabelText(startLabel)) return null
+        if (endLabel != null && !isFrameLabelText(endLabel)) return null
+        return ShotSpec(swfHex, symbol, startLabel, endLabel)
+    }
+
+    /** 帧标签文本：非空且不含与 id 编码冲突的分隔符（`:` / `#` / `~`）与空白。 */
+    private fun isFrameLabelText(label: String): Boolean =
+        label.isNotEmpty() && label.none { it == ':' || it == '#' || it == '~' || it.isWhitespace() }
+
+    /** 子弹动图实际要渲染的根时间轴帧区间 [firstFrame, endExclusive)。 */
+    private class ShotClip(val firstFrame: Int, val endExclusive: Int)
+
+    /**
+     * 解析子弹动图的帧区间：未指定帧标签时取整段 [0, frameCount)；标签按根角色时间轴的
+     * 帧标签定位（起始标签含其所在帧，结束标签不含其所在帧），标签不存在或区间为空返回 null。
+     */
+    private fun resolveShotClip(movie: SwfMovie, shot: ShotSpec?): ShotClip? {
+        val total = movie.frameCount
+        val startLabel = shot?.frameStartLabel ?: return ShotClip(0, total)
+        val labels = movie.root?.labels ?: return null
+        val first = labels.firstOrNull { it.second == startLabel }?.first ?: return null
+        val endExclusive = shot.frameEndLabel?.let { endLabel ->
+            labels.firstOrNull { it.second == endLabel }?.first ?: return null
+        } ?: total
+        if (first !in 0 until total || endExclusive !in (first + 1)..total) return null
+        return ShotClip(first, endExclusive)
     }
 
     /** 形态 id → CDN 上的 SWF 地址；id 里的十六进制字母统一转大写。 */
@@ -644,6 +822,7 @@ internal object CardAnimations {
                 features = rendered.features,
                 appliedFixes = RenderFix.Current,
                 boxes = rendered.boxes,
+                labels = rendered.labels,
             )
             withContext(Dispatchers.IO) { writeDiskState(rootDir, state) }
             committed = true
@@ -670,16 +849,29 @@ internal object CardAnimations {
     ): RenderedFrames? {
         // 子弹按 SymbolClass 指定根角色解析，防御卡按后缀打分自动挑根
         val movie = SwfParser.parse(source, rootClassName = shot?.rootSymbol)
-        val frameCount = movie.frameCount
+        if (movie.frameCount !in 1..MaxFrameCount) return null
+        // 子弹可按帧标签只取一段（如爆破专家的 4 条投掷路径共用一条 128 帧时间轴），
+        // 输出帧与缓存只覆盖这一段，画布包围盒也只按本段统计
+        val clip = resolveShotClip(movie, shot) ?: return null
+        val frameCount = clip.endExclusive - clip.firstFrame
         if (frameCount !in 1..MaxFrameCount) return null
+        // 子弹动图保留本次渲染区间内的帧标签（换算成 clip 内相对帧号），导出海报帧时按标签挑代表帧；
+        // 防御卡不导静态海报帧，不存标签
+        val clipLabels = if (shot != null) {
+            movie.root?.labels.orEmpty()
+                .filter { it.first in clip.firstFrame until clip.endExclusive }
+                .map { (frame, label) -> (frame - clip.firstFrame) to label }
+        } else {
+            emptyList()
+        }
         val renderer = SwfMovieRenderer(movie)
         val features = swfRenderFixes(movie)
         val frameRate = movie.frameRate.takeIf { it.isFinite() && it in MinFrameRate..MaxFrameRate }
             ?: DefaultFrameRate
 
-        // 1. 全局统一变换：以整段动画所有帧的几何包围盒（含描边、滤镜外扩）为基准，
+        // 1. 全局统一变换：以本段动画所有帧的几何包围盒（含描边、滤镜外扩）为基准，
         // 取对所有帧都相同的缩放与原点，保证帧与帧之间逐像素对齐、不发生错位。
-        val scene = renderer.computeSceneBounds() ?: return null
+        val scene = renderer.computeSceneBounds(clip.firstFrame, clip.endExclusive) ?: return null
         if (!scene.width.isFinite() || !scene.height.isFinite() || scene.width <= 0f || scene.height <= 0f) return null
         val sceneArea = scene.width.toDouble() * scene.height.toDouble()
         if (!sceneArea.isFinite() || sceneArea <= 0.0) return null
@@ -726,7 +918,7 @@ internal object CardAnimations {
             val pixels = IntArray(width * height)
             for (frame in 0 until frameCount) {
                 currentCoroutineContext().ensureActive()
-                renderer.renderFrameInto(frame, width, height, base, bitmap, pixels)
+                renderer.renderFrameInto(clip.firstFrame + frame, width, height, base, bitmap, pixels)
                 crops[frame] = cropAndWriteFrame(pixels, width, height, frame, framesDir)
             }
         } else {
@@ -744,7 +936,7 @@ internal object CardAnimations {
                                 val frame = nextFrame.getAndIncrement()
                                 if (frame >= frameCount) break
                                 currentCoroutineContext().ensureActive()
-                                workerRenderer.renderFrameInto(frame, width, height, base, bitmap, pixels)
+                                workerRenderer.renderFrameInto(clip.firstFrame + frame, width, height, base, bitmap, pixels)
                                 crops[frame] = cropAndWriteFrame(pixels, width, height, frame, framesDir)
                             }
                         },
@@ -784,7 +976,7 @@ internal object CardAnimations {
                 ),
             )
         }
-        return RenderedFrames(frameRate, unionWidth, unionHeight, features, boxes)
+        return RenderedFrames(frameRate, unionWidth, unionHeight, features, boxes, clipLabels)
     }
 
     private fun fitsOutputCanvas(width: Int, height: Int): Boolean =
@@ -869,6 +1061,10 @@ internal object CardAnimations {
         /** 读自 schema 6 的旧缓存：确认不受新修复影响后可升级成当前格式。 */
         val legacySchema: Boolean = false,
         val boxes: List<FrameBox>,
+        /** clip 内帧标签（帧号相对 clip 起点）；旧缓存没有该字段，读出来为空。 */
+        val labels: List<Pair<Int, String>> = emptyList(),
+        /** 读出的 state 是否来自带标签字段的新格式（写盘时总为 true，读盘时旧缓存为 false）。 */
+        val hasLabels: Boolean = false,
     ) {
         fun toAnimation(formId: String, rootDir: File): CardAnimation = CardAnimation(
             formId = formId,
@@ -879,6 +1075,7 @@ internal object CardAnimations {
             canvasWidth = canvasWidth,
             canvasHeight = canvasHeight,
             boxes = boxes,
+            labels = labels,
         )
     }
 
@@ -888,6 +1085,7 @@ internal object CardAnimations {
         val canvasHeight: Int,
         val features: Int,
         val boxes: List<FrameBox>,
+        val labels: List<Pair<Int, String>>,
     )
 
     private fun formDirName(formId: String): String = formId.lowercase().map { ch ->
@@ -936,6 +1134,13 @@ internal object CardAnimations {
                 data.writeFloat(box.top)
                 data.writeFloat(box.right)
                 data.writeFloat(box.bottom)
+            }
+            // 帧标签追加在 boxes 之后：旧版本读到 boxes 为止看不到这段，新版本按剩余字节判断有无
+            data.writeBoolean(true)
+            data.writeInt(state.labels.size)
+            for ((frame, label) in state.labels) {
+                data.writeInt(frame)
+                data.writeUTF(label)
             }
         }
         rootDir.mkdirs()
@@ -1020,6 +1225,25 @@ internal object CardAnimations {
                     }
                     boxes.add(box)
                 }
+                // boxes 之后是否有帧标签字段：旧缓存没有这段，读不到时按空处理
+                val hasLabels = data.available() > 0 && data.readBoolean()
+                val labels: List<Pair<Int, String>> = if (hasLabels) {
+                    val count = data.readInt()
+                    if (count !in 0..frameCount * 4) return null
+                    ArrayList<Pair<Int, String>>(count).also { list ->
+                        repeat(count) {
+                            val frame = data.readInt()
+                            val label = data.readUTF()
+                            if (frame !in 0 until frameCount) return null
+                            list.add(frame to label)
+                        }
+                    }
+                } else {
+                    emptyList()
+                }
+                // 旧 shot 缓存（武器外显动图）没有帧标签：返回 null 让该目录重建一次补上标签，
+                // 导出海报帧才能按「待机 / …爆炸」等标签挑帧；防御卡的旧缓存照旧沿用
+                if (!hasLabels && rootDir.name.startsWith(ShotCacheDirPrefix)) return null
                 val framesDir = File(File(rootDir, versionDirName), FramesDirName)
                 if (!framesDir.isDirectory) return null
                 for (index in 0 until frameCount) {
@@ -1037,6 +1261,8 @@ internal object CardAnimations {
                     appliedFixes = appliedFixes,
                     legacySchema = schema != StateSchema,
                     boxes = boxes,
+                    labels = labels,
+                    hasLabels = hasLabels,
                 )
             }
         } catch (_: Exception) {

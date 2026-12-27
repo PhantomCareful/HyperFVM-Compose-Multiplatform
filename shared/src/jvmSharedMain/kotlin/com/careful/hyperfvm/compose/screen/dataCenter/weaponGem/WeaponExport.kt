@@ -39,6 +39,7 @@ import com.careful.hyperfvm.compose.data.catalog.CatalogRepository
 import com.careful.hyperfvm.compose.data.datapack.PackImages
 import com.careful.hyperfvm.compose.data.settings.AppSettings
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
+import com.careful.hyperfvm.compose.data.weaponGem.WeaponAnimSection
 import com.careful.hyperfvm.compose.data.weaponGem.WeaponAppearance
 import com.careful.hyperfvm.compose.data.weaponGem.WeaponAppearanceData
 import com.careful.hyperfvm.compose.data.weaponGem.WeaponDetail
@@ -155,9 +156,12 @@ internal fun WeaponExportContent(
 /**
  * 导出图下方的「变身外观」与动态图各节：横跨整张导出图宽度，
  * 与页面宽屏布局同一套网格（[naturalGridLayout]），外观卡按 300dp、动态图卡按 180dp 自然宽铺开；
+ * 标了 [WeaponAnimSection.wide] 的分节（横向很长的子弹动画）卡宽按双倍算 372dp、画面框高 240dp，
+ * 页面窄屏下占满整行的同一张卡在这里每行按导出宽度铺多列。
  * 卡数（3 / 6 / 5 张等）撑不满整行，统一走 [ExportCenteredGrid] 每行居中，不左对齐。
- * 动态图是动图，静态导出固定用 [CardAnimPoster] 的第一帧代替循环播放（多层样式的每一层各取一张，
- * 再由 [WeaponAnimStyleFrame] 按舞台叠加）；个别图没取到海报帧时卡内留空。
+ * 动态图是动图，静态导出用 [CardAnimPoster] 的代表帧代替循环播放（超级武器的器灵 / 子弹动画
+ * 按帧标签跳过「出现 / 出生」等召唤前缀，取待机或攻击 / 爆炸段的画面，普通子弹仍取第 0 帧；
+ * 多层样式的每一层各取一张，再由 [WeaponAnimStyleFrame] 按舞台叠加）；个别图没取到海报帧时卡内留空。
  */
 @Composable
 private fun WeaponExportAppearanceSections(
@@ -177,6 +181,14 @@ private fun WeaponExportAppearanceSections(
         naturalGridLayout(
             availableWidth = canvasWidth,
             cardWidth = AnimCardNaturalWidth,
+            spacing = GridSpacing,
+            minGutter = GridSpacing,
+        )
+    }
+    val animWideLayout = remember(canvasWidth) {
+        naturalGridLayout(
+            availableWidth = canvasWidth,
+            cardWidth = AnimWideCardNaturalWidth,
             spacing = GridSpacing,
             minGutter = GridSpacing,
         )
@@ -204,16 +216,19 @@ private fun WeaponExportAppearanceSections(
             }
         }
         appearance.sections.forEachIndexed { index, section ->
+            val sectionWide = section.wide
+            // 宽卡分节按 372dp 自然宽铺列，其余节按 180dp。
+            val sectionLayout = if (sectionWide) animWideLayout else animLayout
             LineSectionTitle(
                 text = section.title,
-                horizontalPadding = animLayout.sideGutter,
+                horizontalPadding = sectionLayout.sideGutter,
                 verticalPadding = AppearanceTitleVerticalPadding,
             )
             ExportCenteredGrid(
                 itemCount = section.styles.size,
-                columns = animLayout.columns,
-                cardWidth = AnimCardNaturalWidth,
-                sideGutter = animLayout.sideGutter,
+                columns = sectionLayout.columns,
+                cardWidth = if (sectionWide) AnimWideCardNaturalWidth else AnimCardNaturalWidth,
+                sideGutter = sectionLayout.sideGutter,
                 modifier = if (index != lastSectionIndex) {
                     Modifier.padding(bottom = AppearanceSectionGap)
                 } else {
@@ -221,8 +236,8 @@ private fun WeaponExportAppearanceSections(
                 },
             ) { styleIndex, cellModifier ->
                 val style = section.styles[styleIndex]
-                WeaponAnimCard(label = style.label, modifier = cellModifier) {
-                    WeaponAnimStyleFrame(style = style) { layer, frameModifier ->
+                WeaponAnimCard(label = style.label, modifier = cellModifier, wide = sectionWide) {
+                    WeaponAnimStyleFrame(style = style, wide = sectionWide) { layer, frameModifier ->
                         AnimatedCardPoster(
                             poster = animPosters[layer.animationId],
                             modifier = frameModifier,
@@ -603,8 +618,9 @@ private suspend fun warmUpWeaponExportImages(detail: WeaponDetail) {
 /**
  * 预热导出图「外观&子弹」版块：
  * - 变身外观的套装图先确保落盘并解码进 [CatalogImages]，离屏首帧才能同步取到图；
- * - 动态图（含叠加样式的每一层）静态导出固定取第一帧作海报（[CardAnimations.loadPoster]），
- *   返回「动图 id → 海报帧」；单张失败只是卡内留空，不阻断整张导出图。
+ * - 动态图（含叠加样式的每一层）静态导出用 [CardAnimations.loadPoster] 挑代表帧作海报
+ *   （按帧标签跳过召唤 / 等待前缀，见 [CardAnimations.selectPosterFrame]），返回「动图 id → 海报帧」；
+ *   单张失败只是卡内留空，不阻断整张导出图。
  */
 private suspend fun warmUpWeaponExportAppearance(
     env: AppEnv,

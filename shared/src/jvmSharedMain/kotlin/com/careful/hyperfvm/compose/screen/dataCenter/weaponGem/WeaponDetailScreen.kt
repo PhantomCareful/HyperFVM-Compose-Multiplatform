@@ -182,7 +182,7 @@ private fun WeaponDetailTab.bottomBarItem(): AppBottomBarItem = when (this) {
  * 单把武器的数据详情页。
  *
  * 布局参照防御卡详情页：顶栏固定小标题，底栏切成「基本资料」与「各种数据」两版块，
- * 收录了外显数据的武器（四把主武器与诸神之盾 / 主宰之盾 / 荆棘玫瑰 / 国王披萨盾）再补一个「外观&子弹」版块。
+ * 收录了外显数据的武器（四把主武器、四把副武器与七把超级武器）再补一个「外观&子弹」版块。
  * 内容从静态的 [WeaponGemData] 按武器图 id 取，目录页点卡时只把这张图传进来；
  * 还没收录详情的武器显示一句居中提示。
  *
@@ -199,7 +199,7 @@ private fun WeaponDetailTab.bottomBarItem(): AppBottomBarItem = when (this) {
 @Composable
 internal fun WeaponDetailScreen(image: String, onBack: () -> Unit) {
     val detail = remember(image) { WeaponGemData.detailOf(image) }
-    // 外显数据目前收录了四把主武器与四把副武器（见 WeaponAppearanceData）；没有时底栏不加第三项，翻页也停在两项。
+    // 外显数据收录了四把主武器、四把副武器与七把超级武器（见 WeaponAppearanceData）；没有时底栏不加第三项，翻页也停在两项。
     val appearance = remember(image) { WeaponAppearanceData.appearanceOf(image) }
     val tabs = remember(appearance) {
         if (appearance != null) BaseWeaponDetailTabs + WeaponDetailTab.Appearance else BaseWeaponDetailTabs

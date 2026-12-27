@@ -33,8 +33,27 @@ package com.careful.hyperfvm.compose.data.weaponGem
  *     「阵法外观」玫瑰之护 / 玫瑰之心各 0-8 / 9-14 / 15 + 狡诈伪装 0-8 / 9-13 / 14-15
  *     （走 0x040001.swf 的 ThornRoseShield 特效符号）；
  *   - 国王披萨盾（x14a20200）：「阵法外观」泡椒宝石 0-14 星 3×3、15 星 5×5（走 0x030001.swf）。
+ * - 超级武器的数据表只给外显档位字母（A/B/C…）没写对应符号，同样从游戏 AS（a_3927 的
+ *   超级武器分支与 getLampGodAttackAppearanceByGemLev）与特效 SWF 里找出来；同画面的档位（如
+ *   冥王战镰无宝石与 0-11 同为 OneShot）也按数据表逐档拆卡：
+ *   - 影子猫拐杖（x14e01430）：影子宝石控制「器灵外观」4 档（无宝石 / 0-5 / 6-9 / 10）与子弹 2 档
+ *     （无宝石 / 0-10），走 0xF00001.swf 的 ShadowMeow*AvatarMovie 与 AvatarSuperShadowMeow*ShotMovie；
+ *   - 10 周年许愿精灵（x14e01530）：不分档，走 0xF00001.swf 的 SecretWishAvatarMovie 与
+ *     AvatarSuperSecretWishShotMovie（精灵宝石只加眩晕 / 火苗，不切动画）；
+ *   - 爆破专家（x14e01630）：器灵固定 ExplosivesOutsideAvaterMovie；子弹位置由爆破宝石分 4 条路径，
+ *     共用 0xF00001.swf 的 AvatarSuperExplosivesShotMovie 一条 128 帧时间轴（每段 32 帧），
+ *     按帧标签「路径N ~ 路径N+1」切片展示；
+ *   - 16 周年蛋糕礼炮（x14e01830，0x040001.swf）：器灵固定 CakeSaluteAppearanceMovie；子弹样式
+ *     礼炮宝石无宝石 / 0-10 / 11-14 / 15 四档，走 AvatarSuperCakeSalute*ShotMovie；
+ *   - 死神镰刀（x14e00730，0xF00001.swf）：死神意志同一档同时切幻影与镰刀子弹，拆「器灵外观」
+ *     「子弹样式」两节各 6 档（无宝石 / 0-5 / 6-9 / 10-11 / 12-13 / 14-15）；
+ *   - 冥王战镰（x14e00930，0xF00001.swf）：亡灵强袭控制「器灵外观」3 档（无宝石与 0-11 / 12-13 / 14-15）
+ *     与子弹 5 档（无宝石、0-5、9 / 6-8 / 10-11 / 12-13 / 14-15），亡灵裁决不切外观；
+ *   - 阿拉丁神灯（x14e01730）：器灵合并灯神原力（0xF00001.swf）与灯神涅槃（0x040001.swf，
+ *     装备时优先）各 0-8 / 9-14 / 15，无宝石同原力 0-8 单独一张卡；子弹样式灯神迷雾 5 档（0xF00001.swf）；
+ *     灯神召唤的「子弹轨迹」只改起点 / 轨迹 / 发数，无独立动画，未收录。
  *
- * 目前收录了这八把武器（四把主武器 + 四把副武器）的外显，其余武器不显示「外观&子弹」版块。
+ * 目前收录了这十五把武器（四把主武器 + 四把副武器 + 七把超级武器）的外显，其余武器不显示「外观&子弹」版块。
  */
 internal object WeaponAppearanceData {
 
@@ -534,6 +553,426 @@ internal object WeaponAppearanceData {
         ),
     )
 
+    /**
+     * 影子猫拐杖（x14e01430，0xF00001.swf）：影子宝石（344199953）控制「器灵外观」与子弹：
+     * - 器灵外观：无宝石 / 0-5 / 6-9 / 10 依次对应 ShadowMeow First / Second / Third / FourthAvatarMovie；
+     * - 子弹样式：无宝石走 OneShotMovie，装备影子宝石（0-10）走 TwoShotMovie。
+     */
+    private val ShadowMeowSections: List<WeaponAnimSection> = listOf(
+        WeaponAnimSection(
+            title = "器灵外观",
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = "无宝石",
+                    swfId = "0xF00001",
+                    rootSymbol = "ShadowMeowFirstAvatarMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("影子宝石", 0, 5),
+                    swfId = "0xF00001",
+                    rootSymbol = "ShadowMeowSecondAvatarMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("影子宝石", 6, 9),
+                    swfId = "0xF00001",
+                    rootSymbol = "ShadowMeowThirdAvatarMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("影子宝石", 10, 10),
+                    swfId = "0xF00001",
+                    rootSymbol = "ShadowMeowFourthAvatarMovie",
+                ),
+            ),
+        ),
+        WeaponAnimSection(
+            title = "子弹样式",
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = "无宝石",
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperShadowMeowOneShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("影子宝石", 0, 10),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperShadowMeowTwoShotMovie",
+                ),
+            ),
+        ),
+    )
+
+    /**
+     * 10 周年许愿精灵（x14e01530，0xF00001.swf）：数据表没写外观分档，游戏里精灵与子弹都只有
+     * 一种样式（精灵宝石只影响眩晕概率与火苗单值，不切动画）：器灵 SecretWishAvatarMovie（许愿精灵）、
+     * 子弹 AvatarSuperSecretWishShotMovie（穿透魔法；动画横向很长，分节标 wide 用双倍宽、双倍高的大卡展示）。
+     */
+    private val SecretWishSections: List<WeaponAnimSection> = listOf(
+        WeaponAnimSection(
+            title = "器灵外观",
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = "许愿精灵",
+                    swfId = "0xF00001",
+                    rootSymbol = "SecretWishAvatarMovie",
+                ),
+            ),
+        ),
+        WeaponAnimSection(
+            title = "子弹样式",
+            wide = true,
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = "穿透魔法",
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperSecretWishShotMovie",
+                ),
+            ),
+        ),
+    )
+
+    /**
+     * 爆破专家（x14e01630，0xF00001.swf）：
+     * - 器灵外观不分档，固定为 ExplosivesOutsideAvaterMovie（武器说明里的暴力兔子）；
+     * - 子弹位置由爆破宝石（344203537）控制：无宝石与 0-2 走路径1、3-9 走路径2、10-14 走路径3、
+     *   15 走路径4。四条路径共用 AvatarSuperExplosivesShotMovie 一条 128 帧时间轴（每段 32 帧 =
+     *   投掷 + 爆炸，标签「路径1」～「路径4爆炸」），按帧标签区间切片：路径1~路径2 / 路径2~路径3 /
+     *   路径3~路径4 / 路径4~片尾。每段都是横向长动画，分节标 wide 用双倍宽、双倍高的大卡展示。
+     */
+    private val ExplosivesSections: List<WeaponAnimSection> = listOf(
+        WeaponAnimSection(
+            title = "器灵外观",
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = "暴力兔子",
+                    swfId = "0xF00001",
+                    rootSymbol = "ExplosivesOutsideAvaterMovie",
+                ),
+            ),
+        ),
+        WeaponAnimSection(
+            title = "子弹位置",
+            wide = true,
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = "无宝石",
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperExplosivesShotMovie",
+                    frameStartLabel = "路径1",
+                    frameEndLabel = "路径2",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("爆破宝石", 0, 2),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperExplosivesShotMovie",
+                    frameStartLabel = "路径1",
+                    frameEndLabel = "路径2",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("爆破宝石", 3, 9),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperExplosivesShotMovie",
+                    frameStartLabel = "路径2",
+                    frameEndLabel = "路径3",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("爆破宝石", 10, 14),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperExplosivesShotMovie",
+                    frameStartLabel = "路径3",
+                    frameEndLabel = "路径4",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("爆破宝石", 15, 15),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperExplosivesShotMovie",
+                    frameStartLabel = "路径4",
+                ),
+            ),
+        ),
+    )
+
+    /**
+     * 16 周年蛋糕礼炮（x14e01830，0x040001.swf）：
+     * - 器灵外观不分档，固定为 CakeSaluteAppearanceMovie（武器说明里的蛋糕天使）；
+     * - 子弹样式由礼炮宝石（344209169）控制（无宝石与 0-10 / 11-14 / 15 四档），依次走
+     *   AvatarSuperCakeSalute / Blue / Gold / Red ShotMovie。
+     */
+    private val CakeSaluteSections: List<WeaponAnimSection> = listOf(
+        WeaponAnimSection(
+            title = "器灵外观",
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = "蛋糕天使",
+                    swfId = "0x040001",
+                    rootSymbol = "CakeSaluteAppearanceMovie",
+                ),
+            ),
+        ),
+        WeaponAnimSection(
+            title = "子弹样式",
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = "无宝石",
+                    swfId = "0x040001",
+                    rootSymbol = "AvatarSuperCakeSaluteShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("礼炮宝石", 0, 10),
+                    swfId = "0x040001",
+                    rootSymbol = "AvatarSuperCakeSaluteBlueShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("礼炮宝石", 11, 14),
+                    swfId = "0x040001",
+                    rootSymbol = "AvatarSuperCakeSaluteGoldShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("礼炮宝石", 15, 15),
+                    swfId = "0x040001",
+                    rootSymbol = "AvatarSuperCakeSaluteRedShotMovie",
+                ),
+            ),
+        ),
+    )
+
+    /**
+     * 死神镰刀（x14e00730，0xF00001.swf）：数据表「外观&子弹」行由死神意志（344138000）控制，
+     * 同一档位同时切换幻影器灵与镰刀子弹两套符号，共 6 档（无宝石 / 0-5 / 6-9 / 10-11 / 12-13 / 14-15）：
+     * - 器灵外观：未装备（无宝石）走 AvatarSuperDeathGodShotMovie，其余依次走 AvatarSuperDeathGod One..FiveShotMovie；
+     * - 子弹样式：无宝石走 AvatarSuperDeathScytheShotMovie，其余依次走 AvatarSuperDeathScythe One..FiveShotMovie。
+     */
+    private val DeathGodScytheSections: List<WeaponAnimSection> = listOf(
+        WeaponAnimSection(
+            title = "器灵外观",
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = "无宝石",
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathGodShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("死神意志", 0, 5),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathGodOneShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("死神意志", 6, 9),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathGodTwoShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("死神意志", 10, 11),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathGodThreeShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("死神意志", 12, 13),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathGodFourShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("死神意志", 14, 15),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathGodFiveShotMovie",
+                ),
+            ),
+        ),
+        WeaponAnimSection(
+            title = "子弹样式",
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = "无宝石",
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathScytheShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("死神意志", 0, 5),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathScytheOneShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("死神意志", 6, 9),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathScytheTwoShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("死神意志", 10, 11),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathScytheThreeShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("死神意志", 12, 13),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathScytheFourShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("死神意志", 14, 15),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathScytheFiveShotMovie",
+                ),
+            ),
+        ),
+    )
+
+    /**
+     * 冥王战镰（x14e00930，0xF00001.swf）：亡灵强袭（344129553）控制「器灵外观」与子弹的两套符号，
+     * 亡灵裁决只影响溅射伤害、不切外观：
+     * - 器灵外观：无宝石与 0-11 走 AvatarSuperDogDeathGodOneShotMovie（符号内部再按等级切 state，
+     *   不换符号），12-13 走 Two，14-15 走 Three；
+     * - 子弹样式：无宝石、0-5、9 走 AvatarSuperDeathBulletOneShotMovie，6-8 走 Two，10-11 走 Three，
+     *   12-13 走 Four，14-15 走 Five。
+     */
+    private val PlutoScytheSections: List<WeaponAnimSection> = listOf(
+        WeaponAnimSection(
+            title = "器灵外观",
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = "无宝石",
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDogDeathGodOneShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("亡灵强袭", 0, 11),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDogDeathGodOneShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("亡灵强袭", 12, 13),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDogDeathGodTwoShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("亡灵强袭", 14, 15),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDogDeathGodThreeShotMovie",
+                ),
+            ),
+        ),
+        WeaponAnimSection(
+            title = "子弹样式",
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = "无宝石",
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathBulletOneShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("亡灵强袭", 0, 5),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathBulletOneShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("亡灵强袭", 6, 8),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathBulletTwoShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("亡灵强袭", 9, 9),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathBulletOneShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("亡灵强袭", 10, 11),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathBulletThreeShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("亡灵强袭", 12, 13),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathBulletFourShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("亡灵强袭", 14, 15),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperDeathBulletFiveShotMovie",
+                ),
+            ),
+        ),
+    )
+
+    /**
+     * 阿拉丁神灯（x14e01730）：
+     * - 器灵外观（灯神涅槃优先于灯神原力，见 getLampGodAttackAppearanceByGemLev）：都未装备走 0xF00001.swf
+     *   的 LampGodOneAppearanceMovie（同灯神原力 0-8）；装备灯神原力（344204817）按 0-8 / 9-14 / 15 走
+     *   0xF00001.swf 的 LampGod One / Two / ThreedAppearanceMovie；装备灯神涅槃（344208401）按同样三档走
+     *   0x040001.swf 的 LampGod Four / Five / SixAppearanceMovie（Threed 是 SWF 里的原拼写）；
+     * - 子弹样式由灯神迷雾（344205585，0xF00001.swf）控制：无宝石与 0-5 / 6-10 / 11-14 / 15 依次走
+     *   AvatarSuperLampGod One..FiveShotMovie；
+     * - 灯神召唤的「子弹轨迹」只改起点 / 轨迹 / 发数，没有对应动画符号，未收录。
+     */
+    private val AladdinLampSections: List<WeaponAnimSection> = listOf(
+        WeaponAnimSection(
+            title = "器灵外观",
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = "无宝石",
+                    swfId = "0xF00001",
+                    rootSymbol = "LampGodOneAppearanceMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("灯神原力", 0, 8),
+                    swfId = "0xF00001",
+                    rootSymbol = "LampGodOneAppearanceMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("灯神原力", 9, 14),
+                    swfId = "0xF00001",
+                    rootSymbol = "LampGodTwoAppearanceMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("灯神原力", 15, 15),
+                    swfId = "0xF00001",
+                    rootSymbol = "LampGodThreedAppearanceMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("灯神涅槃", 0, 8),
+                    swfId = "0x040001",
+                    rootSymbol = "LampGodFourAppearanceMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("灯神涅槃", 9, 14),
+                    swfId = "0x040001",
+                    rootSymbol = "LampGodFiveAppearanceMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("灯神涅槃", 15, 15),
+                    swfId = "0x040001",
+                    rootSymbol = "LampGodSixAppearanceMovie",
+                ),
+            ),
+        ),
+        WeaponAnimSection(
+            title = "子弹样式",
+            styles = listOf(
+                WeaponAnimStyle(
+                    label = "无宝石",
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperLampGodOneShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("灯神迷雾", 0, 5),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperLampGodTwoShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("灯神迷雾", 6, 10),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperLampGodThreeShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("灯神迷雾", 11, 14),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperLampGodFourShotMovie",
+                ),
+                WeaponAnimStyle(
+                    label = gemStyleLabel("灯神迷雾", 15, 15),
+                    swfId = "0xF00001",
+                    rootSymbol = "AvatarSuperLampGodFiveShotMovie",
+                ),
+            ),
+        ),
+    )
+
     private val appearances: Map<String, WeaponAppearance> = mapOf(
         "x14120300" to WeaponAppearance(
             sets = ShadowAppearanceSets,
@@ -555,6 +994,13 @@ internal object WeaponAppearanceData {
         "x14a10900" to WeaponAppearance(sections = MasterShieldSections),
         "x14a20200" to WeaponAppearance(sections = KingPizzaShieldSections),
         "x14a20400" to WeaponAppearance(sections = ThornRoseSections),
+        "x14e00730" to WeaponAppearance(sections = DeathGodScytheSections),
+        "x14e00930" to WeaponAppearance(sections = PlutoScytheSections),
+        "x14e01430" to WeaponAppearance(sections = ShadowMeowSections),
+        "x14e01530" to WeaponAppearance(sections = SecretWishSections),
+        "x14e01630" to WeaponAppearance(sections = ExplosivesSections),
+        "x14e01730" to WeaponAppearance(sections = AladdinLampSections),
+        "x14e01830" to WeaponAppearance(sections = CakeSaluteSections),
     )
 
     /** 按武器图 id 找外显；没有外显数据的武器返回 null。 */

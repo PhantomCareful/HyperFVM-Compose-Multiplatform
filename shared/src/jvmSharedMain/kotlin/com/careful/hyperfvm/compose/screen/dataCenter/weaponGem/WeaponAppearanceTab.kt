@@ -74,6 +74,13 @@ internal val AppearanceCardNaturalWidth = 300.dp
  */
 internal val AnimCardNaturalWidth = 180.dp
 
+/**
+ * 宽卡分节（[com.careful.hyperfvm.compose.data.weaponGem.WeaponAnimSection.wide]）的卡片自然宽度：
+ * 两个普通动图卡 + 中间间距（2 × 180dp + 12dp = 372dp）。窄屏两列网格下每行只放一张，
+ * 正好等价于占满一整行的两张普通卡；画面框高度同时按两倍取（见 [WeaponAnimWideSize]）。
+ */
+internal val AnimWideCardNaturalWidth = AnimCardNaturalWidth * 2 + GridSpacing
+
 /** 卡片圆角，与婚礼页的预览卡一致。 */
 private val CardCornerRadius = 16.dp
 
@@ -93,17 +100,28 @@ internal val AppearanceSectionGap = 12.dp
 internal val WeaponAnimSize = 120.dp
 
 /**
- * 「外观&子弹」版块（四把主武器与诸神之盾 / 主宰之盾 / 荆棘玫瑰 / 国王披萨盾有数据，其余武器不显示）。
+ * 宽卡分节（[com.careful.hyperfvm.compose.data.weaponGem.WeaponAnimSection.wide]）的画面框高度：
+ * 普通卡片的两倍（120dp → 240dp）。这些长动画的画面宽高比都在 1.7 以下，如果仍按 120dp 高 Fit，
+ * 画面会被高度卡住、两侧白留一半；高度跟着翻倍后画面才能在「整卡宽 × 240dp」的大框里真正放大。
+ */
+internal val WeaponAnimWideSize = WeaponAnimSize * 2
+
+/**
+ * 「外观&子弹」版块（四把主武器、四把副武器与七把超级武器有数据，其余武器不显示）。
  *
  * 自上而下分节，分节标题都是带两侧细线的 [LineSectionTitle]：
  * 1. 「--变身外观--」：每行两张卡（宽屏按自然宽度多列，卡宽 300dp），卡上方写
  *    「魔影圣衣（0-5）」这类 SmallTitle（单星档写作「天神之影（15）」）；卡内左右并排男女两套外观，
  *    布局与婚礼页的套装卡一致。副武器没有变身外观，这一节不出现。
- * 2. 动态图各组（主武器的「子弹样式」、诸神之盾与主宰之盾的「光球样式 / 阵法外观」、
- *    荆棘玫瑰的「子弹模型 / 阵法外观」、国王披萨盾的「阵法外观」等）：与变身外观同一套网格结构，
+ * 2. 动态图各组（主武器的「子弹样式」、超级武器的「器灵外观 / 子弹样式 / 子弹位置」、
+ *    诸神之盾与主宰之盾的「光球样式 / 阵法外观」、荆棘玫瑰的「子弹模型 / 阵法外观」、
+ *    国王披萨盾的「阵法外观」等）：与变身外观同一套网格结构，
  *    每张卡上方写样式名（允许 `\n` 两行，如诸神之盾的「集齐前3个宝石 / 且总等级为0-23」），
  *    卡内居中展示 120dp 见方的动态图，多层样式（诸神之盾光球 = 底环 + 顶光）在框内按舞台叠加；
- *    手机竖屏每行两张，宽屏按自然宽度动态多列。
+ *    手机竖屏每行两张，宽屏按自然宽度动态多列。标了 `wide` 的分节（横向很长的子弹动画，如
+ *    10 周年许愿精灵的「子弹样式」与爆破专家的「子弹位置」）卡片按大卡展示：宽为普通卡的两倍、
+ *    画面框高也翻倍到 240dp，手机竖屏每行一张占满整行，宽屏按 372dp 自然宽多列，卡内画面在
+ *    整卡宽 × 240dp 的大框里 Fit，画面比普通卡大 1.6~2.7 倍。
  */
 @Composable
 internal fun WeaponAppearanceTab(appearance: WeaponAppearance, padding: PaddingValues) {
@@ -130,10 +148,23 @@ internal fun WeaponAppearanceTab(appearance: WeaponAppearance, padding: PaddingV
         } else {
             null
         }
+        val animWideLayout = if (wide) {
+            naturalGridLayout(
+                availableWidth = maxWidth,
+                cardWidth = AnimWideCardNaturalWidth,
+                spacing = GridSpacing,
+                minGutter = GridSpacing,
+            )
+        } else {
+            null
+        }
         val appearanceColumns = appearanceLayout?.columns ?: PortraitColumns
         val appearanceGutter = appearanceLayout?.sideGutter ?: GridSpacing
         val animColumns = animLayout?.columns ?: PortraitColumns
         val animGutter = animLayout?.sideGutter ?: GridSpacing
+        // 宽卡分节在手机竖屏固定每行一张；宽屏按 372dp 自然宽现算列数（偶数列时与普通节同宽）。
+        val animWideColumns = animWideLayout?.columns ?: 1
+        val animWideGutter = animWideLayout?.sideGutter ?: GridSpacing
         // 最后一节不再加底部间距：列表自身的 contentPadding 已经留了底部空白。
         val lastSectionIndex = appearance.sections.lastIndex
         LazyColumn(
@@ -162,18 +193,22 @@ internal fun WeaponAppearanceTab(appearance: WeaponAppearance, padding: PaddingV
                 }
             }
             appearance.sections.forEachIndexed { index, section ->
+                val sectionWide = section.wide
+                val sectionColumns = if (sectionWide) animWideColumns else animColumns
+                val sectionGutter = if (sectionWide) animWideGutter else animGutter
                 item(key = "sectionTitle-$index") {
                     LineSectionTitle(
                         text = section.title,
-                        horizontalPadding = animGutter,
+                        horizontalPadding = sectionGutter,
                         verticalPadding = AppearanceTitleVerticalPadding,
                     )
                 }
                 item(key = "sectionGrid-$index") {
                     WeaponAnimGrid(
                         styles = section.styles,
-                        columns = animColumns,
-                        sideGutter = animGutter,
+                        columns = sectionColumns,
+                        sideGutter = sectionGutter,
+                        wide = sectionWide,
                         modifier = if (index != lastSectionIndex) {
                             Modifier.padding(bottom = AppearanceSectionGap)
                         } else {
@@ -309,10 +344,11 @@ private fun WeaponAnimGrid(
     styles: List<WeaponAnimStyle>,
     columns: Int,
     sideGutter: Dp,
+    wide: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     CellGrid(itemCount = styles.size, columns = columns, sideGutter = sideGutter, modifier = modifier) { index, cellModifier ->
-        WeaponAnimCell(style = styles[index], modifier = cellModifier)
+        WeaponAnimCell(style = styles[index], wide = wide, modifier = cellModifier)
     }
 }
 
@@ -327,14 +363,15 @@ private fun CellTitle(text: String) {
     }
 }
 
-/** 一种动态图样式：标题在卡片外居中，卡片内固定 120dp 高的方框里居中放动图。 */
+/** 一种动态图样式：标题在卡片外居中，卡片内 120dp 高的方框里居中放动图（宽卡分节为 240dp 高的大框）。 */
 @Composable
 private fun WeaponAnimCell(
     style: WeaponAnimStyle,
+    wide: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    WeaponAnimCard(label = style.label, modifier = modifier) {
-        WeaponAnimStyleFrame(style = style) { layer, frameModifier ->
+    WeaponAnimCard(label = style.label, modifier = modifier, wide = wide) {
+        WeaponAnimStyleFrame(style = style, wide = wide) { layer, frameModifier ->
             AnimatedCardImage(
                 formId = layer.animationId,
                 modifier = frameModifier,
@@ -346,13 +383,17 @@ private fun WeaponAnimCell(
 }
 
 /**
- * 动态图卡外壳：上方居中标题（SmallTitle）+ 下方圆角卡，卡内是固定 120dp 高的方框，内容居中摆放。
+ * 动态图卡外壳：上方居中标题（SmallTitle）+ 下方圆角卡，卡内是 120dp 高的方框，内容居中摆放。
+ * [wide] 为 true 时用于 [com.careful.hyperfvm.compose.data.weaponGem.WeaponAnimSection.wide] 分节：
+ * 卡片宽度是普通卡的两倍、画面框高度也翻倍到 240dp（见 [WeaponAnimWideSize]），
+ * 方框变成「整卡宽 × 240dp」的大框，Fit 后的画面随框一起放大。
  * 页面在框里放 [AnimatedCardImage] 循环播放，导出图改放静态海报帧，卡片尺寸两边一致。
  */
 @Composable
 internal fun WeaponAnimCard(
     label: String,
     modifier: Modifier = Modifier,
+    wide: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Column(modifier = modifier) {
@@ -368,10 +409,10 @@ internal fun WeaponAnimCard(
             onClick = {},
         ) {
             Box(
-                // 固定按 120dp 占高：单层样式按 sizeScale 只缩动图，叠加样式按舞台比例占满方框。
+                // 普通卡按 120dp 占高、宽卡分节按两倍（240dp）：单层样式按 sizeScale 只缩动图，叠加样式按舞台比例占满方框。
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(WeaponAnimSize),
+                    .height(if (wide) WeaponAnimWideSize else WeaponAnimSize),
                 contentAlignment = Alignment.Center,
                 content = content,
             )
@@ -381,13 +422,16 @@ internal fun WeaponAnimCard(
 
 /**
  * 一张动态图卡片里的画面：单层样式按 [WeaponAnimStyle.sizeScale] 在 120dp 方框内居中展示
- * （让个别占比偏大的档位只缩动图、卡片尺寸不变），叠加样式铺满整框交给 [WeaponOverlayStage]。
+ * （让个别占比偏大的档位只缩动图、卡片尺寸不变）；[wide] 为 true（宽卡分节）时方框改为
+ * 撑满卡片内容宽、高扩到 240dp × sizeScale（整卡宽 × 普通卡两倍高），画面随大框 Fit 居中放大。
+ * 叠加样式铺满整框交给 [WeaponOverlayStage]。
  * 页面与导出图共用，只换渲染方式：[content] 收到每一层的 [WeaponAnimLayer] 与应占的矩形修饰
  * （由调用方按层的 `animationId` 取动图，并按 `additive` 决定是否加色混合）。
  */
 @Composable
 internal fun WeaponAnimStyleFrame(
     style: WeaponAnimStyle,
+    wide: Boolean = false,
     content: @Composable (layer: WeaponAnimLayer, modifier: Modifier) -> Unit,
 ) {
     if (style.isOverlay) {
@@ -395,7 +439,14 @@ internal fun WeaponAnimStyleFrame(
             content(layer, modifier)
         }
     } else {
-        content(style.layers.first(), Modifier.size(WeaponAnimSize * style.sizeScale))
+        val frameModifier = if (wide) {
+            Modifier
+                .fillMaxWidth()
+                .height(WeaponAnimWideSize * style.sizeScale)
+        } else {
+            Modifier.size(WeaponAnimSize * style.sizeScale)
+        }
+        content(style.layers.first(), frameModifier)
     }
 }
 

@@ -89,15 +89,21 @@ internal class SwfMovieRenderer(private val movie: SwfMovie) {
     }
 
     /**
-     * 全部帧中所有可见形状在根坐标系（未应用基础矩阵）下的包围盒，单位 twips。
+     * 可见形状在根坐标系（未应用基础矩阵）下的包围盒，单位 twips。
+     *
+     * 默认统计全部帧；给定 [firstFrame] / [endFrameExclusive] 时只统计该帧区间（含首不含尾，
+     * 帧号是根精灵时间轴的绝对帧下标），用于把多段长动画按标签区间切片时只按本段取画布。
      * 用于估算离屏画布尺寸；包含描边扩展与外层变换，偏保守。
      */
-    fun computeSceneBounds(): SwfRect? {
+    fun computeSceneBounds(firstFrame: Int = 0, endFrameExclusive: Int = Int.MAX_VALUE): SwfRect? {
         val root = movie.root ?: return null
         val frames = snapshotsFor(root)
         if (frames.isEmpty()) return null
+        val start = firstFrame.coerceIn(0, frames.size)
+        val end = endFrameExclusive.coerceIn(start, frames.size)
+        if (end <= start) return null
         val acc = BoundsAccumulator()
-        for (frame in frames.indices) accumulateFrameBounds(frames[frame], frame, acc)
+        for (frame in start until end) accumulateFrameBounds(frames[frame], frame, acc)
         return acc.result()
     }
 

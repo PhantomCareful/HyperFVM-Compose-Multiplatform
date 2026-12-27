@@ -1,6 +1,7 @@
 package com.careful.hyperfvm.compose.data.cardanim
 
 import java.io.ByteArrayOutputStream
+import java.nio.charset.Charset
 import java.util.zip.Inflater
 
 /**
@@ -651,13 +652,34 @@ internal object SwfParser {
                 43 -> if (t.len >= 1) {
                     var e = t.off
                     while (e < t.end && body[e] != 0.toByte()) e++
-                    if (e > t.off) labels.add(frames.size to String(body, t.off, e - t.off, Charsets.UTF_8))
+                    if (e > t.off) {
+                        labels.add(frames.size to repairGarbledLabel(String(body, t.off, e - t.off, Charsets.UTF_8)))
+                    }
                 }
             }
         }
         if (current.isNotEmpty()) frames.add(current)
         if (frames.isEmpty()) frames.add(emptyList())
         return SwfSprite(id, frames, labels)
+    }
+
+    /**
+     * 修正个别 SWF 里被二次编码的帧标签：原始 GBK 中文标签先被错当成 UTF-8 解成乱码、又以
+     * UTF-8 存回（如死神镰刀 `AvatarSuperDeathGodShotMovie` 的「出现 / 待机 / 攻击」变成
+     * 「鍑虹幇 / 寰呮満 / 鏀诲嚮」），导致按标签选段、挑导出海报帧时匹配不上。
+     * 把乱码按 GBK 编回字节再按 UTF-8 解码即可还原原文；正常标签经这趟往返解不出文本，
+     * 原样返回。个别正常标签（如星杖的「炸」）的 GBK 字节恰好也是合法 UTF-8，会解成
+     * 亚美尼亚字母之类的异种字符，所以还原结果必须全部是常用的中文汉字或 ASCII 可打印
+     * 字符才采信。
+     */
+    private fun repairGarbledLabel(label: String): String {
+        if (label.all { it.code < 0x80 } || label.any { it == '\uFFFD' }) return label
+        val gbk = runCatching { Charset.forName("GBK") }.getOrNull() ?: return label
+        val bytes = runCatching { label.toByteArray(gbk) }.getOrNull() ?: return label
+        val restored = String(bytes, Charsets.UTF_8)
+        if (restored.isEmpty() || restored == label || restored.any { it == '\uFFFD' }) return label
+        if (restored.any { it !in '\u4E00'..'\u9FFF' && it.code !in 0x20..0x7E }) return label
+        return restored
     }
 
     private fun parsePlace(body: ByteArray, tag: TagRef): SwfPlaceOp {

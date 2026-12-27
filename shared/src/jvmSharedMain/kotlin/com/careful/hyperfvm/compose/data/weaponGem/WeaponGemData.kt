@@ -1,17 +1,19 @@
 package com.careful.hyperfvm.compose.data.weaponGem
 
 /**
- * 武器宝石全能数据库的目录数据：主武器 24 把 / 副武器 12 把 / 超级武器 14 把，共 50 把；其中 36 把有详情数据。
+ * 武器宝石全能数据库的目录数据：主武器 24 把 / 副武器 12 把 / 超级武器 14 把，共 50 把；其中 50 把有详情数据。
  *
  * 名字、描述与图片 id 都是游戏内口径，取自 `card_desc.xml` 中类型为主武器 / 副武器 /
  * 超级武器的条目（数据表里的叫法可能与游戏内不一致，以这里为准）；只收录三个数据表里
  * 有的武器，没上线的废案已剔除；图片 id 与数据包里的图片文件一一对应（武器为图床 0x24 高清档，宝石为 0x14 低清档）。
- * 详情数据来自数据表，目前收录主武器表的全部 24 把与副武器表的全部 12 把：
+ * 详情数据来自数据表，目前收录主武器表的全部 24 把、副武器表的全部 12 把与超级武器表的全部 14 把：
  * 主武器通用分组 7 把 + 专属分组 17 把，6 颗通用宝石对所有主武器共用且数据一致，
  * 海神镖枪与海神镖枪-7周年版共用同一张表、各有自己的攻击力与描述，变身外观暂不收录；
  * 副武器通用宝石分组（小圆饼盾牌）1 把 + 专属分组 9 组 11 把（流血宝石 / 守护宝石各对应两把盾牌），
  * 生产 / 体力 / 反伤 3 颗通用宝石按游戏配置只作用于 9 把副武器，
- * 诸神之盾 / 主宰之盾 / 荆棘玫瑰只镶各自的专属宝石。
+ * 诸神之盾 / 主宰之盾 / 荆棘玫瑰只镶各自的专属宝石；
+ * 超级武器 13 个分组 14 把（(加强)榴弹炮 / (加强)散弹炮各两把共用一张表，加强散弹炮为废稿剔除），
+ * 强力 / 疾风宝石对所有超级武器通用，器灵外观 / 子弹样式 / 外观&子弹 / 子弹轨迹等外观占位行照常保留。
  * 由 `tool/weapon_gem_gen.py` 生成，勿手改。
  */
 internal object WeaponGemData {
@@ -302,6 +304,7 @@ internal object WeaponGemData {
         addAll(detailsPart5())
         addAll(detailsPart6())
         addAll(detailsPart7())
+        addAll(detailsPart8())
     }
 
     private fun detailsPart1(): List<WeaponDetail> = listOf(
@@ -7027,6 +7030,1186 @@ internal object WeaponGemData {
                         "玫瑰之护增加5*5范围防御卡攻击力(5*5外圈衰减)",
                         "玫瑰之心增加5*7范围防御卡攻击力(无衰减)",
                         "狡诈伪装每2.5s对范围(A:3*3;B:5*5;C:5*7)鼠军造成[体力削减+(老鼠当前体力×反伤比例+流血伤害)]伤害(\"反伤流血\"上限如上,“体力削减”每只鼠军仅作用1次);击杀灰烬;每个击杀目标产生[击杀产量]火苗;有[转化概率]将3*3范围生产类卡转化为2朵[转化单值]火苗",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14e00130",
+            name = "榴弹炮",
+            type = "超级武器",
+            description = "一定间隔时间自动释放1枚强力炮弹",
+            renewal30Days = "800",
+            renewalPermanent = "1900",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "强力宝石",
+                    description = "镶嵌后，提升超级武器的攻击力",
+                    image = "x14821010",
+                ),
+                WeaponGemSocket(
+                    name = "疾风宝石",
+                    description = "镶嵌后，减少超级武器的攻击间隔时间",
+                    image = "x14822010",
+                ),
+                WeaponGemSocket(
+                    name = "转化宝石",
+                    description = "镶嵌后，攻击时有概率使老鼠转化为能量",
+                    image = "x14820010",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "强力宝石",
+                    gemImage = "x14821010",
+                    title = "攻击力",
+                    values = listOf(
+                        "200", "220", "240", "260", "280", "320", "360", "400",
+                        "440", "480", "540", "600", "640", "680", "720", "760",
+                        "800",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "疾风宝石",
+                    gemImage = "x14822010",
+                    title = "攻击间隔",
+                    values = listOf(
+                        "20", "19.8", "19.4", "19", "18.6", "17.8", "17", "16.2",
+                        "15", "13.8", "12.6", "11", "10", "9", "8", "7",
+                        "6",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "转化宝石",
+                    gemImage = "x14820010",
+                    title = "火苗单值",
+                    values = listOf(
+                        "0", "5", "10", "15", "20", "25", "30", "40",
+                        "50", "60", "80", "100", "105", "110", "115", "125",
+                        "140",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "武器说明",
+                    entries = listOf(
+                        "固定间隔发射(榴弹炮1发，加强榴弹炮2发)子弹固定落在人物所在行第8列",
+                        "攻击3*3全部鼠军",
+                        "每发落地生产[火苗单值]火苗",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14e00230",
+            name = "加强榴弹炮",
+            type = "超级武器",
+            description = "一定间隔时间自动释放2枚强力炮弹",
+            renewal30Days = "4000",
+            renewalPermanent = "9000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "强力宝石",
+                    description = "镶嵌后，提升超级武器的攻击力",
+                    image = "x14821010",
+                ),
+                WeaponGemSocket(
+                    name = "疾风宝石",
+                    description = "镶嵌后，减少超级武器的攻击间隔时间",
+                    image = "x14822010",
+                ),
+                WeaponGemSocket(
+                    name = "转化宝石",
+                    description = "镶嵌后，攻击时有概率使老鼠转化为能量",
+                    image = "x14820010",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "强力宝石",
+                    gemImage = "x14821010",
+                    title = "攻击力",
+                    values = listOf(
+                        "200", "220", "240", "260", "280", "320", "360", "400",
+                        "440", "480", "540", "600", "640", "680", "720", "760",
+                        "800",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "疾风宝石",
+                    gemImage = "x14822010",
+                    title = "攻击间隔",
+                    values = listOf(
+                        "20", "19.8", "19.4", "19", "18.6", "17.8", "17", "16.2",
+                        "15", "13.8", "12.6", "11", "10", "9", "8", "7",
+                        "6",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "转化宝石",
+                    gemImage = "x14820010",
+                    title = "火苗单值",
+                    values = listOf(
+                        "0", "5", "10", "15", "20", "25", "30", "40",
+                        "50", "60", "80", "100", "105", "110", "115", "125",
+                        "140",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "武器说明",
+                    entries = listOf(
+                        "固定间隔发射(榴弹炮1发，加强榴弹炮2发)子弹固定落在人物所在行第8列",
+                        "攻击3*3全部鼠军",
+                        "每发落地生产[火苗单值]火苗",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14e00530",
+            name = "散弹炮",
+            type = "超级武器",
+            description = "一定间隔时间自动释放3行导弹",
+            renewal30Days = "1000",
+            renewalPermanent = "3000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "强力宝石",
+                    description = "镶嵌后，提升超级武器的攻击力",
+                    image = "x14821010",
+                ),
+                WeaponGemSocket(
+                    name = "疾风宝石",
+                    description = "镶嵌后，减少超级武器的攻击间隔时间",
+                    image = "x14822010",
+                ),
+                WeaponGemSocket(
+                    name = "定身宝石",
+                    description = "镶嵌后，攻击时有概率定住老鼠",
+                    image = "x14818010",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "强力宝石",
+                    gemImage = "x14821010",
+                    title = "攻击力",
+                    values = listOf(
+                        "200", "220", "240", "260", "280", "320", "360", "400",
+                        "440", "480", "540", "600", "640", "680", "720", "760",
+                        "800",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "疾风宝石",
+                    gemImage = "x14822010",
+                    title = "攻击间隔",
+                    values = listOf(
+                        "4", "3.95", "3.85", "3.8", "3.7", "3.55", "3.4", "3.2",
+                        "3", "2.75", "2.5", "2.2", "2", "1.8", "1.6", "1.4",
+                        "1.2",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "定身宝石",
+                    gemImage = "x14818010",
+                    title = "定身时间",
+                    values = listOf(
+                        "0", "0.2", "0.5", "0.8", "1.2", "1.6", "2", "2.5",
+                        "3", "3.5", "4", "4.5", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "武器说明",
+                    entries = listOf(
+                        "固定间隔发射3行直线子弹攻击力陆军，不反弹不过火",
+                        "命中100%定身[定身时间]秒",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14e00a30",
+            name = "8周年旋转水枪",
+            type = "超级武器",
+            description = "连续发出2发水波攻击，陆、地、空兼顾",
+            renewal30Days = "1900",
+            renewalPermanent = "5000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "强力宝石",
+                    description = "镶嵌后，提升超级武器的攻击力",
+                    image = "x14821010",
+                ),
+                WeaponGemSocket(
+                    name = "疾风宝石",
+                    description = "镶嵌后，减少超级武器的攻击间隔时间",
+                    image = "x14822010",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "强力宝石",
+                    gemImage = "x14821010",
+                    title = "攻击力",
+                    values = listOf(
+                        "60", "66", "72", "78", "84", "96", "108", "120",
+                        "132", "144", "162", "180", "192", "204", "216", "228",
+                        "240",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "疾风宝石",
+                    gemImage = "x14822010",
+                    title = "攻击间隔",
+                    values = listOf(
+                        "15", "14.85", "14.55", "14.25", "13.95", "13.35", "12.75", "12.15",
+                        "11.25", "10.35", "9.45", "8.25", "7.5", "6.75", "6", "5.25",
+                        "4.5",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "武器说明",
+                    entries = listOf(
+                        "固定间隔造成2次5*5范围[攻击力]伤害攻击全部鼠军，间隔1.2s",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14e01130",
+            name = "电磁炮",
+            type = "超级武器",
+            description = "向地图中心射出1发产生收缩电磁场的炮弹",
+            renewal30Days = "4000",
+            renewalPermanent = "9000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "强力宝石",
+                    description = "镶嵌后，提升超级武器的攻击力",
+                    image = "x14821010",
+                ),
+                WeaponGemSocket(
+                    name = "疾风宝石",
+                    description = "镶嵌后，减少超级武器的攻击间隔时间",
+                    image = "x14822010",
+                ),
+                WeaponGemSocket(
+                    name = "减速宝石",
+                    description = "镶嵌后，使每次攻击额外附加减速效果",
+                    image = "x14841011",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "强力宝石",
+                    gemImage = "x14821010",
+                    title = "攻击力",
+                    values = listOf(
+                        "250", "275", "300", "325", "350", "400", "450", "500",
+                        "550", "600", "675", "750", "800", "850", "900", "950",
+                        "1000",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "疾风宝石",
+                    gemImage = "x14822010",
+                    title = "攻击间隔",
+                    values = listOf(
+                        "20", "19.8", "19.4", "19", "18.6", "17.8", "17", "16.2",
+                        "15", "13.8", "12.6", "11", "10", "9", "8", "7",
+                        "6",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "减速宝石",
+                    gemImage = "x14841011",
+                    title = "减速时间",
+                    values = listOf(
+                        "0", "0.2", "1", "1.5", "2", "2", "2.5", "2.5",
+                        "3", "3", "3.5", "3.5", "4", "5", "6", "7",
+                        "9",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "减速宝石",
+                    gemImage = "x14841011",
+                    title = "减速概率",
+                    values = listOf(
+                        "0", "0.2", "0.2", "0.25", "0.25", "0.3", "0.3", "0.35",
+                        "0.35", "0.4", "0.4", "0.45", "0.45", "0.5", "0.5", "0.55",
+                        "0.6",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "武器说明",
+                    entries = listOf(
+                        "以地图中央(5,4)为中心，固定间隔造成2次7*7范围[攻击力]伤害攻击全部鼠军，间隔1.7s",
+                        "命中[减速概率]减速[减速时间]秒",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14e01230",
+            name = "9周年烈焰星爆",
+            type = "超级武器",
+            description = "射出巨大威力的爆弹，并产生大范围燃烧",
+            renewal30Days = "4000",
+            renewalPermanent = "9000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "强力宝石",
+                    description = "镶嵌后，提升超级武器的攻击力",
+                    image = "x14821010",
+                ),
+                WeaponGemSocket(
+                    name = "疾风宝石",
+                    description = "镶嵌后，减少超级武器的攻击间隔时间",
+                    image = "x14822010",
+                ),
+                WeaponGemSocket(
+                    name = "圣火宝石",
+                    description = "镶嵌后，为超级武器-9周年烈焰星爆，增加燃烧时间",
+                    image = "x14841111",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "强力宝石",
+                    gemImage = "x14821010",
+                    title = "攻击力",
+                    values = listOf(
+                        "200", "220", "240", "260", "280", "320", "360", "400",
+                        "440", "480", "540", "600", "640", "680", "720", "760",
+                        "800",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "疾风宝石",
+                    gemImage = "x14822010",
+                    title = "攻击间隔",
+                    values = listOf(
+                        "25", "24.75", "24.25", "23.75", "23.25", "22.25", "21.25", "20.25",
+                        "18.75", "17.25", "15.75", "13.75", "12.5", "11.25", "10", "8.75",
+                        "7.5",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "圣火宝石",
+                    gemImage = "x14841111",
+                    title = "燃烧时间",
+                    values = listOf(
+                        "2", "3", "3", "4", "4", "5", "5", "6",
+                        "7", "8", "9", "10", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "圣火宝石",
+                    gemImage = "x14841111",
+                    title = "燃烧次数",
+                    values = listOf(
+                        "1", "2", "2", "2", "3", "3", "3", "4",
+                        "4", "4", "5", "6", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "圣火宝石",
+                    gemImage = "x14841111",
+                    title = "燃烧间隔",
+                    values = listOf(
+                        "——", "1.5", "1.5", "2", "1.3", "1.65", "1.65", "1.5",
+                        "1.75", "2", "1.8", "1.65", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "武器说明",
+                    entries = listOf(
+                        "固定间隔发射爆弹对第7-9列造成[攻击力]伤害攻击全部鼠军",
+                        "在\"9\"字型范围造成[燃烧次数]次50伤害的灼烧",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14e01330",
+            name = "嗡嗡炮弹枪",
+            type = "超级武器",
+            description = "发射出追踪类型的溅射蜜蜂炮弹，并几率眩晕",
+            renewal30Days = "4000",
+            renewalPermanent = "9000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "强力宝石",
+                    description = "镶嵌后，提升超级武器的攻击力",
+                    image = "x14821010",
+                ),
+                WeaponGemSocket(
+                    name = "疾风宝石",
+                    description = "镶嵌后，减少超级武器的攻击间隔时间",
+                    image = "x14822010",
+                ),
+                WeaponGemSocket(
+                    name = "嗡嗡宝石",
+                    description = "镶嵌后，增加炮弹溅射伤害和数量",
+                    image = "x14841211",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "强力宝石",
+                    gemImage = "x14821010",
+                    title = "攻击力",
+                    values = listOf(
+                        "250", "275", "300", "325", "350", "400", "450", "500",
+                        "550", "600", "675", "750", "800", "850", "900", "950",
+                        "1000",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "疾风宝石",
+                    gemImage = "x14822010",
+                    title = "攻击间隔",
+                    values = listOf(
+                        "20", "19.8", "19.4", "19", "18.6", "17.8", "17", "16.2",
+                        "15", "13.8", "12.6", "11", "10", "9", "8", "7",
+                        "6",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "嗡嗡宝石",
+                    gemImage = "x14841211",
+                    title = "子弹数量",
+                    values = listOf(
+                        "2", "2", "2", "2", "2", "2", "2", "2",
+                        "2", "2", "3", "3", "3", "3", "4", "4",
+                        "4",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "嗡嗡宝石",
+                    gemImage = "x14841211",
+                    title = "溅射伤害",
+                    values = listOf(
+                        "0.2", "0.21", "0.22", "0.23", "0.24", "0.25", "0.26", "0.27",
+                        "0.28", "0.29", "0.3", "0.32", "0.34", "0.36", "0.38", "0.4",
+                        "0.45",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "武器说明",
+                    entries = listOf(
+                        "固定间隔全屏追踪攻击最左的陆、空鼠军",
+                        "3*3溅射(不对空)",
+                        "30%眩晕2s",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14e01430",
+            name = "影子猫拐杖",
+            type = "超级武器",
+            description = "召唤影子猫来清理老鼠",
+            renewal30Days = "4000",
+            renewalPermanent = "9000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "强力宝石",
+                    description = "镶嵌后，提升超级武器的攻击力",
+                    image = "x14821010",
+                ),
+                WeaponGemSocket(
+                    name = "疾风宝石",
+                    description = "镶嵌后，减少超级武器的攻击间隔时间",
+                    image = "x14822010",
+                ),
+                WeaponGemSocket(
+                    name = "影子宝石",
+                    description = "镶嵌后，为超级武器-影子猫拐杖，增加子弹数量",
+                    image = "x14841311",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "强力宝石",
+                    gemImage = "x14821010",
+                    title = "攻击力",
+                    values = listOf(
+                        "180", "198", "216", "234", "252", "288", "324", "360",
+                        "396", "432", "486", "540", "576", "612", "648", "684",
+                        "720",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "疾风宝石",
+                    gemImage = "x14822010",
+                    title = "攻击间隔",
+                    values = listOf(
+                        "15", "14.85", "14.55", "14.25", "13.95", "13.35", "12.75", "12.15",
+                        "11.25", "10.35", "9.45", "8.25", "7.5", "6.75", "6", "5.25",
+                        "4.5",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "影子宝石",
+                    gemImage = "x14841311",
+                    title = "子弹数量",
+                    values = listOf(
+                        "1", "2", "2", "2", "2", "2", "2", "2",
+                        "3", "3", "3", "4", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "影子宝石",
+                    gemImage = "x14841311",
+                    title = "器灵外观",
+                    values = listOf(
+                        "A", "B", "B", "B", "B", "B", "B", "C",
+                        "C", "C", "C", "D", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "影子宝石",
+                    gemImage = "x14841311",
+                    title = "子弹样式",
+                    values = listOf(
+                        "A", "B", "B", "B", "B", "B", "B", "B",
+                        "B", "B", "B", "B", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "武器说明",
+                    entries = listOf(
+                        "固定间隔子弹从(9,1)格出发依次经过(9.7)格和(9,1)格最终到达(1,1)格后消失",
+                        "攻击沿途陆地鼠军",
+                        "受第7行投掷增幅卡加成",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14e01530",
+            name = "10周年许愿精灵",
+            type = "超级武器",
+            description = "召唤许愿精灵，沿固定轨迹发射穿透魔法",
+            renewal30Days = "4000",
+            renewalPermanent = "9000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "强力宝石",
+                    description = "镶嵌后，提升超级武器的攻击力",
+                    image = "x14821010",
+                ),
+                WeaponGemSocket(
+                    name = "疾风宝石",
+                    description = "镶嵌后，减少超级武器的攻击间隔时间",
+                    image = "x14822010",
+                ),
+                WeaponGemSocket(
+                    name = "精灵宝石",
+                    description = "为超级武器-10周年许愿精灵增加眩晕和产火效果",
+                    image = "x14841511",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "强力宝石",
+                    gemImage = "x14821010",
+                    title = "攻击力",
+                    values = listOf(
+                        "100", "110", "120", "130", "140", "160", "180", "200",
+                        "220", "240", "270", "300", "320", "340", "360", "380",
+                        "400",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "疾风宝石",
+                    gemImage = "x14822010",
+                    title = "攻击间隔",
+                    values = listOf(
+                        "8", "7.9", "7.75", "7.6", "7.4", "7.1", "6.8", "6.45",
+                        "6", "5.5", "5", "4.4", "4", "3.6", "3.2", "2.8",
+                        "2.4",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "精灵宝石",
+                    gemImage = "x14841511",
+                    title = "眩晕概率",
+                    values = listOf(
+                        "0", "0.03", "0.03", "0.04", "0.05", "0.06", "0.07", "0.08",
+                        "0.09", "0.1", "0.11", "0.12", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "精灵宝石",
+                    gemImage = "x14841511",
+                    title = "火苗单值",
+                    values = listOf(
+                        "无", "0", "1", "1", "2", "2", "3", "4",
+                        "5", "6", "7", "8", "——", "——", "——", "——",
+                        "——",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "武器说明",
+                    entries = listOf(
+                        "固定间隔固定轨迹攻击全部鼠军",
+                        "每个击杀目标生产[火苗单值]火苗",
+                        "[眩晕概率]眩晕1.5s",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14e01630",
+            name = "爆破专家",
+            type = "超级武器",
+            description = "召唤投掷炸弹的暴力兔子与你共同作战",
+            renewal30Days = "4000",
+            renewalPermanent = "9000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "强力宝石",
+                    description = "镶嵌后，提升超级武器的攻击力",
+                    image = "x14821010",
+                ),
+                WeaponGemSocket(
+                    name = "疾风宝石",
+                    description = "镶嵌后，减少超级武器的攻击间隔时间",
+                    image = "x14822010",
+                ),
+                WeaponGemSocket(
+                    name = "爆破宝石",
+                    description = "为超级武器-爆破专家增加爆弹数量",
+                    image = "x14842111",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "强力宝石",
+                    gemImage = "x14821010",
+                    title = "攻击力",
+                    values = listOf(
+                        "350", "385", "420", "455", "490", "560", "630", "700",
+                        "770", "840", "945", "1050", "1120", "1190", "1260", "1330",
+                        "1400",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "疾风宝石",
+                    gemImage = "x14822010",
+                    title = "攻击间隔",
+                    values = listOf(
+                        "18", "17.8", "17.45", "17.1", "16.7", "16", "15.3", "14.55",
+                        "13.5", "12.4", "11.3", "9.9", "9", "8.1", "7.2", "6.3",
+                        "5.4",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "爆破宝石",
+                    gemImage = "x14842111",
+                    title = "溅射伤害",
+                    values = listOf(
+                        "0.5", "0.52", "0.54", "0.56", "0.58", "0.6", "0.64", "0.68",
+                        "0.72", "0.76", "0.8", "0.8", "0.85", "0.9", "0.95", "1",
+                        "1",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "爆破宝石",
+                    gemImage = "x14842111",
+                    title = "子弹数量",
+                    values = listOf(
+                        "1", "1", "1", "1", "2", "2", "2", "2",
+                        "2", "2", "2", "3", "3", "3", "3", "3",
+                        "4",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "爆破宝石",
+                    gemImage = "x14842111",
+                    title = "子弹位置",
+                    values = listOf(
+                        "A", "A", "A", "A", "B", "B", "B", "B",
+                        "B", "B", "B", "C", "C", "C", "C", "C",
+                        "D",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "武器说明",
+                    entries = listOf(
+                        "固定间隔子弹落在固定位置[A:(9,4)；B:(9,2)(9,6)；C:(9,1)(9,4)(9,7)；D:(9,1)(9,3)(9,5)(9,7)]攻击全部鼠军",
+                        "3*3溅射",
+                        "击杀灰烬",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14e01830",
+            name = "16周年蛋糕礼炮",
+            type = "超级武器",
+            description = "召唤蛋糕天使，发射固定轨迹飞行彩弹",
+            renewal30Days = "4000",
+            renewalPermanent = "9000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "强力宝石",
+                    description = "镶嵌后，提升超级武器的攻击力",
+                    image = "x14821010",
+                ),
+                WeaponGemSocket(
+                    name = "疾风宝石",
+                    description = "镶嵌后，减少超级武器的攻击间隔时间",
+                    image = "x14822010",
+                ),
+                WeaponGemSocket(
+                    name = "礼炮宝石",
+                    description = "为超级武器-16周年蛋糕礼炮增加轨迹和攻击力，击杀老鼠后变火苗",
+                    image = "x14843711",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "强力宝石",
+                    gemImage = "x14821010",
+                    title = "增幅倍率",
+                    values = listOf(
+                        "1", "1.1", "1.2", "1.3", "1.4", "1.6", "1.8", "2",
+                        "2.2", "2.4", "2.7", "3", "3.2", "3.4", "3.6", "3.8",
+                        "4",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "疾风宝石",
+                    gemImage = "x14822010",
+                    title = "攻击间隔",
+                    values = listOf(
+                        "18", "17.8", "17.45", "17.1", "16.7", "16", "15.3", "14.55",
+                        "13.5", "12.4", "11.3", "9.9", "9", "8.1", "7.2", "6.3",
+                        "5.4",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "礼炮宝石",
+                    gemImage = "x14843711",
+                    title = "攻击附加",
+                    values = listOf(
+                        "0", "80", "90", "100", "110", "120", "130", "140",
+                        "150", "160", "180", "200", "230", "260", "290", "320",
+                        "420",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "礼炮宝石",
+                    gemImage = "x14843711",
+                    title = "火苗总值",
+                    values = listOf(
+                        "0", "1", "2", "3", "4", "5", "6", "7",
+                        "8", "9", "10", "11", "12", "13", "14", "15",
+                        "16",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "礼炮宝石",
+                    gemImage = "x14843711",
+                    title = "火苗数量",
+                    values = listOf(
+                        "0", "1", "1", "1", "1", "1", "1", "1",
+                        "1", "1", "1", "1", "2", "2", "2", "2",
+                        "2",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "礼炮宝石",
+                    gemImage = "x14843711",
+                    title = "子弹样式",
+                    values = listOf(
+                        "A", "B", "B", "B", "B", "B", "B", "B",
+                        "B", "B", "B", "B", "C", "C", "C", "C",
+                        "D",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "武器说明",
+                    entries = listOf(
+                        "方向①:子弹从左侧出发攻击第1,2行，装备礼炮宝石则继续下行攻击第8,9列",
+                        "方向②:子弹从右侧出发攻击第6,7行，装备礼炮宝石则继续上行攻击第1,2列",
+                        "单方向子弹数1",
+                        "最终攻击力=(300+攻击附加)×增幅倍率",
+                        "穿透攻击沿途陆军",
+                        "可穿岩浆",
+                        "装备礼炮宝石击杀目标生产[火苗数量]朵火苗,共计[火苗总值]火苗",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14e00730",
+            name = "死神镰刀",
+            type = "超级武器",
+            description = "一定间隔时间自动释放死神镰刀幻影攻击",
+            renewal30Days = "8000",
+            renewalPermanent = "19000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "死神一击",
+                    description = "永久大幅增加死神镰刀攻击力",
+                    image = "x14831010",
+                ),
+                WeaponGemSocket(
+                    name = "死神收割",
+                    description = "永久大幅增加死神镰刀攻击速度",
+                    image = "x14830010",
+                ),
+                WeaponGemSocket(
+                    name = "死神苏醒",
+                    description = "增加死神镰刀幻影数量",
+                    image = "x14832010",
+                ),
+                WeaponGemSocket(
+                    name = "死神意志",
+                    description = "镶嵌后，增加死神镰刀攻击力，且改变死神模型",
+                    image = "x14832110",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "死神一击",
+                    gemImage = "x14831010",
+                    title = "攻击力",
+                    values = listOf(
+                        "200", "260", "300", "340", "380", "440", "500", "560",
+                        "640", "720", "800", "900", "950", "1000", "1050", "1100",
+                        "1200",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "死神收割",
+                    gemImage = "x14830010",
+                    title = "攻击间隔",
+                    values = listOf(
+                        "15", "14.7", "14.25", "13.8", "13.35", "12.75", "12.15", "11.55",
+                        "10.65", "9.75", "8.25", "6.75", "6.6", "6.45", "6.25", "6",
+                        "5.7",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "死神苏醒",
+                    gemImage = "x14832010",
+                    title = "子弹数量",
+                    values = listOf(
+                        "1", "1", "1", "1", "1", "1", "1", "2",
+                        "2", "2", "2", "3", "3", "3", "3", "3",
+                        "4",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "死神意志",
+                    gemImage = "x14832110",
+                    title = "攻击附加",
+                    values = listOf(
+                        "0", "50", "60", "70", "80", "90", "100", "120",
+                        "150", "180", "210", "300", "350", "370", "390", "410",
+                        "450",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "死神意志",
+                    gemImage = "x14832110",
+                    title = "外观&子弹",
+                    values = listOf(
+                        "A", "B", "B", "B", "B", "B", "B", "C",
+                        "C", "C", "C", "D", "D", "E", "E", "F",
+                        "F",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "武器说明",
+                    entries = listOf(
+                        "固定轨迹攻击沿途全部鼠军",
+                        "死神意志旧名为\"死神卍解\"(数值远超当前)",
+                    ),
+                ),
+            ),
+        ),
+    )
+
+    private fun detailsPart8(): List<WeaponDetail> = listOf(
+        WeaponDetail(
+            image = "x14e00930",
+            name = "冥王战镰",
+            type = "超级武器",
+            description = "召唤不死亡灵作战，发射固定轨迹穿透子弹",
+            renewal30Days = "8000",
+            renewalPermanent = "19000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "亡灵强袭",
+                    description = "镶嵌后大幅度提升冥王战镰的攻击力",
+                    image = "x14830011",
+                ),
+                WeaponGemSocket(
+                    name = "亡灵星火",
+                    description = "镶嵌后可提升冥王战镰的攻击速度",
+                    image = "x14831011",
+                ),
+                WeaponGemSocket(
+                    name = "亡灵契约",
+                    description = "镶嵌后可增加冥王战镰幻影的子弹数量",
+                    image = "x14832011",
+                ),
+                WeaponGemSocket(
+                    name = "亡灵裁决",
+                    description = "镶嵌后武器攻击附加溅射效果",
+                    image = "x14833011",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "亡灵强袭",
+                    gemImage = "x14830011",
+                    title = "攻击力",
+                    values = listOf(
+                        "230", "356", "414", "471", "529", "609", "690", "782",
+                        "908", "1035", "1161", "1380", "1495", "1575", "1656", "1736",
+                        "1897",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "亡灵强袭",
+                    gemImage = "x14830011",
+                    title = "器灵外观",
+                    values = listOf(
+                        "A", "A", "A", "A", "A", "A", "A", "A",
+                        "A", "A", "A", "A", "A", "B", "B", "C",
+                        "C",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "亡灵强袭",
+                    gemImage = "x14830011",
+                    title = "子弹样式",
+                    values = listOf(
+                        "A", "A", "A", "A", "A", "A", "A", "B",
+                        "B", "B", "A", "C", "C", "D", "D", "E",
+                        "E",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "亡灵星火",
+                    gemImage = "x14831011",
+                    title = "攻击间隔",
+                    values = listOf(
+                        "15", "13.45", "13", "12.55", "12.1", "11.5", "10.9", "10.3",
+                        "9.4", "9.5", "8", "6.5", "6.25", "6", "5.75", "5.5",
+                        "5",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "亡灵契约",
+                    gemImage = "x14832011",
+                    title = "子弹数量",
+                    values = listOf(
+                        "1", "1", "1", "1", "1", "2", "2", "2",
+                        "2", "3", "3", "3", "3", "4", "4", "4",
+                        "5",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "亡灵裁决",
+                    gemImage = "x14833011",
+                    title = "溅射伤害",
+                    values = listOf(
+                        "0.15", "0.15", "0.17", "0.19", "0.21", "0.23", "0.25", "0.27",
+                        "0.29", "0.31", "0.33", "0.35", "0.37", "0.39", "0.41", "0.44",
+                        "0.5",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "亡灵裁决",
+                    entries = listOf(
+                        "亡灵裁决：强化可大幅度提升强化水晶、高级强化水晶、四叶草&RMB的消耗量",
+                    ),
+                ),
+                WeaponNoteSection(
+                    gemName = "武器说明",
+                    entries = listOf(
+                        "固定轨迹攻击沿途全部鼠军",
+                        "最后1发子弹减速4s,装备亡灵裁决时所有子弹减速4s",
+                        "去中心3*3十字范围溅射(未生效)",
+                    ),
+                ),
+            ),
+        ),
+        WeaponDetail(
+            image = "x14e01730",
+            name = "阿拉丁神灯",
+            type = "超级武器",
+            description = "驱动灯神之力沿固定轨迹飞行，攻击鼠军",
+            renewal30Days = "12000",
+            renewalPermanent = "30000",
+            gems = listOf(
+                WeaponGemSocket(
+                    name = "灯神原力",
+                    description = "镶嵌后改变幻影外显，并大幅提高攻击力",
+                    image = "x14842611",
+                ),
+                WeaponGemSocket(
+                    name = "灯神涅槃",
+                    description = "镶嵌后升级幻影外显，拥有更强攻击",
+                    image = "x14843411",
+                ),
+                WeaponGemSocket(
+                    name = "灯神疾速",
+                    description = "镶嵌后提高幻影攻击速度",
+                    image = "x14842711",
+                ),
+                WeaponGemSocket(
+                    name = "灯神召唤",
+                    description = "镶嵌后增加子弹数量，并改变轨迹",
+                    image = "x14842811",
+                ),
+                WeaponGemSocket(
+                    name = "灯神迷雾",
+                    description = "镶嵌后改变子弹效果，并提升溅射伤害",
+                    image = "x14842911",
+                ),
+            ),
+            stats = listOf(
+                WeaponStatRow(
+                    gemName = "灯神原力",
+                    gemImage = "x14842611",
+                    title = "攻击力",
+                    values = listOf(
+                        "500", "700", "750", "800", "850", "900", "950", "1000",
+                        "1050", "1150", "1250", "1350", "1500", "1700", "1900", "2200",
+                        "2600",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "灯神原力",
+                    gemImage = "x14842611",
+                    title = "器灵外观",
+                    values = listOf(
+                        "A", "A", "A", "A", "A", "A", "A", "A",
+                        "A", "A", "B", "B", "B", "B", "B", "B",
+                        "C",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "灯神涅槃",
+                    gemImage = "x14843411",
+                    title = "攻击力",
+                    values = listOf(
+                        "500", "1100", "1200", "1300", "1400", "1500", "1600", "1700",
+                        "1800", "2000", "2200", "2400", "2700", "3000", "3300", "3600",
+                        "4000",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "灯神涅槃",
+                    gemImage = "x14843411",
+                    title = "器灵外观",
+                    values = listOf(
+                        "A", "A", "A", "A", "A", "A", "A", "A",
+                        "A", "A", "B", "B", "B", "B", "B", "B",
+                        "C",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "灯神疾速",
+                    gemImage = "x14842711",
+                    title = "攻击间隔",
+                    values = listOf(
+                        "15", "14.5", "14", "13.5", "13", "12.5", "12", "11.5",
+                        "11", "10.5", "10", "9.5", "9", "8", "7", "6",
+                        "5",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "灯神召唤",
+                    gemImage = "x14842811",
+                    title = "单组子弹数",
+                    values = listOf(
+                        "2", "2", "2", "2", "2", "2", "2", "2",
+                        "2", "3", "3", "3", "3", "3", "3", "3",
+                        "4",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "灯神召唤",
+                    gemImage = "x14842811",
+                    title = "子弹轨迹",
+                    values = listOf(
+                        "A", "A", "A", "A", "A", "B", "B", "B",
+                        "B", "B", "B", "B", "C", "C", "C", "C",
+                        "C",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "灯神迷雾",
+                    gemImage = "x14842911",
+                    title = "溅射倍率",
+                    values = listOf(
+                        "0.05", "0.15", "0.16", "0.17", "0.18", "0.19", "0.2", "0.21",
+                        "0.22", "0.23", "0.24", "0.25", "0.27", "0.29", "0.32", "0.37",
+                        "0.45",
+                    ),
+                ),
+                WeaponStatRow(
+                    gemName = "灯神迷雾",
+                    gemImage = "x14842911",
+                    title = "子弹样式",
+                    values = listOf(
+                        "A", "B", "B", "B", "B", "B", "B", "C",
+                        "C", "C", "C", "C", "D", "D", "D", "D",
+                        "E",
+                    ),
+                ),
+            ),
+            notes = listOf(
+                WeaponNoteSection(
+                    gemName = "武器说明",
+                    entries = listOf(
+                        "固定轨迹[A:9↓ 6↑ 3↓；B:5&9↑ 3&7↓；C:1&5&9↓ 3&7↑(1,5,9列下行;后从3,7列上行)]攻击沿途本格&左边1格全部鼠军",
+                        "3*3溅射",
+                        "击杀灰烬",
                     ),
                 ),
             ),
