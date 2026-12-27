@@ -323,7 +323,7 @@ fun ToolsScreen(outerPadding: PaddingValues) {
             state = listState,
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 12.dp,
-                bottom = padding.calculateBottomPadding() + 24.dp,
+                bottom = padding.calculateBottomPadding() + 12.dp,
             ),
         ) {
             // 七张大卡按用户的排序展示：整卡长按可拖动换位，松手后顺序落盘。
