@@ -13,7 +13,7 @@ import org.json.JSONObject
  *
  * 列表顺序就是界面顺序：长按拖动排序后整表落盘，下次启动照旧。
  * 整表存成一段 JSON 字符串（openid / serverName / playerName），
- * 后续接设备份还原时可以直接复用这套编解码。
+ * 与备份还原使用的格式一致（见 [MeishiBackup]）。
  *
  * openid 是账号的唯一标识：同一条链接不会存成两张卡，改名与删除也都按它定位。
  */
@@ -62,6 +62,27 @@ class MeishiStore(env: AppEnv) {
         }
         add(MeishiAccount(openId = openId, serverName = serverName, playerName = playerName))
         return false
+    }
+
+    /**
+     * 批量导入备份里的账号：openid 已在表里的条目跳过，只补缺失的账号，整表只落盘一次。
+     *
+     * 返回「新增条数 to 跳过条数」，界面据此提示导入结果。
+     */
+    fun importMissing(imported: List<MeishiAccount>): Pair<Int, Int> {
+        val known = accounts.mapTo(mutableSetOf()) { it.openId }
+        val added = ArrayList<MeishiAccount>()
+        var skipped = 0
+        imported.forEach { account ->
+            // 备份数组里自己重复的 openid 也只算一条，后面的按已存在跳过。
+            if (!known.add(account.openId)) {
+                skipped++
+            } else {
+                added += account
+            }
+        }
+        if (added.isNotEmpty()) save(accounts + added)
+        return added.size to skipped
     }
 
     /**

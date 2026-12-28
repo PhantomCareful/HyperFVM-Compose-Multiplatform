@@ -166,6 +166,18 @@ class AndroidAppEnv(context: Context) : AppEnv {
         manager.setPrimaryClip(ClipData.newPlainText(null, text))
     }.isSuccess
 
+    override fun readClipboard(): String? = runCatching {
+        val manager = appContext.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        if (!manager.hasPrimaryClip()) return null
+        val clip = manager.primaryClip ?: return null
+        if (clip.itemCount == 0) return null
+        clip.getItemAt(0).coerceToText(appContext)?.toString()
+    }.getOrNull()
+
+    override fun hasClipboardPermission(): Boolean = isClipboardPermissionGranted(appContext)
+
+    override fun openClipboardPermissionSettings(): Boolean = launchClipboardPermissionSettings(appContext)
+
     override fun showToast(message: String) {
         Toast.makeText(appContext, message, Toast.LENGTH_SHORT).show()
     }

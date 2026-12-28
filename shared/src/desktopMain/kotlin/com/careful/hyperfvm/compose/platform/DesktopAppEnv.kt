@@ -4,6 +4,7 @@ import java.awt.Desktop
 import java.awt.FileDialog
 import java.awt.Frame
 import java.awt.Toolkit
+import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
 import java.io.File
 import java.net.URI
@@ -151,6 +152,12 @@ class DesktopAppEnv : AppEnv {
         Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
         true
     }.getOrDefault(false)
+
+    override fun readClipboard(): String? = runCatching {
+        val clipboard = Toolkit.getDefaultToolkit().systemClipboard
+        if (!clipboard.isDataFlavorAvailable(DataFlavor.stringFlavor)) return null
+        clipboard.getData(DataFlavor.stringFlavor) as? String
+    }.getOrNull()
 
     /** Windows 没有系统图库，落到用户的「图片\HyperFVM」目录，语义上等价于 Android 的相册。 */
     override fun saveImageToGallery(file: File, mimeType: String): Boolean = runCatching {

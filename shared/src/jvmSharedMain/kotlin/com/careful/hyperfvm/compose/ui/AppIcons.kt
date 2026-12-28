@@ -8,6 +8,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Album1
 import top.yukonga.miuix.kmp.icon.symbol.AccountsSync
 import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.Backup
 import top.yukonga.miuix.kmp.icon.symbol.Blocklist
 import top.yukonga.miuix.kmp.icon.symbol.BookCourseSchedule
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
@@ -73,6 +74,7 @@ object AppIcons {
     val ArrowRight: ImageVector by lazy { icon(MiuixIcons.Symbol.Next, 24.dp) }
 
     val Back: ImageVector by lazy { icon(MiuixIcons.Symbol.Back, 24.dp) }
+    val Backup: ImageVector by lazy { icon(MiuixIcons.Symbol.Backup, 24.dp) }
     val Blocklist: ImageVector by lazy { icon(MiuixIcons.Symbol.Blocklist, 24.dp) }
     val BookCourseSchedule: ImageVector by lazy { icon(MiuixIcons.Symbol.BookCourseSchedule, 24.dp) }
 
@@ -124,6 +126,7 @@ object AppIcons {
 
     val GlassAdd: ImageVector by lazy { icon(MiuixIcons.Symbol.Add, 28.dp) }
     val GlassAlbum: ImageVector by lazy { icon(MiuixIcons.Symbol.Album1, 28.dp) }
+    val GlassBackup: ImageVector by lazy { icon(MiuixIcons.Symbol.Backup, 28.dp) }
     val GlassBlocklist: ImageVector by lazy { icon(MiuixIcons.Symbol.Blocklist, 28.dp) }
     val GlassChevronBackward: ImageVector by lazy { icon(MiuixIcons.Symbol.ChevronBackward, 28.dp) }
     val GlassClose: ImageVector by lazy { icon(MiuixIcons.Symbol.Close1, 28.dp) }

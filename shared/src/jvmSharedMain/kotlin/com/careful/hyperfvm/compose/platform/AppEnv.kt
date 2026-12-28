@@ -83,6 +83,23 @@ interface AppEnv {
 
     fun copyToClipboard(text: String): Boolean
 
+    /** 读取系统剪贴板里的文本；没有文本或读取失败时返回 null。 */
+    fun readClipboard(): String? = null
+
+    /**
+     * 剪贴板读写权限是否已授予。
+     *
+     * Android 上米系等厂商系统可以在权限管理里单独撤销剪贴板读写，按 AppOps 判定；
+     * 桌面端没有这个权限概念，恒为 true。
+     */
+    fun hasClipboardPermission(): Boolean = true
+
+    /**
+     * 跳转能开关剪贴板权限的设置页（米系设备是安全中心的权限管理页，其余设备退到应用详情页）。
+     * 没有对应页面的平台返回 false。
+     */
+    fun openClipboardPermissionSettings(): Boolean = false
+
     /** 系统级短提示（Android Toast）。桌面端提示请走 [LocalToaster]。 */
     fun showToast(message: String)
 

@@ -6,16 +6,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.data.meishi.MeishiAccount
-import com.careful.hyperfvm.compose.component.image.RemoteItemImage
 import com.careful.hyperfvm.compose.ui.AppIcons
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import com.careful.hyperfvm.compose.ui.AppCard
@@ -36,9 +32,6 @@ internal val MeishiCardGap = 10.dp
 
 /** 页面上卡片的左右边距，与设置页、仪表盘一致。 */
 internal val MeishiSidePadding = 12.dp
-
-/** 礼包图标的边长：固定 44dp，不裁切，图按原比例缩放后完整地落在方框里。 */
-private val GiftIconSize = 44.dp
 
 /** 账号卡里角色名缺失时的兜底。 */
 internal const val UnknownPlayerName = "未知角色"
@@ -159,56 +152,5 @@ internal fun MeishiAccountCard(
             title = account.playerName.ifBlank { UnknownPlayerName },
             summary = account.serverName.ifBlank { UnknownServerName },
         )
-    }
-}
-
-/**
- * 礼包清单里的一项：左侧标题 + 说明，右侧道具图标。
- *
- * 字号同 [MeishiAccountCard]，对齐 BasicComponent；图标固定 44dp，不裁切。
- */
-@Composable
-internal fun MeishiGiftRow(
-    title: String,
-    description: String,
-    icon: String,
-    modifier: Modifier = Modifier,
-) {
-    AppCard(
-        modifier = modifier.fillMaxWidth(),
-        cornerRadius = MeishiCardCornerRadius,
-        colors = CardDefaults.defaultColors(),
-        pressFeedbackType = PressFeedbackType.Sink,
-        showIndication = true,
-        onClick = {},
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    fontSize = MiuixTheme.textStyles.headline1.fontSize,
-                    fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.onSurfaceContainer,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = description,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                )
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            RemoteItemImage(
-                id = icon,
-                contentDescription = null,
-                modifier = Modifier.size(GiftIconSize),
-                contentScale = ContentScale.Fit,
-            )
-        }
     }
 }

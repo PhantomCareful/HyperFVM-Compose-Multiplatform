@@ -2,7 +2,9 @@ package com.careful.hyperfvm.compose.screen.meishi
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,19 +34,26 @@ import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.component.meishi.MeishiAccountCard
 import com.careful.hyperfvm.compose.component.meishi.MeishiAccountSheet
 import com.careful.hyperfvm.compose.component.meishi.MeishiAddLinkSheet
+import com.careful.hyperfvm.compose.component.meishi.MeishiBackupSheet
 import com.careful.hyperfvm.compose.component.meishi.MeishiCardCornerRadius
 import com.careful.hyperfvm.compose.component.meishi.MeishiCardGap
-import com.careful.hyperfvm.compose.component.meishi.MeishiGiftRow
 import com.careful.hyperfvm.compose.component.meishi.MeishiSidePadding
 import com.careful.hyperfvm.compose.component.meishi.UnknownPlayerName
+import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
+import com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository
 import com.careful.hyperfvm.compose.data.meishi.MeishiAccount
 import com.careful.hyperfvm.compose.data.meishi.MeishiAccounts
+import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.platform.rememberBiometricGate
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
+import com.careful.hyperfvm.compose.screen.holidayDeals.RechargeRewardCard
+import com.careful.hyperfvm.compose.screen.holidayDeals.RewardCardNaturalWidth
+import com.careful.hyperfvm.compose.screen.holidayDeals.itemDisplayName
+import com.careful.hyperfvm.compose.screen.newYear.NewYearDetailSheet
 import com.careful.hyperfvm.compose.shared.*
 import com.careful.hyperfvm.compose.ui.AppIcons
 import kotlinx.coroutines.launch
@@ -54,6 +64,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import com.careful.hyperfvm.compose.ui.AppTopBarIcon
 import com.careful.hyperfvm.compose.ui.AppTopBarIconButton
+import com.careful.hyperfvm.compose.ui.isWideGridLayout
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost
@@ -63,22 +74,25 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
-/** 礼包清单里的一项。 */
-private class GiftItem(
-    val title: String,
-    val description: String,
-    val icon: String,
-)
+/** 礼包内容道具卡之间的间距，与声望奖励页的网格间距一致。 */
+private val GiftGridSpacing = 12.dp
 
+/** 手机竖屏每行排几张道具卡：与声望奖励页同为 4 张一行。 */
+private const val GiftGridColumns = 4
+
+/**
+ * 礼包内容里的 8 件道具：与旧版清单一致，只记道具 id 与数量，
+ * 名称与图标由道具表补全（与声望奖励页同一套道具卡）。
+ */
 private val GiftItems = listOf(
-    GiftItem("道具双爆卡(2小时)×2", "装备后一定时间内，战斗中物品掉落率提高100%", "x13120210"),
-    GiftItem("强化水晶×5", "满足一定数量可强化宝石(1–10级)", "x12700010"),
-    GiftItem("上等香料×10", "集齐5个后在卡片制作中使用，可以直接制作出2星的卡片", "x12340020"),
-    GiftItem("秘制香料×5", "集齐5个后在卡片制作中使用，可以直接制作出3星的卡片", "x12340080"),
-    GiftItem("极品香料×5", "集齐5个后在卡片制作中使用，可以直接制作出4星的卡片", "x12340090"),
-    GiftItem("1级四叶草×5", "提高强化成功率1.2倍", "x12320010"),
-    GiftItem("2级四叶草×3", "提高强化成功率1.4倍", "x12320060"),
-    GiftItem("3级四叶草×1", "提高强化成功率1.7倍", "x12320070"),
+    RechargeItem(itemId = "x13120210", num = 2),
+    RechargeItem(itemId = "x12700010", num = 5),
+    RechargeItem(itemId = "x12340020", num = 10),
+    RechargeItem(itemId = "x12340080", num = 5),
+    RechargeItem(itemId = "x12340090", num = 5),
+    RechargeItem(itemId = "x12320010", num = 5),
+    RechargeItem(itemId = "x12320060", num = 3),
+    RechargeItem(itemId = "x12320070", num = 1),
 )
 
 /** 使用说明。
@@ -125,6 +139,17 @@ fun MeishiWechatScreen(onBack: () -> Unit) {
     // 正在管理的账号：收起弹层时不清空，退出动画期间内容还得在。
     var managedAccount by remember { mutableStateOf<MeishiAccount?>(null) }
     var showAccountSheet by remember { mutableStateOf(false) }
+    var showBackupSheet by remember { mutableStateOf(false) }
+    // 道具详情弹层：收起动画期间内容还得在，所以关闭分成「请求关闭」与「收尾清空」两步。
+    var detailGift by remember { mutableStateOf<RechargeItem?>(null) }
+    var showGiftDetail by remember { mutableStateOf(false) }
+
+    // 道具表一次索引好：长按提示要名称，详情弹层要整条记录；缺失时降级为空表。
+    var itemsById by remember { mutableStateOf<Map<String, ItemEntry>>(emptyMap()) }
+    LaunchedEffect(Unit) {
+        itemsById = runCatching { ItemQueryRepository.index(env) }.getOrDefault(emptyMap())
+    }
+    val wide = isWideGridLayout()
 
     val lazyListState = rememberLazyListState()
     // 回调里每次重读 store.accounts：拖动过程中列表已经变过，不能用组合时的快照。
@@ -191,6 +216,13 @@ fun MeishiWechatScreen(onBack: () -> Unit) {
                     contentDescription = "添加链接",
                 )
             }
+            AppTopBarIconButton(onClick = { showBackupSheet = true }) {
+                AppTopBarIcon(
+                    base = AppIcons.Backup,
+                    glass = AppIcons.GlassBackup,
+                    contentDescription = "备份与还原",
+                )
+            }
         },
         // Snackbar 宿主跟着本页的 Scaffold：删账号后的撤销提示从底部升起。
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -205,6 +237,17 @@ fun MeishiWechatScreen(onBack: () -> Unit) {
                 show = showAccountSheet,
                 onDismissRequest = { showAccountSheet = false },
                 onDelete = { deleteAccount(it) },
+            )
+            MeishiBackupSheet(
+                show = showBackupSheet,
+                onDismissRequest = { showBackupSheet = false },
+            )
+            NewYearDetailSheet(
+                show = showGiftDetail,
+                item = detailGift,
+                itemsById = itemsById,
+                onDismissRequest = { showGiftDetail = false },
+                onDismissFinished = { detailGift = null },
             )
         },
     ) { padding ->
@@ -263,15 +306,87 @@ fun MeishiWechatScreen(onBack: () -> Unit) {
             item(key = "rules") { RuleCard(text = UsageRules.joinToString("\n")) }
 
             item(key = "gift-title") { SmallTitle(text = "礼包内容") }
-            items(items = GiftItems, key = { "gift/${it.title}" }) { gift ->
-                MeishiGiftRow(
-                    title = gift.title,
-                    description = gift.description,
-                    icon = gift.icon,
+            item(key = "gift-content") {
+                MeishiGiftSection(
+                    items = GiftItems,
+                    itemsById = itemsById,
+                    wide = wide,
+                    onItemClick = {
+                        detailGift = it
+                        showGiftDetail = true
+                    },
                     modifier = Modifier
                         .padding(horizontal = MeishiSidePadding)
                         .padding(bottom = MeishiCardGap),
                 )
+            }
+        }
+    }
+}
+
+/**
+ * 礼包内容版块：声望奖励页同款的道具卡（[RechargeRewardCard]），长按看名称、点击开详情。
+ *
+ * 排法与声望奖励页一致：手机竖屏每行 4 张等宽铺满，不满一行补占位保持等宽；
+ * 手机横屏、平板与桌面按道具图的原始宽度 [RewardCardNaturalWidth] 排成居中的换行块。
+ * 礼包道具没有绑定与否的提醒语境，卡片统一用常规底色（emphasized = false）。
+ */
+@Composable
+private fun MeishiGiftSection(
+    items: List<RechargeItem>,
+    itemsById: Map<String, ItemEntry>,
+    wide: Boolean,
+    onItemClick: (RechargeItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (wide) {
+        FlowRow(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(
+                space = GiftGridSpacing,
+                alignment = Alignment.CenterHorizontally,
+            ),
+            verticalArrangement = Arrangement.spacedBy(GiftGridSpacing),
+        ) {
+            items.forEach { item ->
+                RechargeRewardCard(
+                    item = item,
+                    displayName = itemDisplayName(item, itemsById, emptyMap()),
+                    starLevel = item.level,
+                    emphasized = false,
+                    onClick = { onItemClick(item) },
+                    modifier = Modifier.width(RewardCardNaturalWidth),
+                )
+            }
+        }
+    } else {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(GiftGridSpacing),
+        ) {
+            items.chunked(GiftGridColumns).forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(GiftGridSpacing),
+                ) {
+                    row.forEach { item ->
+                        // weight 得挂在 Row 的直接子节点上：卡片自己包了一层工具提示，
+                        // 打在卡片上不会被 Row 识别（同声望奖励页的窄屏排法）。
+                        Box(modifier = Modifier.weight(1f)) {
+                            RechargeRewardCard(
+                                item = item,
+                                displayName = itemDisplayName(item, itemsById, emptyMap()),
+                                starLevel = item.level,
+                                emphasized = false,
+                                onClick = { onItemClick(item) },
+                            )
+                        }
+                    }
+                    // 最后一行不满 4 张时补占位，卡片与上面各行保持等宽。
+                    repeat(GiftGridColumns - row.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
             }
         }
     }
