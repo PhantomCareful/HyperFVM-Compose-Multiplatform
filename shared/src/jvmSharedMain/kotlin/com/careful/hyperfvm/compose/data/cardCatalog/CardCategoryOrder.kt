@@ -19,7 +19,7 @@ internal object CardCategoryOrder {
     val categories: List<String> = listOf(
         "管线类/水管类",
         "管线类/三线类",
-        "传统直线类",
+        "管线类/传统直线类",
         "管线类/枪塔类",
         "投掷类/多线投手/A.三线投手",
         "投掷类/多线投手/B.追踪投手",

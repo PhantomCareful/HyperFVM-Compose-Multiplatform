@@ -67,7 +67,7 @@ internal object KingXiaolongbaoCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "14",
-        category = "传统直线类",
+        category = "管线类/传统直线类",
         energy = "125",
         subCard = "好卡😀",
     )

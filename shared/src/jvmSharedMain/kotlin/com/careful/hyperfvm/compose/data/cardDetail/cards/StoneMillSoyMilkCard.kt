@@ -63,7 +63,7 @@ internal object StoneMillSoyMilkCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "7",
-        category = "传统直线类",
+        category = "管线类/传统直线类",
         energy = "290",
         subCard = "好卡😀",
     )

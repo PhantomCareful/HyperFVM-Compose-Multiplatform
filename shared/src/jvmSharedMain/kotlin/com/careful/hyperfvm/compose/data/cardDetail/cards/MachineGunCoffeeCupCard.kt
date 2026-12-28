@@ -79,7 +79,7 @@ internal object MachineGunCoffeeCupCard : DefenseCard {
     override val profile: CardProfile = CardProfile(
         health = "50",
         cooldown = "7",
-        category = "传统直线类",
+        category = "管线类/传统直线类",
         energy = "0",
         subCard = "好卡😀",
     )
