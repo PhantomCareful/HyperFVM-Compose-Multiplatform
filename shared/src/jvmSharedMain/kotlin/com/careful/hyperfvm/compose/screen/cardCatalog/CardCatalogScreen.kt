@@ -280,7 +280,8 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
     }
 
     // 类别模式的目录菜单：按当前筛选后的分类分节生成，每个所属分类一项，
-    // 点击跳转到对应分节的 SmallTitle。
+    // 点击跳转到对应分节的 SmallTitle。所属分类形如「大类/小类/小小类（说明）」：
+    // 第一段（大类）作菜单标题，其余内容整段放摘要，长分类名不再挤在同一行里。
     val catalogMenu = remember(sections, sectionItemIndices) {
         if (sections.isEmpty()) {
             emptyList()
@@ -288,8 +289,10 @@ internal fun CardCatalogScreen(outerPadding: PaddingValues) {
             listOf(
                 DropdownEntry(
                     items = sections.mapIndexed { index, section ->
+                        val parts = section.label.split('/', limit = 2)
                         DropdownItem(
-                            text = section.label,
+                            text = parts[0],
+                            summary = parts.getOrNull(1),
                             onClick = {
                                 // 程序化滚动不派发 nested scroll，先把顶栏同步到折叠态。
                                 topBarSync.syncCollapsed()
