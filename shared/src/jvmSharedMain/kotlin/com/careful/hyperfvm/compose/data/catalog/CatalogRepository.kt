@@ -124,13 +124,13 @@ object CatalogRepository {
     private const val CatalogCacheVersion = 2
 
     /**
-     * 取图策略版本：0x14 道具改为统一先取 0x24 高清后 +1；套装（14d）与翅膀（14b）
-     * 退回 0x14 低清后再 +1。
+     * 取图策略版本：0x14 道具统一先取 0x24 高清；套装（14d）的 0x24 反而更糊，
+     * 退回 0x14 低清（翅膀 14b 的 0x24 是与小百科一致的 70×70 方图，照常走高清）。
      *
      * 拼进就绪标记：已装好的合集带着旧标记算「就绪」，策略版本一变标记对不上，
      * 下次启动会重新走一遍补图，把还没有的图补下来。
      */
-    private const val ImagePolicyVersion = 3
+    private const val ImagePolicyVersion = 4
 
     /** 条目解析的进度分段：道具表 0 → [MarketParseStart]，续费表到 [BuildStart]，合成到 1。 */
     private const val MarketParseStart = 0.55f
@@ -168,9 +168,9 @@ object CatalogRepository {
     /**
      * 预览图落盘路径。
      *
-     * 0x14 开头的道具（武器宝石 / 徽章 / 饰品吊坠项链 / 各种皮肤等）在 CDN 上几乎都有
-     * 0x24 高清版，统一落 `…/images/hd/`；套装（14d）与翅膀（14b）的 0x24 反而更糊，
-     * 继续用 0x14，落 `…/images/`；其余道具没有高清档，也落 `…/images/`。
+     * 0x14 开头的道具（武器宝石 / 徽章 / 饰品吊坠项链 / 翅膀 / 各种皮肤等）在 CDN 上几乎都有
+     * 0x24 高清版，统一落 `…/images/hd/`；套装（14d）的 0x24 反而更糊，继续用 0x14，
+     * 落 `…/images/`；其余道具没有高清档，也落 `…/images/`。
      */
     fun imageFile(env: AppEnv, id: String): File =
         File(if (isHighResId(id)) highResImageDir(env) else imageDir(env), "$id.png")
@@ -178,12 +178,11 @@ object CatalogRepository {
     /**
      * 0x14 开头的道具才有一套 0x24 高清图；其它前缀（功能道具、卡牌等）没有。
      *
-     * 套装（14d）与翅膀（14b）例外：这两类的 0x24 档是小尺寸缩略图，清晰度反而不如
-     * 0x14 原图，仍按低清档取。
+     * 套装（14d）例外：这类的 0x24 档是小尺寸缩略图，清晰度反而不如 0x14 原图，
+     * 仍按低清档取。翅膀（14b）的 0x24 是 70×70 方图，与小百科一致，照常走高清。
      */
     private fun isHighResId(id: String): Boolean =
-        id.startsWith("x14") && id.length > 3 &&
-            !id.startsWith("x14b") && !id.startsWith("x14d")
+        id.startsWith("x14") && id.length > 3 && !id.startsWith("x14d")
 
     private fun imageDir(env: AppEnv): File = File(env.filesDir, "catalog/images")
 
@@ -199,7 +198,7 @@ object CatalogRepository {
      * 按需确保一张预览图落盘（概率公示页的服装 / 翅膀奖品用）。
      *
      * 本地已有就直接返回；下载失败不抛异常——界面按没有图标展示，不弹错误。
-     * 0x14 开头的道具先取 0x24 高清版（套装 / 翅膀除外），缺图时再回退 0x14；
+     * 0x14 开头的道具先取 0x24 高清版（套装除外），缺图时再回退 0x14；
      * 候选顺序由 [imageIdCandidates] 给出，逐个试到成功为止。
      */
     suspend fun ensureImage(env: AppEnv, id: String) {
@@ -223,9 +222,9 @@ object CatalogRepository {
     /**
      * 一张道具图的候选 id：0x14 与 0x24 是同一批图的低清 / 高清两套资源。
      *
-     * 0x14 开头的道具（武器宝石 / 徽章 / 饰品吊坠项链 / 各种皮肤等）几乎都有 0x24 高清版，
-     * 一律先试高清，缺图（404）时再退 0x14。套装（14d）与翅膀（14b）的 0x24 反而更糊，
-     * 直接取 0x14。其它前缀没有 0x24 对应资源，原样返回。
+     * 0x14 开头的道具（武器宝石 / 徽章 / 饰品吊坠项链 / 翅膀 / 各种皮肤等）几乎都有 0x24 高清版，
+     * 一律先试高清，缺图（404）时再退 0x14。套装（14d）的 0x24 反而更糊，直接取 0x14。
+     * 其它前缀没有 0x24 对应资源，原样返回。
      */
     private fun imageIdCandidates(id: String): List<String> {
         if (!isHighResId(id)) return listOf(id)

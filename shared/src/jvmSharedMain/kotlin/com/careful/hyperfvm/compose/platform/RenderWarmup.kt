@@ -327,6 +327,8 @@ private fun MainShellWarmupHost(pagerState: PagerState) {
             entry<Route.ExchangeShop> {}
             entry<Route.TodayLucky> {}
             entry<Route.ResourceCalculator> {}
+            entry<Route.DressUp> {}
+            entry<Route.Wardrobe> {}
             entry<Route.CardOddsCalculator> {}
             // 防御卡目录页上的卡片
             entry<Route.CardDetail> {}

@@ -60,6 +60,12 @@ sealed interface Route : NavKey {
     /** 今日运势页：4 个不同速率播放的海星动图，定格算分。 */
     data object TodayLucky : Route
 
+    /** 试衣间页：7 个槽位试穿全部途径获得的饰品，可保存搭配到衣橱。 */
+    data object DressUp : Route
+
+    /** 衣橱页：展示已保存的搭配组合，点卡片弹 BottomSheet 看每件饰品的图片和名字。 */
+    data object Wardrobe : Route
+
     /** 资源储备计算器页：按道具数量折算威望 / 金币 / 礼券 / 魅力币的储备总量。 */
     data object ResourceCalculator : Route
 
@@ -485,6 +491,8 @@ sealed interface Route : NavKey {
             ThanksApp -> "thanksApp"
             OpenSourceLicenses -> "openSourceLicenses"
             TodayLucky -> "todayLucky"
+            DressUp -> "dressUp"
+            Wardrobe -> "wardrobe"
             ResourceCalculator -> "resourceCalculator"
             CardOddsCalculator -> "cardOddsCalculator"
             DecomposeCalculatorIndex -> "decomposeCalculatorIndex"
@@ -686,6 +694,8 @@ sealed interface Route : NavKey {
                 "thanksApp" -> ThanksApp
                 "openSourceLicenses" -> OpenSourceLicenses
                 "todayLucky" -> TodayLucky
+                "dressUp" -> DressUp
+                "wardrobe" -> Wardrobe
                 "resourceCalculator" -> ResourceCalculator
                 "cardOddsCalculator" -> CardOddsCalculator
                 "decomposeCalculatorIndex" -> DecomposeCalculatorIndex

@@ -15,7 +15,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 全站卡片配色规范，共 10 种样式。后续交流说「用 XXCard 样式」，指的就是这里的一支；
+ * 全站卡片配色规范，共 12 种样式。后续交流说「用 XXCard 样式」，指的就是这里的一支；
  * 新增配色先往这张表里加一行，再写对应的颜色函数，不要在调用点就地拼 [CardDefaults.defaultColors]。
  *
  * | 样式 | 底色 | 内容色（文字/水波纹） | 典型用途 |
@@ -29,7 +29,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * | 特别强调Card | 动态 tertiaryContainer / 静态状态绿 | 动态 onTertiaryContainer / 静态 onSurfaceContainer | 活动进行中的绿卡（全天双爆开启） |
  * | 气泡 | tertiaryContainer | onTertiaryContainer | 小圆角底色标签（人话解释标题） |
  * | 常规Card | surfaceContainer | onSurfaceContainer | miuix 标准卡片 |
+ * | 内嵌Card | surfaceContainerHigh | onSurfaceContainer | 常规 Card 内部需要拉出边界的按钮 / 小块（试衣间概览卡的普通按钮） |
  * | 常规强调Card | 常规 Card 只换强调Card 底 | 常规 onSurfaceContainer | 需要强调底色但文字保持常规的卡片 |
+ * | 主按钮Card | primary（禁用 disabledPrimaryButton） | onPrimary（禁用 disabledOnPrimaryButton） | miuix 标准主按钮配色的卡片按钮（试衣间「保存到衣橱」） |
  *
  * 「常规」变体（[regularAccentCardColors]）只换底色，文字仍用常规内容色，
  * 与强调Card 的配套内容色区分开。特别强调Card 没有常规变体：Monet + 深色下
@@ -38,7 +40,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * [strongAccentCardFillColor] / [strongAccentCardAccentOnCardColor]，它们的亮度按卡面校准。
  *
  * 例外的容器适配色：弹层里的内容卡用 [com.careful.hyperfvm.compose.ui.sheetCardColor]，
- * 它跟着弹层面板（轻透磨砂 / 柔光玻璃）走，不属于上面 9 种语义样式。
+ * 它跟着弹层面板（轻透磨砂 / 柔光玻璃）走，不属于上面 12 种语义样式。
  * TipsCard 落在弹层 / 对话框面板里时也自动切到这一档（见 [LocalInOverlayPanel]）。
  *
  * 静态 = miuix 自带的非 Monet 色板（[MiuixTheme.isDynamicColor] 为 false）。
@@ -370,3 +372,46 @@ fun regularCardColors(): CardColors = CardDefaults.defaultColors()
 fun regularAccentCardColors(): CardColors = CardDefaults.defaultColors(
     color = accentCardBackgroundColor(),
 )
+
+// ---- 10. 内嵌Card ----
+
+/**
+ * 内嵌Card：常规 Card 里面的按钮 / 小块，取比卡面（surfaceContainer）亮一档的
+ * surfaceContainerHigh，才在卡面上分得出边界。
+ *
+ * 试衣间概览卡里的普通按钮（性别未选中项与随机 / 重置）用它：面板自身就是
+ * 常规 Card，按钮若再取常规 Card 底会与面板糊成一片，看不出是个按钮。
+ */
+@Composable
+fun nestedCardColors(): CardColors = CardDefaults.defaultColors(
+    color = MiuixTheme.colorScheme.surfaceContainerHigh,
+)
+
+// ---- 11. 主按钮Card ----
+
+/**
+ * 主按钮Card：沿用 miuix 标准主按钮（`ButtonDefaults.textButtonColorsPrimary`）的配色——
+ * primary 底 + onPrimary 文字；禁用时整对换成 disabledPrimaryButton / disabledOnPrimaryButton，
+ * 与 miuix 按钮的禁用态一致。试衣间概览卡的「保存到衣橱」用它。
+ */
+@Composable
+fun primaryButtonCardColors(enabled: Boolean = true): CardColors = CardDefaults.defaultColors(
+    color = primaryButtonCardBackgroundColor(enabled),
+    contentColor = primaryButtonCardContentColor(enabled),
+)
+
+/** 主按钮Card 的底色：miuix 标准主按钮的 primary，禁用时 disabledPrimaryButton。 */
+@Composable
+fun primaryButtonCardBackgroundColor(enabled: Boolean = true): Color = if (enabled) {
+    MiuixTheme.colorScheme.primary
+} else {
+    MiuixTheme.colorScheme.disabledPrimaryButton
+}
+
+/** 主按钮Card 的内容色：miuix 标准主按钮的 onPrimary，禁用时 disabledOnPrimaryButton。 */
+@Composable
+fun primaryButtonCardContentColor(enabled: Boolean = true): Color = if (enabled) {
+    MiuixTheme.colorScheme.onPrimary
+} else {
+    MiuixTheme.colorScheme.disabledOnPrimaryButton
+}

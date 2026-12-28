@@ -1,5 +1,6 @@
 package com.careful.hyperfvm.compose.data.datapack
 
+import com.careful.hyperfvm.compose.data.avatar.AvatarRepository
 import com.careful.hyperfvm.compose.data.catalog.CatalogKind
 import com.careful.hyperfvm.compose.data.catalog.CatalogRepository
 import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRepository
@@ -303,6 +304,9 @@ object DataPackRepository {
             // 美食大赛读同一份包的两份配置：预解析同样登记到重建台账，
             // 仪表盘顶部的进度卡会把这一步算进去；读盘命中时不弹卡。
             launch { FoodContestRepository.warmUp(env, packageState) }
+            // 试衣间读同一份包的 card_desc.xml：预解析同样登记到重建台账，
+            // 仪表盘顶部的进度卡会把这一步算进去；读盘命中时不弹卡。
+            launch { AvatarRepository.warmUp(env, packageState) }
         }
     }
 

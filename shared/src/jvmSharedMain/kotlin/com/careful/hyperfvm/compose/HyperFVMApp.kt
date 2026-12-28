@@ -124,6 +124,8 @@ import com.careful.hyperfvm.compose.screen.ToolsScreen
 import com.careful.hyperfvm.compose.screen.tools.CardOddsCalculatorScreen
 import com.careful.hyperfvm.compose.screen.tools.ResourceCalculatorScreen
 import com.careful.hyperfvm.compose.screen.tools.TodayLuckyScreen
+import com.careful.hyperfvm.compose.screen.tools.avatar.DressUpScreen
+import com.careful.hyperfvm.compose.screen.tools.avatar.WardrobeScreen
 import com.careful.hyperfvm.compose.screen.tools.decomposeCalculator.DecomposeCalculatorIndexScreen
 import com.careful.hyperfvm.compose.screen.tools.decomposeCalculator.DecomposeCalculatorScreen
 import com.careful.hyperfvm.compose.screen.web.DataStationScreen
@@ -1070,6 +1072,14 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     }
                     entry<Route.ResourceCalculator>(swipeDismiss = swipeBackDirection) {
                         ResourceCalculatorScreen(onBack = { navigator.pop() })
+                    }
+                    // 试衣间：入口在内容直达的「实用工具」气泡，气泡挂了源，继承全局转场样式。
+                    entry<Route.DressUp>(swipeDismiss = swipeBackDirection) {
+                        DressUpScreen(onBack = { navigator.pop() })
+                    }
+                    // 衣橱：入口在试衣间顶栏右上角，无源，继承全局转场样式。
+                    entry<Route.Wardrobe>(swipeDismiss = swipeBackDirection) {
+                        WardrobeScreen(onBack = { navigator.pop() })
                     }
                     entry<Route.CardOddsCalculator>(swipeDismiss = swipeBackDirection) {
                         CardOddsCalculatorScreen(onBack = { navigator.pop() })

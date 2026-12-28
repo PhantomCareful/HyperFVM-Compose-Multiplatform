@@ -1,5 +1,6 @@
 package com.careful.hyperfvm.compose.data.dashboard
 
+import com.careful.hyperfvm.compose.data.avatar.AvatarRepository
 import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRefreshResult
 import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRepository
 import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
@@ -96,9 +97,10 @@ object DashboardRepository {
                     TotalPayRepository.syncPackage(env, ready)
                     NewYearRepository.syncPackage(env, ready)
                     ExchangeShopRepository.syncPackage(env, ready)
-                    // 美食大赛 / 扭蛋 / 婚礼 / 商城抢购 / 积分商城 / VIP 不单独做 sync：warmUp 自身按来源标记判断，
+                    // 美食大赛 / 试衣间 / 扭蛋 / 婚礼 / 商城抢购 / 积分商城 / VIP 不单独做 sync：warmUp 自身按来源标记判断，
                     // 换包就重建、没解析过就预热，两种入口行为一致。
                     FoodContestRepository.warmUp(env, ready)
+                    AvatarRepository.warmUp(env, ready)
                     LuckyEggRepository.warmUp(env, ready)
                     WeddingRepository.warmUp(env, ready)
                     LimitShopRepository.warmUp(env, ready)
