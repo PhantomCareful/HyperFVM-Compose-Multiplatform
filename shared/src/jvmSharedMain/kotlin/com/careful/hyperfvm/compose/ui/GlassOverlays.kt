@@ -106,6 +106,8 @@ val LocalInOverlayPanel = staticCompositionLocalOf { false }
  * 那一层：那里画在底栏之上、又在导航栈里，可以用 `LocalMainTabPage provides false` 临时
  * 关掉「改挂最外层」，弹层就随主界面一起被压栈页盖住（取样层由 MainPager 提供）。
  *
+ * @param startAction 标题行左侧的动作（例如全选按钮）。为 null 时该位置留空。
+ * @param endAction 标题行右侧的动作（例如确认按钮）。为 null 时该位置留空。
  * @param enableNestedScroll 内容区滚到尽头后是否把剩余的向下滑动转给弹层（继续下滑即关闭）。
  *   内容很长的弹层传 false，避免滑列表时误把弹层拖下去；拖顶部手柄和返回手势仍可关闭。
  * @param maxHeightFraction 弹层整体高度的上限，按窗口高度的比例计（0f~1f）。null 表示不另加限制，
@@ -123,6 +125,8 @@ fun AppBottomSheet(
     show: Boolean,
     onDismissRequest: () -> Unit,
     title: String? = null,
+    startAction: @Composable (() -> Unit)? = null,
+    endAction: @Composable (() -> Unit)? = null,
     onDismissFinished: (() -> Unit)? = null,
     enableNestedScroll: Boolean = true,
     maxHeightFraction: Float? = null,
@@ -178,6 +182,8 @@ fun AppBottomSheet(
             show = show,
             backdrop = backdrop,
             title = title,
+            startAction = startAction,
+            endAction = endAction,
             onDismissFinished = handleDismissFinished,
             enableNestedScroll = enableNestedScroll,
             renderInRootScaffold = hostInRootScaffold,
@@ -192,6 +198,8 @@ fun AppBottomSheet(
     OverlayBottomSheet(
         show = show,
         title = title,
+        startAction = startAction,
+        endAction = endAction,
         onDismissRequest = onDismissRequest,
         onDismissFinished = handleDismissFinished,
         enableNestedScroll = enableNestedScroll,

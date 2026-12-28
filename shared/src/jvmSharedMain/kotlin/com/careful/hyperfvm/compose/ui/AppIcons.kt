@@ -34,6 +34,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.SelectAll
 import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.icon.symbol.Show
 import top.yukonga.miuix.kmp.icon.symbol.Sort1
@@ -111,6 +112,7 @@ object AppIcons {
 
     val Refresh: ImageVector by lazy { icon(MiuixIcons.Symbol.Refresh, 24.dp) }
     val Search: ImageVector by lazy { icon(MiuixIcons.Symbol.Search, 24.dp) }
+    val SelectAll: ImageVector by lazy { icon(MiuixIcons.Symbol.SelectAll, 24.dp) }
     val Settings: ImageVector by lazy { icon(MiuixIcons.Symbol.Settings, 24.dp) }
     val Show: ImageVector by lazy { icon(MiuixIcons.Symbol.Show, 24.dp) }
 
@@ -149,8 +151,11 @@ object AppIcons {
 
     val GlassNotes: ImageVector by lazy { icon(MiuixIcons.Symbol.Notes, 28.dp) }
 
+    val GlassOk: ImageVector by lazy { icon(MiuixIcons.Symbol.Ok, 28.dp) }
+
     val GlassRefresh: ImageVector by lazy { icon(MiuixIcons.Symbol.Refresh, 28.dp) }
     val GlassSearch: ImageVector by lazy { icon(MiuixIcons.Symbol.Search, 28.dp) }
+    val GlassSelectAll: ImageVector by lazy { icon(MiuixIcons.Symbol.SelectAll, 28.dp) }
 
     val GlassSettings: ImageVector by lazy { icon(MiuixIcons.Symbol.Settings, 28.dp) }
 

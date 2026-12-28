@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -22,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.careful.hyperfvm.compose.data.meishi.MeishiAccount
 import com.careful.hyperfvm.compose.data.meishi.MeishiAccounts
 import com.careful.hyperfvm.compose.data.meishi.MeishiBackup
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
@@ -51,9 +51,6 @@ private val BackupSheetLabelMargin = PaddingValues(horizontal = 16.dp, vertical 
 /** 弹层内容默认的底部留白（导航栏安全区之外），与其它弹层一致。 */
 private val BackupSheetBottomPadding = 16.dp
 
-/** 弹层内容卡之间的标准间距。 */
-private val BackupCardGap = 10.dp
-
 /** 临时文件所在缓存子目录：提交给 [AppEnv.saveFileToDownloads] 前先在这里拼出整份备份。 */
 private const val BackupCacheFolder = "meishi_backup"
 
@@ -69,11 +66,12 @@ private val ExportPathHint: String
     }
 
 /**
- * 温馨礼包的「备份与还原」面板：剪贴板与文件两套、备份与还原四项。
+ * 温馨礼包的「备份与还原」面板：剪贴板与文件两套，每套的备份与还原合成一张卡内的两行。
  *
  * 点中某项后先收起面板，等退场动画播完（onDismissFinished）再执行动作——
  * 确认弹窗、系统文件选择器与生物认证提示都不该叠在面板退场动画上。
- * 各项的校验、提示文案与旧版保持一致，生成的 JSON 两边可以互相还原。
+ * 两项还原在解析出账号后先弹出 [MeishiImportSheet] 让用户勾选要导入的账号，
+ * 确认后再入库；生成的 JSON 与旧版互通，两边可以互相还原。
  */
 @Composable
 internal fun MeishiBackupSheet(
@@ -94,6 +92,9 @@ internal fun MeishiBackupSheet(
     var pendingExport by remember { mutableStateOf(false) }
     var showExportSuccess by remember { mutableStateOf(false) }
     var exportedPath by remember { mutableStateOf("") }
+    // 还原时的账号选择弹层：候选与显隐分开存，收起动画期间候选列表不能清空。
+    var showImportSheet by remember { mutableStateOf(false) }
+    var importCandidates by remember { mutableStateOf<List<MeishiAccount>>(emptyList()) }
 
     /** 收起面板，退场后再执行 [action]。 */
     fun trigger(action: () -> Unit) {
@@ -121,15 +122,15 @@ internal fun MeishiBackupSheet(
         }
     }
 
-    /** 校验并入库：openid 已存在的跳过，只补新增，结果按条数提示。 */
+    /** 校验备份文本：通过后弹出账号选择弹层，由用户勾选后再入库。 */
     fun importFromJson(json: String) {
         val imported = MeishiBackup.parse(json)
         if (imported == null) {
             toaster.show("备份数据格式不正确")
             return
         }
-        val (added, skipped) = store.importMissing(imported)
-        toaster.show("导入完成：新增${added}条，跳过已存在${skipped}条")
+        importCandidates = imported
+        showImportSheet = true
     }
 
     /** 备份到剪贴板：数据非空 → 剪贴板权限 → 生物认证 → 写入剪贴板。 */
@@ -212,36 +213,33 @@ internal fun MeishiBackupSheet(
                 .padding(bottom = BackupSheetBottomPadding + navigationBarBottom),
         ) {
             SmallTitle(text = "剪贴板", insideMargin = BackupSheetLabelMargin)
-            BackupActionCard(
-                title = "备份到剪贴板",
-                summary = "将账号数据复制为文本，发送到其它设备即可还原",
+            BackupSectionCard(
+                backupTitle = "备份到剪贴板",
+                onBackup = { trigger { exportToClipboard() } },
+                restoreTitle = "从剪贴板还原",
+                onRestore = { trigger { importFromClipboard() } },
                 modifier = Modifier.fillMaxWidth(),
-                onClick = { trigger { exportToClipboard() } },
             )
-            Spacer(modifier = Modifier.height(BackupCardGap))
-            BackupActionCard(
-                title = "从剪贴板还原",
-                summary = "读取剪贴板中的备份数据并导入",
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { trigger { importFromClipboard() } },
-            )
-            Spacer(modifier = Modifier.height(BackupCardGap))
             SmallTitle(text = "文件", insideMargin = BackupSheetLabelMargin)
-            BackupActionCard(
-                title = "备份到文件",
-                summary = "将账号数据保存为 JSON 文件到下载目录",
+            BackupSectionCard(
+                backupTitle = "备份到文件",
+                onBackup = { trigger { exportToFile() } },
+                restoreTitle = "从文件还原",
+                onRestore = { trigger { pickFile() } },
                 modifier = Modifier.fillMaxWidth(),
-                onClick = { trigger { exportToFile() } },
-            )
-            Spacer(modifier = Modifier.height(BackupCardGap))
-            BackupActionCard(
-                title = "从文件还原",
-                summary = "选择备份文件并导入其中的账号",
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { trigger { pickFile() } },
             )
         }
     }
+
+    MeishiImportSheet(
+        show = showImportSheet,
+        accounts = importCandidates,
+        onDismissRequest = { showImportSheet = false },
+        onDismissFinished = {
+            // 弹层彻底收起后再清空：退场动画期间候选列表还得在。
+            importCandidates = emptyList()
+        },
+    )
 
     AppDialog(
         show = showExportConfirm,
@@ -292,28 +290,31 @@ internal fun MeishiBackupSheet(
 }
 
 /**
- * 面板里的一行备份 / 还原操作：独立 Card 承载，与「图片操作」面板的动作卡同规格。
+ * 一个版块的备份与还原入口：一张 Card 里上下两行 [ArrowPreference]。
  *
- * 点击反馈只保留水波纹，不用 Sink；内层 [ArrowPreference] 不传 onClick，
- * 否则它会再挂一层 clickable 把 Card 的反馈和点击都挡掉。
+ * 每行各自挂 onClick 并自带点击反馈；Card 本身不挂 onClick，
+ * 否则整张卡的点击会把两行各自的动作挡掉。
  */
 @Composable
-private fun BackupActionCard(
-    title: String,
-    summary: String,
-    onClick: () -> Unit,
+private fun BackupSectionCard(
+    backupTitle: String,
+    onBackup: () -> Unit,
+    restoreTitle: String,
+    onRestore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     AppCard(
         modifier = modifier,
         // 弹层面板与常规 Card 同色，换成弹层内容卡底色才能分辨出卡片边界。
         colors = CardDefaults.defaultColors(color = sheetCardColor()),
-        showIndication = true,
-        onClick = onClick,
     ) {
         ArrowPreference(
-            title = title,
-            summary = summary,
+            title = backupTitle,
+            onClick = onBackup,
+        )
+        ArrowPreference(
+            title = restoreTitle,
+            onClick = onRestore,
         )
     }
 }
