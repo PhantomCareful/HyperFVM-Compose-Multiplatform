@@ -93,6 +93,8 @@ import com.careful.hyperfvm.compose.data.cardDetail.selectedRef
 import com.careful.hyperfvm.compose.data.cardDetail.stackedGrainHarvestValue
 import com.careful.hyperfvm.compose.data.cardDetail.starLevelCount
 import com.careful.hyperfvm.compose.data.cardDetail.tierNumeral
+import com.careful.hyperfvm.compose.data.settings.CardServiceSheetHeightMode
+import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.ui.AppBottomSheet
 import com.careful.hyperfvm.compose.ui.AppCard
 import com.careful.hyperfvm.compose.ui.AppCardSummaryAlpha
@@ -333,7 +335,8 @@ internal val HandbookBadgeHeight = 55.dp
  * 弹层默认挂在本页的 Scaffold 上：跳过去时它会随本页一起被新页面盖住，
  * 退回来又原样还在，开关与滚动位置都不丢。
  *
- * 弹层最高只占半屏：列表再长也在半屏内自己滚，底下的卡片页始终露出半截。
+ * 弹层高度由设置里的「售后服务显示高度」决定：默认半屏（列表再长也在半屏内自己滚，
+ * 底下的卡片页始终露出半截），切成全屏时最高占满整屏。
  *
  * 弹层内容区的左右留白归零（[AppBottomSheet] 的 `insideMargin` 传 0）：横滑的 chip 行要铺到面板
  * 两侧，否则会在内容区边界被截断。各小节自己补 [SheetContentInset]，滑到两端时首尾 chip
@@ -438,14 +441,17 @@ internal fun CardCalculationSheet(
     // 放进去再滚回来就又收回去了。
     var attackFormulaExpanded by remember { mutableStateOf(false) }
     var attackSpeedFormulaExpanded by remember { mutableStateOf(false) }
+    val settings = LocalAppSettings.current
+    // 最高高度比例：默认半屏，弹层里都是逐条开关，铺满整屏反而把底下的卡片页盖没了；
+    // 设置里切成全屏显示时放开到 1f。
+    val maxHeightFraction = if (settings.cardServiceSheetHeightMode == CardServiceSheetHeightMode.Full) 1f else 0.5f
     AppBottomSheet(
         show = show,
         title = title,
         onDismissRequest = onDismissRequest,
         // 开关项不多，列表拖到尽头继续下滑就收起弹层，省得找关闭按钮。
         enableNestedScroll = true,
-        // 最高只占半屏：弹层里都是逐条开关，铺满整屏反而把底下的卡片页盖没了。
-        maxHeightFraction = 0.5f,
+        maxHeightFraction = maxHeightFraction,
         // 左右留白交给各小节自己补：横滑的 chip 行要铺到面板两侧，只有 insideMargin 归零才做得到。
         insideMargin = DpSize(0.dp, 0.dp),
     ) {

@@ -69,6 +69,8 @@ data class AppSettings(
      * 仅 [cardFormImageMode] 选动态图时生效。
      */
     val cardFormCanvasMode: Int = CardFormCanvasMode.Fixed,
+    /** 售后服务弹层的显示高度，取值见 [CardServiceSheetHeightMode]：0 = 半屏显示，1 = 全屏显示。 */
+    val cardServiceSheetHeightMode: Int = CardServiceSheetHeightMode.Half,
     // 安全
     /** 保护锁：进入温馨礼包链接管理前是否先验证身份；默认关闭，设备没有可用验证手段时这一项不生效。 */
     val contentBiometricAuth: Boolean = false,
@@ -110,6 +112,14 @@ object CardFormCanvasMode {
     const val Fixed = 0
     /** 宽度固定为单张宽度，高度按动图公共画布比例自适应。 */
     const val Adaptive = 1
+}
+
+/** 售后服务弹层的显示高度偏好。 */
+object CardServiceSheetHeightMode {
+    /** 最多占半屏，底下仍露出卡片页（默认）。 */
+    const val Half = 0
+    /** 最多占满整屏。 */
+    const val Full = 1
 }
 
 /**
@@ -231,6 +241,8 @@ class SettingsStore(env: AppEnv) {
                 .coerceIn(CardFormImageMode.Static, CardFormImageMode.Animated),
             cardFormCanvasMode = prefs.getInt(KEY_CARD_FORM_CANVAS_MODE, d.cardFormCanvasMode)
                 .coerceIn(CardFormCanvasMode.Fixed, CardFormCanvasMode.Adaptive),
+            cardServiceSheetHeightMode = prefs.getInt(KEY_CARD_SERVICE_SHEET_HEIGHT_MODE, d.cardServiceSheetHeightMode)
+                .coerceIn(CardServiceSheetHeightMode.Half, CardServiceSheetHeightMode.Full),
             contentBiometricAuth = prefs.getBoolean(KEY_BIOMETRIC, d.contentBiometricAuth),
         )
     }
@@ -256,6 +268,7 @@ class SettingsStore(env: AppEnv) {
         prefs.putInt(KEY_CARD_CATALOG_ORDER_MODE, s.cardCatalogOrderMode)
         prefs.putInt(KEY_CARD_FORM_IMAGE_MODE, s.cardFormImageMode)
         prefs.putInt(KEY_CARD_FORM_CANVAS_MODE, s.cardFormCanvasMode)
+        prefs.putInt(KEY_CARD_SERVICE_SHEET_HEIGHT_MODE, s.cardServiceSheetHeightMode)
         prefs.putBoolean(KEY_BIOMETRIC, s.contentBiometricAuth)
         prefs.commit()
     }
@@ -283,6 +296,7 @@ class SettingsStore(env: AppEnv) {
         private const val KEY_CARD_CATALOG_ORDER_MODE = "cardCatalogOrderMode"
         private const val KEY_CARD_FORM_IMAGE_MODE = "cardFormImageMode"
         private const val KEY_CARD_FORM_CANVAS_MODE = "cardFormCanvasMode"
+        private const val KEY_CARD_SERVICE_SHEET_HEIGHT_MODE = "cardServiceSheetHeightMode"
 
         /** 保护锁的存储键，默认关闭。 */
         private const val KEY_BIOMETRIC = "protectLock"
