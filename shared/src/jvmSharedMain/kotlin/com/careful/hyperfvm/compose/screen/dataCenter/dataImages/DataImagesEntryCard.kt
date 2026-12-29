@@ -561,6 +561,7 @@ fun DataImageEntryDialogs(state: DataImageEntryState) {
         confirmText = "开始删除",
         onDismiss = state::dismissDeleteConfirm,
         onConfirm = state::confirmDelete,
+        confirmRole = AppDialogButtonRole.Destructive,
     )
 }
 
@@ -568,6 +569,9 @@ fun DataImageEntryDialogs(state: DataImageEntryState) {
  * 「二次确认」弹窗。
  *
  * 「二次确认」弹窗，只保留标题、正文和两个按钮。
+ *
+ * @param confirmRole 确认按钮的语气：默认主操作；删除这类破坏性操作用
+ *   [AppDialogButtonRole.Destructive]（勘误红），与删除按钮同款 error 样式。
  */
 @Composable
 private fun ConfirmDialog(
@@ -576,6 +580,7 @@ private fun ConfirmDialog(
     confirmText: String,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
+    confirmRole: AppDialogButtonRole = AppDialogButtonRole.Primary,
 ) {
     AppDialog(
         show = show,
@@ -606,7 +611,7 @@ private fun ConfirmDialog(
                     text = confirmText,
                     onClick = onConfirm,
                     modifier = Modifier.weight(1f),
-                    role = AppDialogButtonRole.Primary,
+                    role = confirmRole,
                 )
             }
         }
