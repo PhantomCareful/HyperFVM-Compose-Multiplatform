@@ -4,6 +4,7 @@
     公告配图（下载到缓存）落在 cacheDir/announcement 下，
     防御卡导出图落在 cacheDir/card_exports 下。
     查看器 / 导出面板的「分享」按钮通过它把本地文件交给外部应用，避免暴露 file:// 路径。
+    （App 自更新的安装包已改落公共 Download/HyperFVM，由 MediaStore 自己的 Uri 授权，不再经过 FileProvider。）
 -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <files-path

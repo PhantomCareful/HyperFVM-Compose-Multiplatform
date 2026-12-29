@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import com.careful.hyperfvm.compose.platform.AndroidAppUpdateSupportEntry
 import com.careful.hyperfvm.compose.platform.isClipboardPermissionGranted
 import com.careful.hyperfvm.compose.platform.launchClipboardPermissionSettings
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
@@ -39,10 +40,11 @@ import top.yukonga.miuix.kmp.utils.pressable
 import androidx.core.net.toUri
 
 /**
- * 三项有系统状态可查的授权的当前授予情况。
+ * 有系统状态可查的授权的当前授予情况。
  *
  * 「打开受支持的链接」没有可靠的公开查询接口（域名验证状态不可读），
  * 只作为跳转入口，不参与状态判定，所以不在这里。
+ * 「软件包安装」只为 App 自更新服务：通用版显示该卡，Consortia 特供版不显示。
  */
 private data class PermissionStates(
     val notification: Boolean,
@@ -113,22 +115,25 @@ actual fun PermissionScreen(onBack: () -> Unit) {
                 )
             }
 
-            item(key = "install") {
-                PermissionCard(
-                    title = "软件包安装权限",
-                    summary = "授予安装权限后，当您在App内收到更新推送并下载好新版本安装包后，" +
-                            "才能够顺利调起系统的软件包安装程序进行升级",
-                    granted = states.install,
-                    onClick = {
-                        openSystemSettings(
-                            context,
-                            Intent(
-                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                "package:${context.packageName}".toUri(),
-                            ),
-                        )
-                    },
-                )
+            // 软件包安装权限只为 App 自更新服务：Consortia 特供版没有自更新，不显示这张卡。
+            if (AndroidAppUpdateSupportEntry != null) {
+                item(key = "install") {
+                    PermissionCard(
+                        title = "软件包安装权限",
+                        summary = "授予安装权限后，当您在App内收到更新推送并下载好新版本安装包后，" +
+                                "才能够顺利调起系统的软件包安装程序进行升级",
+                        granted = states.install,
+                        onClick = {
+                            openSystemSettings(
+                                context,
+                                Intent(
+                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    "package:${context.packageName}".toUri(),
+                                ),
+                            )
+                        },
+                    )
+                }
             }
 
             item(key = "links") {

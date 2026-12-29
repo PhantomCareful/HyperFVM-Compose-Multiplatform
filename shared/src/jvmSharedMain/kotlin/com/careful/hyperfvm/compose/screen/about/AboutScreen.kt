@@ -52,6 +52,7 @@ import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
+import com.careful.hyperfvm.compose.platform.formatAppVersion
 import com.careful.hyperfvm.compose.component.dialog.UrlConfirmDialog
 import com.careful.hyperfvm.compose.component.dialog.UrlTarget
 import com.careful.hyperfvm.compose.ui.LocalBlurBackdrop
@@ -642,7 +643,8 @@ private fun AboutLogo(
             fontSize = MiuixTheme.textStyles.title1.fontSize,
         )
         Text(
-            text = "v$versionName ($versionCode)",
+            // 完整版本文案：vA.B.C(版本号) | Release / Beta（第三段为 0 是正式版）。
+            text = formatAppVersion(versionName, versionCode),
             modifier = Modifier
                 .fillMaxWidth()
                 .graphicsLayer { applyLogoFade(scrollProgressProvider, startAt = 0.05f) },

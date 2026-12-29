@@ -67,6 +67,7 @@ import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
 import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggState
 import com.careful.hyperfvm.compose.data.notification.NotificationRepository
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
+import com.careful.hyperfvm.compose.data.update.OptionalAppUpdateEntry
 import com.careful.hyperfvm.compose.data.web.DataStationHomeUrl
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
@@ -137,6 +138,9 @@ private const val ConditionalCardHideMillis = 160
 
 /** 数据包更新提示卡在 LazyColumn 里的 key。 */
 private const val DataPackUpdateCardKey = "dashboardDataPackUpdate"
+
+/** App 更新提示卡在 LazyColumn 里的 key。 */
+private const val AppUpdateCardKey = "dashboardAppUpdate"
 
 /** 「本轮数据由本地备份模拟」警示卡在 LazyColumn 里的 key。 */
 private const val SimulatedDataCardKey = "dashboardSimulatedData"
@@ -309,6 +313,22 @@ fun DashboardScreen(outerPadding: PaddingValues) {
             null
         }
         if (hasNew != null) dataPackUpdate = hasNew
+    }
+
+    // App 有没有新版本：与数据包同一时机（含下拉刷新）；网络失败保留上一次的结果。
+    // 两端都检查，但 JSON 按平台分开（Android / Windows 各自的版本与下载链接）。
+    // 自更新只随通用版提供，Consortia 特供版入口为 null，不检查也不出提示卡。
+    val appUpdate = OptionalAppUpdateEntry
+    LaunchedEffect(atDashboard, resumeTick, reloadToken, appUpdate) {
+        if (renderWarmup || !atDashboard) return@LaunchedEffect
+        val updateEntry = appUpdate ?: return@LaunchedEffect
+        try {
+            updateEntry.check(env)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // 保留上一次的结果，下次下拉刷新再试。
+        }
     }
 
     val monthEnd = isMonthEnd()
@@ -519,6 +539,20 @@ fun DashboardScreen(outerPadding: PaddingValues) {
                                 .padding(horizontal = CardSidePadding)
                                 .padding(bottom = CardGap)
                                 .navExpansionSource(Route.DataPackUpdate),
+                        )
+                    }
+                }
+                // App 有新版本：点整卡直接进「发现新版本」页。与其它条件卡一样不参与排序与卡片管理。
+                // 自更新只随通用版提供，Consortia 特供版没有这张卡。
+                if (appUpdate != null) {
+                    item(key = AppUpdateCardKey) {
+                        appUpdate.DashboardCard(
+                            // 重建索引期间与其它卡片同一把锁：按压反馈保留，动作暂不执行。
+                            onClick = { if (!indexBuilding) navigator.push(Route.AppUpdate) },
+                            modifier = Modifier
+                                .padding(horizontal = CardSidePadding)
+                                .padding(bottom = CardGap)
+                                .navExpansionSource(Route.AppUpdate),
                         )
                     }
                 }

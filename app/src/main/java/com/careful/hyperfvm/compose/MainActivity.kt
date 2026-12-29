@@ -25,6 +25,7 @@ import com.careful.hyperfvm.compose.data.settings.SettingsStore
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.platform.AndroidAppEnv
 import com.careful.hyperfvm.compose.platform.AppLaunchTarget
+import com.careful.hyperfvm.compose.platform.notificationRouteForIntent
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_DARK
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_LIGHT
 import com.careful.hyperfvm.compose.ui.theme.COLOR_MODE_MONET_DARK
@@ -192,18 +193,9 @@ class MainActivity : ComponentActivity() {
         applyRouteRequest(intent)
     }
 
-    /** 把外部入口的 Intent 翻译成一次导航请求。 */
+    /** 把外部入口的通知 Intent 翻译成一次导航请求（数据图合集 / App 自更新都在共享层翻译）。 */
     private fun applyRouteRequest(intent: Intent?) {
-        if (intent == null) return
-
-        if (intent.getBooleanExtra(AppLaunchTarget.ExtraOpenDataImages, false) != true) return
-        // 点通知即视为已读：撤下完成态通知。
-        // 任务还在跑时不动手——那条是前台服务的进度通知，撤了服务就没法继续更新。
-        if (!DataImageDownloadController.state.value.isActive) {
-            env.dismissBackgroundNotification()
-        }
-        // 数据图合集更新通知跳转到一级页签「内容直达」：
-        // 路由只作为跳转信号，由主框架拦截后退回主界面再翻页。
-        pendingRoute.value = Route.HolidayDeals
+        val route = notificationRouteForIntent(intent, env) ?: return
+        pendingRoute.value = route
     }
 }

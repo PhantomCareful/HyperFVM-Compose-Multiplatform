@@ -2040,12 +2040,14 @@ private fun traitDisplayContent(
  * 导出图不传时链接只展示样式、不可点。
  *
  * 卡片自身不带外边距：单列调用方用 [modifier] 加版心与底部留白，放进瀑布流时由布局控宽。
+ * [imageRenderer] 透传给 [MarkdownText]，给更新日志这类带远程图片的场景渲染独占行图片。
  */
 @Composable
 internal fun NoteSectionCard(
     section: String,
     modifier: Modifier = Modifier,
     onLinkClick: ((String) -> Unit)? = null,
+    imageRenderer: (@Composable (alt: String, src: String) -> Unit)? = null,
 ) {
     AppCard(
         modifier = modifier,
@@ -2059,6 +2061,7 @@ internal fun NoteSectionCard(
         MarkdownText(
             markdown = section,
             onLinkClick = onLinkClick,
+            imageRenderer = imageRenderer,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),

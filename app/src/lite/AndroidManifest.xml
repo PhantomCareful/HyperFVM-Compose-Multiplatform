@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- App 自更新：仅通用版（lite）声明；Consortia 特供版不包含自更新。
+         授权检查页要查询能否请求安装软件包；下载期间以前台服务挂 Live Update
+         实时进度通知，离开更新页也不打断。 -->
+    <uses-permission
+        android:name="android.permission.REQUEST_INSTALL_PACKAGES"
+        tools:ignore="RequestInstallPackagesPolicy" />
+
+    <application>
+        <service
+            android:name=".data.update.AppUpdateDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+    </application>
+</manifest>

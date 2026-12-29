@@ -300,6 +300,34 @@ class AndroidAppEnv(context: Context) : AppEnv {
         appContext.startActivity(target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }.isSuccess
 
+    // App 自更新的 Android 实现全部在 extraLiteAndroid（与 extraFullAndroid 同名空入口二选一）：
+    // 通用版转发给真实实现，Consortia 特供版入口为 null，统一返回空值 / 什么也不做。
+    override fun canRequestPackageInstalls(): Boolean =
+        AndroidAppUpdateSupportEntry?.canRequestPackageInstalls(appContext) ?: false
+
+    override fun openInstallPermissionSettings(): Boolean =
+        AndroidAppUpdateSupportEntry?.openInstallPermissionSettings(appContext) ?: false
+
+    override fun openUpdateApkSink(fileName: String): UpdateApkSink? =
+        AndroidAppUpdateSupportEntry?.openUpdateApkSink(appContext, fileName)
+
+    override fun findUpdateApk(fileName: String): String? =
+        AndroidAppUpdateSupportEntry?.findUpdateApk(appContext, fileName)
+
+    override fun isUpdateApkAvailable(handle: String): Boolean =
+        AndroidAppUpdateSupportEntry?.isUpdateApkAvailable(appContext, handle) ?: false
+
+    override fun installUpdateApk(handle: String): Boolean =
+        AndroidAppUpdateSupportEntry?.installUpdateApk(appContext, handle) ?: false
+
+    override fun startAppUpdateDownloadService() {
+        AndroidAppUpdateSupportEntry?.startDownloadService(appContext)
+    }
+
+    override fun dismissAppUpdateNotification() {
+        AndroidAppUpdateSupportEntry?.dismissNotification(appContext)
+    }
+
     override fun isSystemDark(): Boolean =
         (appContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES

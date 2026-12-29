@@ -19,10 +19,12 @@ plugins {
 
 /**
  * 可选一级版块（主界面导航栏上防御卡与内容直达之间那一页，当前是「公会」页）的构建开关：
- * - true：编译 shared/src/extraFull/kotlin，包含该版块的实现与页面；
- * - false：编译 shared/src/extraLite/kotlin，只有空实现，版块源码目录不参与编译、不进安装包。
+ * - true（Consortia 特供版）：编译 shared/src/extraFull/kotlin 与 shared/src/extraFullAndroid/kotlin，
+ *   包含公会页的实现与页面；不跟随通用版更新，App 自更新不参与编译，入口为空。
+ * - false（通用版）：编译 shared/src/extraLite/kotlin 与 shared/src/extraLiteAndroid/kotlin，
+ *   公会页只有空实现；App 自更新（检查更新、更新页、Android 下载服务）随本变体提供。
  *
- * extraFull 含公会内部链接等隐私内容，目录不入库（见 .gitignore）：未显式指定
+ * 两个 extraFull 目录含公会内部链接等隐私内容，整目录不入库（见 .gitignore）：未显式指定
  * hyperfvm.extraFeature 时按本地是否存在入口文件自动判断，开源仓库克隆下来默认走精简版；
  * 显式传 true 但本地没有私有实现时直接报错，避免静默打出空壳完整包。
  * 双包脚本（tool/package_android.ps1、tool/package_windows.ps1）按两种取值各构建一轮。
@@ -30,11 +32,17 @@ plugins {
 val extraFeaturePrivateEntry = rootProject.file(
     "shared/src/extraFull/kotlin/com/careful/hyperfvm/compose/navigation/OptionalMainTabEntry.kt",
 )
+val extraFeatureAndroidPrivateEntry = rootProject.file(
+    "shared/src/extraFullAndroid/kotlin/com/careful/hyperfvm/compose/platform/AndroidAppUpdateSupportEntry.kt",
+)
 val extraFeatureProperty = providers.gradleProperty("hyperfvm.extraFeature").orNull?.toBooleanStrictOrNull()
-if (extraFeatureProperty == true && !extraFeaturePrivateEntry.isFile) {
+if (extraFeatureProperty == true &&
+    (!extraFeaturePrivateEntry.isFile || !extraFeatureAndroidPrivateEntry.isFile)
+) {
     throw GradleException(
-        "hyperfvm.extraFeature=true，但找不到私有实现：${extraFeaturePrivateEntry.path}。" +
-            "该目录含公会页的隐私内容，不入库；请先放回本地实现，或改用 false 打精简包。",
+        "hyperfvm.extraFeature=true，但找不到私有入口：${extraFeaturePrivateEntry.path} 或 " +
+            "${extraFeatureAndroidPrivateEntry.path}。extraFull / extraFullAndroid 不入库；" +
+            "请先放回本地实现，或改用 false 打精简包。",
     )
 }
 val extraFeatureEnabled: Boolean = extraFeatureProperty ?: extraFeaturePrivateEntry.isFile
@@ -74,7 +82,9 @@ kotlin {
         // 自定义 JVM 中间源集：androidMain 与 desktopMain 都依赖它。
         val jvmSharedMain by creating {
             dependsOn(commonMain.get())
-            // 可选一级版块：完整实现与空实现二选一进源集，另一份不参与编译。
+            // 变体实现二选一进源集，另一份不参与编译：
+            // Consortia 特供版（extraFull）含公会页、不含 App 自更新；
+            // 通用版（extraLite）含 App 自更新，公会页只有空实现。
             kotlin.srcDir("src/${if (extraFeatureEnabled) "extraFull" else "extraLite"}/kotlin")
             dependencies {
                 // 哔哩哔哩扫码登录：ZXing 是纯 JVM 库，不发布 common 变体，只能挂在 JVM 中间源集上。
@@ -114,6 +124,11 @@ kotlin {
         }
 
         androidMain.get().dependsOn(jvmSharedMain)
+        // Android 专属的变体实现（App 自更新下载服务与通知入口）与 extraFull/extraLite 用同一个
+        // 开关二选一：通用版编译 extraLiteAndroid，Consortia 特供版编译 extraFullAndroid（只有空入口）。
+        androidMain.get().kotlin.srcDir(
+            "src/${if (extraFeatureEnabled) "extraFullAndroid" else "extraLiteAndroid"}/kotlin",
+        )
         androidMain.dependencies {
             implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.lifecycle.runtime.ktx)

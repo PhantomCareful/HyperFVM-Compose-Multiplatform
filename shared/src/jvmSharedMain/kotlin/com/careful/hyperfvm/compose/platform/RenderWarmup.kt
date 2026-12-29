@@ -37,6 +37,7 @@ import com.careful.hyperfvm.compose.data.settings.AppSettings
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.data.settings.isSlideBackEffective
+import com.careful.hyperfvm.compose.data.update.OptionalAppUpdateEntry
 import com.careful.hyperfvm.compose.navigation.CrossActivityTransition
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.MainTabSlots
@@ -292,6 +293,10 @@ private fun MainShellWarmupHost(pagerState: PagerState) {
             entry<Route.NotificationInbox> {}
             entry<Route.DataStation> {}
             entry<Route.DataPackUpdate> {}
+            // App 自更新只随通用版提供：Consortia 特供版不注册该路由。
+            if (OptionalAppUpdateEntry != null) {
+                entry<Route.AppUpdate> {}
+            }
             entry<Route.MeishiWechat> {}
             entry<Route.AnnouncementArchive> {}
             entry<Route.DailyRecharge> {}

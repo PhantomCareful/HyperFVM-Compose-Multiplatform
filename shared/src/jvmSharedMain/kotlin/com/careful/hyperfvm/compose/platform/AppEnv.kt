@@ -2,6 +2,7 @@ package com.careful.hyperfvm.compose.platform
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import java.io.File
+import java.io.OutputStream
 
 /**
  * 键值存储。
@@ -176,6 +177,62 @@ interface AppEnv {
      */
     fun openSupportedLinksSettings(): Boolean = false
 
+    /**
+     * 是否已授予「安装未知应用」权限（App 自更新调起系统安装器前检查）。
+     *
+     * 只有 Android 有这个权限概念，默认返回 false。
+     */
+    fun canRequestPackageInstalls(): Boolean = false
+
+    /**
+     * 跳系统「安装未知应用」授权页。
+     *
+     * 只有 Android 有这个页面；没有对应页面时退回应用详情页。
+     * 没有这个能力的平台返回 false。
+     */
+    fun openInstallPermissionSettings(): Boolean = false
+
+    /**
+     * 打开 App 自更新安装包的流式写入目标，[fileName] 是落到用户下载目录里的文件名。
+     *
+     * Android 落公共 `Download/HyperFVM`（MediaStore，下载完用户可在文件管理器里管理）；
+     * 不支持应用内下载的平台默认返回 null。
+     */
+    fun openUpdateApkSink(fileName: String): UpdateApkSink? = null
+
+    /**
+     * 在用户下载目录里查找已下载完整的安装包（离开更新页再回来时恢复「点击安装」）。
+     *
+     * @return 找到时返回后续校验 / 安装用的句柄（Android 是 MediaStore 的 content:// Uri），
+     * 没有或已被用户清理时返回 null。
+     */
+    fun findUpdateApk(fileName: String): String? = null
+
+    /** 句柄对应的安装包是否仍存在且非空（用户可能已在文件管理器里删掉）。 */
+    fun isUpdateApkAvailable(handle: String): Boolean = false
+
+    /**
+     * 调起系统默认安装器安装一个已下载的安装包（App 自更新用）。
+     *
+     * [handle] 来自 [UpdateApkSink.commit] 或 [findUpdateApk]；
+     * 没有这个能力的平台默认返回 false。
+     */
+    fun installUpdateApk(handle: String): Boolean = false
+
+    /**
+     * 启动更新下载的前台服务：Android 用它保活并挂 Live Update 实时进度通知。
+     *
+     * 桌面端没有这一层，默认空实现。
+     */
+    fun startAppUpdateDownloadService() {}
+
+    /**
+     * 撤下 App 更新留在通知栏的进度 / 结果通知。
+     *
+     * 桌面端没有通知栏，默认空实现。
+     */
+    fun dismissAppUpdateNotification() {}
+
     /** 跟随系统的深色模式；固定浅/深色时由调用方优先处理，不会走到这里。 */
     fun isSystemDark(): Boolean
 }
@@ -189,6 +246,28 @@ enum class SaveResult {
     Saved,
     Cancelled,
     Failed,
+}
+
+/**
+ * App 自更新安装包的流式写入目标。
+ *
+ * 下载时边收边写：Android 落公共 `Download/HyperFVM`（MediaStore，两段式标记 pending，
+ * 写完前文件管理器里看不到半成品）；写完调用 [commit] 才对其它应用可见并返回句柄，
+ * 中途失败 / 取消调用 [abort] 清掉半成品。
+ */
+interface UpdateApkSink {
+
+    /** 给用户看的保存位置（如 `Download/HyperFVM/HyperFVM-2027010101.apk`），写进失败日志。 */
+    val displayPath: String
+
+    /** 打开可写的输出流；调用方负责关闭。 */
+    fun openOutput(): OutputStream
+
+    /** 写入完成：提交并返回后续查询 / 安装用的句柄（Android 是 content:// Uri）。 */
+    fun commit(): String
+
+    /** 放弃本次写入：删除半成品。 */
+    fun abort()
 }
 
 /**

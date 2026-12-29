@@ -7,6 +7,9 @@ import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image as SkiaImage
 import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.Rect
+import org.jetbrains.skia.SamplingMode
+import org.jetbrains.skia.Surface
 import java.awt.Rectangle
 import java.io.BufferedInputStream
 import java.io.File
@@ -73,6 +76,8 @@ private fun argbToPremultipliedRgba(width: Int, height: Int, argb: IntArray): By
  *   首屏几张卡同时解码就把界面拖住了。
  * - JPEG 等其它格式仍交给 ImageIO 的 `setSourceRegion` + `setSourceSubsampling`：
  *   它的 JPEG 读器会按需只解目标区域，也支持采样。
+ * - JDK 自带的 ImageIO 没有 WebP 读器：WebP（如更新日志的宣传图）交给 Skia 解码，
+ *   区域裁剪与整数倍降采样用离屏画布绘制完成，与 ImageIO 分支语义一致。
  * - 读尺寸只读文件头，不初始化 [ImageReader]：分类页要批量算近百张图的宽高比，
  *   绕开 ImageIO 就不用付它的类加载与读器初始化。
  */
@@ -99,14 +104,51 @@ private class DesktopDataImageDecoder : DataImageDecoder {
         // PNG：流式只解到区域底部；格式不符（调色板、隔行等少见变体）或文件损坏时
         // 返回 null，交给下面的 ImageIO 兜底。
         PngRegionDecoder.decode(file, regionWidth, regionHeight, sampleSize)?.let { return it }
-        return withReader(file) { reader ->
+        withReader(file) { reader ->
             val param = reader.defaultReadParam
             val step = sampleSize.coerceAtLeast(1)
             param.setSourceRegion(Rectangle(0, 0, regionWidth.coerceAtLeast(1), regionHeight.coerceAtLeast(1)))
             param.setSourceSubsampling(step, step, 0, 0)
             reader.read(0, param)?.toComposeImageBitmap()
-        }
+        }?.let { return it }
+        return decodeWithSkia(file, regionWidth, regionHeight, sampleSize)
     }
+
+    /**
+     * Skia 兜底解码：ImageIO 只带 PNG / JPEG / GIF / BMP 读器，WebP 等格式
+     * 交给 CMP 同款原生解码器；区域裁剪与整数倍降采样用离屏画布绘制完成。
+     */
+    private fun decodeWithSkia(
+        file: File,
+        regionWidth: Int,
+        regionHeight: Int,
+        sampleSize: Int,
+    ): ImageBitmap? = runCatching {
+        val image = SkiaImage.makeFromEncoded(file.readBytes())
+        val sourceWidth = minOf(regionWidth, image.width).coerceAtLeast(1)
+        val sourceHeight = minOf(regionHeight, image.height).coerceAtLeast(1)
+        val step = sampleSize.coerceAtLeast(1)
+        if (sourceWidth == image.width && sourceHeight == image.height && step == 1) {
+            image.toComposeImageBitmap()
+        } else {
+            val outWidth = (sourceWidth + step - 1) / step
+            val outHeight = (sourceHeight + step - 1) / step
+            val surface = Surface.makeRasterN32Premul(outWidth, outHeight)
+            try {
+                surface.canvas.drawImageRect(
+                    image,
+                    Rect.makeWH(sourceWidth.toFloat(), sourceHeight.toFloat()),
+                    Rect.makeWH(outWidth.toFloat(), outHeight.toFloat()),
+                    SamplingMode.DEFAULT,
+                    null,
+                    true,
+                )
+                surface.makeImageSnapshot().toComposeImageBitmap()
+            } finally {
+                surface.close()
+            }
+        }
+    }.getOrNull()
 
     override fun decodeBytes(bytes: ByteArray, sampleSize: Int): ImageBitmap? = runCatching {
         // 内存字节不走 ImageIO：JDK 只带 PNG/JPEG/GIF/BMP 的读器，没有 WebP，

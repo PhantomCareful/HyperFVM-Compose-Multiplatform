@@ -24,7 +24,8 @@ import com.careful.hyperfvm.compose.platform.AppLaunchTarget
  * 前台服务保活、通知栏实时进度与暂停/继续/取消按钮、完成态通知。
  * 桌面端不需要这一层，直接把 [LocalDownloadRunner] 装上即可。
  *
- * 只处理数据图下载；APK 升级包下载尚未实现，等升级检查功能落地时再按同样结构补。
+ * 只处理数据图下载；App 自更新安装包的下载有自己的前台服务
+ * （见 `data.update.AppUpdateDownloadService`），结构同样镜像共享层状态。
  */
 class DataImageDownloadService : Service() {
 

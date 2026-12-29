@@ -528,7 +528,7 @@ internal fun DashboardDataPackUpdateCard(
 
 /** 更新提示卡共用的排版：左边标题与摘要，右边一个更新图标。 */
 @Composable
-private fun DashboardUpdateCard(
+internal fun DashboardUpdateCard(
     title: String,
     summary: String,
     onClick: () -> Unit,

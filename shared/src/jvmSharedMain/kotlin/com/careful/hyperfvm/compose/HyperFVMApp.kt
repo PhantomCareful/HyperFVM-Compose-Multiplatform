@@ -89,6 +89,7 @@ import com.careful.hyperfvm.compose.data.settings.LocalUpdateSettings
 import com.careful.hyperfvm.compose.data.settings.SettingsStore
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.data.settings.isSlideBackEffective
+import com.careful.hyperfvm.compose.data.update.OptionalAppUpdateEntry
 import com.careful.hyperfvm.compose.navigation.CrossActivityTransition
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.MainTab
@@ -929,7 +930,8 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
         if (route == Route.HolidayDeals) {
             navigator.popUntil { it == Route.Main }
             pendingMainTab.value = MainTab.Tools
-        } else {
+        } else if (navigator.current() != route) {
+            // 已经在目标页（比如在更新页里点进度通知）就不重复入栈。
             navigator.push(route)
         }
         pendingRoute.value = null
@@ -1139,6 +1141,14 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                             onEnter = { navigator.pop() },
                             modifier = Modifier.fillMaxSize(),
                         )
+                    }
+                    // App 自更新：下载在进程级协程里继续，中途可返回，不锁侧滑。
+                    // 自更新只随通用版提供，Consortia 特供版不注册该页面。
+                    val appUpdateEntry = OptionalAppUpdateEntry
+                    if (appUpdateEntry != null) {
+                        entry<Route.AppUpdate>(swipeDismiss = swipeBackDirection) {
+                            appUpdateEntry.Screen(onBack = { navigator.pop() })
+                        }
                     }
                     entry<Route.ClothingCollection>(swipeDismiss = swipeBackDirection) {
                         ClothingCollectionScreen(onBack = { navigator.pop() })

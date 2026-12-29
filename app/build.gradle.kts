@@ -236,6 +236,10 @@ androidComponents {
             copyComposeResourcesToAndroidAssets,
             CopyComposeResourcesToAssetsTask::outputDirectory
         )
+        // 通用版（lite）才声明 App 自更新下载服务；Consortia 特供版不包含自更新。
+        if (releaseVariant == "lite") {
+            variant.sources.manifests?.addStaticManifestFile("src/lite/AndroidManifest.xml")
+        }
     }
 }
 

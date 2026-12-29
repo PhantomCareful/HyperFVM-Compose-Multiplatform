@@ -44,13 +44,17 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * `**强调**`、`[文字](url)` 链接、普通段落与 `|` 表格（表头 + `:---:` 对齐行 + 数据行）；
  * 空行仅用于断段。链接点击交给 [onLinkClick] 处理：不传时（如导出图等静态场景）
  * 链接仍按强调色下划线展示，只是点不动；表格单元格支持整格图片标记 `![替代文字](图片id)`
- * （如梵天神使的复制位置表），按数据包大图渲染，其余位置遇到图片标记仍按普通文字显示。
+ * （如梵天神使的复制位置表），按数据包大图渲染。
+ *
+ * 独占一行的图片标记 `![替代文字](地址)` 交给调用方提供的 [imageRenderer] 渲染（如更新日志的
+ * 远程图片）；不传时直接忽略该图片块（卡片附加说明不使用独占行图片）。
  */
 @Composable
 fun MarkdownText(
     markdown: String,
     modifier: Modifier = Modifier,
     onLinkClick: ((String) -> Unit)? = null,
+    imageRenderer: (@Composable (alt: String, src: String) -> Unit)? = null,
 ) {
     val blocks = remember(markdown) { parseMarkdown(markdown) }
     // 强调色：正文里的 `**XXXX**` 与 `[XXXX]` 都换成这个颜色。
@@ -97,12 +101,16 @@ fun MarkdownText(
                     color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 )
                 is MarkdownBlock.Table -> MarkdownTable(block, accent, onLinkClick)
+                // 没提供图片渲染器（如卡片附加说明）时忽略独占行图片块，不占位。
+                is MarkdownBlock.Image -> if (imageRenderer != null) {
+                    imageRenderer(block.alt, block.src)
+                }
             }
         }
     }
 }
 
-/** 一个 Markdown 块：标题 / 列表项 / 段落 / 表格。 */
+/** 一个 Markdown 块：标题 / 列表项 / 段落 / 表格 / 独占一行的图片。 */
 private sealed interface MarkdownBlock {
     class Heading(val level: Int, val text: String) : MarkdownBlock
     class Bullet(val text: String) : MarkdownBlock
@@ -113,6 +121,8 @@ private sealed interface MarkdownBlock {
         val rows: List<List<String>>,
         val aligns: List<TableAlign>,
     ) : MarkdownBlock
+
+    class Image(val alt: String, val src: String) : MarkdownBlock
 }
 
 /** 表格列的对齐方式，来自 Markdown 对齐行（如 `:---:`）；缺省左对齐。 */
@@ -131,6 +141,9 @@ private val TableAlignCellPattern = Regex(""":?-{1,}:?""")
 
 /** 表格单元格的整格图片标记：`![替代文字](图片id)`，替代文字可为空。 */
 private val TableImageCellPattern = Regex("""!\[([^\[\]]*)]\(([^)\s]+)\)""")
+
+/** 独占一行的图片标记：`![替代文字](地址)`，地址后可选标题（会被忽略）。 */
+private val MarkdownImageLinePattern = Regex("""!\[([^\[\]]*)]\(([^)\s]+)(?:\s+"[^"]*")?\)""")
 
 /** 表格图片格的固定行高：大图比例约 200×175，在列宽内居中铺开。 */
 private val TableImageRowHeight = 80.dp
@@ -169,7 +182,12 @@ private fun parseMarkdown(markdown: String): List<MarkdownBlock> = buildList {
                 index++
             }
             else -> {
-                add(MarkdownBlock.Paragraph(line))
+                val image = MarkdownImageLinePattern.matchEntire(line)
+                if (image != null) {
+                    add(MarkdownBlock.Image(image.groupValues[1], image.groupValues[2]))
+                } else {
+                    add(MarkdownBlock.Paragraph(line))
+                }
                 index++
             }
         }

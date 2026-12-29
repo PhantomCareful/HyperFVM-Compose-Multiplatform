@@ -191,6 +191,13 @@ sealed interface Route : NavKey {
     data object DataPackUpdate : Route
 
     /**
+     * App 自更新页（发现新版本）：展示更新日志并提供直链 / 网盘下载。
+     *
+     * 由仪表盘的「App 有新版本」提示卡进入；下载在进程级协程里继续，中途可返回。
+     */
+    data object AppUpdate : Route
+
+    /**
      * 套装合集页：全部套装的瀑布流，顶栏筛选性别、下方搜索，
      * 点卡片在同一页的弹层里看基础信息与续费价格。
      */
@@ -504,6 +511,7 @@ sealed interface Route : NavKey {
             LuckyEggRewards -> "luckyEggRewards"
             LuckyEggAwards -> "luckyEggAwards"
             DataPackUpdate -> "dataPackUpdate"
+            AppUpdate -> "appUpdate"
             ClothingCollection -> "clothingCollection"
             WingCollection -> "wingCollection"
             BadgeCollection -> "badgeCollection"
@@ -703,6 +711,7 @@ sealed interface Route : NavKey {
                 "luckyEggRewards" -> LuckyEggRewards
                 "luckyEggAwards" -> LuckyEggAwards
                 "dataPackUpdate" -> DataPackUpdate
+                "appUpdate" -> AppUpdate
                 "clothingCollection" -> ClothingCollection
                 "wingCollection" -> WingCollection
                 "badgeCollection" -> BadgeCollection

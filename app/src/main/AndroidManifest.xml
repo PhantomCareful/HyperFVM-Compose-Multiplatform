@@ -7,11 +7,9 @@
          与 Java 项目处理 fan.miuix 系列 aar 的方式保持一致。 -->
     <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
 
-    <!-- 授权检查页要查询这两项：通知权限的授予状态，以及能否请求安装软件包。 -->
+    <!-- 授权检查页要查询通知权限的授予状态。软件包安装权限属于 App 自更新，
+         只在通用版的 Manifest 叠加层（src/lite/AndroidManifest.xml）里声明。 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission
-        android:name="android.permission.REQUEST_INSTALL_PACKAGES"
-        tools:ignore="RequestInstallPackagesPolicy" />
 
     <!-- 实时通知（Live Update / promoted ongoing）的准入：Android 16.1 新增，没有它
          系统会直接忽略 promoted 请求，通知设置里连「实时通知」开关都不会出现。
