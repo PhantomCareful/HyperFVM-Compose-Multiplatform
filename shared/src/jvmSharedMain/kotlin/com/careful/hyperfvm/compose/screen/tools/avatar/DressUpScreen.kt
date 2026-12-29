@@ -99,7 +99,10 @@ private val ItemThumbSize = 70.dp
 private val ItemImageBoxHeight = ItemThumbSize + PreviewImageInset * 2
 
 /** 「不穿戴」卡的图片：数据包里的占位图 `card_data_x`。 */
-private const val NoItemImageId = "card_data_x"
+internal const val NoItemImageId = "card_data_x"
+
+/** 「不穿戴」卡的标题：试衣间网格与衣橱的卡片共用。 */
+internal const val NoItemLabel = "不穿戴"
 
 /** `card_data_x` 的实际尺寸（44×44）：像素数当 dp 用，只占卡片中央一小块。 */
 private val NoItemImageSize = 44.dp
@@ -608,14 +611,14 @@ private fun ItemGrid(
         ) {
             item(key = "none") {
                 AvatarItemCard(
-                    name = "不穿戴",
+                    name = NoItemLabel,
                     selected = selectedId == null,
                     onClick = { onSelect(null) },
                 ) {
                     PackImage(
                         id = NoItemImageId,
                         modifier = Modifier.size(NoItemImageSize),
-                        contentDescription = "不穿戴",
+                        contentDescription = NoItemLabel,
                     )
                 }
             }
