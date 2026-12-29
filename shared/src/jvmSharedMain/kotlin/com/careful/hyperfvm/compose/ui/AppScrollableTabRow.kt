@@ -13,9 +13,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
@@ -88,9 +90,11 @@ internal fun AppScrollableTabRow(
         // 它自己的子组合里，调用点那时读到的是默认值 null。
         val blurAvailable = if (settings.enableBlur) LocalBlurBackdrop.current != null else false
         // 上下留白：玻璃胶囊的阴影会探出 Tab 本体，滚动容器会裁掉超出部分，上下各留
-        // GlassShadowBleed 给它可绘制的范围；轻透磨砂的 Tab 没有阴影，底部按常规 TabRow
-        // 页面（食神谱合集等的 vertical 6dp）补 VerticalPadding——顶栏的模糊区
-        // 要一直盖到这段留白，TabRow 下沿才不会直接贴住模糊的硬边界。
+        // GlassShadowBleed 给它可绘制的范围。顶部这段只是裁剪余量，不能把 Tab 往下垫：
+        // 外层已按常规 TabRow 页面留了 VerticalPadding，下面的 layout 会把顶部 bleed
+        // 从上报尺寸里扣掉并整体上移，Tab 顶边才与其他页面齐平。轻透磨砂的 Tab 没有阴影，
+        // 底部按常规 TabRow 页面（食神谱合集等的 vertical 6dp）补 VerticalPadding——
+        // 顶栏的模糊区要一直盖到这段留白，TabRow 下沿才不会直接贴住模糊的硬边界。
         val topBleed = if (glassStyle) GlassShadowBleed else 0.dp
         val bottomBleed = if (glassStyle) GlassShadowBleed else AppScrollableTabRowDefaults.VerticalPadding
         // Tab 间距：玻璃胶囊之间 12dp，miuix TabRow 默认 9dp，行宽估算跟着它走。
@@ -145,6 +149,29 @@ internal fun AppScrollableTabRow(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .layout { measurable, constraints ->
+                        // 玻璃分支顶部的 GlassShadowBleed 只用来扩张滚动容器的裁剪范围，
+                        // 不占布局：测量时把这段高度借给容器，上报尺寸再扣掉并整体上移，
+                        // Tab 顶边就对齐本组件顶边，与其他 TabRow 页面的 6dp 齐平
+                        // （做法同 miuix GlassScrollableTabRow 的 clip 扩张）。
+                        val topPx = topBleed.roundToPx()
+                        if (topPx == 0) {
+                            val placeable = measurable.measure(constraints)
+                            layout(placeable.width, placeable.height) {
+                                placeable.placeRelative(0, 0)
+                            }
+                        } else {
+                            val placeable = measurable.measure(
+                                constraints.copy(minHeight = 0).offset(vertical = topPx),
+                            )
+                            layout(
+                                width = placeable.width,
+                                height = (placeable.height - topPx).coerceAtLeast(0),
+                            ) {
+                                placeable.placeRelative(0, -topPx)
+                            }
+                        }
+                    }
                     .overScrollHorizontal(
                         isEnabled = {
                             scrollState.canScrollBackward || scrollState.canScrollForward
