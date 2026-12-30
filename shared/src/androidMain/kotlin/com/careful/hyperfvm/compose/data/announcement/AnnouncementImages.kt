@@ -8,21 +8,18 @@ import java.net.HttpURLConnection
 import java.net.URI
 
 /**
- * 公告长图的本地缓存。
+ * 公告 / 图文动态长图的本地缓存。
  *
- * 官方公告基本是 900 宽、动辄两千高的长图，十几张全量解码会把内存顶满；
- * 统一换成 B 站图片服务的 `@720w.jpg` 规格（一张约 200KB）再交给
- * SubSamplingImage 按区域解码，滚动时就只解当前视口那一块。
+ * 图片按接口里的原图地址下载（不带 B 站图片服务的缩放规格），保证 App 内看到的就是
+ * 原图质量；原图尺寸很大，但交给 SubSamplingImage 按区域解码，滚动时只解当前视口那一块，
+ * 不会把整张长图全量解进内存。
  *
- * 文件放在 `cacheDir/announcement/images/<公告 id>_<原图名>.jpg`：带公告 id
+ * 文件放在 `cacheDir/announcement/images/<公告 id>_<原图名>`（保留原扩展名）：带公告 id
  * 是为了换公告时能把上一份一次清掉，其余交给系统的缓存回收。
  */
 object AnnouncementImages {
 
     private const val DirectoryName = "images"
-
-    /** B 站图片服务的规格后缀：转成 720 宽、JPEG 编码（保证区域解码可用）。 */
-    private const val SpecSuffix = "@720w.jpg"
 
     private const val UserAgent =
         "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 " +
@@ -54,13 +51,16 @@ object AnnouncementImages {
     suspend fun load(env: AppEnv, announcementId: String, imageUrl: String): File? =
         withContext(Dispatchers.IO) {
             val file = cacheFile(env, announcementId, imageUrl)
+            // 旧版本存的是 `@720w.jpg` 压缩图（文件名在现名后再接一个 .jpg）：
+            // 顺手删掉同一张图的旧缓存，免得原图与旧压缩图两份并存。
+            File(file.parentFile, "${file.name}.jpg").takeIf { it.exists() }?.delete()
             if (file.length() > 0L) return@withContext file
 
             // 临时名带唯一后缀：同一张图被重复请求时两边不会把同一个 .part 写坏。
             val temp = File(file.parentFile, "${file.name}.${System.nanoTime()}.part")
             try {
                 file.parentFile?.mkdirs()
-                download(specUrl(imageUrl), temp)
+                download(originalUrl(imageUrl), temp)
                 // 先写 .part 再改名：中途被杀掉时不会留下半张图让解码器反复失败。
                 if (!temp.renameTo(file)) {
                     temp.copyTo(file, overwrite = true)
@@ -73,7 +73,7 @@ object AnnouncementImages {
             }
         }
 
-    /** 缓存路径；同一期公告里原图名就是内容哈希，不会重名。 */
+    /** 缓存路径；同一期公告里原图名就是内容哈希，不会重名，扩展名跟着原图（jpg / png）。 */
     private fun cacheFile(env: AppEnv, announcementId: String, imageUrl: String): File {
         val baseName = imageUrl.substringBefore('@').substringAfterLast('/')
         val safeName = buildString {
@@ -81,15 +81,15 @@ object AnnouncementImages {
                 append(if (char.isLetterOrDigit() || char == '.' || char == '_' || char == '-') char else '_')
             }
         }.ifEmpty { "image" }
-        return File(directory(env), "${announcementId}_$safeName.jpg")
+        return File(directory(env), "${announcementId}_$safeName")
     }
 
     private fun directory(env: AppEnv): File =
         File(File(env.cacheDir, "announcement"), DirectoryName)
 
-    /** `https://.../xxx.png` → `https://.../xxx.png@720w.jpg`。 */
-    private fun specUrl(imageUrl: String): String =
-        imageUrl.substringBefore('@').replaceFirst("http://", "https://") + SpecSuffix
+    /** 去掉 `@300w.webp` 之类的规格后缀、换成 https：下载接口给的原图地址。 */
+    private fun originalUrl(imageUrl: String): String =
+        imageUrl.substringBefore('@').replaceFirst("http://", "https://")
 
     private fun download(url: String, target: File) {
         val connection = URI.create(url).toURL().openConnection() as HttpURLConnection
