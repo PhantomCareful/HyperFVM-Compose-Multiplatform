@@ -121,8 +121,7 @@ internal fun LazyListScope.permissionCards(context: Context, states: PermissionS
     item(key = "notification") {
         PermissionCard(
             title = "通知推送权限",
-            summary = "授予通知权限后，您可在设备的控制中心添加HyperFVM磁贴，点击磁贴即可领取温馨礼包，" +
-                    "并向您推送部分重要的仪表盘数据",
+            summary = "授予通知权限后，您在App内的所有下载进度都将实时推送到设备的通知中心，这些通知还可以帮助App在后台继续执行任务，尽量避免被系统限制",
             granted = states.notification,
             // Android 12 及以下没有通知运行时权限，状态恒为已授予，也没有可跳转的通知页。
             onClick = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -144,7 +143,7 @@ internal fun LazyListScope.permissionCards(context: Context, states: PermissionS
             PermissionCard(
                 title = "软件包安装权限",
                 summary = "授予安装权限后，当您在App内收到更新推送并下载好新版本安装包后，" +
-                        "才能够顺利调起系统的软件包安装程序进行升级",
+                        "才能够自动调起系统的软件包安装程序进行升级",
                 granted = states.install,
                 onClick = {
                     openSystemSettings(
