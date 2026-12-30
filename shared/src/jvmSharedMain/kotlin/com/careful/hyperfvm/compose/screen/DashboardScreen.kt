@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,8 +48,6 @@ import com.careful.hyperfvm.compose.component.dashboard.LuckyEggCard
 import com.careful.hyperfvm.compose.component.dashboard.LuckyEggSheet
 import com.careful.hyperfvm.compose.component.dialog.openUrl
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerHost
-import com.careful.hyperfvm.compose.data.announcement.AnnouncementSource
-import com.careful.hyperfvm.compose.data.announcement.OfficialSpaceUrl
 import com.careful.hyperfvm.compose.data.dashboard.DashboardCardId
 import com.careful.hyperfvm.compose.data.dashboard.DashboardEntry
 import com.careful.hyperfvm.compose.data.dashboard.DashboardPreferences
@@ -67,14 +66,17 @@ import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
 import com.careful.hyperfvm.compose.data.luckyEgg.LuckyEggState
 import com.careful.hyperfvm.compose.data.notification.NotificationRepository
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
+import com.careful.hyperfvm.compose.data.startup.MainEntryGate
 import com.careful.hyperfvm.compose.data.update.OptionalAppUpdateEntry
 import com.careful.hyperfvm.compose.data.web.DataStationHomeUrl
+import com.careful.hyperfvm.compose.data.web.OfficialSpaceUrl
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalRenderWarmup
 import com.careful.hyperfvm.compose.platform.LocalToaster
+import com.careful.hyperfvm.compose.platform.bilibiliOpusId
 import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.platform.rememberAppResumeTick
 import com.careful.hyperfvm.compose.platform.rememberBiometricGate
@@ -83,6 +85,7 @@ import com.careful.hyperfvm.compose.ui.AppIcons
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
@@ -223,6 +226,8 @@ fun DashboardScreen(outerPadding: PaddingValues) {
 
     LaunchedEffect(reloadToken) {
         if (renderWarmup) return@LaunchedEffect
+        // 首次进入主界面的转场还没结束：等闸门打开且让过一帧后再刷新。
+        MainEntryGate.awaitOpen()
         // 进页面时的自动刷新也走这条协程，靠这个标记区分是不是手动下拉。
         val manual = refreshing
         // 收件箱的存档先读出来：顶栏角标靠它算条数，切回本页时也照样是现成的。
@@ -277,6 +282,7 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     // 前者只更新导航栏红点、后者在后台预取，本页不展示。
     LaunchedEffect(reloadToken) {
         if (renderWarmup || reloadToken == 0) return@LaunchedEffect
+        MainEntryGate.awaitOpen()
         DataImageUpdateChecker.refresh(env)
         HonorRankRefresher.ensureFresh(env)
     }
@@ -292,6 +298,7 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     val packImagesVersion by PackImages.version.collectAsState()
     LaunchedEffect(atDashboard, resumeTick, reloadToken, packImagesVersion) {
         if (renderWarmup || !atDashboard) return@LaunchedEffect
+        MainEntryGate.awaitOpen()
         // 数据包换过（更新页下载安装完返回）：欢乐扭蛋这类读包内文件的数据不能等
         // 用户手动下拉，这里直接自动刷一轮；刷新会让本效果重跑，那时版本已一致，不会重复触发。
         val installed = withContext(Dispatchers.IO) { DataPackRepository.installedVersion(env) }
@@ -322,6 +329,7 @@ fun DashboardScreen(outerPadding: PaddingValues) {
     LaunchedEffect(atDashboard, resumeTick, reloadToken, appUpdate) {
         if (renderWarmup || !atDashboard) return@LaunchedEffect
         val updateEntry = appUpdate ?: return@LaunchedEffect
+        MainEntryGate.awaitOpen()
         try {
             updateEntry.check(env)
         } catch (e: CancellationException) {
@@ -335,8 +343,10 @@ fun DashboardScreen(outerPadding: PaddingValues) {
 
     // 数据索引重建（配置包更新后首次解析道具表与合集条目）：顶部挂进度卡，
     // 构建中整页卡片暂不响应点击，完成立即恢复。读磁盘缓存命中不算重建，不会弹卡。
-    val indexBuild by DataIndexBuilding.state.collectAsState()
-    val indexBuilding = indexBuild != null
+    // 进度发布节流到 100ms 一次，不能整页跟着每次进度重组：这里只把「有没有在重建」
+    // 收成布尔值驱动卡片显隐与点击禁用，进度交给独立协程写进 indexBuildProgress。
+    val indexBuildState = DataIndexBuilding.state.collectAsState()
+    val indexBuilding by remember { derivedStateOf { indexBuildState.value != null } }
     var showIndexBuildCard by remember { mutableStateOf(false) }
     var indexBuildProgress by remember { mutableFloatStateOf(0f) }
     var indexBuildShownAt by remember { mutableLongStateOf(0L) }
@@ -344,7 +354,7 @@ fun DashboardScreen(outerPadding: PaddingValues) {
         if (indexBuilding) {
             showIndexBuildCard = true
             indexBuildShownAt = System.currentTimeMillis()
-            indexBuildProgress = indexBuild?.progress ?: 0f
+            indexBuildProgress = indexBuildState.value?.progress ?: 0f
         } else if (showIndexBuildCard) {
             val elapsed = System.currentTimeMillis() - indexBuildShownAt
             if (elapsed < MinIndexBuildVisibleMillis) delay(MinIndexBuildVisibleMillis - elapsed)
@@ -352,8 +362,10 @@ fun DashboardScreen(outerPadding: PaddingValues) {
         }
     }
     // 进度只进不退：多个任务先后加入时加权平均会短暂回落，展示上不该跟着往回走。
-    LaunchedEffect(indexBuild) {
-        indexBuild?.let { indexBuildProgress = maxOf(indexBuildProgress, it.progress) }
+    LaunchedEffect(Unit) {
+        DataIndexBuilding.state.collect { build ->
+            build?.let { indexBuildProgress = maxOf(indexBuildProgress, it.progress) }
+        }
     }
     // 顺序以「行」为单位：成对的那一行永远显示，其余看有没有被关掉；
     // 月末提醒只在当月最后一天出现。没有活动时卡片也不消失，
@@ -676,9 +688,10 @@ fun DashboardScreen(outerPadding: PaddingValues) {
             // 弹层保持不动，关掉查看器后正好接着看这页的其它内容。
             onOpenImage = DataImageViewerHost::show,
             onLink = { link ->
-                // 哔哩哔哩图文动态（巅峰对决的赛季规则 / 赛季奖励）在 App 内直接解析查看；
-                // 其余外链（营地任务顺序表之类）照旧交给浏览器。
-                val opusId = AnnouncementSource.opusId(link.url)
+                // 哔哩哔哩图文动态（巅峰对决的赛季规则 / 赛季奖励）只在 Android 端于 App 内解析查看；
+                // 桌面端没有应用内解析（bilibiliOpusId 恒为 null），与其余外链（营地任务顺序表之类）
+                // 一样直接交给系统默认浏览器。
+                val opusId = bilibiliOpusId(link.url)
                 if (opusId != null) {
                     // 弹层不收起：文章页压栈后本层随主界面一起被盖住，返回后还在原处。
                     navigator.push(Route.BilibiliOpus(opusId = opusId, title = link.label))

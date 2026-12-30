@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** 重建中：[progress] 为所有在跑任务的加权平均进度（0..1）。 */
+/** 重建中：[progress] 为整轮构建的累计进度（0..1），只增不减。 */
 data class DataIndexBuildState(val progress: Float)
 
 /**
@@ -19,9 +19,11 @@ data class DataIndexBuildState(val progress: Float)
  * 内容直达页里依赖游戏配置的版块也按同一份汇总暂停使用（见 ToolsScreen）。
  * 各数据源各自把进度报到这里，两处界面只看这一份汇总。
  *
- * 进度取所有在跑任务的加权平均；任务通过 [start] 登记、[Session.finish] 注销，
- * 全部注销后状态回到 null，进度卡随之收起。读盘命中（来源没换、走磁盘缓存）不算重建，
- * 不登记任务，也就不弹卡。
+ * 进度按「已完成任务 + 在跑任务的当前进度」占「本轮全部已登记任务」的加权比例累计：
+ * 任务完成时它的权重连进度一起并入累计，不会从分母里悄悄消失，进度条就不会
+ * 出现「算一次反而回落」的跳变；同一轮里临时加入新任务时也只进不退。
+ * 任务通过 [start] 登记、[Session.finish] 注销，全部注销后状态回到 null，进度卡随之收起。
+ * 读盘命中（来源没换、走磁盘缓存）不算重建，不登记任务，也就不弹卡。
  */
 object DataIndexBuilding {
 
@@ -30,6 +32,14 @@ object DataIndexBuilding {
 
     /** 再小的配置也要占一点权重，否则进度条对它完全无感。 */
     private const val MinWeight = 0.02f
+
+    /**
+     * 进度更新后重新发布状态的最小间隔。
+     *
+     * 解析循环每隔几百条报一次进度，每次都发 StateFlow 会把仪表盘 / 内容直达页
+     * 的重组排满；节流后进度条仍以肉眼连续的速度推进，但不会把主线程刷爆。
+     */
+    private const val PublishIntervalNanos = 100_000_000L
 
     /**
      * 按待解析正文的字符数换算任务权重。
@@ -50,8 +60,17 @@ object DataIndexBuilding {
     /** 在跑的任务：key 用于重复登记时覆盖，正常流程不会重名。 */
     private val tasks = LinkedHashMap<String, Task>()
 
+    /** 本轮构建里已完成任务累计的权重：做完的部分留在分母里，进度才只会往前。 */
+    private var completedWeight = 0f
+
+    /** 本轮构建已发布过的最高进度：构建途中临时加入任务时也不往回退。 */
+    private var highWater = 0f
+
     /** 登记序号：同一 key 被后一次 start 覆盖后，旧句柄的 finish / progress 不再影响新任务。 */
     private var nextToken = 0L
+
+    /** 上一次发布状态的时间戳（[System.nanoTime]），用于节流高频进度上报。 */
+    private var lastPublishNanos = 0L
 
     private val _state = MutableStateFlow<DataIndexBuildState?>(null)
     val state: StateFlow<DataIndexBuildState?> = _state.asStateFlow()
@@ -69,8 +88,11 @@ object DataIndexBuilding {
             val task = tasks[key] ?: return
             // 同一 key 已被更晚的登记覆盖：旧会话的进度上报直接忽略。
             if (task.token != token) return
-            task.progress = value.coerceIn(0f, 1f)
-            publish()
+            task.progress = maxOf(task.progress, value.coerceIn(0f, 1f))
+            // 高频报进度只改内存里的值，隔 [PublishIntervalNanos] 才真正发布一次；
+            // start / finish 不受节流影响，会立刻带上最新进度发布。
+            val now = System.nanoTime()
+            if (now - lastPublishNanos >= PublishIntervalNanos) publish(now)
         }
     }
 
@@ -80,23 +102,30 @@ object DataIndexBuilding {
             // 只注销自己这一条：旧任务完成时不能把覆盖它的新任务一起删掉，否则进度卡会提前收起。
             if (task.token != token) return
             tasks.remove(key)
+            completedWeight += task.weight
             publish()
         }
     }
 
     /** 重算加权平均并发布；没有任务时发 null，仪表盘据此收起进度卡。 */
-    private fun publish() {
+    private fun publish(now: Long = System.nanoTime()) {
+        lastPublishNanos = now
         if (tasks.isEmpty()) {
+            // 一轮结束：累计量与水位一起清零，下一轮（换包后的再次构建）从 0 重新开始。
+            completedWeight = 0f
+            highWater = 0f
             _state.value = null
             return
         }
-        var weighted = 0f
-        var total = 0f
+        var weighted = completedWeight
+        var total = completedWeight
         tasks.values.forEach { task ->
             weighted += task.progress * task.weight
             total += task.weight
         }
-        _state.value = DataIndexBuildState(if (total > 0f) (weighted / total).coerceIn(0f, 1f) else 0f)
+        val progress = if (total > 0f) (weighted / total).coerceIn(0f, 1f) else 0f
+        highWater = maxOf(highWater, progress)
+        _state.value = DataIndexBuildState(highWater)
     }
 
     /**

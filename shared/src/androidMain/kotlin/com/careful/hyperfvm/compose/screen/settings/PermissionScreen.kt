@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -46,11 +47,37 @@ import androidx.core.net.toUri
  * 只作为跳转入口，不参与状态判定，所以不在这里。
  * 「软件包安装」只为 App 自更新服务：通用版显示该卡，Consortia 特供版不显示。
  */
-private data class PermissionStates(
+internal data class PermissionStates(
     val notification: Boolean,
     val install: Boolean,
     val clipboard: Boolean,
 )
+
+/**
+ * 读取四项授权的当前授予情况，并在回到前台（onResume）时重新读一遍。
+ *
+ * 跳系统设置页授权后返回时 Activity 只走 onResume，组合不会重建：
+ * 必须监听生命周期事件，才能把状态刷新到最新。授权检查页与 OOBE 权限申请页共用。
+ */
+@Composable
+internal fun rememberPermissionStates(): PermissionStates {
+    val context = LocalContext.current
+    // Activity 本身不是 LifecycleOwner，ComponentActivity 才是，所以统一取成 LifecycleOwner。
+    val lifecycleOwner = remember(context) { context.findActivity() as? LifecycleOwner }
+    var states by remember(context) { mutableStateOf(readPermissionStates(context)) }
+
+    DisposableEffect(lifecycleOwner, context) {
+        if (lifecycleOwner == null) return@DisposableEffect onDispose {}
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                states = readPermissionStates(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    return states
+}
 
 /**
  * 授权检查页：四项系统授权的跳转入口。
@@ -63,22 +90,7 @@ private data class PermissionStates(
 @Composable
 actual fun PermissionScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    // Activity 本身不是 LifecycleOwner，ComponentActivity 才是，所以统一取成 LifecycleOwner。
-    val lifecycleOwner = remember(context) { context.findActivity() as? LifecycleOwner }
-    var states by remember(context) { mutableStateOf(readPermissionStates(context)) }
-
-    // 跳系统设置页授权后返回，Activity 只走 onResume，组合不会重建：
-    // 必须监听生命周期事件，才能在回到前台时重新读一遍状态。
-    DisposableEffect(lifecycleOwner, context) {
-        if (lifecycleOwner == null) return@DisposableEffect onDispose {}
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                states = readPermissionStates(context)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    val states = rememberPermissionStates()
 
     ScreenScaffold(
         title = "授权检查",
@@ -94,80 +106,89 @@ actual fun PermissionScreen(onBack: () -> Unit) {
                 bottom = padding.calculateBottomPadding(),
             ),
         ) {
-            item(key = "notification") {
-                PermissionCard(
-                    title = "通知推送权限",
-                    summary = "授予通知权限后，您可在设备的控制中心添加HyperFVM磁贴，点击磁贴即可领取温馨礼包，" +
-                            "并向您推送部分重要的仪表盘数据",
-                    granted = states.notification,
-                    // Android 12 及以下没有通知运行时权限，状态恒为已授予，也没有可跳转的通知页。
-                    onClick = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        {
-                            openSystemSettings(
-                                context,
-                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                )
-            }
+            permissionCards(context, states)
+        }
+    }
+}
 
-            // 软件包安装权限只为 App 自更新服务：Consortia 特供版没有自更新，不显示这张卡。
-            if (AndroidAppUpdateSupportEntry != null) {
-                item(key = "install") {
-                    PermissionCard(
-                        title = "软件包安装权限",
-                        summary = "授予安装权限后，当您在App内收到更新推送并下载好新版本安装包后，" +
-                                "才能够顺利调起系统的软件包安装程序进行升级",
-                        granted = states.install,
-                        onClick = {
-                            openSystemSettings(
-                                context,
-                                Intent(
-                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                    "package:${context.packageName}".toUri(),
-                                ),
-                            )
-                        },
+/**
+ * 四张授权卡（通知 / 安装 / 受支持的链接 / 剪贴板），授权检查页与 OOBE 权限申请页共用。
+ *
+ * 「软件包安装」只为 App 自更新服务：Consortia 特供版没有自更新，不显示这张卡。
+ * 调用方决定列表的其余内容与底部留白。
+ */
+internal fun LazyListScope.permissionCards(context: Context, states: PermissionStates) {
+    item(key = "notification") {
+        PermissionCard(
+            title = "通知推送权限",
+            summary = "授予通知权限后，您可在设备的控制中心添加HyperFVM磁贴，点击磁贴即可领取温馨礼包，" +
+                    "并向您推送部分重要的仪表盘数据",
+            granted = states.notification,
+            // Android 12 及以下没有通知运行时权限，状态恒为已授予，也没有可跳转的通知页。
+            onClick = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                {
+                    openSystemSettings(
+                        context,
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
                     )
                 }
-            }
+            } else {
+                null
+            },
+        )
+    }
 
-            item(key = "links") {
-                // 域名验证状态没有公开接口，这张卡固定显示箭头。
-                PermissionCard(
-                    title = "允许打开受支持的链接",
-                    summary = "允许App打开受支持的链接后，您在微信公众号-美食中心内选择“在浏览器中打开”，" +
-                            "即可自动跳转到App，一步添加链接；您也可以在设备任意位置（如笔记、便签）长按选中链接，" +
-                            "系统也会弹出使用App打开的选项（一个链接符号或者直接是App图标）",
-                    granted = null,
-                    onClick = {
-                        openSystemSettings(
-                            context,
-                            Intent(
-                                Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
-                                "package:${context.packageName}".toUri(),
-                            ),
-                        )
-                    },
-                )
-            }
-
-            item(key = "clipboard") {
-                PermissionCard(
-                    title = "读取/写入剪贴板权限",
-                    summary = "授予剪贴板相关权限后，您可以更方便地备份/还原温馨礼包链接数据",
-                    granted = states.clipboard,
-                    onClick = {
-                        // 米系设备的权限管理页里才有剪贴板开关，其他设备只能进应用详情页手动找。
-                        launchClipboardPermissionSettings(context)
-                    },
-                )
-            }
+    if (AndroidAppUpdateSupportEntry != null) {
+        item(key = "install") {
+            PermissionCard(
+                title = "软件包安装权限",
+                summary = "授予安装权限后，当您在App内收到更新推送并下载好新版本安装包后，" +
+                        "才能够顺利调起系统的软件包安装程序进行升级",
+                granted = states.install,
+                onClick = {
+                    openSystemSettings(
+                        context,
+                        Intent(
+                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            "package:${context.packageName}".toUri(),
+                        ),
+                    )
+                },
+            )
         }
+    }
+
+    item(key = "links") {
+        // 域名验证状态没有公开接口，这张卡固定显示箭头。
+        PermissionCard(
+            title = "允许打开受支持的链接",
+            summary = "允许App打开受支持的链接后，您在微信公众号-美食中心内选择“在浏览器中打开”，" +
+                    "即可自动跳转到App，一步添加链接；您也可以在设备任意位置（如笔记、便签）长按选中链接，" +
+                    "系统也会弹出使用App打开的选项（一个链接符号或者直接是App图标）",
+            granted = null,
+            onClick = {
+                openSystemSettings(
+                    context,
+                    Intent(
+                        Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
+                        "package:${context.packageName}".toUri(),
+                    ),
+                )
+            },
+        )
+    }
+
+    item(key = "clipboard") {
+        PermissionCard(
+            title = "读取/写入剪贴板权限",
+            summary = "授予剪贴板相关权限后，您可以更方便地备份/还原温馨礼包链接数据",
+            granted = states.clipboard,
+            onClick = {
+                // 米系设备的权限管理页里才有剪贴板开关，其他设备只能进应用详情页手动找。
+                launchClipboardPermissionSettings(context)
+            },
+        )
     }
 }
 

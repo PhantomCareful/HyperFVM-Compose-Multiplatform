@@ -5,6 +5,7 @@ import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
 import com.careful.hyperfvm.compose.data.configPackage.GameConfigSource
 import com.careful.hyperfvm.compose.data.dashboard.XmlDom
 import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
+import com.careful.hyperfvm.compose.data.index.IndexParse
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -107,8 +108,7 @@ object WeddingRepository {
                 ?: return@withLock WeddingState.Failed(NoConfigMessage)
             val build = DataIndexBuilding.start(IndexBuildTaskKey, DataIndexBuilding.weightOf(body.length))
             val state = try {
-                build.progress(0.5f)
-                parse(body)?.let { config ->
+                IndexParse.run { parse(body) }?.let { config ->
                     WeddingCache.write(env, stamp, config)
                     WeddingState.Ready(config)
                 } ?: WeddingState.Failed("wedding.xml 内容格式不对，请稍后重试")

@@ -15,10 +15,10 @@ import java.net.URLEncoder
  * 走 passport 的网页扫码接口：`qrcode/generate` 拿到一条登录链接与轮询 key，
  * 链接画成二维码，用手机客户端「扫一扫」确认后，`qrcode/poll` 的 `data.url`
  * 查询串里就是整套登录 Cookie。这条路不需要 WebView、不需要极验，也没有
- * safe center 的二次验证，Android 与桌面可以共用同一份实现。
+ * safe center 的二次验证。
  *
  * 短信验证码登录另见 [BiliSmsLoginApi]：那条路要在 App 请求签名之外过极验
- * WebView（只有 Android 能承载），桌面端退回这里的扫码登录。
+ * WebView，过不了时可以退回这里的扫码登录。
  * 两边的 Cookie 统一落到 [BiliAccount]，公告请求在 `AnnouncementSource` 里带上它。
  */
 internal object BiliLoginApi {

@@ -2,9 +2,8 @@ package com.careful.hyperfvm.compose.data.itemQuery
 
 import com.careful.hyperfvm.compose.data.configPackage.GameConfigSource
 import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
+import com.careful.hyperfvm.compose.data.index.IndexParse
 import com.careful.hyperfvm.compose.platform.AppEnv
-import com.careful.hyperfvm.compose.platform.lowerCurrentThreadPriority
-import com.careful.hyperfvm.compose.platform.restoreThreadPriority
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,8 +47,8 @@ import kotlinx.coroutines.yield
  * card_desc 的描述偶尔和实际发放对不上（「礼券550」实为「礼券(500D)」+「礼券(50D)」），
  * 这时用发放端的 `market_goods.xml` 做定点修正，见 [MarketGoods] 与 [repairBag]。
  *
- * 整表解析只在一处发生，预热与首次查询共用一把锁：预热会延迟 2 s 并降到后台线程优先级，
- * 避免启动首帧与解析抢 CPU。
+ * 整表解析只在一处发生，预热与首次查询共用一把锁：整次解析跑在低优先级的单线程调度器上
+ * （见 [IndexParse]），不跟界面抢 CPU；启动预热还会先延迟 2 s，避开首帧。
  */
 object ItemQueryRepository {
 
@@ -186,26 +185,27 @@ object ItemQueryRepository {
     /** 进度更新间隔：每这么多条推一次进度，不必每一行都去写一次状态。 */
     private const val ParseProgressInterval = 500
 
-    /** 标签扫描在整次解析里的进度占比；剩下的归礼包反查（见 [parse]）。 */
+    /** 没有 market_goods.xml 时标签扫描的进度占比；剩下的归礼包反查（见 [parse]）。 */
     private const val ItemIndexShare = 0.7f
+
+    /** 有 market_goods.xml 时前两段（标签扫描 + 礼包内容表）合计的进度占比。 */
+    private const val MarketStageEnd = 0.8f
 
     /** 重建台账里的任务 key（见 [DataIndexBuilding]）。 */
     private const val IndexBuildTaskKey = "itemQuery"
 
     /** 读并解析整张道具表；并发调用只解析一次，包里没有这张表时抛异常。 */
-    suspend fun ensureLoaded(env: AppEnv): List<ItemEntry> = load(env, lowPriority = false)
+    suspend fun ensureLoaded(env: AppEnv): List<ItemEntry> = load(env)
 
     /**
      * 真正的加载：先看内存，再试磁盘缓存，最后才解析 XML。
      *
      * 磁盘缓存按 card_desc.xml 的来源标记校验（config.data 包时间），
      * 来源没换就是一次读盘；解析完成后再把结果写回去，下次启动继续受益。
-     * 解析在 IO 线程上跑，[lowPriority] 为 true 时顺带把线程降到后台优先级。
-     *
-     * 只有预热走低优先级——那是「反正待会儿用得上」的提前量，不该和界面抢 CPU；
-     * 用户点了查询的加载要保持正常优先级，宁可多占一点也要尽快出结果。
+     * 重解析统一跑在低优先级的单线程调度器上（见 [IndexParse]），
+     * 无论预热还是用户点了查询，都不会和转场动画、列表滚动抢 CPU。
      */
-    private suspend fun load(env: AppEnv, lowPriority: Boolean): List<ItemEntry> = withContext(Dispatchers.IO) {
+    private suspend fun load(env: AppEnv): List<ItemEntry> = withContext(Dispatchers.IO) {
         // 先算来源标记：包没换时只是读一下内存里的包状态，不碰 5 MB 的 XML。
         val stamp = GameConfigSource.stamp(env, CardDescFileName)
         entries?.let { if (loadedStamp == stamp) return@withContext it }
@@ -239,14 +239,7 @@ object ItemQueryRepository {
                     DataIndexBuilding.weightOf(source.body.length + (market?.body?.length ?: 0)),
                 )
                 try {
-                    val parsed = if (lowPriority) {
-                        lowerCurrentThreadPriority()
-                        try {
-                            parse(source.body, market?.body) { build.progress(it) }
-                        } finally {
-                            restoreThreadPriority()
-                        }
-                    } else {
+                    val parsed = IndexParse.run {
                         parse(source.body, market?.body) { build.progress(it) }
                     }
                     // 解析期间配置包被换掉（刷新完成）或被 clear：这份结果作废，也不写回缓存。
@@ -325,8 +318,8 @@ object ItemQueryRepository {
     /**
      * 后台预热：数据包就绪后调用，把「第一次查询才加载」提前到启动之后。
      *
-     * 两个限流手段：延迟 [WarmUpDelayMillis] 才开始（启动首帧不被抢 CPU），
-     * 并且跑在后台优先级的线程上（不跟界面线程抢时间片）。
+     * 延迟 [WarmUpDelayMillis] 才开始（启动首帧不被抢 CPU）；解析本身在低优先级单线程上
+     * 串行执行（见 [IndexParse]），不跟界面线程抢时间片。
      * 通常到这时只剩一次读盘；缓存缺失（系统清了缓存目录、刚加缓存功能）才会真解析。
      * 失败（如包内缺文件）静默忽略，留给真正的查询去报错；与 [ensureLoaded] 共用一把锁，不会重复解析。
      */
@@ -334,7 +327,7 @@ object ItemQueryRepository {
         warmUpScope.launch {
             delay(WarmUpDelayMillis)
             try {
-                load(env, lowPriority = true)
+                load(env)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -346,14 +339,14 @@ object ItemQueryRepository {
     /**
      * 数据包刚装好时调用：在后台把整表加载完并写进磁盘缓存。
      *
-     * 与 [warmUp] 的区别是优先级：这里「反正马上会用到」，用正常优先级一次做完，
+     * 与 [warmUp] 的区别是不延迟：这里「反正马上会用到」，立即排队到解析线程上做完，
      * 就绪后第一次检索就是读盘命中，而不是等 2 s 后再后台补。
      * 失败（如包内缺文件）静默忽略，留给真正的查询去报错；取消照常抛出，
      * 让调用方的协程及时停下。
      */
     suspend fun prebuild(env: AppEnv) {
         try {
-            load(env, lowPriority = false)
+            load(env)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -367,9 +360,10 @@ object ItemQueryRepository {
      * [marketXml] 是 `market_goods.xml` 的正文，给礼包内容做定点修正（见 [repairBag]）；
      * 包里没有这份配置时传 null，礼包只按描述拆。
      *
-     * [onProgress] 分两段报进度（0..1）：标签扫描占前七成，礼包反查占后三成——
-     * 后者要对一万五千余条描述逐条跑正则并反查名称索引，不比重扫描轻多少。
-     * 两条路径都按 [ParseProgressInterval] 条节流一次，不逐行推状态。
+     * [onProgress] 按实际扫描位置分三段报进度（0..1）：标签扫描 → 礼包内容表
+     * [MarketGoods.parse]（12 MB，单独占一段）→ 礼包反查。有 market 时前两段合计到
+     * [MarketStageEnd]，按两份正文的字符数分配占比；没有 market 时标签扫描占
+     * [ItemIndexShare]，礼包反查占其余部分。各路径都按批次节流，不逐行推状态。
      */
     private suspend fun parse(
         xml: String,
@@ -378,12 +372,22 @@ object ItemQueryRepository {
     ): List<ItemEntry> {
         val result = ArrayList<ItemEntry>(EstimateCount)
         val length = xml.length.coerceAtLeast(1)
+        val marketLength = marketXml?.length ?: 0
+        val cardEnd: Float
+        val marketEnd: Float
+        if (marketLength > 0) {
+            cardEnd = MarketStageEnd * (length.toFloat() / (length + marketLength))
+            marketEnd = MarketStageEnd
+        } else {
+            cardEnd = ItemIndexShare
+            marketEnd = ItemIndexShare
+        }
         var index = 0
         for (match in ItemTagRegex.findAll(xml)) {
             // 整表解析要几十到几百毫秒，隔一段让出一次：换包 / 退出时能及时取消。
             if (index % ParseYieldInterval == 0) yield()
             if (index % ParseProgressInterval == 0) {
-                onProgress(match.range.last.toFloat() / length * ItemIndexShare)
+                onProgress(match.range.last.toFloat() / length * cardEnd)
             }
             index++
             val attrs = parseAttrs(match.value)
@@ -405,11 +409,16 @@ object ItemQueryRepository {
         // 礼包子项要按名字反查图片 id，先建一份名称索引（同名条目取先出现的那个）。
         val byName = HashMap<String, ItemEntry>(result.size)
         for (entry in result) byName.putIfAbsent(entry.name, entry)
+        onProgress(cardEnd)
         // 发放端的礼包内容：按 id 索引，只给描述里认不出的子项做修正。
-        val marketBags = marketXml?.let {
-            MarketGoods.parse(it, result.associateBy { entry -> entry.id.lowercase() })
+        val marketBags = if (marketXml != null) {
+            MarketGoods.parse(marketXml, result.associateBy { entry -> entry.id.lowercase() }) { fraction ->
+                onProgress(cardEnd + fraction * (marketEnd - cardEnd))
+            }
+        } else {
+            null
         }
-        onProgress(ItemIndexShare)
+        onProgress(marketEnd)
         val size = result.size.coerceAtLeast(1)
         val withBags = ArrayList<ItemEntry>(result.size)
         for ((position, entry) in result.withIndex()) {
@@ -417,11 +426,12 @@ object ItemQueryRepository {
             // 解析会在后台继续跑完并写回结果，返回仪表盘时又看到一次构建。
             if (position % ParseYieldInterval == 0) yield()
             if (position % ParseProgressInterval == 0) {
-                onProgress(ItemIndexShare + position.toFloat() / size * (1f - ItemIndexShare))
+                onProgress(marketEnd + position.toFloat() / size * (1f - marketEnd))
             }
             val bag = repairBag(parseBag(entry.description, byName), marketBags?.get(entry.id.lowercase()))
             withBags += entry.copy(bag = bag)
         }
+        onProgress(1f)
         return withBags
     }
 

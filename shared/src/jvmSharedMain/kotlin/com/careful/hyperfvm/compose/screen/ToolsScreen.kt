@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +32,7 @@ import com.careful.hyperfvm.compose.data.image.DataImageCollections
 import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
 import com.careful.hyperfvm.compose.data.newYear.LunarZodiac
 import com.careful.hyperfvm.compose.data.rechargeActivity.rechargeTimeText
+import com.careful.hyperfvm.compose.data.startup.MainEntryGate
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
@@ -175,8 +177,9 @@ fun ToolsScreen(outerPadding: PaddingValues) {
     var showItemQuery by remember { mutableStateOf(false) }
 
     // 数据索引重建期间：除实用工具、查黑系统、荣誉殿堂、数据图合集外的版块暂停使用。
-    val indexBuild by DataIndexBuilding.state.collectAsState()
-    val indexBuilding = indexBuild != null
+    // 只订阅「有没有在重建」的布尔值，避免每次进度发布都让整页重组。
+    val indexBuildState = DataIndexBuilding.state.collectAsState()
+    val indexBuilding by remember { derivedStateOf { indexBuildState.value != null } }
 
     // 数据图合集大卡的状态（云端清单 / 下载进度 / 确认弹窗）提到页面层：
     // 列表项滚出屏幕被回收时，弹窗与检查结果不能跟着丢。
@@ -198,7 +201,9 @@ fun ToolsScreen(outerPadding: PaddingValues) {
     // 兜底：进程里还没被主界面的启动核对触发时，进页也补一次自动核对；
     // 协调器在已有刷新任务或本期已刷过时直接返回，不会重复请求。
     LaunchedEffect(Unit) {
-        if (!renderWarmup) HonorRankRefresher.ensureFresh(env)
+        if (renderWarmup) return@LaunchedEffect
+        MainEntryGate.awaitOpen()
+        HonorRankRefresher.ensureFresh(env)
     }
 
     val honorSummary = when {

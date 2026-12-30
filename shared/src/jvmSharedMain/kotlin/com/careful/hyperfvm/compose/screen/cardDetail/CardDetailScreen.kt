@@ -133,7 +133,7 @@ import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.navigation.rememberNavExpansionTarget
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
-import com.careful.hyperfvm.compose.platform.isDesktopPlatform
+import com.careful.hyperfvm.compose.platform.bilibiliVideoBvid
 import com.careful.hyperfvm.compose.platform.rememberComposableImageRenderer
 import com.careful.hyperfvm.compose.platform.supportsExpansionTransition
 import com.careful.hyperfvm.compose.screen.cardCatalog.LocalCardCatalogFilter
@@ -207,9 +207,6 @@ private const val ProfileTitleAlpha = 0.7f
 
 /** 售后服务选择的落盘防抖：滑杆拖动会连着触发，等手停一小会儿再写。 */
 private const val ServiceConfigWriteDelayMillis = 250L
-
-/** 小贴士里的 B 站视频链接：命中时 Android 端走应用内播放，其余走浏览器。 */
-private val BilibiliVideoUrlPattern = Regex("""https?://(?:www\.)?bilibili\.com/video/(BV[0-9A-Za-z]+)""")
 
 /** 详情页的两个版块。 */
 private enum class CardDetailTab(val label: String) {
@@ -1252,10 +1249,11 @@ private fun CardBaseInfoTab(
     val env = LocalAppEnv.current
     val toaster = LocalToaster.current
     val navigator = LocalNavigator.current
-    // 小贴士里的链接：B 站视频在 Android 端复用应用内播放页，桌面端与其它外链交给浏览器。
+    // 小贴士里的链接：B 站视频只在 Android 端复用应用内播放页（桌面端 bilibiliVideoBvid 恒为 null），
+    // 其余外链一律交给浏览器。
     val onNoteLinkClick: (String) -> Unit = { url ->
-        val bvid = BilibiliVideoUrlPattern.find(url)?.groupValues?.get(1)
-        if (bvid != null && !isDesktopPlatform) {
+        val bvid = bilibiliVideoBvid(url)
+        if (bvid != null) {
             navigator.push(Route.BilibiliVideo(bvid = bvid, title = "视频"))
         } else {
             openUrl(env, toaster, url)

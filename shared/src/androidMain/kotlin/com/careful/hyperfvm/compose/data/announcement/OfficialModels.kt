@@ -3,10 +3,7 @@ package com.careful.hyperfvm.compose.data.announcement
 import androidx.compose.runtime.Immutable
 import java.util.Locale
 
-/** 官方账号「美食大战老鼠官方」的哔哩哔哩空间主页：桌面端点击更新公告直接交给浏览器打开。 */
-const val OfficialSpaceUrl = "https://space.bilibili.com/61108587"
-
-/** 投稿视频的网页地址前缀：App 内播放失败、桌面端点击列表与顶栏兜底时用它打开浏览器。 */
+/** 投稿视频的网页地址前缀：App 内播放失败、列表与顶栏兜底打开网页时用它拼地址。 */
 internal const val VideoWebBaseUrl = "https://www.bilibili.com/video"
 
 /** 请求播放地址时默认请求的最高画质（8K；未登录时接口会自动降级到实际可用档位）。 */

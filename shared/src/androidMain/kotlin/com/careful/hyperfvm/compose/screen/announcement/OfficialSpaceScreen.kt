@@ -63,7 +63,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.card.WarningCard
-import com.careful.hyperfvm.compose.component.dialog.openUrl
 import com.careful.hyperfvm.compose.data.announcement.AnnouncementCovers
 import com.careful.hyperfvm.compose.data.announcement.OfficialEntry
 import com.careful.hyperfvm.compose.data.announcement.OfficialFeed
@@ -71,7 +70,6 @@ import com.careful.hyperfvm.compose.data.announcement.OfficialOpus
 import com.careful.hyperfvm.compose.data.announcement.OfficialRepository
 import com.careful.hyperfvm.compose.data.announcement.OfficialVideo
 import com.careful.hyperfvm.compose.data.announcement.OfficialVideoOrder
-import com.careful.hyperfvm.compose.data.announcement.VideoWebBaseUrl
 import com.careful.hyperfvm.compose.data.announcement.formatOfficialCount
 import com.careful.hyperfvm.compose.data.bilibili.BiliAccount
 import com.careful.hyperfvm.compose.data.bilibili.BiliLoginApi
@@ -82,7 +80,6 @@ import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.navigation.navExpansionSource
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
-import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.ui.AppCard
@@ -229,7 +226,7 @@ private class OfficialPane(
     /**
      * 首次进入 / 静默刷新 / 下拉刷新。
      *
-     * `userRefresh` 为 true 时（下拉刷新、桌面刷新按钮）失败弹提示；
+     * `userRefresh` 为 true 时（下拉刷新、顶栏刷新按钮）失败弹提示；
      * 为 false 时先拿缓存上屏再后台刷新，后台刷新失败不打断已上屏的旧内容。
      */
     suspend fun load(userRefresh: Boolean, onRefreshError: (String) -> Unit) {
@@ -307,8 +304,8 @@ private class OfficialSearchPanes(
  * 官方动态页：直接抓取官方账号「美食大战老鼠官方」的图文动态与投稿视频。
  *
  * 顶栏下方用 TabRow 分「图文动态 / 投稿视频」两页签，页面间也可以左右滑动
- * （[HorizontalPager]）：图文点开进 Opus 阅读页（复用公告正文解析），视频在 Android 进
- * App 内播放页、在桌面端交给浏览器打开。两个页签固定先显示最新内容，各自先上屏本地
+ * （[HorizontalPager]）：图文点开进 Opus 阅读页（复用公告正文解析），视频进
+ * App 内播放页。两个页签固定先显示最新内容，各自先上屏本地
  * 缓存再静默刷新，滑到底部自动翻下一页；不做年份筛选。投稿视频可由顶栏菜单在
  * 「按时间（最新在前）」与「按播放量」之间切换，图文动态固定按最新在前。
  *
@@ -423,7 +420,7 @@ fun OfficialSpaceScreen(onBack: () -> Unit) {
     }
 
     // 点击 Tab 立即切到目标页（弹簧动画还没开始 currentPage 仍是旧值），
-    // 加载、顶栏菜单、桌面刷新都按目标页算；搜索中当前生效的是对应排序的搜索列表。
+    // 加载、顶栏菜单、刷新都按目标页算；搜索中当前生效的是对应排序的搜索列表。
     val activePage = pagerState.targetPage.coerceIn(OfficialTabs.indices)
     val activePane = if (activePage == 0) {
         searchPanes?.dynamics ?: dynamicsPane
@@ -437,7 +434,7 @@ fun OfficialSpaceScreen(onBack: () -> Unit) {
         refreshingPane = pane
         reloadToken += 1
     }
-    // 未登录时没有可刷新的列表（接口已不支持免登录获取），桌面端刷新入口一并收起。
+    // 未登录时没有可刷新的列表（接口已不支持免登录获取），刷新入口一并收起。
     val refreshAction: (() -> Unit)? = if (BiliAccount.isLoggedIn) {
         { requestRefresh(activePane) }
     } else {
@@ -520,7 +517,8 @@ fun OfficialSpaceScreen(onBack: () -> Unit) {
         onBack = onBack,
         scrollBehavior = scrollBehavior,
         contentScroll = topBarSync,
-        attachScrollBehavior = isDesktopPlatform,
+        // 两个页签各自滚动，顶栏折叠已交给 topBarSync 现算，不再挂 nested scroll 连接。
+        attachScrollBehavior = false,
         onRefresh = refreshAction,
         refreshing = activePane.refreshing,
         actions = {
@@ -1132,23 +1130,18 @@ private fun rememberCardText(title: String, summary: String): AnnotatedString? {
  * 投稿视频卡：与图文动态卡同一版式——标题与简介在上，16:9 封面在下（右下角叠时长），
  * 底部一行日期与播放量。
  *
- * 简介为空时只显示标题；封面缺失时不留占位图。桌面端不做内嵌播放，点击直接用浏览器
- * 打开 B 站视频页，也不挂转场源。
+ * 简介为空时只显示标题；封面缺失时不留占位图。点击进 App 内视频播放页。
  */
 @Composable
 private fun OfficialVideoCard(
     entry: OfficialVideo,
     modifier: Modifier = Modifier,
 ) {
-    val env = LocalAppEnv.current
-    val toaster = LocalToaster.current
     val navigator = LocalNavigator.current
     val targetRoute: Route = Route.BilibiliVideo(
         bvid = entry.bvid,
         title = entry.title.ifBlank { "视频" },
     )
-    // 桌面端不做内嵌播放：点击直接用浏览器打开 B 站视频页，也不挂转场源。
-    val desktopBrowserUrl: String? = if (isDesktopPlatform) "$VideoWebBaseUrl/${entry.bvid}" else null
     val cardText = rememberCardText(entry.title, entry.summary)
     val meta = listOf(
         entryDate(entry),
@@ -1159,20 +1152,14 @@ private fun OfficialVideoCard(
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .padding(bottom = 12.dp)
-            .then(if (desktopBrowserUrl != null) Modifier else Modifier.navExpansionSource(targetRoute)),
+            .navExpansionSource(targetRoute),
         cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable {
-                    if (desktopBrowserUrl != null) {
-                        openUrl(env, toaster, desktopBrowserUrl)
-                    } else {
-                        navigator.push(targetRoute)
-                    }
-                }
+                .clickable { navigator.push(targetRoute) }
                 .padding(16.dp),
         ) {
             if (cardText != null) {

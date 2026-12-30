@@ -7,8 +7,10 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
  * - jvmSharedMain：**绝大部分代码放这里**。Android 与桌面都是 JVM，所以可以直接用 java.io.File、
  *   java.util.concurrent 等 JDK 类型，不必为了 KMP 把文件 API 全部抽象一遍。
  * - androidMain / desktopMain：只放真正的平台实现（Context vs java.awt），由 expect/actual
- *   或接口 + 启动时注入来打通。
- * - commonMain：暂时留空（两端都是 JVM，不需要再往上抽一层）。
+ *   或接口 + 启动时注入来打通。应用内解析哔哩哔哩内容（更新公告、官方号动态、图文阅读、
+ *   站内视频、扫码 / 短信登录与极验验证）是 Android 专属功能，整套代码只在 androidMain 编译，
+ *   桌面端不包含；桌面端遇到相关链接一律交给系统默认浏览器。
+ * - commonMain：放 expect 声明与极简的公共模型（两端都是 JVM，不需要再往上抽一层）。
  */
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -86,11 +88,6 @@ kotlin {
             // Consortia 特供版（extraFull）含公会页、不含 App 自更新；
             // 通用版（extraLite）含 App 自更新，公会页只有空实现。
             kotlin.srcDir("src/${if (extraFeatureEnabled) "extraFull" else "extraLite"}/kotlin")
-            dependencies {
-                // 哔哩哔哩扫码登录：ZXing 是纯 JVM 库，不发布 common 变体，只能挂在 JVM 中间源集上。
-                // 它只负责把登录链接编成二维码矩阵，像素仍由 Compose Canvas 画。
-                implementation(libs.zxing.core)
-            }
         }
 
         commonMain.dependencies {
@@ -141,6 +138,9 @@ kotlin {
             implementation(libs.androidx.media3.exoplayer)
             implementation(libs.androidx.media3.session)
             implementation(libs.androidx.media3.ui)
+            // 哔哩哔哩扫码登录（应用内解析 B 站内容是 Android 专属功能，相关源码全在 androidMain）：
+            // ZXing 是纯 JVM 库，不发布 common 变体；它只负责把登录链接编成二维码矩阵，像素仍由 Compose Canvas 画。
+            implementation(libs.zxing.core)
         }
 
         val desktopMain by getting {

@@ -4,6 +4,7 @@ import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRepository
 import com.careful.hyperfvm.compose.data.configPackage.GameConfigSource
 import com.careful.hyperfvm.compose.data.datapack.DataPackRepository
 import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
+import com.careful.hyperfvm.compose.data.index.IndexParse
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -19,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -132,15 +134,21 @@ object CatalogRepository {
      */
     private const val ImagePolicyVersion = 4
 
-    /** 条目解析的进度分段：道具表 0 → [MarketParseStart]，续费表到 [BuildStart]，合成到 1。 */
-    private const val MarketParseStart = 0.55f
-    private const val BuildStart = 0.95f
+    /** 条目解析的进度分段：道具表 0 → [MarketParseStart]，续费表到 [BuildStart]，逐个合成合集到 1。 */
+    private const val MarketParseStart = 0.5f
+    private const val BuildStart = 0.86f
 
     /** 进度更新间隔：每扫过这么多条推一次，不逐条写状态。 */
     private const val ParseProgressInterval = 500
 
-    /** 重建台账里的任务 key 前缀：四个合集各一个任务（见 [DataIndexBuilding]）。 */
+    /** 重建台账里的任务 key 前缀：单个合集加载或更新时一个任务（见 [DataIndexBuilding]）。 */
     private const val IndexBuildTaskPrefix = "catalog:"
+
+    /** 四个合集一起首次准备时共用一次解析，台账里只登记一条汇总任务。 */
+    private const val IndexBuildTaskAllKey = "catalog:all"
+
+    /** 解析循环每隔多少条让出一次调度权，保证取消（换包 / 退出）能及时生效。 */
+    private const val ParseYieldInterval = 1_000
 
     private val HpRegex = Regex("""\+\s*(\d+)""")
     private val ItemTagRegex = Regex("""<item\b[^>]*>""")
@@ -156,6 +164,9 @@ object CatalogRepository {
 
     /** 每个合集的串行锁：进页面自动加载与手动更新不能同时跑。 */
     private val mutexes = ConcurrentHashMap<CatalogKind, Mutex>()
+
+    /** 条目读取与解析的串行锁：四类合集共享一次解析，同一时刻只解析一份。 */
+    private val fetchMutex = Mutex()
 
     fun state(kind: CatalogKind): StateFlow<CatalogLoadState> = flowOf(kind).asStateFlow()
 
@@ -269,42 +280,20 @@ object CatalogRepository {
         if (flow.value is CatalogLoadState.Ready && stamps[kind] == stamp) return
         mutexOf(kind).withLock {
             if (flow.value is CatalogLoadState.Ready && stamps[kind] == stamp) return
-            withContext(Dispatchers.IO) {
-                try {
-                    val cached = stamp?.let { readCachedItems(env, kind, it) }
-                    if (cached != null && stamp != null) {
-                        val missing = cached.filter { !imageFile(env, it.id).exists() }
-                        if (missing.isNotEmpty()) {
-                            downloadImages(env, missing) { done ->
-                                flow.value = CatalogLoadState.Loading(done, missing.size)
-                            }
-                        }
-                        flow.value = CatalogLoadState.Ready(cached)
-                        stamps[kind] = stamp
-                        markPrepared(env, kind)
-                        return@withContext
-                    }
-
-                    flow.value = CatalogLoadState.Loading()
-                    val fetched = fetchCatalog(env, kind)
-                    if (fetched.items.isEmpty()) error("条目数据解析失败，请稍后重试")
-                    // 先把条目写盘再下图：中途被杀掉时下次只需补图，不用重拉 9 MB 的文件。
-                    writeCachedItems(env, kind, fetched.items, fetched.stamp)
-                    val missing = fetched.items.filter { !imageFile(env, it.id).exists() }
-                    if (missing.isNotEmpty()) {
-                        downloadImages(env, missing) { done ->
-                            flow.value = CatalogLoadState.Loading(done, missing.size)
-                        }
-                    }
-                    flow.value = CatalogLoadState.Ready(fetched.items)
-                    stamps[kind] = fetched.stamp
-                    markPrepared(env, kind)
-                } catch (e: CancellationException) {
-                    // 页面 / Activity 被销毁：保持当前状态，下次重入时重新补。
-                    throw e
-                } catch (e: Exception) {
+            try {
+                val batch = prepareCatalogs(env, listOf(kind), stamp)
+                val item = batch.prepared[kind]
+                if (item != null) {
+                    applyLoaded(env, kind, item)
+                } else {
+                    val e = batch.error ?: IllegalStateException("条目数据解析失败，请稍后重试")
                     flow.value = CatalogLoadState.Error(friendlyMessage(e))
                 }
+            } catch (e: CancellationException) {
+                // 页面 / Activity 被销毁：保持当前状态，下次重入时重新补。
+                throw e
+            } catch (e: Exception) {
+                flow.value = CatalogLoadState.Error(friendlyMessage(e))
             }
         }
     }
@@ -312,13 +301,42 @@ object CatalogRepository {
     /**
      * 数据包装好后调用：全部合集一起准备，在后台跑，不等它完成也照样就绪。
      *
+     * 四类合集共用同一份 card_desc / market_item：这里只读一遍、在 [IndexParse] 上解析一遍，
+     * 再从解析结果派生各自的条目。以前每类各扫两遍大 XML，首次启动光解析就要多花几倍时间。
      * 各集共用同一个图片下载调度器（并发上限仍是 [ImageConcurrency]），不会重复抢 IO。
      * 直接遍历 [CatalogKind]：以后新增合集不用再记得往这里补一行。
      */
     suspend fun ensureAll(env: AppEnv) {
+        val stamp = sourceStamp(env)
+        val targets = CatalogKind.entries.filter {
+            !(flowOf(it).value is CatalogLoadState.Ready && stamps[it] == stamp)
+        }
+        if (targets.isEmpty()) return
+        val batch = try {
+            prepareCatalogs(env, targets, stamp)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            targets.forEach { kind -> flowOf(kind).value = CatalogLoadState.Error(friendlyMessage(e)) }
+            return
+        }
         coroutineScope {
-            CatalogKind.entries.forEach { kind ->
-                launch { ensureLoaded(env, kind) }
+            targets.forEach { kind ->
+                launch {
+                    try {
+                        val item = batch.prepared[kind]
+                        if (item != null) {
+                            finalizeLoaded(env, kind, item)
+                        } else {
+                            val e = batch.error ?: IllegalStateException("条目数据解析失败，请稍后重试")
+                            flowOf(kind).value = CatalogLoadState.Error(friendlyMessage(e))
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        flowOf(kind).value = CatalogLoadState.Error(friendlyMessage(e))
+                    }
+                }
             }
         }
     }
@@ -389,9 +407,9 @@ object CatalogRepository {
                 try {
                     // 手动点「更新」就主动核对一次配置包：换包才下载，没换用本地。
                     ConfigPackageRepository.refresh(env)
-                    val fetched = fetchCatalog(env, kind)
-                    if (fetched.items.isEmpty()) {
-                        return@withContext CatalogUpdateResult.Failed("条目数据解析失败，请稍后重试")
+                    val fetched = fetchMutex.withLock {
+                        parseShared(env, listOf(kind))[kind]
+                            ?: error("条目数据解析失败，请稍后重试")
                     }
 
                     val oldIds = when (val current = flow.value) {
@@ -419,41 +437,162 @@ object CatalogRepository {
 
     // ==================== 条目文件 ====================
 
+    /** 一次条目准备的结果：条目列表与它们对应的来源标记。 */
+    private class PreparedKind(val items: List<CatalogItem>, val stamp: String)
+
+    /** 一批合集准备完的结果：已备好的条目与解析失败原因（缓存命中的合集不受失败影响）。 */
+    private class PreparedBatch(
+        val prepared: Map<CatalogKind, PreparedKind>,
+        val error: Exception? = null,
+    )
+
     /**
-     * 读 card_desc 与 market_item 两份配置，产出该合集的条目列表（按 id 升序）。
+     * 准备一批合集的条目：先按预期来源标记查缓存；没命中的再在解析锁内按最新标记复核，
+     * 剩下的共享一次 [parseShared] 解析，解析完先把条目写盘。
      *
-     * 两份文件总是一起更新：把两个来源标记拼起来作为整份条目的来源标记。
+     * 解析与补图拆开：调用方拿到结果后各自补图并置就绪，首次进入时四类合集只解析一遍大 XML。
      */
-    private suspend fun fetchCatalog(env: AppEnv, kind: CatalogKind): FetchedCatalog {
+    private suspend fun prepareCatalogs(
+        env: AppEnv,
+        kinds: List<CatalogKind>,
+        expectedStamp: String?,
+    ): PreparedBatch = withContext(Dispatchers.IO) {
+        val result = HashMap<CatalogKind, PreparedKind>()
+        val pending = ArrayList<CatalogKind>()
+        for (kind in kinds) {
+            val prepared = expectedStamp?.let { stamp ->
+                readCachedItems(env, kind, stamp)?.let { PreparedKind(it, stamp) }
+            }
+            if (prepared != null) {
+                result[kind] = prepared
+            } else {
+                pending += kind
+            }
+        }
+        if (pending.isEmpty()) return@withContext PreparedBatch(result)
+
+        var parseError: Exception? = null
+        fetchMutex.withLock {
+            // 等锁期间配置包可能已经换新：按最新来源复核一遍缓存，再决定要解析哪些。
+            val stamp = sourceStamp(env)
+            val missing = ArrayList<CatalogKind>()
+            for (kind in pending) {
+                val prepared = stamp?.let { current ->
+                    readCachedItems(env, kind, current)?.let { PreparedKind(it, current) }
+                }
+                if (prepared != null) {
+                    result[kind] = prepared
+                } else {
+                    missing += kind
+                }
+            }
+            if (missing.isEmpty()) return@withLock
+            for (kind in missing) {
+                if (flowOf(kind).value !is CatalogLoadState.Ready) {
+                    flowOf(kind).value = CatalogLoadState.Loading()
+                }
+            }
+            try {
+                val parsed = parseShared(env, missing)
+                // 先把条目写盘再下图：中途被杀掉时下次只需补图，不用重读大文件。
+                withContext(Dispatchers.IO) {
+                    for ((kind, prepared) in parsed) {
+                        writeCachedItems(env, kind, prepared.items, prepared.stamp)
+                    }
+                }
+                result.putAll(parsed)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                parseError = e
+            }
+        }
+        PreparedBatch(result, parseError)
+    }
+
+    /** 把备好的条目落定到合集状态：锁住该合集、补缺图并置就绪。 */
+    private suspend fun finalizeLoaded(env: AppEnv, kind: CatalogKind, prepared: PreparedKind) {
+        mutexOf(kind).withLock { applyLoaded(env, kind, prepared) }
+    }
+
+    /** 调用方已持有该合集的锁：补缺的预览图后置就绪并写就绪标记。 */
+    private suspend fun applyLoaded(env: AppEnv, kind: CatalogKind, prepared: PreparedKind) {
+        val flow = flowOf(kind)
+        if (flow.value is CatalogLoadState.Ready && stamps[kind] == prepared.stamp) return
+        withContext(Dispatchers.IO) {
+            val missing = prepared.items.filter { !imageFile(env, it.id).exists() }
+            if (missing.isNotEmpty()) {
+                downloadImages(env, missing) { done ->
+                    flow.value = CatalogLoadState.Loading(done, missing.size)
+                }
+            }
+            flow.value = CatalogLoadState.Ready(prepared.items)
+            stamps[kind] = prepared.stamp
+            markPrepared(env, kind)
+        }
+    }
+
+    /**
+     * 读 card_desc 与 market_item 并解析，产出这批合集各自的条目列表。
+     *
+     * 调用方必须已持有 [fetchMutex]：两份大表只读一遍、在 [IndexParse] 上解析一遍，
+     * 再按 [kinds] 派生条目。徽章与项链戒指不采集续费档，不需要 market_item 正文，
+     * 但仍校验它在包里存在；来源标记也照旧拼上 market_item，包更新时缓存一并失效。
+     *
+     * 解析两道大表是这个阶段最重的活：登记到重建台账，仪表盘顶部据此弹进度卡。
+     * 被取消（Activity 重建 / 换包）时也必须在 finally 里注销，否则卡会一直挂在仪表盘上。
+     */
+    private suspend fun parseShared(env: AppEnv, kinds: List<CatalogKind>): Map<CatalogKind, PreparedKind> {
         val cardDesc = GameConfigSource.read(env, CardDescFileName)
             ?: error("没有找到 card_desc.xml，请检查网络后重试")
-        val marketItem = GameConfigSource.read(env, MarketItemFileName)
+        val needMarket = kinds.any { it == CatalogKind.Clothing || it == CatalogKind.Wing }
+        val marketItem = if (needMarket) {
+            GameConfigSource.read(env, MarketItemFileName)
+                ?: error("没有找到 market_item.xml，请检查网络后重试")
+        } else {
+            null
+        }
+        // 不采正文的合集也要校验 market_item 存在，并把它拼进来源标记，包更新时缓存一并失效。
+        val marketStamp = marketItem?.stamp
+            ?: GameConfigSource.stamp(env, MarketItemFileName)
             ?: error("没有找到 market_item.xml，请检查网络后重试")
-        // 解析两份大表是这个阶段最重的活：登记到重建台账，仪表盘顶部据此弹进度卡。
-        // 被取消（Activity 重建 / 换包）时也必须注销，否则卡会一直挂在仪表盘上。
-        // 权重按两份正文的字符数：每一类合集都要完整扫一遍这两张大表。
+        val stamp = "${cardDesc.stamp}|$marketStamp"
+        // 一次解析多个合集时只登记一条汇总任务，权重按实际读入的正文总字符数算。
+        val taskKey = if (kinds.size == 1) "$IndexBuildTaskPrefix${kinds[0].name}" else IndexBuildTaskAllKey
         val build = DataIndexBuilding.start(
-            "$IndexBuildTaskPrefix${kind.name}",
-            DataIndexBuilding.weightOf(cardDesc.body.length + marketItem.body.length),
+            taskKey,
+            DataIndexBuilding.weightOf(cardDesc.body.length + (marketItem?.body?.length ?: 0)),
         )
         try {
-            val cardItems = parseCardItems(cardDesc.body) { build.progress(it * MarketParseStart) }
-            val marketItems = parseMarketItems(marketItem.body) {
-                build.progress(MarketParseStart + it * (BuildStart - MarketParseStart))
+            return IndexParse.run {
+                val cardEnd = if (marketItem != null) MarketParseStart else BuildStart
+                val cardItems = parseCardItems(cardDesc.body) { build.progress(it * cardEnd) }
+                build.progress(cardEnd)
+                val marketItems = if (marketItem != null) {
+                    parseMarketItems(marketItem.body) {
+                        build.progress(MarketParseStart + it * (BuildStart - MarketParseStart))
+                    }
+                } else {
+                    emptyMap()
+                }
+                build.progress(BuildStart)
+                val prepared = LinkedHashMap<CatalogKind, PreparedKind>()
+                // 派生条目要按 kind 逐份扫全表，每完成一份报一次进度，进度条才跟着动。
+                for ((index, kind) in kinds.withIndex()) {
+                    val items = buildCatalog(kind, cardItems, marketItems)
+                    if (items.isEmpty()) error("条目数据解析失败，请稍后重试")
+                    prepared[kind] = PreparedKind(items, stamp)
+                    build.progress(BuildStart + (1f - BuildStart) * (index + 1) / kinds.size)
+                }
+                prepared
             }
-            build.progress(BuildStart)
-            val items = buildCatalog(kind, cardItems, marketItems)
-            return FetchedCatalog(items = items, stamp = "${cardDesc.stamp}|${marketItem.stamp}")
         } finally {
             build.finish()
         }
     }
 
-    /** 一次条目重建的结果：条目列表与它们对应的来源标记。 */
-    private class FetchedCatalog(val items: List<CatalogItem>, val stamp: String)
-
     /** card_desc 的道具表。id 先 trim 再小写：源数据里个别 id 带前导空格（如蟾宫仙子）。 */
-    private fun parseCardItems(
+    private suspend fun parseCardItems(
         xml: String,
         onProgress: (Float) -> Unit = {},
     ): Map<String, Map<String, String>> {
@@ -461,6 +600,7 @@ object CatalogRepository {
         val length = xml.length.coerceAtLeast(1)
         var index = 0
         for (match in ItemTagRegex.findAll(xml)) {
+            if (index % ParseYieldInterval == 0) yield()
             if (index++ % ParseProgressInterval == 0) {
                 onProgress(match.range.last.toFloat() / length)
             }
@@ -468,11 +608,12 @@ object CatalogRepository {
             val id = attrs["id"]?.trim()?.lowercase() ?: continue
             result[id] = attrs
         }
+        onProgress(1f)
         return result
     }
 
     /** market_item 的道具表：key 同 [parseCardItems]，value 是全部续费档位。 */
-    private fun parseMarketItems(
+    private suspend fun parseMarketItems(
         xml: String,
         onProgress: (Float) -> Unit = {},
     ): Map<String, List<Map<String, String>>> {
@@ -480,6 +621,7 @@ object CatalogRepository {
         val length = xml.length.coerceAtLeast(1)
         var index = 0
         for (match in MarketBlockRegex.findAll(xml)) {
+            if (index % ParseYieldInterval == 0) yield()
             if (index++ % ParseProgressInterval == 0) {
                 onProgress(match.range.last.toFloat() / length)
             }
@@ -490,6 +632,7 @@ object CatalogRepository {
                 .map { parseAttrs(it.value) }
                 .toList()
         }
+        onProgress(1f)
         return result
     }
 

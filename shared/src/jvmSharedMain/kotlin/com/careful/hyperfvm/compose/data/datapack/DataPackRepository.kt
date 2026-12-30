@@ -4,6 +4,7 @@ import com.careful.hyperfvm.compose.data.avatar.AvatarRepository
 import com.careful.hyperfvm.compose.data.catalog.CatalogKind
 import com.careful.hyperfvm.compose.data.catalog.CatalogRepository
 import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRepository
+import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
 import com.careful.hyperfvm.compose.data.foodContest.FoodContestRepository
 import com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository
 import com.careful.hyperfvm.compose.data.limitShop.LimitShopRepository
@@ -13,6 +14,7 @@ import com.careful.hyperfvm.compose.data.newYear.NewYearRepository
 import com.careful.hyperfvm.compose.data.oddsDisclosure.OddsDataRepository
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityRepository
 import com.careful.hyperfvm.compose.data.scoreShop.ScoreShopRepository
+import com.careful.hyperfvm.compose.data.startup.MainEntryGate
 import com.careful.hyperfvm.compose.data.totalPay.TotalPayRepository
 import com.careful.hyperfvm.compose.data.vip.VipRepository
 import com.careful.hyperfvm.compose.data.wedding.WeddingRepository
@@ -24,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,8 +39,11 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import java.net.ConnectException
 import java.net.HttpURLConnection
+import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.URI
 import java.net.UnknownHostException
@@ -106,6 +112,17 @@ object DataPackRepository {
     private const val ConnectTimeoutMs = 15_000
     private const val ReadTimeoutMs = 60_000
 
+    /**
+     * 下载阶段遇到可恢复的网络中断（退后台被系统掐断连接、切网）时最多重试这么多轮。
+     *
+     * 退到后台时系统会断开后台连接（典型报错 Software caused connection abort）；
+     * 等进程解冻 / 回到前台后，下一轮重试就能用断点续传接着下，不把这次中断报成失败。
+     */
+    private const val DownloadMaxRetries = 15
+
+    /** 重试退避的上限（毫秒）：回到前台后最多等这么久就会重新连上。 */
+    private const val DownloadRetryMaxDelayMs = 5_000L
+
     private val _state = MutableStateFlow<DataPackState>(DataPackState.Checking)
     val state: StateFlow<DataPackState> = _state.asStateFlow()
 
@@ -121,6 +138,14 @@ object DataPackRepository {
 
     /** 下载与安装不能并发：重复点「下载」只跑一次。 */
     private val mutex = Mutex()
+
+    /**
+     * 下载 / 安装期间的前台保活执行者：Android 在 MainActivity 启动时注入前台服务，
+     * 桌面端保持空实现（没有系统通知）。通知内容与收尾由服务镜像 [state]：状态离开
+     * 下载 / 安装后自动撤掉通知并停掉服务，成功与失败都不留在通知栏。
+     */
+    @Volatile
+    var foregroundRunner: DataPackForegroundRunner = NoOpDataPackForegroundRunner
 
     /**
      * 数据包就绪后的后台准备：道具索引、合集条目与内容直达的几份配置。
@@ -243,9 +268,10 @@ object DataPackRepository {
     /**
      * 数据包就绪后的后台准备：道具索引、合集条目与内容直达的几份配置。
      *
-     * 三者互不依赖，一起跑。合集解析可能顺手把配置包拉下来（首次使用还没下过包），
-     * 所以全部结束后再补一次内容直达的预热。失败静默：合集与各配置都有自己的
-     * 错误 / 重试入口，这里只是提前量。
+     * 三者互不依赖，一起跑，共用同一份配置包：首次使用还没下过 `config.data` 时，
+     * 内容直达这一路也等同一个 [ConfigPackageRepository.load] 把包下完，包一到就和
+     * 道具表、合集在同一次构建里一起登记、一起解析，仪表盘顶部的进度卡只弹一次。
+     * 失败静默：合集与各配置都有自己的错误 / 重试入口，这里只是提前量。
      *
      * [deferItemIndex] 用于启动：道具索引晚 2 秒再读盘，不和首帧抢时间；
      * 数据包刚装好时则立即预建，新包第一次检索直接读盘。
@@ -253,6 +279,9 @@ object DataPackRepository {
     private fun prepareInBackground(env: AppEnv, deferItemIndex: Boolean) {
         if (prepareJob?.isActive == true) return
         prepareJob = prepareScope.launch {
+            // OOBE / 数据包引导页还停在「一切就绪」或正在向主界面转场时先挂起：等转场完全结束、
+            // 闸门打开后再开始解析，避免和转场抢主线程，也避免仪表盘的进度卡在转场途中弹出来。
+            MainEntryGate.awaitOpened()
             try {
                 coroutineScope {
                     launch {
@@ -263,10 +292,17 @@ object DataPackRepository {
                         }
                     }
                     launch { prepareIfNeeded(env) }
-                    launch { warmUpContentDirect(env) }
+                    launch {
+                        // 内存 / 磁盘已有包就直接用，不碰网络；首次使用跟着道具表 / 合集
+                        // 共用同一次下载，包一到立刻把内容直达的解析并进同一轮构建。
+                        val packageState = ConfigPackageRepository.peek(env)
+                            ?: when (val loaded = ConfigPackageRepository.load(env)) {
+                                is ConfigPackageState.Ready -> loaded
+                                else -> null
+                            } ?: return@launch
+                        warmUpContentDirect(env, packageState)
+                    }
                 }
-                // 合集解析可能刚把配置包拉下来：这时再补一次内容直达的预热。
-                warmUpContentDirect(env)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -276,19 +312,19 @@ object DataPackRepository {
     }
 
     /**
-     * 内容直达各功能的内存预热：拿磁盘 / 内存里的配置包，把还没解析过的几份先解析好。
+     * 内容直达各功能的内存预热：拿 [packageState] 这份已就绪的配置包，把还没解析过的
+     * 几份先解析好。
      *
      * 数据包就绪后由 [prepareInBackground] 调一次，进内容直达、美食大赛与三级页直接
-     * 读内存，不再等「正在获取配置」。它跟道具索引、合集素材一起在后台跑；第一步用
-     * [ConfigPackageRepository.peek] 拿不到包时什么也不做，等合集准备把包拉下来后再补一次。
-     * 只用 [ConfigPackageRepository.peek]（不联网）：首次使用还没下过配置包时跳过，
-     * 等页面自己 load 下载；主界面刷新确认换包后由各仓库的 syncPackage / warmUp 跟进。
+     * 读内存，不再等「正在获取配置」。它跟道具索引、合集素材一起在后台跑，包由调用方
+     * 与道具表 / 合集共用同一次加载（首次使用共用同一次下载），所有任务都落在同一轮
+     * 构建里，仪表盘顶部的进度卡只弹一次；主界面刷新确认换包后由各仓库的
+     * syncPackage / warmUp 跟进。
      *
      * 各仓库都会先比对来源标记：包没换就走磁盘上的解析缓存，不重解析、不登记台账；
      * 真需要解析时才出现在仪表盘顶部的「正在构建数据索引」卡上。
      */
-    private suspend fun warmUpContentDirect(env: AppEnv) {
-        val packageState = ConfigPackageRepository.peek(env) ?: return
+    private suspend fun warmUpContentDirect(env: AppEnv, packageState: ConfigPackageState.Ready) {
         coroutineScope {
             launch { RechargeActivityRepository.warmUp(env, packageState) }
             launch { TotalPayRepository.warmUp(env, packageState) }
@@ -353,7 +389,8 @@ object DataPackRepository {
             withContext(Dispatchers.IO) {
                 try {
                     _state.value = DataPackState.Downloading(0, 0)
-                    val meta = fetchVersion()
+                    foregroundRunner.start(env)
+                    val meta = retryOnNetworkError { fetchVersion() }
                     val total = meta.optLong("size")
                     val urls = buildList {
                         meta.optString("url").takeIf { it.isNotBlank() }?.let(::add)
@@ -366,19 +403,25 @@ object DataPackRepository {
                     if (urls.isEmpty()) error("版本文件里没有下载地址")
 
                     val zip = File(env.cacheDir, "hyperfvm_data.zip")
-                    var lastError: Exception? = null
-                    for (url in urls) {
-                        try {
-                            downloadZip(withCacheBuster(url), zip, total) { received ->
-                                _state.value = DataPackState.Downloading(received, total)
+                    // 每轮把所有镜像地址各试一次；整轮都是网络中断才退避后重来，
+                    // 半成品留在 .part 里，重试直接续传。
+                    retryOnNetworkError {
+                        var lastError: Exception? = null
+                        for (url in urls) {
+                            try {
+                                downloadZip(withCacheBuster(url), zip, total) { received, length ->
+                                    _state.value = DataPackState.Downloading(received, length)
+                                }
+                                lastError = null
+                                break
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                lastError = e
                             }
-                            lastError = null
-                            break
-                        } catch (e: Exception) {
-                            lastError = e
                         }
+                        lastError?.let { throw it }
                     }
-                    lastError?.let { throw it }
 
                     val expected = meta.optString("sha256")
                     if (expected.isNotBlank() && !expected.equals(sha256Of(zip), ignoreCase = true)) {
@@ -429,6 +472,7 @@ object DataPackRepository {
             withContext(Dispatchers.IO) {
                 try {
                     _state.value = DataPackState.Preparing
+                    foregroundRunner.start(env)
                     installZip(env, zip)
                     // 数据包换了只重建随包分发的东西：道具表 / 合集条目来自 config.data，不受影响。
                     installIndex(env)
@@ -488,36 +532,121 @@ object DataPackRepository {
         }
     }
 
-    /** 下载到 `.part` 再改名：中途失败不会留下半个 zip。 */
-    private fun downloadZip(url: String, target: File, expectedSize: Long, onProgress: (Long) -> Unit) {
+    /**
+     * 网络 I/O 中断（退后台被系统掐断连接、切网）与临时性 HTTP 错误（5xx / 408 / 429，
+     * 下载处会转成 [IOException]）自动重试：最多 [DownloadMaxRetries] 轮，每次重试前等
+     * 一小段退避、上限 [DownloadRetryMaxDelayMs]；其余 HTTP 4xx、版本内容不对等非网络错误立即抛出。
+     */
+    private suspend fun <T> retryOnNetworkError(block: suspend () -> T): T {
+        var attempt = 0
+        while (true) {
+            try {
+                return block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (e !is IOException || attempt >= DownloadMaxRetries) throw e
+                attempt++
+                delay((attempt * 1_000L).coerceAtMost(DownloadRetryMaxDelayMs))
+            }
+        }
+    }
+
+    /**
+     * 下载到 `.part` 再改名：中途失败保留半成品，下一次重试按它的大小发 Range 接着下；
+     * 服务端不支持断点续传（回 200）时自动清掉从头覆盖重下。
+     */
+    private fun downloadZip(
+        url: String,
+        target: File,
+        expectedSize: Long,
+        onProgress: (received: Long, total: Long) -> Unit,
+    ) {
         target.parentFile?.mkdirs()
         val temp = File(target.parentFile, "${target.name}.part")
+        var resumeFrom = if (temp.isFile) temp.length() else 0L
+        if (expectedSize > 0L && resumeFrom > expectedSize) {
+            // 残留的半成品比目标还大，不可能是这一份包：从头下。
+            temp.delete()
+            resumeFrom = 0L
+        }
         val connection = open(url)
+        if (resumeFrom > 0L) {
+            connection.setRequestProperty("Range", "bytes=$resumeFrom-")
+        }
         try {
-            if (connection.responseCode !in 200..299) error("数据包下载失败（HTTP ${connection.responseCode}）")
-            val total = connection.contentLengthLong.takeIf { it > 0 } ?: expectedSize
-            if (total > 0) onProgress(0)
-            var received = 0L
+            val code = connection.responseCode
+            val contentRange = if (code == HttpURLConnection.HTTP_PARTIAL) {
+                parseContentRange(connection.getHeaderField("Content-Range"))
+            } else {
+                null
+            }
+            val append = when {
+                code == HttpURLConnection.HTTP_PARTIAL -> {
+                    // 只有服务端下发的起点和本地半成品对得上才接着写，否则从头来。
+                    if (contentRange?.first != resumeFrom) {
+                        temp.delete()
+                        throw IOException("断点续传位置不一致")
+                    }
+                    true
+                }
+                code == HttpURLConnection.HTTP_OK -> {
+                    // 服务端不认 Range：整份重下，覆盖写。
+                    if (resumeFrom > 0L) temp.delete()
+                    false
+                }
+                code == 416 -> {
+                    // 本地偏移超出服务端文件长度（包已换新 / 残留损坏）：清掉从头来。
+                    temp.delete()
+                    throw IOException("断点续传偏移无效")
+                }
+                code >= 500 || code == 408 || code == 429 -> throw IOException("数据包下载失败（HTTP $code）")
+                code !in 200..299 -> error("数据包下载失败（HTTP $code）")
+                else -> {
+                    if (resumeFrom > 0L) temp.delete()
+                    false
+                }
+            }
+            val total = if (append) {
+                contentRange?.second?.takeIf { it > 0L } ?: expectedSize
+            } else {
+                connection.contentLengthLong.takeIf { it > 0L } ?: expectedSize
+            }
+            val startOffset = if (append) resumeFrom else 0L
+            onProgress(startOffset, total)
+            var received = startOffset
             connection.inputStream.use { input ->
-                temp.outputStream().use { output ->
+                FileOutputStream(temp, append).use { output ->
                     val buffer = ByteArray(64 * 1024)
                     while (true) {
                         val read = input.read(buffer)
                         if (read < 0) break
                         output.write(buffer, 0, read)
                         received += read
-                        onProgress(received)
+                        onProgress(received, total)
                     }
                 }
             }
+            // 服务端提前断开时 read 有时会干净地返回 -1：按总大小校验收尾，
+            // 不完整就当网络中断抛 IOException，让重试接着从当前位置续传。
+            if (total > 0L && temp.length() < total) throw IOException("数据包下载中断")
             if (!temp.renameTo(target)) {
                 temp.copyTo(target, overwrite = true)
                 temp.delete()
             }
         } finally {
             connection.disconnect()
-            if (temp.exists()) temp.delete()
         }
+    }
+
+    /** 解析 `Content-Range: bytes 起点-终点/总长`：返回起点与总长，总长未知记 -1。 */
+    private fun parseContentRange(header: String?): Pair<Long, Long>? {
+        val raw = header?.trim().orEmpty()
+        if (!raw.startsWith("bytes ", ignoreCase = true)) return null
+        val spec = raw.substring("bytes ".length).trim()
+        val start = spec.substringBefore('-').trim().toLongOrNull() ?: return null
+        val total = spec.substringAfter('/', "").trim().toLongOrNull() ?: -1L
+        return start to total
     }
 
     private fun open(url: String): HttpURLConnection =
@@ -589,6 +718,7 @@ object DataPackRepository {
     private fun friendlyMessage(e: Exception): String = when (e) {
         is UnknownHostException, is ConnectException -> "网络连接失败，请检查网络后重试"
         is SocketTimeoutException -> "网络请求超时，请检查网络后重试"
+        is SocketException -> "网络连接中断，请检查网络后重试"
         else -> e.message?.takeIf { it.isNotBlank() } ?: "数据包下载失败，请重试"
     }
 }

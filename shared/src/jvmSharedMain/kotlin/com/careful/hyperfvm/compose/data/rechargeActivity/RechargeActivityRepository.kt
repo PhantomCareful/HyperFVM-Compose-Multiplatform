@@ -6,6 +6,7 @@ import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
 import com.careful.hyperfvm.compose.data.configPackage.GameConfigSource
 import com.careful.hyperfvm.compose.data.dashboard.XmlDom
 import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
+import com.careful.hyperfvm.compose.data.index.IndexParse
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -277,7 +278,7 @@ object RechargeActivityRepository {
      * 不再解整份 XML，也不登记重建任务。真解析才登记 [DataIndexBuilding]：权重按两份
      * 正文的字符数，进度按「活动表 → 名称扫描」两段折算；只有成功结果才落盘。
      */
-    private fun resolve(
+    private suspend fun resolve(
         env: AppEnv,
         packageState: ConfigPackageState.Ready,
     ): RechargeActivityState.Ready? {
@@ -294,16 +295,18 @@ object RechargeActivityRepository {
             DataIndexBuilding.weightOf(total),
         )
         return try {
-            val parsed = parse(xml) ?: return null
-            // 活动表占的解析量按字符数折算，剩下的都归 5 MB 的名称扫描。
-            val parsedShare = if (cardDesc.isNullOrEmpty()) 1f else xml.length.toFloat() / total
-            build.progress(parsedShare)
-            val config = pick(parsed) ?: return null
-            val itemNames = parseItemNames(cardDesc, collectItemIds(parsed)) { fraction ->
-                build.progress(parsedShare + (1f - parsedShare) * fraction)
+            IndexParse.run {
+                val parsed = parse(xml) ?: return@run null
+                // 活动表占的解析量按字符数折算，剩下的都归 5 MB 的名称扫描。
+                val parsedShare = if (cardDesc.isNullOrEmpty()) 1f else xml.length.toFloat() / total
+                build.progress(parsedShare)
+                val config = pick(parsed) ?: return@run null
+                val itemNames = parseItemNames(cardDesc, collectItemIds(parsed)) { fraction ->
+                    build.progress(parsedShare + (1f - parsedShare) * fraction)
+                }
+                RechargeActivityCache.write(env, stamp, RechargeActivityCache.Entry(parsed, itemNames))
+                readyOf(config.copy(itemNames = itemNames), packageState)
             }
-            RechargeActivityCache.write(env, stamp, RechargeActivityCache.Entry(parsed, itemNames))
-            readyOf(config.copy(itemNames = itemNames), packageState)
         } finally {
             build.finish()
         }

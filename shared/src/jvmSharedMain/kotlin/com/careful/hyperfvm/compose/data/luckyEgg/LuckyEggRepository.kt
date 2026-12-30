@@ -5,6 +5,7 @@ import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
 import com.careful.hyperfvm.compose.data.configPackage.GameConfigSource
 import com.careful.hyperfvm.compose.data.dashboard.XmlDom
 import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
+import com.careful.hyperfvm.compose.data.index.IndexParse
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -115,8 +116,7 @@ object LuckyEggRepository {
                 ?: return@withLock LuckyEggState.Missing
             val build = DataIndexBuilding.start(IndexBuildTaskKey, DataIndexBuilding.weightOf(body.length))
             val state = try {
-                build.progress(0.5f)
-                parse(body)?.let { activity ->
+                IndexParse.run { parse(body) }?.let { activity ->
                     LuckyEggCache.write(env, stamp, activity)
                     LuckyEggState.Ready(activity)
                 } ?: LuckyEggState.Missing

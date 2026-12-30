@@ -5,6 +5,7 @@ import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageRepository
 import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
 import com.careful.hyperfvm.compose.data.configPackage.GameConfigSource
 import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
+import com.careful.hyperfvm.compose.data.index.IndexParse
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -14,6 +15,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URI
@@ -50,6 +52,12 @@ object AvatarRepository {
 
     /** 重建台账里的任务 key（见 [DataIndexBuilding]）。 */
     private const val IndexBuildTaskKey = "avatar"
+
+    /** 解析循环的进度上报间隔（扫过的条目数）：5 MB 的表大约报十几次。 */
+    private const val ParseProgressInterval = 500
+
+    /** 解析循环每这么多条让出一次 CPU：换包 / 退出时能及时取消，也不长时间占满线程。 */
+    private const val ParseYieldInterval = 2_000
 
     private const val ImageUrlBase = "https://cdn-qq-ms.123u.com/cdn.qq.123u.com/images"
 
@@ -167,8 +175,7 @@ object AvatarRepository {
                 ?: return@withLock AvatarState.Missing(DefaultMissingTips)
             val build = DataIndexBuilding.start(IndexBuildTaskKey, DataIndexBuilding.weightOf(body.length))
             val state = try {
-                build.progress(0.5f)
-                val items = parse(body)
+                val items = IndexParse.run { parse(body) { build.progress(it) } }
                 if (items.isEmpty()) {
                     AvatarState.Missing(ParseFailedTips)
                 } else {
@@ -189,10 +196,18 @@ object AvatarRepository {
      * 口径：0x14 段道具、排除 [ExcludedIds]、name 非空；槽位取 id 第 20~23 位的编码，
      * 性别取 id 第 4~7 位（1 男 / 2 女），不在 7 个槽位或性别编码之外的条目一律跳过。
      * 同名重复条目按 id 去重（后出现覆盖先出现），最终按 id 排序。
+     *
+     * [onProgress] 按已扫过的字符位置报进度（0..1）：整表 5 MB，扫完整份才算解析完。
      */
-    internal fun parse(body: String): List<AvatarItem> {
+    internal suspend fun parse(body: String, onProgress: (Float) -> Unit = {}): List<AvatarItem> {
         val items = LinkedHashMap<String, AvatarItem>()
+        val length = body.length.coerceAtLeast(1)
+        var scanned = 0
         for (match in ItemTagRegex.findAll(body)) {
+            if (scanned % ParseYieldInterval == 0) yield()
+            if (scanned++ % ParseProgressInterval == 0) {
+                onProgress(match.range.last.toFloat() / length)
+            }
             val attrs = parseAttrs(match.value)
             val id = attrs["id"]?.trim()?.lowercase() ?: continue
             if (!id.startsWith("0x14") || id in ExcludedIds) continue
@@ -208,6 +223,7 @@ object AvatarRepository {
             val normalized = "x" + id.removePrefix("0x")
             items[normalized] = AvatarItem(id = normalized, name = name, slot = slot, sex = sex)
         }
+        onProgress(1f)
         return items.values.sortedBy { it.id }
     }
 

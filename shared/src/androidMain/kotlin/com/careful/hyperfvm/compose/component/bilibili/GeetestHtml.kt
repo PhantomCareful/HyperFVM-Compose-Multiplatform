@@ -1,24 +1,5 @@
 package com.careful.hyperfvm.compose.component.bilibili
 
-import androidx.compose.runtime.Composable
-import com.careful.hyperfvm.compose.data.bilibili.GeetestChallenge
-import com.careful.hyperfvm.compose.data.bilibili.GeetestProof
-
-/**
- * 极验（Geetest）验证弹窗：短信发码被风控拦下要求人机验证时弹出。
- *
- * 在 WebView 里加载极验的 fullpage 脚本，验证通过后把
- * `geetest_challenge` / `geetest_validate` / `geetest_seccode` 回传出来。
- * Android 用系统 WebView 承载，桌面没有 WebView，只弹一个提示让用户改用扫码登录。
- */
-@Composable
-expect fun GeetestDialog(
-    challenge: GeetestChallenge,
-    onSuccess: (GeetestProof) -> Unit,
-    onFailed: (String) -> Unit,
-    onDismissRequest: () -> Unit,
-)
-
 /** 极验的 fullpage 脚本地址。 */
 private const val GeetestScriptUrl = "https://static.geetest.com/static/js/fullpage.0.0.0.js"
 

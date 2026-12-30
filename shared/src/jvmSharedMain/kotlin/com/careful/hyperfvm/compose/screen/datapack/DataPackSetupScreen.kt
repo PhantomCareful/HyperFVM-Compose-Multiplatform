@@ -29,19 +29,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.careful.hyperfvm.compose.component.effect.BgEffectBackground
-import com.careful.hyperfvm.compose.data.datapack.DataPackState
-import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
-import com.careful.hyperfvm.compose.ui.rememberAppBlurBackdrop
-import com.careful.hyperfvm.compose.ui.theme.isInDarkTheme
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.careful.hyperfvm.compose.component.effect.BgEffectBackground
+import com.careful.hyperfvm.compose.data.datapack.DataPackState
+import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
+import com.careful.hyperfvm.compose.platform.rememberNotificationPermissionRequester
+import com.careful.hyperfvm.compose.ui.rememberAppBlurBackdrop
+import com.careful.hyperfvm.compose.ui.theme.isInDarkTheme
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
@@ -83,12 +87,16 @@ private val TitleBlendDark = listOf(
  * 动画都跟「高级材质」开关，关掉后整页回到纯色底；标题用前景模糊取玻璃质感；
  * 按钮贴底、左右下三边等距。
  *
- * 下载与准备全部完成后不自动进主界面：停在「一切就绪」，由用户点按钮进入
- * （[onEnter]），下载中途失败则给「重试」回到 [onDownload]。
+ * 下载与准备全部完成后停在「一切就绪」；「开启新世界」按钮回调 [onEnter] 时
+ * 带上按钮在根坐标里的矩形（供宿主做一镜到底展开转场），下载中途失败则给「重试」回到
+ * [onDownload]。OOBE 里的数据包页也是同一页：三态（初次见面 → 数据准备中 → 一切就绪）
+ * 都由本页呈现，不再自动翻页。
  *
  * [update] 为 true 时是已装包用户的「数据包更新」页：从仪表盘提示卡进入，
  * 初始不是 [DataPackState.Missing] 而是 [DataPackState.Ready]（本地有旧包），
  * 所以开头的提示阶段单独算一档（「又见面了」）；点下载后与首次更新完全一致。
+ * [forceFirstDownload] 为 true 时（OOBE 里旧版本升级且数据包有新版本）本地已有旧包也
+ * 按「初次见面」呈现：还没点下载停在下载按钮，点下载后与完全首次进入同一条下载流程。
  * 下载 / 准备期间再按返回也没用：系统返回由 [NavigationBackHandler] 吞掉，屏幕内的侧滑由
  * 入口路由的 swipeDismiss 关掉。
  */
@@ -96,9 +104,10 @@ private val TitleBlendDark = listOf(
 fun DataPackSetupScreen(
     state: DataPackState,
     onDownload: () -> Unit,
-    onEnter: () -> Unit,
+    onEnter: (Rect) -> Unit,
     modifier: Modifier = Modifier,
     update: Boolean = false,
+    forceFirstDownload: Boolean = false,
 ) {
     val backdrop = rememberAppBlurBackdrop()
     val settings = LocalAppSettings.current
@@ -115,8 +124,11 @@ fun DataPackSetupScreen(
     LaunchedEffect(state) {
         if (clickPending && state !is DataPackState.Ready) clickPending = false
     }
-    val phase = phaseOf(state, update, started, clickPending)
+    val phase = phaseOf(state, update, started, clickPending, forceFirstDownload)
+    val requestNotificationPermission = rememberNotificationPermissionRequester()
     val beginDownload = {
+        // 进度通知只在通知栏展示下载进度，拒绝也照常下载。
+        requestNotificationPermission()
         started = true
         clickPending = true
         onDownload()
@@ -124,6 +136,7 @@ fun DataPackSetupScreen(
 
     // 下载 / 准备期间禁止返回：本页在导航栈顶时，这里的处理器晚于 NavDisplay 注册、
     // 优先级更高，系统返回与预测性手势都会被它吞掉；没点下载之前则不拦，照常返回。
+    // OOBE 里的返回锁定由外层流程按同一口径处理（下载 / 准备期间不允许回上一步）。
     val locked = update && (phase == PackPhase.Downloading || phase == PackPhase.Preparing)
     if (update) {
         val navigationEventState = rememberNavigationEventState(NavigationEventInfo.None)
@@ -199,7 +212,12 @@ fun DataPackSetupScreen(
                 }
             }
             Spacer(Modifier.weight(1f))
-            ActionOf(phase = phase, backdrop = backdrop, onDownload = beginDownload, onEnter = onEnter)
+            ActionOf(
+                phase = phase,
+                backdrop = backdrop,
+                onDownload = beginDownload,
+                onEnter = onEnter,
+            )
             Spacer(Modifier.height(SidePadding))
         }
     }
@@ -245,11 +263,17 @@ private fun phaseOf(
     update: Boolean,
     started: Boolean,
     clickPending: Boolean,
+    forceFirstDownload: Boolean,
 ): PackPhase {
     if (update) {
         // 还没点下载：本地是旧包，停在前置提示。
         if (!started && state is DataPackState.Ready) return PackPhase.Update
         // 点过下载、状态还没切到 Downloading 的空窗，按下载中显示。
+        if (clickPending && state is DataPackState.Ready) return PackPhase.Downloading
+    }
+    if (forceFirstDownload) {
+        // 旧版本升级上来、数据包有新版本：还没点下载也按初见展示，点下载后走同一条下载流程。
+        if (!started && state is DataPackState.Ready) return PackPhase.Missing
         if (clickPending && state is DataPackState.Ready) return PackPhase.Downloading
     }
     return when (state) {
@@ -354,7 +378,7 @@ private fun PrepareStatus() {
     InfiniteProgressIndicator(color = MiuixTheme.colorScheme.onBackground)
 }
 
-/** 底部按钮的四种操作；null 表示当前阶段没有可点的东西（保留占位高度）。 */
+/** 底部按钮的三种操作；null 表示当前阶段没有可点的东西（保留占位高度）。 */
 private enum class PackAction(val label: String) {
     Download("立即下载"),
     Retry("点击重试"),
@@ -398,7 +422,7 @@ private fun ActionOf(
     phase: PackPhase,
     backdrop: LayerBackdrop?,
     onDownload: () -> Unit,
-    onEnter: () -> Unit,
+    onEnter: (Rect) -> Unit,
 ) {
     val action = when (phase) {
         PackPhase.Missing, PackPhase.Update -> PackAction.Download
@@ -423,21 +447,24 @@ private fun ActionOf(
             when (target) {
                 null -> Spacer(Modifier.fillMaxWidth().height(56.dp))
                 PackAction.Enter -> ActionButton(action = target, backdrop = backdrop, onClick = onEnter)
-                else -> ActionButton(action = target, backdrop = backdrop, onClick = onDownload)
+                else -> ActionButton(action = target, backdrop = backdrop, onClick = { _ -> onDownload() })
             }
         }
     }
 }
 
 @Composable
-private fun ActionButton(action: PackAction, backdrop: LayerBackdrop?, onClick: () -> Unit) {
+private fun ActionButton(action: PackAction, backdrop: LayerBackdrop?, onClick: (Rect) -> Unit) {
     val isInDark = isInDarkTheme()
     // 底板沿用标题的配方（浅色末尾补一层薄黑对齐暗度）；文字用减配版交叉，避免字身与底板同色糊在一起。
     val plateBlend = if (isInDark) TitleBlendDark else ButtonPlateBlendLight
     val labelBlend = if (isInDark) ButtonLabelBlendDark else ButtonLabelBlendLight
+    // 按钮在根坐标里的矩形：回调时带上，供宿主做一镜到底展开转场。
+    var bounds by remember { mutableStateOf(Rect.Zero) }
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .onGloballyPositioned { bounds = it.boundsInRoot() }
             // 底板：与标题同一套取样层 + 混合配方，整块玻璃随背景色块流动。
             // 形状跟按钮的圆角对齐。
             .then(
@@ -454,7 +481,7 @@ private fun ActionButton(action: PackAction, backdrop: LayerBackdrop?, onClick: 
             ),
     ) {
         Button(
-            onClick = onClick,
+            onClick = { onClick(bounds) },
             modifier = Modifier.fillMaxWidth(),
             colors = when {
                 // 模糊底板自己就是底色，按钮本体保持透明，只留按压反馈与文字。

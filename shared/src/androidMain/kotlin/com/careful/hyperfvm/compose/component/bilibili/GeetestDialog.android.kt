@@ -59,7 +59,7 @@ private const val BridgeName = "HyperFVMBridge"
 @SuppressLint("SetJavaScriptEnabled")
 @Suppress("DEPRECATION")
 @Composable
-actual fun GeetestDialog(
+fun GeetestDialog(
     challenge: GeetestChallenge,
     onSuccess: (GeetestProof) -> Unit,
     onFailed: (String) -> Unit,

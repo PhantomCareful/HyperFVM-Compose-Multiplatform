@@ -119,7 +119,7 @@ private val ImageBlockCornerRadius = 16.dp
  */
 private const val MiniImageMaxWidth = 600
 
-/** 公告配图在查看器、保存 / 分享面板与系统看图程序里的标题（卡片们本身没有各自的名字）。 */
+/** 公告配图在查看器与保存 / 分享面板里的标题（卡片们本身没有各自的名字）。 */
 private const val AnnouncementImageTitle = "公告配图"
 
 /**
@@ -135,7 +135,6 @@ private const val AnnouncementImageTitle = "公告配图"
  * 逐张下载到缓存，列表里用 SubSamplingImage 区域解码，点开图片交给
  * [DataImageViewer]（与数据图合集同一个查看器）：可以翻页、双指放大；
  * 正文里长按配图不进查看器，只拉起保存 / 分享面板。
- * Windows 端不打开应用内查看器：点图片直接交给系统默认看图程序。
  *
  * 解析在转场期间就发出（IO 线程，不占主线程），但整页内容要等转场结束后的下一帧
  * 才渲染，转场期间只显示加载指示器——与查黑详情页同一套做法，避免正文重组
@@ -394,11 +393,6 @@ private fun AnnouncementContent(
 
     fun openViewer(index: Int) {
         val target = images[index]
-        // Windows 端不打开应用内查看器：把点击的这张直接交给系统默认看图程序；
-        // 照片应用不按文件夹翻页，所以只传这一张；窗口标题用「公告配图」，不暴露原始文件名。
-        // 调不起系统查看器时回退到应用内。
-        val targetFile = files[target.url]
-        if (targetFile != null && env.openImageExternally(targetFile, AnnouncementImageTitle)) return
         // 查看器翻的是本地文件，整期的图到齐才放行；点得太早先提示一下。
         if (images.any { files[it.url] == null }) {
             toaster.show("公告配图还在加载，请稍候")

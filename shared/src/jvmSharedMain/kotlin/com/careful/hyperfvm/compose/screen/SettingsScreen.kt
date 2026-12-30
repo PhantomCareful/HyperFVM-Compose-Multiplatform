@@ -85,7 +85,7 @@ private val CardCatalogOrderModeOptions = listOf("按拼音顺序", "按数据�
 private val CardServiceSheetHeightModeOptions = listOf("半屏显示", "全屏显示")
 
 /** 缩放输入的过滤：只放行纯数字，留空是合法中间态；粘贴进来的其它字符整段回退。 */
-private val ScaleDigitsOnly = InputTransformation {
+internal val ScaleDigitsOnly = InputTransformation {
     if (asCharSequence().any { !it.isDigit() }) revertAllChanges()
 }
 
@@ -571,7 +571,7 @@ private fun formatGigabytes(bytes: Long): String {
  * 超界取边界值，输入框留空或乱填时回退到当前值。
  */
 @Composable
-private fun ScaleDialog(
+internal fun ScaleDialog(
     show: Boolean,
     currentScale: Float,
     onScaleChange: (Float) -> Unit,

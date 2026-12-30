@@ -82,7 +82,6 @@ import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
-import com.careful.hyperfvm.compose.platform.isDesktopPlatform
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
 import com.careful.hyperfvm.compose.ui.AppCard
@@ -308,12 +307,8 @@ fun BiliLoginScreen(onBack: () -> Unit) {
                         toaster.show("发送成功")
                     }
                     is BiliSmsLoginApi.SendResult.NeedsCaptcha -> {
-                        if (isDesktopPlatform) {
-                            // 桌面端没有系统 WebView，过不了极验：提示改用扫码登录。
-                            toaster.show("当前平台无法完成安全验证，请使用扫码登录")
-                        } else {
-                            captchaChallenge = result.challenge
-                        }
+                        // 服务端风控要求人机验证：弹极验 WebView，过了再重发一次码。
+                        captchaChallenge = result.challenge
                     }
                     is BiliSmsLoginApi.SendResult.Failed -> toaster.show(result.message)
                 }

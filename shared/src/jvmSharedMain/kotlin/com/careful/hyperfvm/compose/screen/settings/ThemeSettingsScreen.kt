@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -124,24 +125,7 @@ internal fun colorModeOf(followSystem: Boolean, dark: Boolean, monet: Boolean): 
  */
 @Composable
 fun ThemeSettingsScreen(onBack: () -> Unit) {
-    val settings = LocalAppSettings.current
-    val update = LocalUpdateSettings.current
     val shaderSupported = isRuntimeShaderSupported()
-    val dark = isInDarkTheme()
-    val followSystem = isFollowSystem(settings.colorMode)
-    val monet = isMonetColor(settings.colorMode)
-    // 悬浮样式的名字与外观跟着「高级材质 + 主题风格」走：高级材质关或设备不支持着色器时
-    // 落到「默认 / 滑块」，柔光玻璃下「默认」就是 OS4 玻璃胶囊。
-    val advancedMaterial = settings.enableBlur && shaderSupported
-    val glassStyle = settings.isGlassStyle
-    val (barStyleNames, barStyleValues) = when {
-        glassStyle -> FloatingBarStyleNamesGlass to FloatingBarStyleValuesGlass
-        advancedMaterial -> FloatingBarStyleNamesBlurred to FloatingBarStyleValuesBlurred
-        else -> FloatingBarStyleNamesOpaque to FloatingBarStyleValuesOpaque
-    }
-    // 历史编号（1 高光描边、3 滑块）不在表里时，按它所属的路线就近落下。
-    val barStyleIndex = barStyleValues.indexOf(settings.floatingNavigationBarStyle)
-        .takeIf { it >= 0 } ?: if (settings.isLiquidGlassBar) 1 else 0
 
     ScreenScaffold(
         title = "主题设置",
@@ -156,140 +140,176 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
                 bottom = padding.calculateBottomPadding(),
             ),
         ) {
-            item(key = "preview") {
-                ThemePreviewPair(
-                    // 永远按实际明暗点亮一张。跟随系统时取系统当前明暗，
-                    // 所以开关打开后选中框不会消失，只是跟着系统走。
-                    selectedLight = !dark,
-                    selectedDark = dark,
-                    monet = monet,
-                    keyColorIndex = settings.keyColorIndex,
-                    colorSpec = settings.colorSpec,
-                    paletteStyle = settings.paletteStyle,
-                    onSelect = { wantDark ->
-                        // 点预览图视为手动指定明暗：跟随系统自动让位。
-                        update { it.copy(colorMode = colorModeOf(followSystem = false, dark = wantDark, monet = monet)) }
-                    },
-                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                )
-            }
-
-            item(key = "color") {
-                SmallTitle("主题配色")
-                AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    SwitchPreference(
-                        title = "跟随系统",
-                        summary = "跟随系统深色模式设置自动切换",
-                        checked = followSystem,
-                        onCheckedChange = { follow ->
-                            // 关掉跟随时把当前实际明暗固定下来，界面不会在这一下突然翻色。
-                            update { it.copy(colorMode = colorModeOf(followSystem = follow, dark = dark, monet = monet)) }
-                        },
-                    )
-                    SwitchPreference(
-                        title = "使用Monet配色",
-                        summary = "使用壁纸或种子色生成Material3配色，关闭则使用miuix默认配色",
-                        checked = monet,
-                        onCheckedChange = { enabled ->
-                            update { it.copy(colorMode = colorModeOf(followSystem, dark, enabled)) }
-                        },
-                    )
-                    AnimatedVisibility(visible = monet) {
-                        Column {
-                            AppDropdownPreference(
-                                title = "强调色",
-                                summary = "在使用Monet时自定义种子色",
-                                items = KeyColorNames,
-                                selectedIndex = settings.keyColorIndex,
-                                onSelectedIndexChange = { index -> update { it.copy(keyColorIndex = index) } },
-                            )
-                            AnimatedVisibility(visible = settings.keyColorIndex > 0) {
-                                Column {
-                                    AppDropdownPreference(
-                                        title = "调色板风格",
-                                        summary = "用于推导Material3调色板的色调算法",
-                                        items = PaletteStyleOptions,
-                                        selectedIndex = settings.paletteStyle,
-                                        onSelectedIndexChange = { index -> update { it.copy(paletteStyle = index) } },
-                                    )
-                                    AppDropdownPreference(
-                                        title = "色彩规范",
-                                        summary = "Material3色彩规范版本",
-                                        items = ColorSpecOptions,
-                                        selectedIndex = settings.colorSpec,
-                                        onSelectedIndexChange = { index -> update { it.copy(colorSpec = index) } },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 柔光玻璃依赖 RuntimeShader（Android 13 起），更早的系统上整组不出现。
-            if (shaderSupported) {
-                item(key = "style") {
-                    SmallTitle("主题风格")
-                    AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                        SwitchPreference(
-                            title = "高级材质",
-                            summary = "应用全局增加模糊等渲染效果，提供更细腻的视觉质感",
-                            checked = settings.enableBlur,
-                            onCheckedChange = { enabled -> update { it.copy(enableBlur = enabled) } },
-                        )
-                        // 材质风格依附于高级材质：关掉后整页回落到无模糊材质。
-                        AnimatedVisibility(visible = settings.enableBlur) {
-                            AppDropdownPreference(
-                                title = "材质风格",
-                                summary = "选择应用的材质风格",
-                                items = ThemeStyleOptions,
-                                selectedIndex = settings.themeStyle,
-                                onSelectedIndexChange = { index -> update { it.copy(themeStyle = index) } },
-                            )
-                        }
-                    }
-                }
-            }
-
-            // 宽屏主界面走左侧 NavigationRail，但防御卡数据详情页在任何布局下都用底栏
-            // （AppBottomBar），所以这组在宽屏也要能调。
-            // 柔光玻璃固定用悬浮胶囊，也要展示悬浮底栏开关（只读）与样式下拉。
-            item(key = "bottomBar") {
-                SmallTitle("底栏样式")
-                AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    // 玻璃路线与悬浮底栏都固定用胶囊，不看「底栏样式」（图标与文字那档）。
-                    val floating = glassStyle || settings.useFloatingNavigationBar
-                    AnimatedVisibility(visible = !floating) {
-                        AppDropdownPreference(
-                            title = "底栏样式",
-                            items = NavigationBarModeOptions,
-                            selectedIndex = settings.navigationBarMode,
-                            onSelectedIndexChange = { index -> update { it.copy(navigationBarMode = index) } },
-                        )
-                    }
-                    SwitchPreference(
-                        title = "悬浮底栏",
-                        // 柔光玻璃固定使用 OS4 悬浮胶囊，这一行只展示状态、不给点。
-                        summary = if (glassStyle) "柔光玻璃固定使用悬浮底栏" else null,
-                        checked = floating,
-                        enabled = !glassStyle,
-                        onCheckedChange = { enabled -> update { it.copy(useFloatingNavigationBar = enabled) } },
-                    )
-                    AnimatedVisibility(visible = floating) {
-                        AppDropdownPreference(
-                            title = "悬浮样式",
-                            items = barStyleNames,
-                            selectedIndex = barStyleIndex,
-                            onSelectedIndexChange = { index ->
-                                update { it.copy(floatingNavigationBarStyle = barStyleValues[index]) }
-                            },
-                        )
-                    }
-                }
-            }
+            themeSettingsItems(shaderSupported)
 
             item(key = "bottomSpacer") {
                 Spacer(modifier = Modifier.height(12.dp))
+            }
+        }
+    }
+}
+
+/**
+ * 主题设置页的全部设置项：明暗预览、主题配色、主题风格与底栏样式。
+ *
+ * 抽成 [LazyListScope] 扩展供 OOBE 的主题页直接复用同一组列表项（文案与交互完全一致）；
+ * 每个 item 各自读取当前设置与明暗，不含底部留白项。
+ */
+internal fun LazyListScope.themeSettingsItems(shaderSupported: Boolean) {
+    item(key = "preview") {
+        val settings = LocalAppSettings.current
+        val update = LocalUpdateSettings.current
+        val dark = isInDarkTheme()
+        val followSystem = isFollowSystem(settings.colorMode)
+        val monet = isMonetColor(settings.colorMode)
+        ThemePreviewPair(
+            // 永远按实际明暗点亮一张。跟随系统时取系统当前明暗，
+            // 所以开关打开后选中框不会消失，只是跟着系统走。
+            selectedLight = !dark,
+            selectedDark = dark,
+            monet = monet,
+            keyColorIndex = settings.keyColorIndex,
+            colorSpec = settings.colorSpec,
+            paletteStyle = settings.paletteStyle,
+            onSelect = { wantDark ->
+                // 点预览图视为手动指定明暗：跟随系统自动让位。
+                update { it.copy(colorMode = colorModeOf(followSystem = false, dark = wantDark, monet = monet)) }
+            },
+            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+        )
+    }
+
+    item(key = "color") {
+        val settings = LocalAppSettings.current
+        val update = LocalUpdateSettings.current
+        val dark = isInDarkTheme()
+        val followSystem = isFollowSystem(settings.colorMode)
+        val monet = isMonetColor(settings.colorMode)
+        SmallTitle("主题配色")
+        AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+            SwitchPreference(
+                title = "跟随系统",
+                summary = "跟随系统深色模式设置自动切换",
+                checked = followSystem,
+                onCheckedChange = { follow ->
+                    // 关掉跟随时把当前实际明暗固定下来，界面不会在这一下突然翻色。
+                    update { it.copy(colorMode = colorModeOf(followSystem = follow, dark = dark, monet = monet)) }
+                },
+            )
+            SwitchPreference(
+                title = "使用Monet配色",
+                summary = "使用壁纸或种子色生成Material3配色，关闭则使用miuix默认配色",
+                checked = monet,
+                onCheckedChange = { enabled ->
+                    update { it.copy(colorMode = colorModeOf(followSystem, dark, enabled)) }
+                },
+            )
+            AnimatedVisibility(visible = monet) {
+                Column {
+                    AppDropdownPreference(
+                        title = "强调色",
+                        summary = "在使用Monet时自定义种子色",
+                        items = KeyColorNames,
+                        selectedIndex = settings.keyColorIndex,
+                        onSelectedIndexChange = { index -> update { it.copy(keyColorIndex = index) } },
+                    )
+                    AnimatedVisibility(visible = settings.keyColorIndex > 0) {
+                        Column {
+                            AppDropdownPreference(
+                                title = "调色板风格",
+                                summary = "用于推导Material3调色板的色调算法",
+                                items = PaletteStyleOptions,
+                                selectedIndex = settings.paletteStyle,
+                                onSelectedIndexChange = { index -> update { it.copy(paletteStyle = index) } },
+                            )
+                            AppDropdownPreference(
+                                title = "色彩规范",
+                                summary = "Material3色彩规范版本",
+                                items = ColorSpecOptions,
+                                selectedIndex = settings.colorSpec,
+                                onSelectedIndexChange = { index -> update { it.copy(colorSpec = index) } },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 柔光玻璃依赖 RuntimeShader（Android 13 起），更早的系统上整组不出现。
+    if (shaderSupported) {
+        item(key = "style") {
+            val settings = LocalAppSettings.current
+            val update = LocalUpdateSettings.current
+            SmallTitle("主题风格")
+            AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                SwitchPreference(
+                    title = "高级材质",
+                    summary = "应用全局增加模糊等渲染效果，提供更细腻的视觉质感",
+                    checked = settings.enableBlur,
+                    onCheckedChange = { enabled -> update { it.copy(enableBlur = enabled) } },
+                )
+                // 材质风格依附于高级材质：关掉后整页回落到无模糊材质。
+                AnimatedVisibility(visible = settings.enableBlur) {
+                    AppDropdownPreference(
+                        title = "材质风格",
+                        summary = "选择应用的材质风格",
+                        items = ThemeStyleOptions,
+                        selectedIndex = settings.themeStyle,
+                        onSelectedIndexChange = { index -> update { it.copy(themeStyle = index) } },
+                    )
+                }
+            }
+        }
+    }
+
+    // 宽屏主界面走左侧 NavigationRail，但防御卡数据详情页在任何布局下都用底栏
+    // （AppBottomBar），所以这组在宽屏也要能调。
+    // 柔光玻璃固定用悬浮胶囊，也要展示悬浮底栏开关（只读）与样式下拉。
+    item(key = "bottomBar") {
+        val settings = LocalAppSettings.current
+        val update = LocalUpdateSettings.current
+        // 悬浮样式的名字与外观跟着「高级材质 + 主题风格」走：高级材质关或设备不支持着色器时
+        // 落到「默认 / 滑块」，柔光玻璃下「默认」就是 OS4 玻璃胶囊。
+        val advancedMaterial = settings.enableBlur && shaderSupported
+        val glassStyle = settings.isGlassStyle
+        val (barStyleNames, barStyleValues) = when {
+            glassStyle -> FloatingBarStyleNamesGlass to FloatingBarStyleValuesGlass
+            advancedMaterial -> FloatingBarStyleNamesBlurred to FloatingBarStyleValuesBlurred
+            else -> FloatingBarStyleNamesOpaque to FloatingBarStyleValuesOpaque
+        }
+        // 历史编号（1 高光描边、3 滑块）不在表里时，按它所属的路线就近落下。
+        val barStyleIndex = barStyleValues.indexOf(settings.floatingNavigationBarStyle)
+            .takeIf { it >= 0 } ?: if (settings.isLiquidGlassBar) 1 else 0
+        SmallTitle("底栏样式")
+        AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+            // 玻璃路线与悬浮底栏都固定用胶囊，不看「底栏样式」（图标与文字那档）。
+            val floating = glassStyle || settings.useFloatingNavigationBar
+            AnimatedVisibility(visible = !floating) {
+                AppDropdownPreference(
+                    title = "底栏样式",
+                    items = NavigationBarModeOptions,
+                    selectedIndex = settings.navigationBarMode,
+                    onSelectedIndexChange = { index -> update { it.copy(navigationBarMode = index) } },
+                )
+            }
+            SwitchPreference(
+                title = "悬浮底栏",
+                // 柔光玻璃固定使用 OS4 悬浮胶囊，这一行只展示状态、不给点。
+                summary = if (glassStyle) "柔光玻璃固定使用悬浮底栏" else null,
+                checked = floating,
+                enabled = !glassStyle,
+                onCheckedChange = { enabled -> update { it.copy(useFloatingNavigationBar = enabled) } },
+            )
+            AnimatedVisibility(visible = floating) {
+                AppDropdownPreference(
+                    title = "悬浮样式",
+                    items = barStyleNames,
+                    selectedIndex = barStyleIndex,
+                    onSelectedIndexChange = { index ->
+                        update { it.copy(floatingNavigationBarStyle = barStyleValues[index]) }
+                    },
+                )
             }
         }
     }
@@ -312,7 +332,7 @@ private val PreviewLineWidths = floatArrayOf(460f, 312f)
  * 保持同屏对照。
  */
 @Composable
-private fun ThemePreviewPair(
+internal fun ThemePreviewPair(
     selectedLight: Boolean,
     selectedDark: Boolean,
     monet: Boolean,

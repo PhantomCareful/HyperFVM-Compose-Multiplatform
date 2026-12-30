@@ -5,6 +5,7 @@ import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
 import com.careful.hyperfvm.compose.data.configPackage.GameConfigSource
 import com.careful.hyperfvm.compose.data.dashboard.XmlDom
 import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
+import com.careful.hyperfvm.compose.data.index.IndexParse
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -142,8 +143,7 @@ object VipRepository {
                 ?: return@withLock VipState.Missing
             val build = DataIndexBuilding.start(IndexBuildTaskKey, DataIndexBuilding.weightOf(body.length))
             val state = try {
-                build.progress(0.5f)
-                parse(body)?.let { config ->
+                IndexParse.run { parse(body) }?.let { config ->
                     VipCache.write(env, stamp, config)
                     VipState.Ready(config)
                 } ?: VipState.Missing

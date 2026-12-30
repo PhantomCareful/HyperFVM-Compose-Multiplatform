@@ -5,6 +5,7 @@ import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
 import com.careful.hyperfvm.compose.data.configPackage.GameConfigSource
 import com.careful.hyperfvm.compose.data.dashboard.XmlDom
 import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
+import com.careful.hyperfvm.compose.data.index.IndexParse
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.Dispatchers
@@ -132,7 +133,7 @@ object FoodContestRepository {
                 DataIndexBuilding.weightOf(award.body.length + (task?.body?.length ?: 0)),
             )
             val config = try {
-                parse(award.body, task?.body) { build.progress(it) }
+                IndexParse.run { parse(award.body, task?.body) { build.progress(it) } }
             } finally {
                 build.finish()
             }

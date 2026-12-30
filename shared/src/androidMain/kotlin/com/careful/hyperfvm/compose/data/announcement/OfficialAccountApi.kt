@@ -2,6 +2,7 @@ package com.careful.hyperfvm.compose.data.announcement
 
 import com.careful.hyperfvm.compose.data.bilibili.BiliHttp
 import com.careful.hyperfvm.compose.data.bilibili.BiliWbi
+import com.careful.hyperfvm.compose.data.web.OfficialSpaceUrl
 import org.json.JSONObject
 
 /**
@@ -55,7 +56,7 @@ internal object OfficialAccountApi {
     fun cleanImageUrl(url: String): String =
         url.substringBefore('@').replaceFirst("http://", "https://")
 
-    /** 视频网页地址：App 内播放失败、桌面端兜底跳浏览器时用。 */
+    /** 视频网页地址：App 内播放失败、提示里兜底跳浏览器时用。 */
     fun videoUrl(bvid: String): String = "$VideoWebBaseUrl/$bvid"
 
     /**

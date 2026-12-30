@@ -1,5 +1,7 @@
 package com.careful.hyperfvm.compose.data.itemQuery
 
+import kotlinx.coroutines.yield
+
 /**
  * 商城礼包表 `market_goods.xml` 里的礼包内容。
  *
@@ -16,6 +18,12 @@ package com.careful.hyperfvm.compose.data.itemQuery
  * 写法先剥掉再按 `i_expiry_date` 重写，同一份清单里的时长风格保持一致。
  */
 internal object MarketGoods {
+
+    /** 进度更新间隔（条）：每扫过这么多条 goods 推一次进度，不逐条写状态。 */
+    private const val ParseProgressInterval = 64
+
+    /** 解析循环每隔多少条让出一次调度权，保证换包 / 退出时能及时取消。 */
+    private const val ParseYieldInterval = 512
 
     /** 一条 `<goods ...>` 连同内部的道具与 element。 */
     private val GoodsRegex = Regex("<goods\\b([^>]*)>(.*?)</goods>", RegexOption.DOT_MATCHES_ALL)
@@ -40,11 +48,25 @@ internal object MarketGoods {
      * [itemsById] 是道具表的 id → 条目索引，用来判断这份 goods 是不是某个礼包的
      * 真实内容，以及给没有 element 的道具补名称。同一个 g_id 有多份 goods 时只取
      * 第一份可用的；任何一份带购买价格，整个 g_id 都不用（宁缺毋滥）。
+     *
+     * [onProgress] 按已扫过的字符位置报进度（0..1）：这份表有 12 MB，逐条正则匹配
+     * 比道具表标签扫描还慢，没有进度的话进度卡会像卡死一样停在原地。
      */
-    fun parse(xml: String, itemsById: Map<String, ItemEntry>): Map<String, List<BagEntry>> {
+    suspend fun parse(
+        xml: String,
+        itemsById: Map<String, ItemEntry>,
+        onProgress: (Float) -> Unit = {},
+    ): Map<String, List<BagEntry>> {
         val result = HashMap<String, List<BagEntry>>()
         val blocked = HashSet<String>()
+        val length = xml.length.coerceAtLeast(1)
+        var scanned = 0
         for (goods in GoodsRegex.findAll(xml)) {
+            if (scanned % ParseYieldInterval == 0) yield()
+            if (scanned % ParseProgressInterval == 0) {
+                onProgress(goods.range.last.toFloat() / length)
+            }
+            scanned++
             val goodsId = normalizedId(parseAttrs(goods.groupValues[1])["g_id"]) ?: continue
             if (goodsId !in itemsById) continue
             val rows = ArrayList<BagEntry>()
@@ -85,6 +107,7 @@ internal object MarketGoods {
             result[goodsId] = rows
         }
         blocked.forEach(result::remove)
+        onProgress(1f)
         return result
     }
 

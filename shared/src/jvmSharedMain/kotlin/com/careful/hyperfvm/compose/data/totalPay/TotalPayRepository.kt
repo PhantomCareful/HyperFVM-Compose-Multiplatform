@@ -6,6 +6,7 @@ import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
 import com.careful.hyperfvm.compose.data.configPackage.GameConfigSource
 import com.careful.hyperfvm.compose.data.dashboard.XmlDom
 import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
+import com.careful.hyperfvm.compose.data.index.IndexParse
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.Dispatchers
@@ -145,8 +146,7 @@ object TotalPayRepository {
         val xml = ConfigPackageRepository.entry(packageState, EntryName) ?: return@withLock null
         val build = DataIndexBuilding.start(IndexBuildTaskKey, DataIndexBuilding.weightOf(xml.length))
         try {
-            build.progress(0.05f)
-            val tiers = parse(xml) ?: return@withLock null
+            val tiers = IndexParse.run { parse(xml) } ?: return@withLock null
             TotalPayCache.write(env, stamp, tiers)
             readyOf(tiers, packageState)
         } finally {

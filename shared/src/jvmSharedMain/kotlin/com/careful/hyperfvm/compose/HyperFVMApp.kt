@@ -36,6 +36,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -50,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -69,7 +71,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.careful.hyperfvm.compose.component.effect.BgEffectBackground
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerHostOverlay
-import com.careful.hyperfvm.compose.data.bilibili.BiliAccount
 import com.careful.hyperfvm.compose.data.datapack.DataPackRepository
 import com.careful.hyperfvm.compose.data.datapack.DataPackState
 import com.careful.hyperfvm.compose.screen.datapack.DataPackSetupScreen
@@ -77,6 +78,7 @@ import com.careful.hyperfvm.compose.platform.AppEnv
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.Toaster
+import com.careful.hyperfvm.compose.platform.registerBilibiliRoutes
 import com.careful.hyperfvm.compose.platform.supportsExpansionTransition
 import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
 import com.careful.hyperfvm.compose.data.cardDetail.CardLibrary
@@ -84,11 +86,13 @@ import com.careful.hyperfvm.compose.data.honorHall.HonorRankKind
 import com.careful.hyperfvm.compose.data.honorHall.HonorRankRefresher
 import com.careful.hyperfvm.compose.data.image.DataImageStore
 import com.careful.hyperfvm.compose.data.image.DataImageUpdateChecker
+import com.careful.hyperfvm.compose.data.oobe.OobeStore
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.LocalUpdateSettings
 import com.careful.hyperfvm.compose.data.settings.SettingsStore
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.data.settings.isSlideBackEffective
+import com.careful.hyperfvm.compose.data.startup.MainEntryGate
 import com.careful.hyperfvm.compose.data.update.OptionalAppUpdateEntry
 import com.careful.hyperfvm.compose.navigation.CrossActivityTransition
 import com.careful.hyperfvm.compose.navigation.LocalNavigator
@@ -107,10 +111,6 @@ import com.careful.hyperfvm.compose.screen.about.CoContributorTeamScreen
 import com.careful.hyperfvm.compose.screen.about.OpenSourceLicensesScreen
 import com.careful.hyperfvm.compose.screen.about.ThanksAppScreen
 import com.careful.hyperfvm.compose.screen.about.ThanksGameScreen
-import com.careful.hyperfvm.compose.screen.announcement.AnnouncementScreen
-import com.careful.hyperfvm.compose.screen.announcement.BilibiliVideoScreen
-import com.careful.hyperfvm.compose.screen.announcement.OfficialSpaceScreen
-import com.careful.hyperfvm.compose.screen.bilibili.BiliLoginScreen
 import com.careful.hyperfvm.compose.screen.cardCatalog.LocalCardCatalogFilter
 import com.careful.hyperfvm.compose.screen.cardCatalog.rememberCardCatalogFilterState
 import com.careful.hyperfvm.compose.screen.cardDetail.AmplifierRosterScreen
@@ -161,6 +161,8 @@ import com.careful.hyperfvm.compose.screen.newYear.LimitedGiftScreen
 import com.careful.hyperfvm.compose.screen.newYear.LuckyDrawScreen
 import com.careful.hyperfvm.compose.screen.newYear.PopularityRewardScreen
 import com.careful.hyperfvm.compose.screen.notification.NotificationInboxScreen
+import com.careful.hyperfvm.compose.screen.oobe.OobeExpandReveal
+import com.careful.hyperfvm.compose.screen.oobe.OobeFlow
 import com.careful.hyperfvm.compose.screen.scoreShop.ScoreShopScreen
 import com.careful.hyperfvm.compose.screen.totalPay.TotalPayScreen
 import com.careful.hyperfvm.compose.screen.vip.VipScreen
@@ -285,40 +287,163 @@ fun HyperFVMApp(
                 // 就是 Ready，主界面首帧直接出，不会先闪一下「正在检查」；没装才是 Missing。
                 // 桌面端图片索引交给 check 在后台建，窗口与启动页不用等列目录。
                 remember(env) { DataPackRepository.prime(env) }
-                // 哔哩哔哩登录态（扫码登录留下的 Cookie）：启动时从磁盘读回，
-                // 公告请求与账号页都直接读它，不必各自再碰一次存储。
-                remember(env) { BiliAccount.init(env) }
                 val packState by DataPackRepository.state.collectAsState()
+                // 首次启动（或引导版本升级）先走 OOBE：流程里内嵌主题设置与数据包下载，
+                // 走完最后一页点「开启新世界」才落盘完成标记；中途退出重进仍从欢迎页开始。
+                val oobePending = remember(env) { OobeStore.isPending(env) }
+                var oobeActive by remember(env) { mutableStateOf(oobePending) }
+                // OOBE 期间一直关上主界面闸门：从流程开始到「开启新世界」的转场动画完全结束
+                // （oobeActive 置 false、本效果撤出组合）才放行。这样数据包下载完后的后台索引
+                // 准备、仪表盘刷新都不会抢转场，进度卡也不会在转场途中弹出来。
+                if (oobeActive) {
+                    DisposableEffect(Unit) {
+                        MainEntryGate.hold()
+                        onDispose { MainEntryGate.release() }
+                    }
+                }
                 LaunchedEffect(Unit) { DataPackRepository.check(env) }
-                // 本地缺包时的两种流程：
+                // 根布局销毁时兜底放行主界面闸门：转场被中途打断也不会让刷新一直挂起。
+                DisposableEffect(Unit) {
+                    onDispose { MainEntryGate.forceRelease() }
+                }
+                // 主界面挂载标记：平时与 OOBE 互斥（OOBE 期间不组合，不跑目录预热与后台任务）；
+                // OOBE 结束点「开启新世界」时提前挂到 OOBE 上层，由 [OobeExpandReveal] 从按钮矩形展开
+                // 盖上来，或按全局转场样式把主界面推上来。
+                var mainMounted by remember(env) { mutableStateOf(!oobePending) }
+                // 主界面一镜到底展开的源矩形（「开启新世界」按钮的根坐标）；null 表示不播动画、直接透传。
+                var mainReveal by remember { mutableStateOf<Rect?>(null) }
+                // OOBE 结束走向主界面的非一镜到底转场：与启动 / 数据包门禁同一套 GateTransitionScope，
+                // 主界面从右侧压上来、OOBE 被覆盖后退（默认 → miuix 默认滑动，安卓原生 → 跨活动）。
+                var oobeExiting by remember { mutableStateOf(false) }
+                // 本地缺包时的两种流程（仅 OOBE 之外）：
                 // - 运行启动预热（Windows 开高级材质）：启动转场直接以数据包引导页为目标层，
                 //   预热完成后从启动页滑到引导页，不会先露出主界面再推引导页；点「开启新世界」后
                 //   引导页右滑退出露出主界面。启动不必等网络与解压；
                 // - 其它情况（Android / Windows 关闭高级材质）：引导页先接管整页，点「开启新世界」
                 //   后主界面再推入。数据包更新仍走主界面里的二级页（Route.DataPackUpdate）。
-                val installedInitially = remember(env) { DataPackRepository.isInstalled(env) }
+                var packInstalled by remember(env) { mutableStateOf(DataPackRepository.isInstalled(env)) }
                 val warmupActive = remember { isRenderWarmupActive(settings) }
-                var gateActive by remember { mutableStateOf(!installedInitially) }
+                var gateActive by remember { mutableStateOf(!oobeActive && !packInstalled) }
                 val downloadPack: () -> Unit = { scope.launch { DataPackRepository.download(env) } }
                 val enterMain: () -> Unit = { gateActive = false }
+                // OOBE 结束转场的选择：一镜到底走 [OobeExpandReveal]（需设备支持且拿到按钮矩形），
+                // 其余情况按全局转场样式里可用的两档 push（安卓原生 → 跨活动，默认与
+                // Android 12 及更早的一镜到底 → miuix 默认滑动）。
+                val oobeNavTransition = if (settings.navTransitionStyle == 1) CrossActivityTransition else NavTransitions.MiuixDefault
+                val oobeExitMotion = remember(oobeNavTransition) { oobeNavTransition.motion.programmatic.toAnimationSpec() }
+                val oobeDensity = LocalDensity.current
+                val oobeLayoutDirection = LocalLayoutDirection.current
+                val oobeLayoutSize = LocalWindowInfo.current.containerSize
+                // 0 = OOBE 在栈顶，1 = 主界面在栈顶，与 StartupGate / PackGate 同一口径。
+                val oobeExitTop = remember { Animatable(0f) }
+                // 被覆盖的一层（push 时留在下面、轻微后退）：OOBE。
+                val oobeCoveredScope = remember(oobeNavTransition, oobeLayoutDirection, oobeDensity, oobeLayoutSize) {
+                    GateTransitionScope(
+                        depth = { oobeExitTop.value },
+                        roleOf = { d -> if (d > 0f) NavRole.Covered else NavRole.Top },
+                        layoutSize = oobeLayoutSize,
+                        layoutDirection = oobeLayoutDirection,
+                        density = oobeDensity,
+                    )
+                }
+                // 压上来的一层（从右侧进入）：主界面。
+                val oobeIncomingScope = remember(oobeNavTransition, oobeLayoutDirection, oobeDensity, oobeLayoutSize) {
+                    GateTransitionScope(
+                        depth = { oobeExitTop.value - 1f },
+                        roleOf = { d -> if (d < 0f) NavRole.Incoming else NavRole.Top },
+                        layoutSize = oobeLayoutSize,
+                        layoutDirection = oobeLayoutDirection,
+                        density = oobeDensity,
+                    )
+                }
+                LaunchedEffect(oobeExiting) {
+                    if (!oobeExiting) return@LaunchedEffect
+                    oobeExitTop.snapTo(0f)
+                    try {
+                        oobeExitTop.animateTo(1f, oobeExitMotion)
+                    } finally {
+                        // 转场结束（或被中断）后 oobeActive 置 false，上面的闸门效果随之释放主界面。
+                        oobeActive = false
+                        oobeExiting = false
+                    }
+                }
+                // OOBE 完成：写完成标记并放行主界面。走到这里时数据包必然已就绪
+                // （最后一页就是数据包页的「一切就绪」），直接按已装包处理，不会再落回缺包门禁。
+                // 「开启新世界」按钮带上的矩形在「一镜到底」档且设备支持时走 [OobeExpandReveal] 展开，
+                // 展开结束才卸掉 OOBE；其余两档按全局转场样式把主界面 push 上来，转场结束再卸 OOBE。
+                val finishOobe: (Rect) -> Unit = { rect ->
+                    // 转场已经开始（或已完成）时忽略重复点击，避免闸门计数多挂一次。
+                    if (!oobeExiting && mainReveal == null) {
+                        OobeStore.markCompleted(env)
+                        packInstalled = true
+                        gateActive = false
+                        // 主界面即将挂载：OOBE 期间闸门一直关着，刷新与索引构建等转场动画结束后再开始。
+                        mainMounted = true
+                        if (settings.navTransitionStyle == 2 && supportsExpansionTransition && !rect.isEmpty) {
+                            mainReveal = rect
+                        } else {
+                            oobeExiting = true
+                        }
+                    }
+                }
                 PackGate(
                     state = packState,
                     setupActive = gateActive,
-                    setupFirst = !installedInitially && !warmupActive,
+                    setupFirst = !oobeActive && !packInstalled && !warmupActive,
                     onDownload = downloadPack,
                     onEnter = enterMain,
                 ) { modifier ->
                     StartupGate(
                         packState = packState,
-                        setupOnStartup = !installedInitially && warmupActive,
+                        setupOnStartup = !oobeActive && !packInstalled && warmupActive,
                         setupActive = gateActive,
-                        pendingRoute = pendingRoute,
                         snackbarState = snackbarState,
                         modifier = modifier,
                         onDownload = downloadPack,
                         onEnter = enterMain,
                         onBootComplete = onBootComplete,
-                    )
+                    ) {
+                        // OOBE 期间主界面不组合（不跑目录预热与后台任务）；结束时主界面先挂到
+                        // OOBE 上层：一镜到底由 [OobeExpandReveal] 从按钮矩形展开，展开完毕再卸底层
+                        // OOBE；其余两档按全局转场样式 push，转场完毕再卸。
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            if (oobeActive) {
+                                // 走非一镜到底转场时，OOBE 作为被覆盖层跟着全局转场 motion 后退。
+                                Box(
+                                    modifier = if (oobeExiting) {
+                                        with(oobeNavTransition) {
+                                            Modifier.fillMaxSize().transformEntry(oobeCoveredScope)
+                                        }
+                                    } else {
+                                        Modifier.fillMaxSize()
+                                    },
+                                ) {
+                                    OobeFlow(onDownload = downloadPack, onFinished = finishOobe)
+                                }
+                            }
+                            if (mainMounted) {
+                                // 主界面平时直接透传（源矩形为 null）；push 转场时作为压上来的一层。
+                                val mainModifier = if (oobeExiting) {
+                                    with(oobeNavTransition) {
+                                        Modifier.fillMaxSize().transformEntry(oobeIncomingScope)
+                                    }
+                                } else {
+                                    Modifier.fillMaxSize()
+                                }
+                                OobeExpandReveal(
+                                    source = mainReveal,
+                                    containerColor = MiuixTheme.colorScheme.surface,
+                                    onFinished = {
+                                        oobeActive = false
+                                        mainReveal = null
+                                    },
+                                    modifier = mainModifier,
+                                ) {
+                                    MainFrame(pendingRoute)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -336,18 +461,20 @@ fun HyperFVMApp(
  * 启动页一步滑到引导页，用户点「开启新世界」后引导页再右滑退出，露出垫在下面的主界面。
  * 纯 splash 路径（非预热）在挂上主界面后等它画出首帧、并至少展示一段时间，然后启动页淡出、
  * 露出垫在下面的主界面（对齐系统启动画面原本的淡出退场手感）。
+ *
+ * [main] 是启动转场要盖向的目标层：日常是主界面，OOBE 期间是引导流程。
  */
 @Composable
 private fun StartupGate(
     packState: DataPackState,
     setupOnStartup: Boolean,
     setupActive: Boolean,
-    pendingRoute: MutableStateFlow<Route?>,
     snackbarState: SnackbarHostState,
     modifier: Modifier = Modifier,
     onDownload: () -> Unit = {},
     onEnter: () -> Unit = {},
     onBootComplete: () -> Unit = {},
+    main: @Composable () -> Unit,
 ) {
     val settings = LocalAppSettings.current
     val env = LocalAppEnv.current
@@ -364,6 +491,9 @@ private fun StartupGate(
     // 「开启新世界」时引导页右滑退出，主界面直接复位成栈顶。
     var setupMounted by remember { mutableStateOf(false) }
     var setupSettled by remember { mutableStateOf(false) }
+    // 启动时缺包且走运行预热：启动转场的目标层是数据包引导页，主界面垫在下面要等引导页
+    // 退场转场结束后才开始刷新，与 PackGate 同一套闸门保护。
+    val setupStartup = remember { setupOnStartup && !DataPackRepository.isInstalled(env) }
     LaunchedEffect(warmupActive) {
         // 等启动层先落一帧，再把预热 / 主界面挂到它下面。
         // withFrameNanos 只表示这一帧开始，写入后还要等 Recomposer 下一帧才生效，
@@ -373,6 +503,7 @@ private fun StartupGate(
         if (warmupActive) {
             warmupMounted = true
             withFrameNanos { }
+            if (setupStartup) MainEntryGate.hold()
             mainMounted = true
             return@LaunchedEffect
         }
@@ -420,12 +551,19 @@ private fun StartupGate(
         // 不会有跳变）；点「开启新世界」后它从这里复位到栈顶。
         if (showSetup) setupSettled = true
         withFrameNanos { }
+        // 没有引导页这一层时（检查期间包已就绪等），启动转场结束就直接放行主界面。
+        if (setupStartup && !showSetup) MainEntryGate.release()
         onBootComplete()
     }
     LaunchedEffect(setupActive, setupSettled) {
         if (!setupSettled || setupActive || !setupMounted) return@LaunchedEffect
-        setupTop.animateTo(0f, motion)
-        setupMounted = false
+        try {
+            setupTop.animateTo(0f, motion)
+        } finally {
+            setupMounted = false
+            // 引导页退场转场结束（或被中断）才放行主界面。
+            if (setupStartup) MainEntryGate.release()
+        }
     }
 
     // 启动页：被覆盖的一层，转场结束才撤掉，免得动态背景在后台继续跑。
@@ -448,7 +586,7 @@ private fun StartupGate(
             density = density,
         )
     }
-    // 缺包 + 预热时的两层：主界面改为读 [setupTop]（启动落定后被引导页覆盖，点进入时复位到栈顶）。
+    // 缺包 + 预热时的两层：主界面改为读 [setupTop]（启动落定后被引导页覆盖，点「开启新世界」时复位到栈顶）。
     val setupCoveredScope = remember(navTransition, layoutDirection, density, layoutSize) {
         GateTransitionScope(
             depth = { setupTop.value },
@@ -495,7 +633,7 @@ private fun StartupGate(
                 else -> 0f
             }
             Box(modifier = mainModifier.zIndex(mainZIndex)) {
-                MainFrame(pendingRoute)
+                main()
             }
             // Snackbar 宿主放在导航宿主之上：二级页面与图查看器展开时提示依旧可见。
             // 底部留出一级页面的悬浮底栏高度，避免提示被遮住。
@@ -519,7 +657,7 @@ private fun StartupGate(
                 DataPackSetupScreen(
                     state = packState,
                     onDownload = onDownload,
-                    onEnter = onEnter,
+                    onEnter = { onEnter() },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -789,7 +927,7 @@ private fun StartupPercent(animatedProgress: State<Float>) {
  * 数据包引导页 ⇄ 主界面（非预热路径）。
  *
  * 只在缺包且没有启动预热（Android、Windows 关闭高级材质）时使用：引导页先接管整页，
- * 用户点「进入」时主界面从右侧压上来（引导页被覆盖、转场结束后撤掉）。缺包且运行启动
+ * 用户点「开启新世界」时主界面从右侧压上来（引导页被覆盖、转场结束后撤掉）。缺包且运行启动
  * 预热时由 [StartupGate] 把引导页直接作为启动转场的进入层，不经过这里。
  *
  * 日常启动（本次会话没出现过引导页）不播转场，直接换内容。
@@ -820,14 +958,26 @@ private fun PackGate(
 
     // 0 = 引导页在栈顶，1 = 主界面在栈顶，与 NavDisplay 内部的 relativeDepth 同一口径。
     val top = remember { Animatable(0f) }
-    // 引导页起始挂载，点「进入」时才挂主界面并推上来。
+    // 引导页起始挂载，点「开启新世界」时才挂主界面并推上来。
     var setupMounted by remember { mutableStateOf(true) }
     var mainMounted by remember { mutableStateOf(false) }
+    // 引导页（含「一切就绪」停留与退出转场）期间一直关上闸门：主界面在转场结束前
+    // 只挂载不刷新，数据包就绪后的后台索引准备也等引导页撤出组合后再开始，
+    // 仪表盘的进度卡不会在转场途中弹出来。
+    if (setupMounted) {
+        DisposableEffect(Unit) {
+            MainEntryGate.hold()
+            onDispose { MainEntryGate.release() }
+        }
+    }
     LaunchedEffect(setupActive) {
         if (setupActive) return@LaunchedEffect
         mainMounted = true
-        top.animateTo(1f, motion)
-        setupMounted = false
+        try {
+            top.animateTo(1f, motion)
+        } finally {
+            setupMounted = false
+        }
     }
 
     // 被覆盖的一层（push 时留在下面、轻微后退）：引导页。
@@ -853,13 +1003,13 @@ private fun PackGate(
 
     Box(modifier = Modifier.fillMaxSize()) {
         // 先画引导页，主界面后画：转场时压上来的一层盖在它上面。
-        // 引导页只在真的需要或「点进入」的转场还没播完时继续组合，免得动态背景在后台空跑。
+        // 引导页只在真的需要或「开启新世界」的转场还没播完时继续组合，免得动态背景在后台空跑。
         if (setupMounted) {
             Box(modifier = with(navTransition) { Modifier.fillMaxSize().transformEntry(coveredScope) }) {
                 DataPackSetupScreen(
                     state = state,
                     onDownload = onDownload,
-                    onEnter = onEnter,
+                    onEnter = { onEnter() },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -910,6 +1060,7 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
     // （含分类顺序索引与详情库反查），首次切到「防御卡」Tab、切换筛选或排序模式时
     // 都不用再等首次构建。
     LaunchedEffect(Unit) {
+        MainEntryGate.awaitOpen()
         withContext(Dispatchers.Default) {
             CardCatalog.sectionsOf()
             CardCatalog.categorySectionsOf()
@@ -1022,38 +1173,13 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     entry<Route.ThemeSettings>(swipeDismiss = swipeBackDirection) {
                         ThemeSettingsScreen(onBack = { navigator.pop() })
                     }
-                    entry<Route.Announcement>(swipeDismiss = swipeBackDirection) {
-                        AnnouncementScreen(onBack = { navigator.pop() })
-                    }
-                    entry<Route.AnnouncementArchive>(swipeDismiss = swipeBackDirection) {
-                        OfficialSpaceScreen(onBack = { navigator.pop() })
-                    }
-                    entry<Route.AnnouncementArticle>(swipeDismiss = swipeBackDirection) { route ->
-                        AnnouncementScreen(
-                            articleCvId = route.cvId,
-                            onBack = { navigator.pop() },
-                        )
-                    }
-                    // 任意一条 B 站图文动态（官方号的图文动态、巅峰对决的赛季规则 / 赛季奖励），
-                    // 与公告页共用同一套解析与阅读界面。
-                    entry<Route.BilibiliOpus>(swipeDismiss = swipeBackDirection) { route ->
-                        AnnouncementScreen(
-                            opusId = route.opusId,
-                            title = route.title,
-                            onBack = { navigator.pop() },
-                        )
-                    }
-                    // 官方号的投稿视频：Android 端在 App 内直接播放，桌面端兜底交给浏览器。
-                    entry<Route.BilibiliVideo>(swipeDismiss = swipeBackDirection) { route ->
-                        BilibiliVideoScreen(
-                            bvid = route.bvid,
-                            onBack = { navigator.pop() },
-                        )
-                    }
-                    // 哔哩哔哩账号：扫码登录 / 退出登录，登录后的 Cookie 由公告请求带上。
-                    entry<Route.BiliLogin>(swipeDismiss = swipeBackDirection) {
-                        BiliLoginScreen(onBack = { navigator.pop() })
-                    }
+                    // 哔哩哔哩内容页面（更新公告、官方号动态、图文动态阅读、站内视频、账号登录）是
+                    // Android 专属功能：页面与解析代码全部在 androidMain，桌面端不编译也不注册，
+                    // 相关入口一律交给系统默认浏览器（见 platform/BilibiliContent）。
+                    registerBilibiliRoutes(
+                        swipeDismiss = swipeBackDirection,
+                        onBack = { navigator.pop() },
+                    )
                     entry<Route.Permission>(swipeDismiss = swipeBackDirection) {
                         PermissionScreen(onBack = { navigator.pop() })
                     }
@@ -1132,6 +1258,13 @@ private fun MainFrame(pendingRoute: MutableStateFlow<Route?>) {
                     }
                     // 下载 / 准备期间的侧滑由 swipeBackDirection 统一关掉（见上面的取值）。
                     entry<Route.DataPackUpdate>(swipeDismiss = swipeBackDirection) {
+                        // 更新页在栈上（含点「开启新世界」返回主界面的整个转场）期间关上闸门：
+                        // 数据包就绪后的后台索引准备等本页转场结束、撤出组合后再开始，
+                        // 仪表盘不会在返回动画途中弹出进度卡。
+                        DisposableEffect(Unit) {
+                            MainEntryGate.hold()
+                            onDispose { MainEntryGate.release() }
+                        }
                         // 进度状态在本页内部收集：只有这层跟着进度重组，仪表盘与其它页面不受影响。
                         val packState by DataPackRepository.state.collectAsState()
                         DataPackSetupScreen(
@@ -1359,12 +1492,14 @@ private fun MainShellContent(pagerState: PagerState) {
     val dataImageRevision by DataImageStore.revision.collectAsState()
     LaunchedEffect(atMain, resumeTick, dataImageRevision) {
         if (renderWarmup || !atMain) return@LaunchedEffect
+        MainEntryGate.awaitOpen()
         DataImageUpdateChecker.refresh(env)
     }
     // 荣誉殿堂在打开 App 进入仪表盘时核对本期榜单是否该刷新：本期已刷过不联网，
     // 未刷过由后台独立抓取（见 HonorRankRefresher），切回前台 / 回到主界面再核对。
     LaunchedEffect(atMain, resumeTick) {
         if (renderWarmup || !atMain) return@LaunchedEffect
+        MainEntryGate.awaitOpen()
         HonorRankRefresher.ensureFresh(env)
     }
     val isWide = isWideLayout()

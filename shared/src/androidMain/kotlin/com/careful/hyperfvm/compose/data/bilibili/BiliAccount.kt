@@ -11,7 +11,7 @@ import java.util.Locale
 /**
  * 本机的哔哩哔哩登录态。
  *
- * 扫码登录换来的 Cookie 只存在本机（Android 是 SharedPreferences，桌面是属性文件），
+ * 扫码登录换来的 Cookie 只存在本机（SharedPreferences），
  * 用途是给公告这类接口请求带上账号身份：未登录时它们被 -352 / -509 风控拦下的概率
  * 高得多，登录后同一台设备上基本只剩「请求过快」这一种限制。
  *

@@ -100,6 +100,13 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- 数据包下载 / 安装：下载与解压期间由前台服务保活并展示进度，
+             结束（成功或失败）自动撤掉通知。 -->
+        <service
+            android:name=".data.datapack.DataPackDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <!-- 批量生成动态图：生成期间以前台服务在通知栏展示实时进度。 -->
         <service
             android:name=".data.cardanim.CardAnimGenerateService"

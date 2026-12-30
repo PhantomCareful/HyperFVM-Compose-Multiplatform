@@ -100,11 +100,11 @@ private val VideoDateTimeFormat = SimpleDateFormat("yyyy年M月d日 HH:mm", Loca
 private const val PlayerAspectRatio = 16f / 9f
 
 /**
- * 投稿视频播放页：Android 端用 Media3 在 App 内直接播放，桌面端兜底交给浏览器。
+ * 投稿视频播放页：用 Media3 在 App 内直接播放。
  *
  * 顶栏固定用无高级材质的轻透磨砂（与美食数据站同一套写法：标题留空、返回与账号 / 浏览器按钮
  * 都在顶栏上）。窄屏时 16:9 播放区紧贴顶栏下缘固定不动，下方提示卡、视频信息与选集自己滚动，
- * 不会再带着播放区一起动；宽屏（[isTabletLandscape]，平板横屏 / 桌面宽窗）改为双列：左列
+ * 不会再带着播放区一起动；宽屏（[isTabletLandscape]，平板横屏）改为双列：左列
  * 16:9 播放区在左半屏内垂直居中，右列放提示卡、视频信息与选集并独立滚动。进入后先拉视频详情
  * （标题、UP 主、统计、分 P），再按当前分 P 与画质请求播放地址；播放地址拿到后交给
  * [PlatformVideoPlayer]，Android 端在其上提供全屏与媒体通知。取地址失败（风控、充电专属、
@@ -217,7 +217,7 @@ fun BilibiliVideoScreen(
         val onSelectPart = { cid: Long -> selectedCid = cid }
 
         if (isTabletLandscape()) {
-            // 宽屏（平板横屏 / 桌面宽窗）：左视频、右简介双列，各占一半宽度。
+            // 宽屏（平板横屏）：左视频、右简介双列，各占一半宽度。
             // 16:9 播放区只在左列内按比例铺开并垂直居中，不按整屏宽度撑满一屏；
             // 右侧提示卡、视频信息与选集放进自己的滚动列表，与播放区互不影响。
             Row(

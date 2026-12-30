@@ -24,6 +24,7 @@ import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
@@ -92,20 +93,23 @@ object DashboardRepository {
             // 内容直达各页不自己刷新：主界面确认包换没换之后，把已经解析过的那几份
             // 配置跟着重新解析一遍，二级页与三级页读到的就是同一份新数据。
             val contentDirect = async {
-                packageState?.let { ready ->
-                    RechargeActivityRepository.syncPackage(env, ready)
-                    TotalPayRepository.syncPackage(env, ready)
-                    NewYearRepository.syncPackage(env, ready)
-                    ExchangeShopRepository.syncPackage(env, ready)
+                val ready = packageState ?: return@async
+                // 并行登记：单线程的 IndexParse 仍是串行解析，但各任务在同一时刻全部
+                // 进入台账，进度分母一开始就是整轮的权重，不会挨个加入导致前段虚快。
+                coroutineScope {
+                    launch { RechargeActivityRepository.syncPackage(env, ready) }
+                    launch { TotalPayRepository.syncPackage(env, ready) }
+                    launch { NewYearRepository.syncPackage(env, ready) }
+                    launch { ExchangeShopRepository.syncPackage(env, ready) }
                     // 美食大赛 / 试衣间 / 扭蛋 / 婚礼 / 商城抢购 / 积分商城 / VIP 不单独做 sync：warmUp 自身按来源标记判断，
                     // 换包就重建、没解析过就预热，两种入口行为一致。
-                    FoodContestRepository.warmUp(env, ready)
-                    AvatarRepository.warmUp(env, ready)
-                    LuckyEggRepository.warmUp(env, ready)
-                    WeddingRepository.warmUp(env, ready)
-                    LimitShopRepository.warmUp(env, ready)
-                    ScoreShopRepository.warmUp(env, ready)
-                    VipRepository.warmUp(env, ready)
+                    launch { FoodContestRepository.warmUp(env, ready) }
+                    launch { AvatarRepository.warmUp(env, ready) }
+                    launch { LuckyEggRepository.warmUp(env, ready) }
+                    launch { WeddingRepository.warmUp(env, ready) }
+                    launch { LimitShopRepository.warmUp(env, ready) }
+                    launch { ScoreShopRepository.warmUp(env, ready) }
+                    launch { VipRepository.warmUp(env, ready) }
                 }
             }
             // 换包时与内容直达的配置并行重建整张道具表：解析会登记到重建台账，

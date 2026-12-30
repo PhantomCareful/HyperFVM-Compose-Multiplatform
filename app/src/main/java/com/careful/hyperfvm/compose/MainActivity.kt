@@ -16,8 +16,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
+import com.careful.hyperfvm.compose.data.bilibili.BiliAccount
 import com.careful.hyperfvm.compose.data.cardanim.CardAnimGenerateController
 import com.careful.hyperfvm.compose.data.cardanim.ServiceCardAnimGenerateRunner
+import com.careful.hyperfvm.compose.data.datapack.DataPackRepository
+import com.careful.hyperfvm.compose.data.datapack.ServiceDataPackRunner
 import com.careful.hyperfvm.compose.data.fraud.FraudAuthKey
 import com.careful.hyperfvm.compose.data.image.DataImageDownloadController
 import com.careful.hyperfvm.compose.data.image.ServiceDownloadRunner
@@ -52,6 +55,9 @@ class MainActivity : ComponentActivity() {
         // 同时要赶在 super.onCreate 之前把预见式返回写进 ApplicationInfo：
         // 系统在这一步决定返回手势走不走 OnBackInvokedDispatcher，晚写要等下次重建才生效。
         env = AndroidAppEnv(applicationContext)
+        // 哔哩哔哩登录态（扫码登录留下的 Cookie）：启动时从磁盘读回，
+        // 公告请求与账号页都直接读它，不必各自再碰一次存储（Activity 重建重复调用会直接返回）。
+        BiliAccount.init(env)
         val store = SettingsStore(env)
         applyPredictiveBack(store.settings.predictiveBack)
 
@@ -70,6 +76,8 @@ class MainActivity : ComponentActivity() {
         DataImageDownloadController.runner = ServiceDownloadRunner(applicationContext)
         // 批量生成动态图同样由前台服务执行：生成期间在通知栏展示实时进度。
         CardAnimGenerateController.runner = ServiceCardAnimGenerateRunner(applicationContext)
+        // 数据包下载 / 安装同样由前台服务保活：期间在通知栏展示进度，结束自动撤掉通知。
+        DataPackRepository.foregroundRunner = ServiceDataPackRunner(applicationContext)
 
         // 只在首次创建时读启动参数：配置变更重建时返回栈已从 Bundle 恢复，
         // 再消费一次会把用户从当时所在的页面重新拽到数据图页。

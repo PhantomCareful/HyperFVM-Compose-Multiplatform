@@ -39,6 +39,7 @@ import com.careful.hyperfvm.compose.data.image.DataImageDownloadController
 import com.careful.hyperfvm.compose.data.image.DataImageDownloadState
 import com.careful.hyperfvm.compose.data.image.DataImageRemoteInfo
 import com.careful.hyperfvm.compose.data.image.DataImageStore
+import com.careful.hyperfvm.compose.data.startup.MainEntryGate
 import com.careful.hyperfvm.compose.platform.AppEnv
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
@@ -356,6 +357,7 @@ fun rememberDataImageEntryState(env: AppEnv, autoCheck: Boolean = true): DataIma
     }
     LaunchedEffect(state, autoCheck) {
         if (!autoCheck) return@LaunchedEffect
+        MainEntryGate.awaitOpen()
         if (finishedOnEntry) {
             // 桌面端没有通知栏，这一步是空实现。
             env.dismissBackgroundNotification()

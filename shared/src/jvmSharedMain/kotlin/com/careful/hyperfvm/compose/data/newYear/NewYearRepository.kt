@@ -6,6 +6,7 @@ import com.careful.hyperfvm.compose.data.configPackage.ConfigPackageState
 import com.careful.hyperfvm.compose.data.configPackage.GameConfigSource
 import com.careful.hyperfvm.compose.data.dashboard.XmlDom
 import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
+import com.careful.hyperfvm.compose.data.index.IndexParse
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.platform.AppEnv
 import kotlinx.coroutines.Dispatchers
@@ -151,8 +152,7 @@ object NewYearRepository {
         val xml = ConfigPackageRepository.entry(packageState, EntryName) ?: return@withLock null
         val build = DataIndexBuilding.start(IndexBuildTaskKey, DataIndexBuilding.weightOf(xml.length))
         try {
-            build.progress(0.05f)
-            val config = parse(xml) ?: return@withLock null
+            val config = IndexParse.run { parse(xml) } ?: return@withLock null
             NewYearCache.write(env, stamp, config)
             readyOf(config, packageState)
         } finally {
