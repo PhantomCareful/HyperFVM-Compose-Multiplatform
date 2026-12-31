@@ -417,8 +417,8 @@ fun BiliLoginScreen(onBack: () -> Unit) {
 
     ScreenScaffold(
         title = "哔哩哔哩账号",
-        // 未登录时副标题跟当前页签；登录后只跟登录态，退出中的进度交给按钮自己表达。
-        subtitle = if (loggedIn) "已登录" else LoginTabs[activePage],
+        // 未登录时页签条已经标出当前登录方式，副标题留空；登录后只跟登录态。
+        subtitle = if (loggedIn) "已登录" else "",
         // 与官方动态页同款：带页签条的页面固定小标题，模糊常驻。
         compactTitle = true,
         persistentTopBarBlur = true,
@@ -712,11 +712,11 @@ private fun SmsSection(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             lineLimits = TextFieldLineLimits.SingleLine,
             leadingIcon = {
-                // 国际冠码：点击换成别的国家 / 地区，右侧箭头朝下暗示可展开。
+                // 国际冠码：点击换成别的国家 / 地区，右侧箭头朝下暗示可展开；不加点击水波纹。
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable(onClick = onCountryClick)
+                        .clickable(interactionSource = null, indication = null, onClick = onCountryClick)
                         .padding(start = 12.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
