@@ -258,7 +258,10 @@ private fun openSystemSettings(context: Context, intent: Intent) {
 
 private fun readPermissionStates(context: Context): PermissionStates = PermissionStates(
     notification = hasNotificationPermission(context),
-    install = context.packageManager.canRequestPackageInstalls(),
+    // 安装权限只在声明了 REQUEST_INSTALL_PACKAGES 的通用版存在：Consortia 特供版
+    // 不声明该权限，直接调系统的 canRequestPackageInstalls() 会抛 SecurityException，
+    // 统一走自更新入口的兼容封装（入口为 null 时按未授予处理）。
+    install = AndroidAppUpdateSupportEntry?.canRequestPackageInstalls(context) ?: false,
     clipboard = isClipboardPermissionGranted(context),
 )
 
