@@ -318,6 +318,9 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
         }
     }
 
+    // 停留在页面上跨过切换点时，仓库按新时间重挑期次（含兑换过期剔除）。
+    RechargePeriodSwitchEffect()
+
     // 道具表一次索引好：长按提示要名称，详情弹层要整条记录。
     var itemsById by remember { mutableStateOf<Map<String, ItemEntry>>(emptyMap()) }
     LaunchedEffect(Unit) {
@@ -337,7 +340,7 @@ internal fun ExchangeListScreen(onBack: () -> Unit) {
     LaunchedEffect(reloadToken) {
         val hasData = exchanges != null
         if (!hasData) loading = true
-        // 刷新只在内容直达二级页做：这里首次进入时内存里通常已有数据，load 会直接返回；
+        // 进入时内存里已有全量结果的话，load 只按当前时间重挑期次、不会联网；
         // 只有进程被回收、内存为空时才走磁盘缓存 / 联网兜底。
         val result = if (retryRequested) {
             RechargeActivityRepository.reload(env)

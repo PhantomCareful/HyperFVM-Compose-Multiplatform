@@ -110,6 +110,9 @@ fun DailyRechargeScreen(onBack: () -> Unit) {
         }
     }
 
+    // 停留在页面上跨过切换点时，仓库按新时间重挑期次（含零点换日）。
+    RechargePeriodSwitchEffect()
+
     LaunchedEffect(reloadToken) {
         val hasData = activity != null
         if (!hasData) loading = true
