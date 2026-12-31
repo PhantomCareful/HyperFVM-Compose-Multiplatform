@@ -367,7 +367,8 @@ private fun CardFlipButton(
  * 换一张卡再回来、甚至重启 App 再进来，读到的都是上次停下的样子。
  *
  * [fromCatalog] 为 true 表示从防御卡目录进入：页面按目录当前的筛选与排序给出
- * 「上一张 / 下一张」按钮，点击后用 [com.careful.hyperfvm.compose.navigation.Navigator.replace]
+ * 「上一张 / 下一张」按钮（设置里的「启用翻页功能」关掉时不显示），点击后用
+ * [com.careful.hyperfvm.compose.navigation.Navigator.replace]
  * 替换栈顶，等同于跳到队列里相邻那张卡的详情页（新页面重新组合，自然回到「基本资料」
  * 且滚动在顶部）。从食神谱、相关卡片等入口进入时不带该标记，不显示翻页按钮。
  */
@@ -566,11 +567,12 @@ internal fun CardDetailScreen(
         card != null && serviceConfig.hasActiveService(card, calculationSources)
     }
 
-    // 从目录进入时按目录当前的筛选与排序生成翻页队列；其它入口不给队列（不显示按钮）。
+    // 从目录进入且启用了翻页功能时，按目录当前的筛选与排序生成翻页队列；
+    // 其它入口或设置里关掉翻页功能都不给队列（不显示按钮）。
     val catalogFilter = LocalCardCatalogFilter.current
     val byCategory = appSettings.cardCatalogOrderMode == CardCatalogOrderMode.Category
-    val flipQueue = remember(fromCatalog, catalogFilter.selectedKinds, byCategory) {
-        if (!fromCatalog) {
+    val flipQueue = remember(fromCatalog, catalogFilter.selectedKinds, byCategory, appSettings.cardPagingEnabled) {
+        if (!fromCatalog || !appSettings.cardPagingEnabled) {
             emptyList()
         } else {
             CardCatalog.orderedCards(catalogFilter.selectedKinds, byCategory = byCategory)

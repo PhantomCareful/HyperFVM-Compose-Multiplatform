@@ -62,6 +62,8 @@ data class AppSettings(
     // 防御卡全能数据库
     /** 目录排序偏好，取值见 [CardCatalogOrderMode]：0 = 按拼音顺序，1 = 按数据表类别顺序。 */
     val cardCatalogOrderMode: Int = CardCatalogOrderMode.Pinyin,
+    /** 是否启用详情页翻页功能：开启时从目录进入详情页会在底栏区域显示上/下一张按钮，默认开启。 */
+    val cardPagingEnabled: Boolean = true,
     /** 防御卡形态大图的展示偏好，取值见 [CardFormImageMode]：0 = 静态图，1 = 动态图。 */
     val cardFormImageMode: Int = CardFormImageMode.Static,
     /**
@@ -237,6 +239,7 @@ class SettingsStore(env: AppEnv) {
             floatingNavigationBarStyle = prefs.getInt(KEY_NAV_FLOATING_STYLE, d.floatingNavigationBarStyle),
             cardCatalogOrderMode = prefs.getInt(KEY_CARD_CATALOG_ORDER_MODE, d.cardCatalogOrderMode)
                 .coerceIn(CardCatalogOrderMode.Pinyin, CardCatalogOrderMode.Category),
+            cardPagingEnabled = prefs.getBoolean(KEY_CARD_PAGING_ENABLED, d.cardPagingEnabled),
             cardFormImageMode = prefs.getInt(KEY_CARD_FORM_IMAGE_MODE, d.cardFormImageMode)
                 .coerceIn(CardFormImageMode.Static, CardFormImageMode.Animated),
             cardFormCanvasMode = prefs.getInt(KEY_CARD_FORM_CANVAS_MODE, d.cardFormCanvasMode)
@@ -266,6 +269,7 @@ class SettingsStore(env: AppEnv) {
         prefs.putBoolean(KEY_NAV_FLOATING, s.useFloatingNavigationBar)
         prefs.putInt(KEY_NAV_FLOATING_STYLE, s.floatingNavigationBarStyle)
         prefs.putInt(KEY_CARD_CATALOG_ORDER_MODE, s.cardCatalogOrderMode)
+        prefs.putBoolean(KEY_CARD_PAGING_ENABLED, s.cardPagingEnabled)
         prefs.putInt(KEY_CARD_FORM_IMAGE_MODE, s.cardFormImageMode)
         prefs.putInt(KEY_CARD_FORM_CANVAS_MODE, s.cardFormCanvasMode)
         prefs.putInt(KEY_CARD_SERVICE_SHEET_HEIGHT_MODE, s.cardServiceSheetHeightMode)
@@ -294,6 +298,7 @@ class SettingsStore(env: AppEnv) {
         private const val KEY_NAV_FLOATING = "useFloatingNavigationBar"
         private const val KEY_NAV_FLOATING_STYLE = "floatingNavigationBarStyle"
         private const val KEY_CARD_CATALOG_ORDER_MODE = "cardCatalogOrderMode"
+        private const val KEY_CARD_PAGING_ENABLED = "cardPagingEnabled"
         private const val KEY_CARD_FORM_IMAGE_MODE = "cardFormImageMode"
         private const val KEY_CARD_FORM_CANVAS_MODE = "cardFormCanvasMode"
         private const val KEY_CARD_SERVICE_SHEET_HEIGHT_MODE = "cardServiceSheetHeightMode"

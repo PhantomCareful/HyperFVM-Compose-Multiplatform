@@ -283,13 +283,19 @@ fun SettingsScreen(outerPadding: PaddingValues) {
 
             item(key = "cardDatabase") {
                 SmallTitle("防御卡全能数据库")
-                // 目录排序偏好与售后服务显示高度同为弹层 / 布局类偏好，与下面只影响卡片大图的设置分开放。
+                // 目录排序偏好、翻页功能与售后服务显示高度同为目录 / 布局类偏好，与下面只影响卡片大图的设置分开放。
                 AppCard(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     AppDropdownPreference(
                         title = "目录排序偏好",
                         items = CardCatalogOrderModeOptions,
                         selectedIndex = settings.cardCatalogOrderMode,
                         onSelectedIndexChange = { index -> update { it.copy(cardCatalogOrderMode = index) } },
+                    )
+                    SwitchPreference(
+                        title = "启用翻页功能",
+                        summary = "在底栏区域添加两个按钮用于快捷浏览上/下一张防御卡的数据详情页",
+                        checked = settings.cardPagingEnabled,
+                        onCheckedChange = { enabled -> update { it.copy(cardPagingEnabled = enabled) } },
                     )
                     AppDropdownPreference(
                         title = "售后服务显示高度",
