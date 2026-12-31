@@ -51,6 +51,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
@@ -798,9 +799,17 @@ private fun NavDisplayLayout(
             presentation.gesture = null
         }
     }
+    // 带动画栈顶替换进行中时不能把处理器禁用：Android 上无人接管的返回事件会直接落到系统，
+    // 把 Activity 结束掉（点翻页后转场期间返回手势直接退出 App）。这里保持启用并吞掉这次返回，
+    // 等替换转场播完再恢复正常的返回语义。
     PredictiveBackHandlerWithSessions(
-        enabled = backStack.size > 1 && replaceAnim == null,
+        enabled = backStack.size > 1 || replaceAnim != null,
         onProgress = { sessionId, events ->
+            if (replaceAnim != null) {
+                // 替换转场中：只消化事件流，不驱动返回转场。
+                events.collect { }
+                return@PredictiveBackHandlerWithSessions
+            }
             val session = PredictiveBackSession(ownershipLease = predictiveBackOwnership.acquire())
             predictiveBackSessions[sessionId] = session
             presentation.pendingSettleVelocity = 0f
@@ -841,6 +850,8 @@ private fun NavDisplayLayout(
             )
         },
         onCommit = commit@{ sessionId ->
+            // 替换转场中吞掉提交（含三键导航 / 桌面 ESC 这类离散返回），不执行出栈。
+            if (replaceAnim != null) return@commit
             if (sessionId == null) {
                 // A bare completion (Desktop ESC / programmatic back) is discrete and must commit
                 // regardless of any pointer-dismiss gesture currently stored in presentation.
