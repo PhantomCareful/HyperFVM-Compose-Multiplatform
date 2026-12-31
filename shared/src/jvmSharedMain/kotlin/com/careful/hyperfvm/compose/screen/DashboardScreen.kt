@@ -488,7 +488,7 @@ fun DashboardScreen(outerPadding: PaddingValues) {
             topAppBarScrollBehavior = scrollBehavior,
             contentPadding = listPadding,
             refreshTexts = listOf(
-                "下拉刷新仪表盘",
+                "下拉刷新内容",
                 "松开立即刷新",
                 "正在刷新",
                 "刷新完成",
