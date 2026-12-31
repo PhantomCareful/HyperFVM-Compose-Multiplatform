@@ -66,6 +66,9 @@ private val PlaybackEpochNanos = System.nanoTime()
  *
  * [blendMode] 为 [BlendMode.Plus] 时按加色混合到卡片底色上，对应游戏里添加了
  * `blendMode = BlendMode.ADD` 的特效（如诸神之盾光球层，SWF 里的黑色占位底在加色下透明）。
+ *
+ * [gameAssets] 为 true 时静态回退改走 [GameCardImage]（官方 CDN 的游戏大图），不依赖
+ * App 数据包，用于「本期新卡」这类必须第一时间看到内容的场景。
  */
 @Composable
 internal fun AnimatedCardImage(
@@ -74,6 +77,7 @@ internal fun AnimatedCardImage(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     blendMode: BlendMode = BlendMode.SrcOver,
+    gameAssets: Boolean = false,
 ) {
     val env = LocalAppEnv.current
     val packVersion by PackImages.version.collectAsState()
@@ -98,6 +102,7 @@ internal fun AnimatedCardImage(
                 contentDescription = contentDescription,
                 modifier = modifier,
                 blendMode = blendMode,
+                gameAssets = gameAssets,
             )
         }
         CardAnimState.Unavailable -> {
@@ -105,25 +110,39 @@ internal fun AnimatedCardImage(
                 staticImageId = staticImageId,
                 contentDescription = contentDescription,
                 modifier = modifier,
+                gameAssets = gameAssets,
             )
         }
     }
 }
 
-/** 动图不可用时的回退：有静态图就用 [PackImage]，没有（武器动态图）时保持空白占位。 */
+/**
+ * 动图不可用时的回退：有静态图就用 [gameAssets] 对应的图片源
+ * （[GameCardImage] 或数据包的 [PackImage]），没有（武器动态图）时保持空白占位。
+ */
 @Composable
 private fun StaticAnimFallback(
     staticImageId: String?,
     contentDescription: String?,
     modifier: Modifier,
+    gameAssets: Boolean = false,
 ) {
     if (staticImageId != null) {
-        PackImage(
-            id = staticImageId,
-            modifier = modifier,
-            contentDescription = contentDescription,
-            contentScale = ContentScale.Fit,
-        )
+        if (gameAssets) {
+            GameCardImage(
+                id = staticImageId,
+                modifier = modifier,
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Fit,
+            )
+        } else {
+            PackImage(
+                id = staticImageId,
+                modifier = modifier,
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Fit,
+            )
+        }
     } else {
         Box(modifier = modifier)
     }
@@ -197,6 +216,7 @@ private fun AnimatedFramePlayer(
     contentDescription: String?,
     modifier: Modifier,
     blendMode: BlendMode,
+    gameAssets: Boolean = false,
 ) {
     val foreground = rememberAppInForeground()
     // 同一时间轴上动画版本更新时保留旧画面，等新版本首帧解码好再替换
@@ -255,6 +275,7 @@ private fun AnimatedFramePlayer(
                 staticImageId = staticImageId,
                 contentDescription = contentDescription,
                 modifier = modifier,
+                gameAssets = gameAssets,
             )
         } else {
             Box(modifier = modifier, contentAlignment = Alignment.Center) {

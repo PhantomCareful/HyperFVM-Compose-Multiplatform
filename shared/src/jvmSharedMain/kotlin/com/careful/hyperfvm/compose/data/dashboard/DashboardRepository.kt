@@ -29,12 +29,14 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /**
- * 仪表盘数据仓库：游戏配置统一读官方编码包 `config.data`（双爆 / 施肥 / 欢乐假期 /
- * 年活动 / 甜蜜岛 / 二转打折 / 结晶强化打折），Git 配置源走网络，再加上每日签到这张纯本地卡片，
- * 合并成 id → 状态 的表。
+ * 仪表盘数据仓库：游戏配置统一读官方编码包 `config.data`（双爆 / 施肥 / 福利打卡 /
+ * 欢乐假期 / 年活动 / 甜蜜岛 / 二转打折 / 结晶强化打折），Git 配置源走网络，再加上每日签到
+ * 这张纯本地卡片，合并成 id → 状态 的表。
  *
  * 日氪（每日充值的节日期与默认期）不在 Git 报文里：时间与档位直接读包的
- * `rechargeActivity.xml`，见 [RechargeActivityRepository.dailyPay]；欢乐假期也从
+ * `rechargeActivity.xml`，见 [RechargeActivityRepository.dailyPay]；福利打卡同理，
+ * 起止与关闭时间、本期新卡形态都读包的 `birthdayActivity.xml`，见
+ * [DashboardGameSources.birthdayActivity]；欢乐假期也从
  * 包的 `NewActivityConfigXml.xml` 读时间与本期道具，弹层再去兑换清单里推兑换项
  * 与返场卡片名单，不依赖 Git 报文里手写的日期与名单。美食大赛同理：
  * 起止时间读同一份入口图标，返场卡片名单从兑换清单里的券兑换奖励里推。
@@ -128,6 +130,9 @@ object DashboardRepository {
             val daily = async { dailyRecharge(packageState) }
             val doubleExplosion = async { DashboardGameSources.doubleExplosion(packageEntry("activity.xml")) }
             val fertilization = async { DashboardGameSources.fertilization(packageEntry("newtask.xml")) }
+            val birthdayActivity = async {
+                DashboardGameSources.birthdayActivity(packageEntry("birthdayActivity.xml"))
+            }
             val happyHoliday = async {
                 DashboardGameSources.happyHoliday(packageEntry("NewActivityConfigXml.xml"))
             }
@@ -151,6 +156,7 @@ object DashboardRepository {
                 git.await(),
                 doubleExplosion.await(),
                 fertilization.await(),
+                birthdayActivity.await(),
                 happyHoliday.await(),
                 foodContest.await(),
                 newYear.await(),

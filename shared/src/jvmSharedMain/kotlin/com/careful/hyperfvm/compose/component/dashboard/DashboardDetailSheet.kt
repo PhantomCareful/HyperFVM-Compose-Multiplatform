@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.DefenseCardRow
+import com.careful.hyperfvm.compose.component.card.LineSectionTitle
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.component.card.accentCardColors
@@ -46,9 +47,14 @@ import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerItem
 import com.careful.hyperfvm.compose.component.imageviewer.DataImageViewerState
 import com.careful.hyperfvm.compose.component.itemQuery.ItemDetailCard
 import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalog
+import com.careful.hyperfvm.compose.data.cardCatalog.CardForm as CatalogCardForm
+import com.careful.hyperfvm.compose.data.cardCatalog.DefenseCard
+import com.careful.hyperfvm.compose.data.cardDetail.CardForm
+import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.dashboard.DashboardCardId
 import com.careful.hyperfvm.compose.data.dashboard.DashboardLink
 import com.careful.hyperfvm.compose.data.dashboard.DashboardLevelRow
+import com.careful.hyperfvm.compose.data.dashboard.DashboardNewCardForm
 import com.careful.hyperfvm.compose.data.dashboard.DashboardPreviousRoundHint
 import com.careful.hyperfvm.compose.data.dashboard.DashboardSession
 import com.careful.hyperfvm.compose.data.dashboard.DashboardSessionLayout
@@ -72,6 +78,9 @@ import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityState
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.data.rechargeActivity.foodContestCardNames
 import com.careful.hyperfvm.compose.data.rechargeActivity.foodContestExchanges
+import com.careful.hyperfvm.compose.data.settings.CardFormCanvasMode
+import com.careful.hyperfvm.compose.data.settings.CardFormImageMode
+import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.platform.AppEnv
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
@@ -79,6 +88,7 @@ import com.careful.hyperfvm.compose.platform.LocalToaster
 import com.careful.hyperfvm.compose.platform.Toaster
 import com.careful.hyperfvm.compose.screen.cardCatalog.CardDetailComingSoonHint
 import com.careful.hyperfvm.compose.screen.cardCatalog.detailRoute
+import com.careful.hyperfvm.compose.screen.cardDetail.FormGallery
 import com.careful.hyperfvm.compose.screen.dataCenter.dataImages.DataImageCard
 import com.careful.hyperfvm.compose.screen.holidayDeals.EntryCardNaturalWidth
 import com.careful.hyperfvm.compose.screen.holidayDeals.ExchangeEntryCard
@@ -141,6 +151,9 @@ private const val TimeLineSummaryAlpha = 0.7f
  * 整句说明一并隐藏，否则会告诉用户一个不存在的操作。
  */
 private const val CalendarNoteKey = "添加到系统日历"
+
+/** 福利打卡本期新卡尚未被防御卡全能数据库收录时的提示。 */
+private const val NewCardNotCollectedTip = "暂未收录该新卡数据，请等待后续更新。"
 
 /**
  * 仪表盘卡片的通用详情弹层。
@@ -448,6 +461,8 @@ private fun DashboardDetailContent(
                     DashboardTimesLayout.Grid -> DashboardTimeGrid(sheet.times)
                     // 标准卡：一行一张，标题在上、摘要在下（双爆的全天/限时列表）。
                     DashboardTimesLayout.Full -> DashboardTimeList(sheet.times)
+                    // 概览卡整行：内部仍是概览卡的标签 + 数值布局，只是每张占满一行。
+                    DashboardTimesLayout.Stacked -> DashboardTimeColumn(sheet.times)
                 }
             }
         }
@@ -476,6 +491,17 @@ private fun DashboardDetailContent(
                     tips = tips,
                     outerPadding = PaddingValues(bottom = SheetCardBottomPadding),
                 )
+            }
+        }
+
+        // 福利打卡的本期新卡：形态大图墙（跟随设置里的静态 / 动态偏好）与入口卡。
+        // 目录还没收录时入口卡只展示配置里的形态，点击为空，下方提示等待数据库更新。
+        val newCardForms = sheet.newCardForms
+        if (newCardForms.isNotEmpty()) {
+            item(key = "new-card-title") { LineSectionTitle(text = "本期新卡") }
+            item(key = "new-card-images") { DashboardNewCardImages(newCardForms) }
+            item(key = "new-card-entry") {
+                DashboardNewCardEntry(forms = newCardForms, onOpenCard = onOpenCard)
             }
         }
 
@@ -809,6 +835,22 @@ internal fun DashboardTimeCard(line: DashboardTimeLine, modifier: Modifier = Mod
 }
 
 /**
+ * 每行一张的概览时间卡（福利打卡用）：内部沿用 [DashboardTimeCard] 的
+ * 「body2 标签 + title3 加粗数值」，只让每张卡占满整行，给到秒的日期留足宽度。
+ */
+@Composable
+private fun DashboardTimeColumn(times: List<DashboardTimeLine>) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = SheetCardBottomPadding),
+        verticalArrangement = Arrangement.spacedBy(SheetGridGap),
+    ) {
+        times.forEach { line -> DashboardTimeCard(line = line, modifier = Modifier.fillMaxWidth()) }
+    }
+}
+
+/**
  * 每行一张的「标题 + 摘要」时间卡（双爆的时段列表用）：
  * 标题是「全天双爆 / 限时双爆」，摘要是整段的「开始日期 至 结束日期，共 XX 天」。
  *
@@ -910,6 +952,88 @@ private fun DashboardCardRow(
                     .padding(16.dp),
                 fontSize = MiuixTheme.textStyles.headline1.fontSize,
                 fontWeight = FontWeight.Medium,
+            )
+        }
+    }
+}
+
+/**
+ * 本期新卡的第一行：形态大图墙，静态 / 动态与画布尺寸跟随设置里的偏好。
+ *
+ * 配置包里的三个形态对应不转 / 一转 / 二转，直接复用防御卡详情页顶部的大图墙；
+ * 下方入口卡已经展示了名称，这里不再在大图底部重复写形态名。
+ * 弹层面板已自带左右留白，这里不再叠一层页面边距。
+ * 新卡必须第一时间看到内容，不等 App 数据包更新：大图直读游戏内素材（官方 CDN），
+ * 动态图本就走同一 CDN 的 SWF，加载失败时的静态回退也取游戏大图。
+ */
+@Composable
+private fun DashboardNewCardImages(forms: List<DashboardNewCardForm>) {
+    val settings = LocalAppSettings.current
+    val galleryForms = remember(forms) {
+        forms.mapIndexed { index, form ->
+            CardForm(
+                name = form.name,
+                image = form.image,
+                stage = when (index) {
+                    0 -> CardStage.Base
+                    1 -> CardStage.First
+                    else -> CardStage.Second
+                },
+            )
+        }
+    }
+    FormGallery(
+        forms = galleryForms,
+        animated = settings.cardFormImageMode == CardFormImageMode.Animated,
+        adaptiveCanvas = settings.cardFormCanvasMode == CardFormCanvasMode.Adaptive,
+        horizontalPadding = 0.dp,
+        showNames = false,
+        gameAssets = true,
+    )
+}
+
+/**
+ * 本期新卡的第二行：入口卡。
+ *
+ * 卡片以防御卡全能数据库（目录）为准：已收录就显示目录里的形态与名称，点击直接进
+ * 卡片数据详情页（详情还没迁移时与返场名单一样弹「开发中」提示）；还没收录就按
+ * 配置包里的形态拼一张临时卡展示，点击事件为空，下面补一张提示卡让用户等待更新。
+ * 右侧小图同样直读游戏内素材，不等数据包更新。
+ */
+@Composable
+private fun DashboardNewCardEntry(
+    forms: List<DashboardNewCardForm>,
+    onOpenCard: (Route.CardDetail) -> Unit,
+) {
+    val toaster = LocalToaster.current
+    val catalogCard = remember(forms) {
+        forms.firstNotNullOfOrNull { form -> CardCatalog.cardOf(form.image) }
+            ?: CardCatalog.cardNamed(forms.first().name)
+    }
+    val card = remember(catalogCard, forms) {
+        catalogCard ?: DefenseCard(
+            *forms.map { form -> CatalogCardForm(name = form.name, image = form.image) }.toTypedArray(),
+        )
+    }
+    val route = remember(catalogCard) { catalogCard?.detailRoute(fromCatalog = false) }
+    Column {
+        DefenseCardRow(
+            card = card,
+            modifier = Modifier.padding(bottom = SheetCardBottomPadding),
+            colors = CardDefaults.defaultColors(color = sheetCardColor()),
+            onClick = {
+                if (route != null) {
+                    onOpenCard(route)
+                } else if (catalogCard != null) {
+                    toaster.show(CardDetailComingSoonHint)
+                }
+            },
+            gameAssets = true,
+        )
+        if (catalogCard == null) {
+            TipsCard(
+                tips = NewCardNotCollectedTip,
+                outerPadding = PaddingValues(bottom = SheetCardBottomPadding),
             )
         }
     }

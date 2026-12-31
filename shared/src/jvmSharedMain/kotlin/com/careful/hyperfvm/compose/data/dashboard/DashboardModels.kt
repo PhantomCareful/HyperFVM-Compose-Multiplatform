@@ -143,8 +143,13 @@ data class DashboardTimeLine(
     val highlight: Boolean = false,
 )
 
-/** 弹层时间区的排布：两列概览卡（默认）或每行一张标准卡（双爆）。 */
-enum class DashboardTimesLayout { Grid, Full }
+/**
+ * 弹层时间区的排布：
+ * - [Grid]：两列概览卡（默认）；
+ * - [Full]：每行一张标准卡（双爆：标题在上、摘要在下）；
+ * - [Stacked]：每行一张概览卡（福利打卡：沿用概览卡的标签 + 数值内部布局，只占满整行）。
+ */
+enum class DashboardTimesLayout { Grid, Full, Stacked }
 
 /**
  * 弹层里的一行强化档位（结晶强化打折用）。
@@ -196,6 +201,19 @@ data class DashboardLink(val label: String, val url: String)
 data class DashboardSheetEntry(val label: String, val routeId: String)
 
 /**
+ * 弹层「本期新卡」（福利打卡）的一个形态：形态名 + 形态卡图 id。
+ *
+ * [image] 是形态小图 id（`x` + 十六进制，如 `x11123040`）；静态大图在界面层拼 `_big`，
+ * 图片都按同一 id 直读官方 CDN 游戏素材（数据包还没带的新卡也能第一时间看到），
+ * 动态形象由 `CardAnimations` 按同一 id 下载对应的 SWF。
+ */
+@Immutable
+data class DashboardNewCardForm(
+    val name: String,
+    val image: String,
+)
+
+/**
  * 卡片点击后弹出的详情。
  *
  * 各卡按需填字段：时间概览卡、卡片名单（SmallTitle + 防御卡 Card）、
@@ -218,6 +236,11 @@ data class DashboardSheet(
     val timesEntry: DashboardSheetEntry? = null,
     val sectionTitle: String? = null,
     val cards: List<String> = emptyList(),
+    /**
+     * 本期新卡的形态（不转 / 一转 / 二转，福利打卡用）：弹层据此铺形态大图墙与入口卡，
+     * 入口卡是否可点由防御卡全能数据库是否收录决定。
+     */
+    val newCardForms: List<DashboardNewCardForm> = emptyList(),
     /** 强化档位行（结晶强化打折）：每档一张卡，打折的档位换成强调色。 */
     val levels: List<DashboardLevelRow> = emptyList(),
     /** 本地卡片目录版本不够时的提示卡文案。 */
@@ -355,6 +378,7 @@ internal fun dashboardEntryWithSheet(
     timesEntry: DashboardSheetEntry? = null,
     sectionTitle: String? = null,
     cards: List<String> = emptyList(),
+    newCardForms: List<DashboardNewCardForm> = emptyList(),
     levels: List<DashboardLevelRow> = emptyList(),
     tips: String? = null,
     images: List<String> = emptyList(),
@@ -393,6 +417,7 @@ internal fun dashboardEntryWithSheet(
         timesEntry = timesEntry,
         sectionTitle = sectionTitle,
         cards = cards,
+        newCardForms = newCardForms,
         levels = levels,
         tips = tips,
         images = images,

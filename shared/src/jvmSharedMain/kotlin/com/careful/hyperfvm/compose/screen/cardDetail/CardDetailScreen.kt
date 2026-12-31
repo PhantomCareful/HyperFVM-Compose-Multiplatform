@@ -67,6 +67,7 @@ import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.component.card.strongAccentCardColors
 import com.careful.hyperfvm.compose.component.dialog.openUrl
 import com.careful.hyperfvm.compose.component.image.AnimatedCardImage
+import com.careful.hyperfvm.compose.component.image.GameCardImage
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.component.liquid.rememberCombinedBackdrop
 import com.careful.hyperfvm.compose.data.cardanim.CardAnimState
@@ -1337,12 +1338,19 @@ private fun CardBaseInfoTab(
  * [animated] 为 true 时大图展示动态形象（加载失败回退静态图）；数据导出沿用默认的静态图。
  * [adaptiveCanvas] 默认为 false（与设置里的默认「固定尺寸」一致），仅在启用动态形象且为 true 时
  * 画布宽度固定、高度按公共画布比例自适应；否则动态图仍限制在 200×175 的固定画布里。
+ * [horizontalPadding] 是左右边距：详情页用页面标准边距；放进自带左右留白的弹层面板时传 `0.dp`，
+ * 避免两层缩进叠加。[showNames] 为 false 时不显示大图下方的形态名（调用方已用别处展示名称）。
+ * [gameAssets] 为 true 时大图（及动态图的静态回退）直读官方 CDN 的游戏素材，不依赖 App 数据包，
+ * 用于「本期新卡」这类必须第一时间看到内容的场景。
  */
 @Composable
 internal fun FormGallery(
     forms: List<CardForm>,
     animated: Boolean = false,
     adaptiveCanvas: Boolean = false,
+    horizontalPadding: Dp = ContentSidePadding,
+    showNames: Boolean = true,
+    gameAssets: Boolean = false,
 ) {
     val rows = if (forms.size <= 3) listOf(forms) else forms.chunked(2)
     val nameMeasurer = rememberTextMeasurer()
@@ -1352,7 +1360,7 @@ internal fun FormGallery(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = ContentSidePadding)
+            .padding(horizontal = horizontalPadding)
             .padding(bottom = 12.dp),
     ) {
         val gap = 8.dp
@@ -1360,13 +1368,17 @@ internal fun FormGallery(
         val perRow = rows.maxOf { it.size }
         val itemWidth = minOf(BigImageMaxWidth, (maxWidth - gap * (perRow - 1)) / perRow)
         // 整组形态名共用一档字号：按最长的那张算，算出来比 20sp 小就全部一起缩。
-        val nameSize = remember(forms, itemWidth, density, nameBaseStyle) {
-            unifiedFormNameSize(
-                names = forms.map { it.name },
-                maxWidthPx = with(density) { itemWidth.toPx() }.roundToInt(),
-                baseStyle = nameBaseStyle,
-                measurer = nameMeasurer,
-            )
+        val nameSize = remember(forms, itemWidth, density, nameBaseStyle, showNames) {
+            if (showNames) {
+                unifiedFormNameSize(
+                    names = forms.map { it.name },
+                    maxWidthPx = with(density) { itemWidth.toPx() }.roundToInt(),
+                    baseStyle = nameBaseStyle,
+                    measurer = nameMeasurer,
+                )
+            } else {
+                FormNameMaxSize
+            }
         }
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -1379,8 +1391,10 @@ internal fun FormGallery(
                     itemWidth = itemWidth,
                     gap = gap,
                     nameSize = nameSize,
+                    showNames = showNames,
                     animated = animated,
                     adaptiveCanvas = adaptiveCanvas,
+                    gameAssets = gameAssets,
                 )
             }
         }
@@ -1400,8 +1414,10 @@ private fun FormRow(
     itemWidth: Dp,
     gap: Dp,
     nameSize: TextUnit,
+    showNames: Boolean,
     animated: Boolean,
     adaptiveCanvas: Boolean,
+    gameAssets: Boolean,
 ) {
     // 只有动态图 + 自适应画布时才按公共画布宽高比放开高度，其余情况一律 200×175 固定画布。
     val adaptive = animated && adaptiveCanvas
@@ -1425,7 +1441,9 @@ private fun FormRow(
                 imageHeight = imageHeight,
                 imageAspectRatio = aspectRatios[index],
                 nameSize = nameSize,
+                showNames = showNames,
                 animated = animated,
+                gameAssets = gameAssets,
             )
         }
     }
@@ -1492,6 +1510,7 @@ private fun unifiedFormNameSize(
  *
  * 动态图模式下画布高度取本行统一值 [imageHeight]，动图按自身公共画布宽高比 [imageAspectRatio]
  * 算出实际高度，靠下摆放在画布里，与同行的其他形态底边对齐。
+ * [gameAssets] 为 true 时大图与动态图的静态回退改走 [GameCardImage]（官方 CDN 游戏素材）。
  */
 @Composable
 private fun FormPoster(
@@ -1500,7 +1519,9 @@ private fun FormPoster(
     imageHeight: Dp,
     imageAspectRatio: Float,
     nameSize: TextUnit,
+    showNames: Boolean,
     animated: Boolean,
+    gameAssets: Boolean,
 ) {
     Column(
         modifier = Modifier.width(width),
@@ -1520,28 +1541,41 @@ private fun FormPoster(
                         .fillMaxWidth()
                         .aspectRatio(imageAspectRatio),
                     contentDescription = form.name,
+                    gameAssets = gameAssets,
                 )
             }
         } else {
-            PackImage(
-                id = form.bigImage,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(BigImageAspectRatio),
-                contentDescription = form.name,
-                contentScale = ContentScale.Fit,
+            val imageModifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(BigImageAspectRatio)
+            if (gameAssets) {
+                GameCardImage(
+                    id = form.bigImage,
+                    modifier = imageModifier,
+                    contentDescription = form.name,
+                    contentScale = ContentScale.Fit,
+                )
+            } else {
+                PackImage(
+                    id = form.bigImage,
+                    modifier = imageModifier,
+                    contentDescription = form.name,
+                    contentScale = ContentScale.Fit,
+                )
+            }
+        }
+        if (showNames) {
+            Text(
+                text = form.name,
+                modifier = Modifier.padding(top = 4.dp),
+                fontSize = nameSize,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                // 极端长名在 12sp 仍放不下时出省略号，而不是硬切掉。
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        Text(
-            text = form.name,
-            modifier = Modifier.padding(top = 4.dp),
-            fontSize = nameSize,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            // 极端长名在 12sp 仍放不下时出省略号，而不是硬切掉。
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

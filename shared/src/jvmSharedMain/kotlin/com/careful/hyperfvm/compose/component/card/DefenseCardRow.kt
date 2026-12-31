@@ -16,6 +16,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.careful.hyperfvm.compose.component.image.GameCardImage
 import com.careful.hyperfvm.compose.component.image.PackImage
 import com.careful.hyperfvm.compose.data.cardCatalog.DefenseCard
 import com.careful.hyperfvm.compose.ui.AppCard
@@ -41,6 +42,8 @@ private val CardActionSpacing = 8.dp
  * @param tags 可选的气泡标签（增幅名单里的形态限定 / 固定倍率），单独占整卡第二行、排在
  *   标题 / 形态名与右侧卡图之下；整卡宽度自动折行，宽屏时多枚标签并排在同一行；空表不占位。
  * @param onClick 点击动作；默认只为按压反馈保留空实现（只需展示的场景）。
+ * @param gameAssets 为 true 时右侧卡图直读官方 CDN 的游戏小图（[GameCardImage]），
+ *   不依赖 App 数据包（福利打卡本期新卡使用）。
  */
 @Composable
 internal fun DefenseCardRow(
@@ -49,6 +52,7 @@ internal fun DefenseCardRow(
     colors: CardColors = CardDefaults.defaultColors(),
     tags: List<String> = emptyList(),
     onClick: () -> Unit = {},
+    gameAssets: Boolean = false,
 ) {
     val alias = remember(card) { card.aliasText }
     AppCard(
@@ -83,11 +87,19 @@ internal fun DefenseCardRow(
             Spacer(modifier = Modifier.width(CardActionSpacing))
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 card.forms.forEach { form ->
-                    PackImage(
-                        id = form.image,
-                        modifier = Modifier.size(width = 40.dp, height = 50.dp),
-                        contentScale = ContentScale.Fit,
-                    )
+                    if (gameAssets) {
+                        GameCardImage(
+                            id = form.image,
+                            modifier = Modifier.size(width = 40.dp, height = 50.dp),
+                            contentScale = ContentScale.Fit,
+                        )
+                    } else {
+                        PackImage(
+                            id = form.image,
+                            modifier = Modifier.size(width = 40.dp, height = 50.dp),
+                            contentScale = ContentScale.Fit,
+                        )
+                    }
                 }
             }
         }

@@ -1,6 +1,5 @@
 package com.careful.hyperfvm.compose.data.dashboard
 
-import com.careful.hyperfvm.compose.data.cardCatalog.CardCatalogDataVersion
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -10,12 +9,13 @@ import java.time.LocalDate
  *
  * [GitUrl] 是一个 JSON 数组，每项形如
  * `{"name": "三岛", "startDate": "2026-01-30", "endDate": "2026-02-05"}`，
- * 带卡表的活动还会多一个 `cardList`（`|` 分隔），福利打卡多一个 `closeDate`，
- * 世界BOSS 多 `challengeDate` / `settlementDate`，营地任务多 `urlTask`。
- * 日氪不在这份报文里：时间与档位直接读官方配置包的 `rechargeActivity.xml`。
+ * 带卡表的活动还会多一个 `cardList`（`|` 分隔），世界BOSS 多 `challengeDate` /
+ * `settlementDate`，营地任务多 `urlTask`。
+ * 日氪与福利打卡不在这份报文里：日氪的时间与档位读包的 `rechargeActivity.xml`，
+ * 福利打卡的起止与关闭时间、本期新卡形态读包的 `birthdayActivity.xml`。
  *
  * 同一份字段现在既算卡片状态，也拼出点击卡片后的详情弹层：
- * 起止时间、活动关闭时间、返场卡片名单、底部按钮。
+ * 起止时间、返场卡片名单、底部按钮。
  */
 internal object DashboardGitSource {
 
@@ -27,9 +27,6 @@ internal object DashboardGitSource {
 
     /** 带卡表的活动统一用这个分组标题。 */
     private const val CardsSection = DashboardCardsSection
-
-    /** 福利打卡的新卡分组标题。 */
-    private const val NewCardSection = "本期新卡"
 
     fun fetch(backup: DashboardBackup): Map<DashboardCardId, DashboardEntry> {
         // 优先走网络；连不上时 backup 会回退到上一次成功拿到的报文，重新解析一遍。
@@ -60,7 +57,6 @@ internal object DashboardGitSource {
                 item = item,
                 images = listOf("tiramisu_image_1"),
             )
-            "福利打卡" -> DashboardCardId.BirthdayActivity to birthdayActivity(item)
             "助人为乐" -> DashboardCardId.CrossServerTeamUp to generic(DashboardCardId.CrossServerTeamUp, item)
             "营地任务" -> DashboardCardId.CampTask to campTask(item)
             "世界BOSS" -> DashboardCardId.WorldBoss to worldBoss(item)
@@ -71,8 +67,8 @@ internal object DashboardGitSource {
     /**
      * 通用活动：助人为乐。
      *
-     * 结束当天过了 10 点就当活动结束；日氪和世界BOSS 不适用这条规则，
-     * 所以这两张卡各自单独实现。
+     * 结束当天过了 10 点就当活动结束；世界BOSS 不适用这条规则，
+     * 所以那张卡单独实现。
      */
     private fun generic(
         id: DashboardCardId,
@@ -185,47 +181,6 @@ internal object DashboardGitSource {
         )
     }
 
-    /**
-     * 福利打卡：活动结束后还有一段「领奖期」，一直到页面关闭为止，
-     * 所以它的结束判断看 `closeDate` 而不是 `endDate`。
-     *
-     * 本期新卡要核对本地卡片目录的版本：版本够就展示卡 Card，不够就换成
-     * 提示卡。
-     */
-    private fun birthdayActivity(item: JSONObject): DashboardEntry {
-        val (today, start, end) = range(item)
-        val close = parseDate(item, "closeDate")
-        val length = DashboardDates.daysBetween(start, end)
-        val status = when {
-            today.isBefore(start) -> "即将开始"
-            today.isAfter(end) && today.isBefore(close) -> "领奖期"
-            // 结束当天 10 点后进入领奖期；这条要排在关闭判断前面，
-            // 否则 closeDate 与 endDate 同一天时会被当成已关闭。
-            today == end && DashboardDates.hour() >= 10 -> "领奖期"
-            // 关闭当天也算作结束，避免落进进度分支算出一个超过总天数的比值（如「16/15」）。
-            !today.isBefore(close) -> DashboardStatus.None
-            else -> "${DashboardDates.daysBetween(start, today)}/$length"
-        }
-        val times = timesOf(start, end) + DashboardTimeLine("活动关闭", close.toString())
-        val newCard = item.optString("newCardName").trim()
-        val requiredText = item.optString("requiredDatabaseVersion").trim()
-        // 云端版本号可能非数字；解析失败按 0 处理（0 不会触发版本不足提示）。
-        val required = requiredText.toIntOrNull() ?: 0
-        val satisfied = (CardCatalogDataVersion.toIntOrNull() ?: 0) >= required
-        return dashboardEntryWithSheet(
-            id = DashboardCardId.BirthdayActivity,
-            status = status,
-            times = times,
-            sectionTitle = if (newCard.isNotEmpty() && satisfied) NewCardSection else null,
-            cards = if (newCard.isNotEmpty() && satisfied) listOf(newCard) else emptyList(),
-            tips = if (newCard.isNotEmpty() && !satisfied) {
-                "$newCard\n\n当前数据库尚未包含此卡片\n请更新数据库版本到$requiredText"
-            } else {
-                null
-            },
-        )
-    }
-
     /** 读出今天与活动起止日期；字段缺失或格式不对时抛异常，由 [fetch] 跳过这张卡。 */
     private fun range(item: JSONObject): Triple<LocalDate, LocalDate, LocalDate> = Triple(
         DashboardDates.today(),
@@ -251,9 +206,7 @@ internal object DashboardGitSource {
     private fun networkError(): Map<DashboardCardId, DashboardEntry> = listOf(
         DashboardCardId.CrossServerTeamUp,
         DashboardCardId.ThreeIslands,
-        // 美食大赛读游戏配置，Git 源失败不影响它。
         DashboardCardId.CampTask,
-        DashboardCardId.BirthdayActivity,
         // 网络失败时世界BOSS 也保留并给出同样的提示：卡片显隐已经交给用户自己控制。
         DashboardCardId.WorldBoss,
     ).associateWith { DashboardEntry(NetworkError) }

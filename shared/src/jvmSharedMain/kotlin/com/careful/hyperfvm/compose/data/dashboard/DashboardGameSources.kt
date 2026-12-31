@@ -1,6 +1,8 @@
 package com.careful.hyperfvm.compose.data.dashboard
 
 import com.careful.hyperfvm.compose.data.rechargeActivity.HappyHolidayExchangeTab
+import org.w3c.dom.Document
+import org.w3c.dom.Element
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -13,7 +15,7 @@ import java.time.format.DateTimeFormatter
  * 双爆时段、活动起止时间、抢红包与甜蜜岛的开放场次。
  *
  * 报文统一来自官方配置包 `config.data`（`activity.xml` / `newtask.xml` /
- * `NewActivityConfigXml.xml` / `new_year.xml` / `sweetisland.xml`），由
+ * `NewActivityConfigXml.xml` / `new_year.xml` / `sweetisland.xml` / `birthdayActivity.xml`），由
  * `ConfigPackageRepository` 一次下载，与内容直达各页共用；缺条目时返回空 Map，
  * 由 [DashboardRepository] 决定是否整体判失败。
  */
@@ -183,6 +185,97 @@ internal object DashboardGameSources {
             emptyMap()
         }
     }
+
+    /** 福利打卡 `<element startTm endTm awardTm>` 的三个时间属性。 */
+    private const val BirthdayStartAttr = "startTm"
+    private const val BirthdayEndAttr = "endTm"
+    private const val BirthdayAwardAttr = "awardTm"
+
+    /** 福利打卡弹层的三个时间卡：秒级时间戳按北京时间显示到秒。 */
+    private val BirthdayTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+
+    /**
+     * 福利打卡：活动起止与关闭时间、本期新卡形态都直接读配置包的 `birthdayActivity.xml`，
+     * 不依赖 Git 报文。
+     *
+     * `<element startTm endTm awardTm>` 是秒级时间戳：开始到结束是活动期，结束到关闭是领奖期，
+     * 关闭后写「暂无」。三个时间按北京时间显示到秒，弹层里每行一张概览卡。
+     * `<animations>` 下的 `<animation id name swfName>` 按 id 升序对应不转 / 一转 / 二转，
+     * `swfName`（`0x…`，十六进制字母常大写）统一成小写的静态卡图 id（`x…`）随弹层带走，
+     * 弹层直接铺形态静态 / 动态大图。
+     */
+    fun birthdayActivity(body: String?): Map<DashboardCardId, DashboardEntry> {
+        if (body == null) return emptyMap()
+        return try {
+            val document = XmlDom.parse(body) ?: return emptyMap()
+            val period = XmlDom.elements(document, "element").firstOrNull { element ->
+                XmlDom.attr(element, BirthdayStartAttr) != null &&
+                    XmlDom.attr(element, BirthdayEndAttr) != null &&
+                    XmlDom.attr(element, BirthdayAwardAttr) != null
+            } ?: return emptyMap()
+            val start = XmlDom.attr(period, BirthdayStartAttr)?.trim()?.toLongOrNull() ?: return emptyMap()
+            val end = XmlDom.attr(period, BirthdayEndAttr)?.trim()?.toLongOrNull() ?: return emptyMap()
+            val award = XmlDom.attr(period, BirthdayAwardAttr)?.trim()?.toLongOrNull() ?: return emptyMap()
+            if (start <= 0L || end < start) return emptyMap()
+            val entry = dashboardEntryWithSheet(
+                id = DashboardCardId.BirthdayActivity,
+                status = birthdayStatus(start, end, award),
+                times = listOf(
+                    DashboardTimeLine("开始时间", birthdayDateTime(start)),
+                    DashboardTimeLine("结束时间", birthdayDateTime(end)),
+                    DashboardTimeLine("活动关闭", birthdayDateTime(award)),
+                ),
+                timesLayout = DashboardTimesLayout.Stacked,
+                newCardForms = parseBirthdayForms(document),
+            )
+            mapOf(DashboardCardId.BirthdayActivity to entry)
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    /** 福利打卡状态：按秒级时间戳判断，结束到关闭之间是领奖期。 */
+    private fun birthdayStatus(start: Long, end: Long, award: Long): String {
+        val now = Instant.now().epochSecond
+        return when {
+            now < start -> "即将开始"
+            now < end -> {
+                val startDate = beijingDate(start)
+                val endDate = beijingDate(end)
+                val today = LocalDate.now(BeiJing)
+                val length = DashboardDates.daysBetween(startDate, endDate)
+                "${DashboardDates.daysBetween(startDate, today).coerceAtMost(length)}/$length"
+            }
+            now < award -> "领奖期"
+            else -> DashboardStatus.None
+        }
+    }
+
+    /**
+     * 本期新卡的形态：`<animations>` 下的 `<animation id name swfName>` 按 id 升序，
+     * 统一成小写的卡图 id（`0x1112304E` → `x1112304e`）：
+     * SWF 名里的十六进制字母常是大写，而静态图路径（数据包与官方 CDN）都要求小写；
+     * 动态形象由 `CardAnimations` 自己按需转回大写。
+     */
+    private fun parseBirthdayForms(document: Document): List<DashboardNewCardForm> {
+        val animations = XmlDom.elements(document, "animations").flatMap { container ->
+            val nodes = container.getElementsByTagName("animation")
+            (0 until nodes.length).mapNotNull { index -> nodes.item(index) as? Element }
+        }
+        return animations.mapNotNull { tag ->
+            val id = XmlDom.attr(tag, "id")?.trim()?.toIntOrNull() ?: return@mapNotNull null
+            val name = XmlDom.attr(tag, "name")?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val image = XmlDom.itemIdOf(XmlDom.attr(tag, "swfName"))?.lowercase() ?: return@mapNotNull null
+            Triple(id, name, image)
+        }
+            .distinctBy { it.first }
+            .sortedBy { it.first }
+            .map { (_, name, image) -> DashboardNewCardForm(name = name, image = image) }
+    }
+
+    /** 秒级时间戳 → 北京时间的 `yyyy-MM-dd HH:mm:ss`。 */
+    private fun birthdayDateTime(epochSeconds: Long): String =
+        beijingDateTime(epochSeconds).format(BirthdayTimeFormatter)
 
     /**
      * 欢乐假期的入口与奖励都写在 `NewActivityConfigXml.xml` 里：
