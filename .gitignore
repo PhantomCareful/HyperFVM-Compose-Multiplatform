@@ -33,6 +33,7 @@ local.properties
 !/tool/build_data_pack.py
 !/tool/scan_merged_servers.py
 !/tool/merged_servers_table.json
+!/tool/card_desc_fix
 !/tool/_odds_export
 !/tool/card_desc.xml
 !/tool/active_egg.xml

@@ -35,8 +35,10 @@ import kotlinx.coroutines.yield
  *
  * 礼包（描述首行提到「获得 / 开出」并以冒号结尾，如「打开有几率获得以下道具之一：」
  * 「随机开出以下物品之一:」）在解析时拆成 [ItemBag]，子项按名字反查道具表拿到图片 id，
- * 界面就能按「图标 + 名字 + 数量」逐行展示；行首的「0星」这类星级标记只在反查道具时剥掉，
- * 展示时保留原文。
+ * 界面就能按「图标 + 名字 + 数量」逐行展示；行首的「0星」或括号里「（12星，30天，绑定）」
+ * 这类星级标记只在反查道具时剥掉，展示名保留原文，另存进 [BagEntry.starLevel] 给礼包小卡叠星级角标；
+ * 道具规范名本身就带「N星」前缀的功能道具（如「9星卡片随机大宝箱」「10星卡包<火山岛>」）不算标注，
+ * 不会叠星级角标。
  * 子项默认一行一个，少数礼包把整串子项写在同一行、用顿号隔开（如「雅典娜守护宝藏A」），
  * 早先 VIP1~12 的升级礼包就是这种一行顿号的写法。
  *
@@ -46,6 +48,10 @@ import kotlinx.coroutines.yield
  *
  * card_desc 的描述偶尔和实际发放对不上（「礼券550」实为「礼券(500D)」+「礼券(50D)」），
  * 这时用发放端的 `market_goods.xml` 做定点修正，见 [MarketGoods] 与 [repairBag]。
+ *
+ * 礼包清单里写错道具名字（「9周年幸运扇」实为「9周年幸运草扇」、「青涩柿子」实为「青涩柿柿」）
+ * 时按名字反查不到图标，这时查 Gitee 仓库维护的 `card_desc_fix` 纠正表兜底（见 [CardDescFix]），
+ * 展示名也一并换成表里的正确名字；纠正表内容变了，解析缓存靠来源标记自动作废重建。
  *
  * 整表解析只在一处发生，预热与首次查询共用一把锁：整次解析跑在低优先级的单线程调度器上
  * （见 [IndexParse]），不跟界面抢 CPU；启动预热还会先延迟 2 s，避开首帧。
@@ -92,9 +98,16 @@ object ItemQueryRepository {
     /**
      * 礼包行首的星级标记，如「0星四叶草」「2星四叶草」里的「0星」「2星」；
      * 星级不止 0 星，任意数字都可能出现。它只是礼包内的星级、不是道具名的一部分，
-     * 反查道具时剥掉，展示时仍保留原文。
+     * 反查道具时剥掉，展示时仍保留原文（道具规范名本身就以「N星」开头的如
+     * 「9星卡片随机大宝箱」除外，见 [bagStarLevel]）。
      */
     private val StarPrefixRegex = Regex("^\\d+星")
+
+    /**
+     * 名字括号里标注的星级，如「章鱼烧（12星，30天，绑定）」「三线酒架(4星)」；
+     * 反查道具时随末尾括号一起剥掉，展示名保留原文，星级由 [bagStarLevel] 另存。
+     */
+    private val BracketStarRegex = Regex("[（(]\\s*(\\d+)\\s*星")
 
     /** 末尾半截的左括号：数据里有「8周年蛋糕（30天，不绑」这种漏写右括号的写法。 */
     private val UnclosedQualifierRegex = Regex("[（(][^（）()]*$")
@@ -206,25 +219,28 @@ object ItemQueryRepository {
      * 无论预热还是用户点了查询，都不会和转场动画、列表滚动抢 CPU。
      */
     private suspend fun load(env: AppEnv): List<ItemEntry> = withContext(Dispatchers.IO) {
+        // 纠正表参与来源标记：表里改了一条，礼包解析结果就要跟着重建。
+        val fix = CardDescFix.load(env)
         // 先算来源标记：包没换时只是读一下内存里的包状态，不碰 5 MB 的 XML。
-        val stamp = GameConfigSource.stamp(env, CardDescFileName)
+        val stamp = sourceStamp(env, fix)
         entries?.let { if (loadedStamp == stamp) return@withContext it }
         // 解析期间配置包可能被换掉（刷新完成）或缓存被清理：这份结果作废、不写回，
         // 释放锁后按新的来源重新加载；否则会把旧包的表当成当前包留在内存与磁盘缓存里。
         var loaded: List<ItemEntry>? = null
         while (loaded == null) {
             loaded = mutex.withLock {
-                val currentStamp = GameConfigSource.stamp(env, CardDescFileName)
+                val currentStamp = sourceStamp(env, fix)
                 entries?.let { if (loadedStamp == currentStamp) return@withLock it }
                 val source = GameConfigSource.read(env, CardDescFileName)
                     ?: error("没有找到 card_desc.xml，请检查网络后重试")
                 val epoch = cacheEpoch
+                val cacheStamp = withFix(source.stamp, fix)
                 // 来源没换：上次编好的索引直接读回，跳过整次 XML 解析。
-                val cached = ItemQueryCache.read(env, source.stamp)
+                val cached = ItemQueryCache.read(env, cacheStamp)
                 if (cached != null) {
                     if (epoch == cacheEpoch && GameConfigSource.stamp(env, CardDescFileName) == source.stamp) {
                         entries = cached
-                        loadedStamp = source.stamp
+                        loadedStamp = cacheStamp
                         return@withLock cached
                     }
                     return@withLock null
@@ -240,13 +256,13 @@ object ItemQueryRepository {
                 )
                 try {
                     val parsed = IndexParse.run {
-                        parse(source.body, market?.body) { build.progress(it) }
+                        parse(source.body, market?.body, fix.aliases) { build.progress(it) }
                     }
                     // 解析期间配置包被换掉（刷新完成）或被 clear：这份结果作废，也不写回缓存。
                     if (epoch == cacheEpoch && GameConfigSource.stamp(env, CardDescFileName) == source.stamp) {
                         entries = parsed
-                        loadedStamp = source.stamp
-                        ItemQueryCache.write(env, source.stamp, parsed)
+                        loadedStamp = cacheStamp
+                        ItemQueryCache.write(env, cacheStamp, parsed)
                         return@withLock parsed
                     }
                     return@withLock null
@@ -258,6 +274,13 @@ object ItemQueryRepository {
         // 循环只在拿到非空结果时退出。
         checkNotNull(loaded)
     }
+
+    /** 当前配置包来源 + 纠正表指纹，合起来的标记用来比对内存与磁盘缓存。 */
+    private suspend fun sourceStamp(env: AppEnv, fix: CardDescFix.Table): String? =
+        GameConfigSource.stamp(env, CardDescFileName)?.let { withFix(it, fix) }
+
+    /** 把纠正表指纹拼到配置包来源后面：任一变化都让磁盘缓存对不上、触发重建。 */
+    private fun withFix(base: String, fix: CardDescFix.Table): String = "$base|fix:${fix.stamp}"
 
     /** 只按道具名称检索，忽略大小写；空白关键词返回空列表。 */
     fun search(all: List<ItemEntry>, keyword: String): List<ItemEntry> {
@@ -360,6 +383,9 @@ object ItemQueryRepository {
      * [marketXml] 是 `market_goods.xml` 的正文，给礼包内容做定点修正（见 [repairBag]）；
      * 包里没有这份配置时传 null，礼包只按描述拆。
      *
+     * [fixes] 是 `card_desc_fix` 纠正表（「描述里的写法 → 道具表里的正确名字」）：
+     * 正确名字能在道具表里找到的条目会挂成别名进名称索引，礼包里写错的名字也能反查到道具。
+     *
      * [onProgress] 按实际扫描位置分三段报进度（0..1）：标签扫描 → 礼包内容表
      * [MarketGoods.parse]（12 MB，单独占一段）→ 礼包反查。有 market 时前两段合计到
      * [MarketStageEnd]，按两份正文的字符数分配占比；没有 market 时标签扫描占
@@ -368,6 +394,7 @@ object ItemQueryRepository {
     private suspend fun parse(
         xml: String,
         marketXml: String? = null,
+        fixes: Map<String, String> = emptyMap(),
         onProgress: (Float) -> Unit = {},
     ): List<ItemEntry> {
         val result = ArrayList<ItemEntry>(EstimateCount)
@@ -409,6 +436,13 @@ object ItemQueryRepository {
         // 礼包子项要按名字反查图片 id，先建一份名称索引（同名条目取先出现的那个）。
         val byName = HashMap<String, ItemEntry>(result.size)
         for (entry in result) byName.putIfAbsent(entry.name, entry)
+        // card_desc_fix 纠正表挂成别名：描述里的错误写法直接指到正确条目；
+        // 正确名字在道具表里找不到的条目（表里写错、道具还没上线）直接忽略，
+        // 错误名本身已经是某个道具名时 putIfAbsent 保留原名、不覆盖。
+        for ((wrong, right) in fixes) {
+            val target = byName[right] ?: continue
+            byName.putIfAbsent(wrong, target)
+        }
         onProgress(cardEnd)
         // 发放端的礼包内容：按 id 索引，只给描述里认不出的子项做修正。
         val marketBags = if (marketXml != null) {
@@ -644,16 +678,36 @@ object ItemQueryRepository {
     private fun parseBagEntries(line: String, itemsByName: Map<String, ItemEntry>): List<BagEntry> =
         splitBagLine(line, itemsByName).map { parseBagEntry(it, itemsByName) }
 
-    /** 拆一行候选道具：展示名、数量 `xN`、对应道具 id。 */
+    /** 拆一行候选道具：展示名、数量 `xN`、对应道具 id 与星级。 */
     private fun parseBagEntry(line: String, itemsByName: Map<String, ItemEntry>): BagEntry {
         val quantity = BagQuantityRegex.matchEntire(line)
         val rawName = quantity?.groupValues?.get(1)?.trim() ?: line
         val item = resolveBagItem(rawName, itemsByName)
         return BagEntry(
-            name = bagDisplayName(rawName),
+            name = bagDisplayName(rawName, itemsByName),
             quantity = quantity?.groupValues?.get(2),
             itemId = item?.id,
+            starLevel = bagStarLevel(rawName, item),
         )
+    }
+
+    /**
+     * 礼包行标注的星级：行首「0星四叶草」或括号里「章鱼烧（12星，30天，绑定）」。
+     * 没标返回 null（界面不叠角标）；「0星」照实返回 0（界面叠数据包的 0 星图）；
+     * 超过 16 星原样返回，界面按数据包星级图（0~16）统一不叠。
+     *
+     * 行首的「N星」如果同时也是反查到的道具规范名自带的文字（如「9星卡片随机大宝箱」），
+     * 说明那是道具名的一部分而不是礼包标注的星级，忽略它（仍可认括号里的标注）。
+     */
+    private fun bagStarLevel(rawName: String, item: ItemEntry?): Int? {
+        val prefix = StarPrefixRegex.find(rawName)?.value
+        val prefixIsItemName = prefix != null && item?.name?.startsWith(prefix) == true
+        val digits = if (prefix != null && !prefixIsItemName) {
+            prefix.dropLast(1)
+        } else {
+            BracketStarRegex.find(rawName)?.groupValues?.get(1) ?: return null
+        }
+        return digits.toIntOrNull()
     }
 
     /**
@@ -661,11 +715,25 @@ object ItemQueryRepository {
      *
      * 行首的星级前缀（`0星` / `2星` …）原样留着——它标的是这份礼包里开出的星级，
      * 反查道具时已在 [nextBagName] 里剥掉，展示时不能丢。
+     *
+     * 靠 `card_desc_fix` 别名才认出来的道具，把错误写法换成道具表里的正确名字
+     * （「9周年幸运扇（0级，30天，不绑）」→「9周年幸运草扇（0级，30天，不绑）」），
+     * 星级前缀、括号里的期限这些装饰原样保留。
      */
-    private fun bagDisplayName(rawName: String): String {
+    private fun bagDisplayName(rawName: String, itemsByName: Map<String, ItemEntry>): String {
         var name = rawName.replace(UnclosedQualifierRegex, "").trim()
         name = name.replace(TrailingBracketRegex, "").trim()
-        return name.ifEmpty { rawName }
+        if (name.isEmpty()) return rawName
+        var current = name
+        repeat(MaxResolveSteps) {
+            val item = itemsByName[current]
+            if (item != null) {
+                // 直接按原名查到的，当前这一段就是正确名字；名字对不上说明命中了纠正表别名。
+                return if (item.name != current && current in name) name.replaceFirst(current, item.name) else name
+            }
+            current = nextBagName(current) ?: return name
+        }
+        return name
     }
 
     /**

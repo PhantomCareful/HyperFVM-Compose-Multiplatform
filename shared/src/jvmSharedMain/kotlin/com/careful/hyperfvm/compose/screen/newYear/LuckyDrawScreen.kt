@@ -49,6 +49,7 @@ import com.careful.hyperfvm.compose.data.newYear.luckyRulesText
 import com.careful.hyperfvm.compose.data.newYear.luxuryRulesText
 import com.careful.hyperfvm.compose.data.newYear.tipsText
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
+import com.careful.hyperfvm.compose.data.rechargeActivity.starBadgeLevel
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.screen.ScreenScaffold
@@ -361,7 +362,7 @@ private fun LuckyDrawPage(
                                     RechargeRewardCard(
                                         item = item,
                                         displayName = itemDisplayName(item, itemsById, config.itemNames),
-                                        starLevel = item.level,
+                                        starLevel = item.starBadgeLevel,
                                         emphasized = true,
                                         onClick = { onItemClick(item) },
                                         modifier = Modifier.width(RewardCardNaturalWidth),
@@ -384,7 +385,7 @@ private fun LuckyDrawPage(
                         RechargeRewardCard(
                             item = item,
                             displayName = itemDisplayName(item, itemsById, config.itemNames),
-                            starLevel = item.level,
+                            starLevel = item.starBadgeLevel,
                             emphasized = true,
                             onClick = { onItemClick(item) },
                         )

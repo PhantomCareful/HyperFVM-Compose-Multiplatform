@@ -37,6 +37,7 @@ import com.careful.hyperfvm.compose.data.foodContest.FoodContestConfig
 import com.careful.hyperfvm.compose.data.foodContest.FoodContestLevel
 import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
+import com.careful.hyperfvm.compose.data.rechargeActivity.starBadgeLevel
 import com.careful.hyperfvm.compose.screen.holidayDeals.RechargeRewardCard
 import com.careful.hyperfvm.compose.screen.holidayDeals.RewardCardAspectRatio
 import com.careful.hyperfvm.compose.screen.holidayDeals.RewardCardNaturalWidth
@@ -399,7 +400,7 @@ private fun AwardCell(
     RechargeRewardCard(
         item = item,
         displayName = displayNameOf(item, itemsById),
-        starLevel = item.level,
+        starLevel = item.starBadgeLevel,
         onClick = { onItemClick(item) },
         modifier = modifier,
         // 奖励表只做数据陈列：用常规卡样式，不按绑定与否换红底。

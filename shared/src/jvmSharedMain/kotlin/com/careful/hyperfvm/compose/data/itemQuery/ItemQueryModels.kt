@@ -44,10 +44,14 @@ data class ItemBag(
  * [name] 是展示用的名字：保留原文的星数前缀（如 `0星`），只去掉漏写右括号的半截说明
  * 与末尾方括号备注，名字自带的 `(30天)` 这类后缀保留；
  * [quantity] 是 `xN` 里的 N，货币行（如 `10点券`）与无数量的行都是 null；
- * [itemId] 能在道具表里按名字找到时有值，用来出图。
+ * [itemId] 能在道具表里按名字找到时有值，用来出图；
+ * [starLevel] 是礼包里明确标注的星级（行首「0星」或括号里「（12星，30天，绑定）」的 N），
+ * 名字本身以「N星」开头的道具（如「9星卡片随机大宝箱」）不算标注；
+ * 0 星照实记 0；没标星级的行是 null，界面不叠角标。
  */
 data class BagEntry(
     val name: String,
     val quantity: String?,
     val itemId: String?,
+    val starLevel: Int? = null,
 )

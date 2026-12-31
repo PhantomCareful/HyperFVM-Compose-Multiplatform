@@ -14,8 +14,9 @@ import java.io.File
  * 把 [ItemEntry] 列表按顺序写成二进制，下次启动直接读回，省掉整次解析。
  *
  * 有效性靠文件头里的两项：格式版本、来源标记（`card_desc.xml` 来自 config.data 的包时间，
- * 见 GameConfigSource）。任何一项对不上、文件被截断、缓存目录被系统清掉，
- * 都当作「没有缓存」，由调用方回退到解析并重写；读取失败一律不外抛，用户最多多等一次解析。
+ * 后面拼上 `card_desc_fix` 纠正表指纹，见 ItemQueryRepository）。任何一项对不上、
+ * 文件被截断、缓存目录被系统清掉，都当作「没有缓存」，由调用方回退到解析并重写；
+ * 读取失败一律不外抛，用户最多多等一次解析。
  *
  * 写入走「临时文件 + 改名」：解析完才落盘，写一半被杀掉不会留下半个索引。
  */
@@ -31,8 +32,12 @@ internal object ItemQueryCache {
      * 5：数据源改为 config.data 包优先，文件头改记来源标记。
      * 6：礼包行去掉 isWeapon（取图策略统一到 CatalogRepository）。
      * 7：礼包补充单行顿号清单与单件礼包的拆法，并用 market_goods.xml 修正描述里认不出的条目。
+     * 8：接入 card_desc_fix 纠正表，来源标记带上表内容指纹；错别字道具按纠正表反查并改名。
+     * 9：礼包行记录星级（BagEntry.starLevel），括号里「（12星，…）」的写法也认。
+     * 10：礼包行星级改为可空（没标为 null、显式「0星」记 0），角标改用数据包 star_image_0..16。
+     * 11：行首「N星」若是道具规范名自带的文字（如「9星卡片随机大宝箱」），不再误当成礼包标注的星级。
      */
-    private const val FormatVersion = 7
+    private const val FormatVersion = 11
 
     /** 条数上限：文件损坏时不能按一个巨大的数字去预分配。 */
     private const val MaxEntries = 200_000
@@ -42,6 +47,9 @@ internal object ItemQueryCache {
 
     /** 单个礼包的候选行上限，同 [MaxEntries] 的作用。 */
     private const val MaxBagEntries = 5_000
+
+    /** 礼包行没标星级时写盘的占位值（星级本身非负）。 */
+    private const val NoStarLevel = -1
 
     private const val BufferSize = 64 * 1024
 
@@ -55,8 +63,8 @@ internal object ItemQueryCache {
     /**
      * 读回上次的解析结果；没有缓存、文件头不符或内容坏了都返回 null。
      *
-     * [stamp] 是当前 `card_desc.xml` 的来源标记（见 GameConfigSource），
-     * 与文件头里记录的完全一致才认为缓存仍然对应当前这份 XML。
+     * [stamp] 是当前来源标记（`card_desc.xml` 的包时间 + `card_desc_fix` 纠正表指纹，
+     * 见 ItemQueryRepository），与文件头里记录的完全一致才认为缓存仍然对应当前这份数据。
      */
     fun read(env: AppEnv, stamp: String): List<ItemEntry>? {
         val target = file(env)
@@ -116,6 +124,7 @@ internal object ItemQueryCache {
                 output.writeString(row.name)
                 output.writeNullableString(row.quantity)
                 output.writeNullableString(row.itemId)
+                output.writeInt(row.starLevel ?: NoStarLevel)
             }
         }
     }
@@ -138,6 +147,7 @@ internal object ItemQueryCache {
                     name = input.readString(),
                     quantity = input.readNullableString(),
                     itemId = input.readNullableString(),
+                    starLevel = input.readInt().takeIf { it != NoStarLevel },
                 )
             }
             ItemBag(header = header, note = note, entries = rows)

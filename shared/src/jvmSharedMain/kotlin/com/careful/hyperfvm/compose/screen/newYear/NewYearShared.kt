@@ -33,6 +33,7 @@ import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
 import com.careful.hyperfvm.compose.data.newYear.PopularityRewards
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeTier
+import com.careful.hyperfvm.compose.data.rechargeActivity.starBadgeLevel
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.screen.ThemeStyleFadeMillis
@@ -155,7 +156,7 @@ internal fun NewYearSectionBlock(
                         RechargeRewardCard(
                             item = item,
                             displayName = itemDisplayName(item, itemsById, emptyMap()),
-                            starLevel = item.level,
+                            starLevel = item.starBadgeLevel,
                             emphasized = emphasized,
                             sheetBackground = sheetBackground,
                             onClick = { onItemClick(item) },
@@ -181,7 +182,7 @@ internal fun NewYearSectionBlock(
                         RechargeRewardCard(
                             item = item,
                             displayName = itemDisplayName(item, itemsById, emptyMap()),
-                            starLevel = item.level,
+                            starLevel = item.starBadgeLevel,
                             emphasized = emphasized,
                             sheetBackground = sheetBackground,
                             onClick = { onItemClick(item) },

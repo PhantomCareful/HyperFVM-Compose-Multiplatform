@@ -44,6 +44,7 @@ import com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository
 import com.careful.hyperfvm.compose.data.meishi.MeishiAccount
 import com.careful.hyperfvm.compose.data.meishi.MeishiAccounts
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
+import com.careful.hyperfvm.compose.data.rechargeActivity.starBadgeLevel
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
@@ -352,7 +353,7 @@ private fun MeishiGiftSection(
                 RechargeRewardCard(
                     item = item,
                     displayName = itemDisplayName(item, itemsById, emptyMap()),
-                    starLevel = item.level,
+                    starLevel = item.starBadgeLevel,
                     emphasized = false,
                     onClick = { onItemClick(item) },
                     modifier = Modifier.width(RewardCardNaturalWidth),
@@ -376,7 +377,7 @@ private fun MeishiGiftSection(
                             RechargeRewardCard(
                                 item = item,
                                 displayName = itemDisplayName(item, itemsById, emptyMap()),
-                                starLevel = item.level,
+                                starLevel = item.starBadgeLevel,
                                 emphasized = false,
                                 onClick = { onItemClick(item) },
                             )

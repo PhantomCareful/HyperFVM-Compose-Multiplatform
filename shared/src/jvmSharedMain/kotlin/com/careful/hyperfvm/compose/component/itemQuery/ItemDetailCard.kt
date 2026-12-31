@@ -65,9 +65,6 @@ private const val BagGridColumns = 4
  */
 private val BagGridSpacing = 8.dp
 
-/** 礼包候选名字开头的星级前缀（如 `0星` / `11星`），小卡据此在图标左上角叠星级角标。 */
-private val BagStarPrefixRegex = Regex("^\\d+星")
-
 /**
  * 道具详情卡：首行是名称 / 类型标签 + 右上角道具图，描述与元信息从图片下方整宽铺开。
  *
@@ -451,7 +448,7 @@ private fun BagItemCard(
                 if (itemId != null) {
                     StarBadgedItemIcon(
                         itemId = itemId,
-                        starLevel = bagStarLevel(entry.name),
+                        starLevel = entry.starLevel,
                         contentDescription = entry.name,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -490,10 +487,6 @@ private fun BagItemCard(
         }
     }
 }
-
-/** 从礼包候选名字开头的星级前缀（如 `11星`）取等级；没有前缀时返回 0（不叠角标）。 */
-private fun bagStarLevel(name: String): Int =
-    BagStarPrefixRegex.find(name)?.value?.dropLast(1)?.toIntOrNull() ?: 0
 
 /** 元信息行：能量 / 体力有值才显示，两项都没有时整行不渲染。 */
 private fun metaLine(entry: ItemEntry): String? = buildList {

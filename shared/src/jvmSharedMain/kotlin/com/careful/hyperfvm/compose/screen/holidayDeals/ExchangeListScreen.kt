@@ -62,6 +62,7 @@ import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeActivityState
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
 import com.careful.hyperfvm.compose.data.rechargeActivity.nameSuffix
 import com.careful.hyperfvm.compose.data.rechargeActivity.rechargeDateTimeText
+import com.careful.hyperfvm.compose.data.rechargeActivity.starBadgeLevel
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.platform.LocalAppEnv
 import com.careful.hyperfvm.compose.platform.LocalToaster
@@ -984,7 +985,7 @@ private fun ExchangeItemTile(
             ) {
                 StarBadgedItemIcon(
                     itemId = item.itemId,
-                    starLevel = item.level,
+                    starLevel = item.starBadgeLevel,
                     contentDescription = displayName,
                     modifier = Modifier
                         .fillMaxWidth()

@@ -346,3 +346,12 @@ val RechargeItem.nameSuffix: String?
         }
         return if (parts.isEmpty()) null else "（${parts.joinToString("，")}）"
     }
+
+/**
+ * 道具卡星级角标用的等级：0 表示没有等级概念，不叠角标（返回 null）。
+ *
+ * 1 级起由数据包 `star_image_1..16` 出图；显式标注的 0 星只出现在礼包候选行
+ * （见 `BagEntry.starLevel`），奖励配置里的 0 表示没有等级概念，不叠角标。
+ */
+val RechargeItem.starBadgeLevel: Int?
+    get() = level.takeIf { it > 0 }

@@ -88,6 +88,9 @@ object CatalogRepository {
     /** 单张按需下载的去重表：同一张图只下一次（概率公示页可能多处引用同一张图）。 */
     private val pendingImageJobs = ConcurrentHashMap<String, Deferred<Unit>>()
 
+    /** 卡面取图的任务键前缀：与合集取图分开去重（套装 14d 两档落盘路径不同，不能共用一个任务）。 */
+    private const val CardImageJobPrefix = "card:"
+
     private val imageScope = CoroutineScope(SupervisorJob() + ImageDispatcher)
 
     /** 续费档的固定展示顺序。 */
@@ -126,8 +129,10 @@ object CatalogRepository {
     private const val CatalogCacheVersion = 2
 
     /**
-     * 取图策略版本：0x14 道具统一先取 0x24 高清；套装（14d）的 0x24 反而更糊，
-     * 退回 0x14 低清（翅膀 14b 的 0x24 是与小百科一致的 70×70 方图，照常走高清）。
+     * 取图策略版本：合集 / 试衣间缩略图里 0x14 道具统一先取 0x24 高清；套装（14d）的合集卡面
+     * 是 142:184 竖图，0x24 档是更糊的 70×70 方图，退回 0x14 低清（翅膀 14b 的 0x24 是与
+     * 小百科一致的 70×70 方图，照常走高清）。道具卡面另算（见 [prefersHighResInCard]），
+     * 卡面图按需补下，不影响合集就绪标记。
      *
      * 拼进就绪标记：已装好的合集带着旧标记算「就绪」，策略版本一变标记对不上，
      * 下次启动会重新走一遍补图，把还没有的图补下来。
@@ -177,23 +182,67 @@ object CatalogRepository {
         mutexes.computeIfAbsent(kind) { Mutex() }
 
     /**
-     * 预览图落盘路径。
+     * 合集页 / 试衣间缩略图的预览图落盘路径。
      *
      * 0x14 开头的道具（武器宝石 / 徽章 / 饰品吊坠项链 / 翅膀 / 各种皮肤等）在 CDN 上几乎都有
-     * 0x24 高清版，统一落 `…/images/hd/`；套装（14d）的 0x24 反而更糊，继续用 0x14，
-     * 落 `…/images/`；其余道具没有高清档，也落 `…/images/`。
+     * 0x24 高清版，统一落 `…/images/hd/`；套装（14d）在合集里的卡面是 142:184 竖图，0x24 档是
+     * 70×70 小尺寸方图，清晰度与比例都不如 0x14 原图，继续用 0x14 落 `…/images/`；
+     * 其余道具没有高清档，也落 `…/images/`。道具卡图标走卡面策略，落盘路径见 [itemImageFile]。
      */
     fun imageFile(env: AppEnv, id: String): File =
-        File(if (isHighResId(id)) highResImageDir(env) else imageDir(env), "$id.png")
+        File(if (isCollectionHighResId(id)) highResImageDir(env) else imageDir(env), "$id.png")
 
     /**
-     * 0x14 开头的道具才有一套 0x24 高清图；其它前缀（功能道具、卡牌等）没有。
+     * 道具卡图标（[com.careful.hyperfvm.compose.component.image.ItemIcon] /
+     * [com.careful.hyperfvm.compose.component.image.RemoteItemImage]）的落盘路径。
      *
-     * 套装（14d）例外：这类的 0x24 档是小尺寸缩略图，清晰度反而不如 0x14 原图，
-     * 仍按低清档取。翅膀（14b）的 0x24 是 70×70 方图，与小百科一致，照常走高清。
+     * 卡面优先 0x24 高清的道具（含套装 14d、翅膀 14b、试衣间饰品 142~147 与肤色 14800 等）
+     * 与合集共用 `…/images/hd/`；卡面优先 0x14 原图的宝石（见 [prefersOriginalInCard]）落
+     * `…/images/`，套装 14d 在合集里用的 0x14 也落 `…/images/`：与卡面落 `hd/` 的 0x24 分开放，
+     * 同一个 id 的两档互不顶替。其它前缀没有高清档，落 `…/images/`。
      */
-    private fun isHighResId(id: String): Boolean =
-        id.startsWith("x14") && id.length > 3 && !id.startsWith("x14d")
+    fun itemImageFile(env: AppEnv, id: String): File =
+        File(if (prefersHighResInCard(id)) highResImageDir(env) else imageDir(env), "$id.png")
+
+    /**
+     * 道具是否有 0x24 高清档：0x14 开头的道具才有一套 0x24 图（含套装 14d、翅膀 14b、
+     * 试衣间饰品 142~147 与肤色 14800 等）；其它前缀（功能道具、卡牌等）没有。
+     */
+    private fun hasHighResVariant(id: String): Boolean {
+        val key = id.lowercase()
+        return key.startsWith("x14") && key.length > 3
+    }
+
+    /**
+     * 道具卡面是否优先 0x24 高清：0x14 道具默认都走高清，宝石（[prefersOriginalInCard]）除外。
+     *
+     * 数据包里附带的 0x14 图分辨率偏低（武器 70×70、宝石与结晶仅 44×44，高清档多为 70×70）：
+     * 卡面优先高清的道具即便包内有图也跳过包内图，改按图床高清取图；
+     * 高清没到位时仍可拿包内图兜底。
+     */
+    fun prefersHighResInCard(id: String): Boolean {
+        val key = id.lowercase()
+        return hasHighResVariant(key) && !prefersOriginalInCard(key)
+    }
+
+    /**
+     * 卡面是否优先取 0x14 原图（`/1/4/` 分支）而不是 0x24 高清档：宝石（`0x148…`，含海神宝石）。
+     * 0x24 的宝石图外圈有一圈留白，放进小卡里显得偏小；卡面改先取 0x14，缺图（404）时再退 0x24。
+     * 肤色 `0x14800…` 不是宝石，照常走 0x24。
+     */
+    private fun prefersOriginalInCard(id: String): Boolean {
+        val key = id.lowercase()
+        return key.startsWith("x148") && !key.startsWith("x14800")
+    }
+
+    /**
+     * 合集 / 试衣间缩略图是否走 0x24 高清：套装（14d）例外——合集里的套装卡面是 142:184
+     * 竖图，0x24 档是 70×70 小尺寸方图，继续取 0x14 原图。道具卡面另按 [prefersHighResInCard] 取。
+     */
+    private fun isCollectionHighResId(id: String): Boolean {
+        val key = id.lowercase()
+        return hasHighResVariant(key) && !key.startsWith("x14d")
+    }
 
     private fun imageDir(env: AppEnv): File = File(env.filesDir, "catalog/images")
 
@@ -206,17 +255,39 @@ object CatalogRepository {
     private fun highResImageDir(env: AppEnv): File = File(imageDir(env), "hd")
 
     /**
-     * 按需确保一张预览图落盘（概率公示页的服装 / 翅膀奖品用）。
+     * 合集页 / 试衣间缩略图按需确保一张图落盘（概率公示页的服装 / 翅膀奖品也走这里）。
      *
      * 本地已有就直接返回；下载失败不抛异常——界面按没有图标展示，不弹错误。
      * 0x14 开头的道具先取 0x24 高清版（套装除外），缺图时再回退 0x14；
      * 候选顺序由 [imageIdCandidates] 给出，逐个试到成功为止。
      */
-    suspend fun ensureImage(env: AppEnv, id: String) {
-        val target = imageFile(env, id)
+    suspend fun ensureImage(env: AppEnv, id: String) = ensureImageFile(
+        jobKey = id,
+        target = imageFile(env, id),
+        candidates = imageIdCandidates(id),
+    )
+
+    /**
+     * 道具卡图标按需取图：落盘 / 回退逻辑与 [ensureImage] 相同，按卡面策略
+     * （[prefersHighResInCard]）选源与目录，落盘路径见 [itemImageFile]：0x14 道具里
+     * 套装 / 翅膀 / 试衣间饰品等先试 0x24 高清、缺图再退 0x14；宝石反过来先试 0x14、缺图再退 0x24。
+     *
+     * 与 [ensureImage] 用不同任务键去重：套装 14d 的卡面落 `hd/`、合集落 `…/images/`，
+     * 两档落盘路径不同，不能共用一个下载任务。
+     */
+    suspend fun ensureItemImage(env: AppEnv, id: String) {
+        val key = id.lowercase()
+        ensureImageFile(
+            jobKey = "$CardImageJobPrefix$key",
+            target = itemImageFile(env, key),
+            candidates = itemImageIdCandidates(key),
+        )
+    }
+
+    /** 单张图按需下载的公共实现：本地已有直接返回，按候选顺序逐个试到成功为止。 */
+    private suspend fun ensureImageFile(jobKey: String, target: File, candidates: List<String>) {
         if (target.exists()) return
-        val candidates = imageIdCandidates(id)
-        pendingImageJobs.computeIfAbsent(id) { key ->
+        pendingImageJobs.computeIfAbsent(jobKey) { key ->
             imageScope.async {
                 try {
                     for (candidate in candidates) {
@@ -231,16 +302,27 @@ object CatalogRepository {
     }
 
     /**
-     * 一张道具图的候选 id：0x14 与 0x24 是同一批图的低清 / 高清两套资源。
+     * 合集 / 试衣间缩略图的一张图候选 id：0x14 与 0x24 是同一批图的低清 / 高清两套资源。
      *
      * 0x14 开头的道具（武器宝石 / 徽章 / 饰品吊坠项链 / 翅膀 / 各种皮肤等）几乎都有 0x24 高清版，
      * 一律先试高清，缺图（404）时再退 0x14。套装（14d）的 0x24 反而更糊，直接取 0x14。
-     * 其它前缀没有 0x24 对应资源，原样返回。
+     * 其它前缀没有 0x24 对应资源，原样返回。道具卡面按 [itemImageIdCandidates] 取。
      */
     private fun imageIdCandidates(id: String): List<String> {
-        if (!isHighResId(id)) return listOf(id)
+        if (!isCollectionHighResId(id)) return listOf(id)
         val highRes = "x24" + id.substring(3)
         return listOf(highRes, id)
+    }
+
+    /**
+     * 道具卡面的候选 id：默认先试 0x24 高清、缺图（404）时再退 0x14；
+     * 宝石（[prefersOriginalInCard]）反过来先试 0x14 原图、缺图再退 0x24。
+     * 其它前缀没有 0x24 对应资源，原样返回。
+     */
+    private fun itemImageIdCandidates(id: String): List<String> {
+        if (!hasHighResVariant(id)) return listOf(id)
+        val highRes = "x24" + id.substring(3)
+        return if (prefersHighResInCard(id)) listOf(highRes, id) else listOf(id, highRes)
     }
 
     /**
@@ -860,7 +942,7 @@ object CatalogRepository {
      * 并发下载一批预览图，返回失败张数。已存在的文件直接跳过。
      *
      * 单张图同样按 [imageIdCandidates] 的候选顺序取（0x14 道具先高清），
-     * 且落到 [imageFile] 给出的目录；单张失败只计一次，不抛异常：
+     * 且落到 [imageFile] 给出的目录（合集 / 试衣间缩略图策略）；单张失败只计一次，不抛异常：
      * 缺图的卡片先显示占位，下次更新会再补。
      */
     private suspend fun downloadImages(

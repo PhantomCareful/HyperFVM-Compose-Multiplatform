@@ -25,7 +25,8 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 道具图标（远程）：按道具 id 从官方图床取图，落盘后与合集预览图共用同一份缓存。
+ * 道具图标（远程）：按道具 id 从官方图床取图，落盘路径见
+ * [CatalogRepository.itemImageFile]（高清档在 `catalog/images/hd/`，原图在 `catalog/images/`）。
  *
  * 概率公示的宝箱封面、抽奖封面与奖品图标都走这里：公示数据随时可能加入新道具，
  * 图片不随数据包分发，新增 id 不用重新打包也能显示。
@@ -34,10 +35,13 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 这类交给 [PackImage] 继续读数据包；下载中 / 下载失败 / 无 id 时统一画
  * Miuix 的图片占位图标（与数据图合集「未下载」占位一致），卡片高度不会抽动。
  *
- * 0x14 开头的道具（武器宝石 / 徽章 / 饰品 / 翅膀 / 皮肤等）几乎都有 0x24 高清版：
- * 取图时统一先试高清，缺图（404）时再退 0x14；高清图落 `catalog/images/hd/`，
- * 同一 id 历史缓存过的低清图不会把它顶掉。套装（14d）的 0x24 反而更糊，
- * 仍取 0x14。其它前缀的道具没有高清档，直接取自身。
+ * 卡面取图走 [CatalogRepository.ensureItemImage]：0x14 开头的道具（武器 / 徽章 / 饰品 /
+ * 翅膀 / 时装部件 / 套装 / 宠物等）先试 0x24 高清，缺图（404）时再退 0x14；
+ * 宝石（0x148…，肤色 0x14800… 除外）的 0x24 档外圈有一圈留白，卡面改成先试 0x14、
+ * 缺图再退 0x24；其它前缀直接取自身。合集页与试衣间缩略图走
+ * [CatalogRepository.imageFile]（套装 14d 在合集里仍取 0x14 原图）。
+ * @param placeholder 图还没落盘时画什么；默认是灰色图片占位图标，
+ *   [ItemIcon] 在数据包里有低清图时用它先垫包内图，高清就绪后自动替换。
  * @param onIntrinsicSize 把位图像素尺寸报给调用方，用途同 [PackImage]。
  */
 @Composable
@@ -47,6 +51,7 @@ fun RemoteItemImage(
     contentDescription: String? = null,
     contentScale: ContentScale = ContentScale.Fit,
     onIntrinsicSize: ((IntSize) -> Unit)? = null,
+    placeholder: (@Composable (Modifier) -> Unit)? = null,
 ) {
     if (id == null || !ItemIdPattern.matches(id)) {
         PackImage(
@@ -66,13 +71,13 @@ fun RemoteItemImage(
     // 位图状态按 id 记住：id 一变就换成新图（或重新下载），不会沿用上一张。
     var bitmap by remember(key, env) {
         mutableStateOf<ImageBitmap?>(
-            CatalogImages.peek(CatalogRepository.imageFile(env, key)),
+            CatalogImages.peek(CatalogRepository.itemImageFile(env, key)),
         )
     }
     LaunchedEffect(key, env) {
         if (bitmap != null) return@LaunchedEffect
-        val file = CatalogRepository.imageFile(env, key)
-        CatalogRepository.ensureImage(env, key)
+        val file = CatalogRepository.itemImageFile(env, key)
+        CatalogRepository.ensureItemImage(env, key)
         bitmap = CatalogImages.load(file)
     }
     val current = bitmap
@@ -86,6 +91,8 @@ fun RemoteItemImage(
             modifier = modifier,
             contentScale = contentScale,
         )
+    } else if (placeholder != null) {
+        placeholder(modifier)
     } else {
         RemoteItemPlaceholder(modifier)
     }
@@ -114,7 +121,7 @@ private fun RemoteItemPlaceholder(modifier: Modifier = Modifier) {
  */
 suspend fun prefetchItemImages(env: AppEnv, ids: Iterable<String>) = coroutineScope {
     ids.distinct().filter(ItemIdPattern::matches).forEach { id ->
-        launch { CatalogRepository.ensureImage(env, id.lowercase()) }
+        launch { CatalogRepository.ensureItemImage(env, id.lowercase()) }
     }
 }
 

@@ -51,6 +51,7 @@ import com.careful.hyperfvm.compose.component.itemQuery.ItemDetailCard
 import com.careful.hyperfvm.compose.data.itemQuery.ItemEntry
 import com.careful.hyperfvm.compose.data.itemQuery.ItemQueryRepository
 import com.careful.hyperfvm.compose.data.rechargeActivity.RechargeItem
+import com.careful.hyperfvm.compose.data.rechargeActivity.starBadgeLevel
 import com.careful.hyperfvm.compose.data.settings.LocalAppSettings
 import com.careful.hyperfvm.compose.data.settings.isGlassStyle
 import com.careful.hyperfvm.compose.data.totalPay.TotalPayRepository
@@ -422,7 +423,7 @@ private fun TotalPayList(
                                     RechargeRewardCard(
                                         item = item,
                                         displayName = itemDisplayName(item, itemsById, emptyMap()),
-                                        starLevel = item.level,
+                                        starLevel = item.starBadgeLevel,
                                         // 道具卡用常规 Card 底色：这页没有「绑定与否」的警示语境。
                                         emphasized = false,
                                         onClick = { onItemClick(item) },
@@ -482,7 +483,7 @@ private fun PortraitItemRows(
                         RechargeRewardCard(
                             item = item,
                             displayName = itemDisplayName(item, itemsById, emptyMap()),
-                            starLevel = item.level,
+                            starLevel = item.starBadgeLevel,
                             // 道具卡用常规 Card 底色：这页没有「绑定与否」的警示语境。
                             emphasized = false,
                             onClick = { onItemClick(item) },
