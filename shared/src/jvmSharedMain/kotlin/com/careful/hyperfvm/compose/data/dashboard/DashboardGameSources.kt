@@ -195,14 +195,15 @@ internal object DashboardGameSources {
     private val BirthdayTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
     /**
-     * 福利打卡：活动起止与关闭时间、本期新卡形态都直接读配置包的 `birthdayActivity.xml`，
-     * 不依赖 Git 报文。
+     * 福利打卡：活动起止与关闭时间、本期新卡形态、米苏来信都直接读配置包的
+     * `birthdayActivity.xml`，不依赖 Git 报文。
      *
      * `<element startTm endTm awardTm>` 是秒级时间戳：开始到结束是活动期，结束到关闭是领奖期，
      * 关闭后写「暂无」。三个时间按北京时间显示到秒，弹层里每行一张概览卡。
      * `<animations>` 下的 `<animation id name swfName>` 按 id 升序对应不转 / 一转 / 二转，
      * `swfName`（`0x…`，十六进制字母常大写）统一成小写的静态卡图 id（`x…`）随弹层带走，
      * 弹层直接铺形态静态 / 动态大图。
+     * `<mail>` 的 `<content>` 与 `<award>` 解析成米苏来信：抬头 / 正文与附件道具 id。
      */
     fun birthdayActivity(body: String?): Map<DashboardCardId, DashboardEntry> {
         if (body == null) return emptyMap()
@@ -227,6 +228,7 @@ internal object DashboardGameSources {
                 ),
                 timesLayout = DashboardTimesLayout.Stacked,
                 newCardForms = parseBirthdayForms(document),
+                mail = parseBirthdayMail(period),
             )
             mapOf(DashboardCardId.BirthdayActivity to entry)
         } catch (_: Exception) {
@@ -271,6 +273,47 @@ internal object DashboardGameSources {
             .distinctBy { it.first }
             .sortedBy { it.first }
             .map { (_, name, image) -> DashboardNewCardForm(name = name, image = image) }
+    }
+
+    /** 来信行内的网页标签（如 `<font color=...>`）：只保留里面的文字。 */
+    private val MailHtmlTagRegex = Regex("</?[a-zA-Z][^<>]*>")
+
+    /** 行内连续空白（含换行与制表符）压成一个空格。 */
+    private val MailWhitespaceRegex = Regex("\\s+")
+
+    /**
+     * 米苏来信：`<mail>` 下 `<content>` 的来信正文与 `<award>` 的附件道具。
+     *
+     * `<content>` 的第一行是抬头（「亲爱的小勇士：」），单独成一行；其余各行只是按宽度
+     * 折断的正文，首尾直接拼成一段完整的字符串。`<award>` 里第一件道具的 `itemID`
+     * 统一成 `x` + 十六进制（`0x13af82e0` → `x13af82e0`），弹层拿它去道具表查资料卡；
+     * 没有附件时 [DashboardMail.awardId] 为 null，弹层不再铺道具卡。
+     */
+    private fun parseBirthdayMail(period: Element): DashboardMail? {
+        val mail = period.descendants("mail").firstOrNull() ?: return null
+        val content = mail.descendants("content").firstOrNull() ?: return null
+        val rows = content.descendants("row")
+            .map { row ->
+                MailHtmlTagRegex.replace(row.textContent.orEmpty(), "")
+                    .replace(MailWhitespaceRegex, " ")
+                    .trim()
+            }
+            .filter { it.isNotEmpty() }
+        if (rows.isEmpty()) return null
+        val awardId = mail.descendants("award")
+            .flatMap { it.descendants("item") }
+            .firstNotNullOfOrNull { XmlDom.itemIdOf(XmlDom.attr(it, "itemID")) }
+        return DashboardMail(
+            title = rows.first(),
+            body = rows.drop(1).joinToString(""),
+            awardId = awardId,
+        )
+    }
+
+    /** 当前元素下所有指定标签的后代，按文档顺序。 */
+    private fun Element.descendants(tag: String): List<Element> {
+        val nodes = getElementsByTagName(tag)
+        return (0 until nodes.length).mapNotNull { nodes.item(it) as? Element }
     }
 
     /** 秒级时间戳 → 北京时间的 `yyyy-MM-dd HH:mm:ss`。 */

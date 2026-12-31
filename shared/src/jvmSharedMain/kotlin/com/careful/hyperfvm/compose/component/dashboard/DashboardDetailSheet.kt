@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.careful.hyperfvm.compose.component.card.DefenseCardRow
-import com.careful.hyperfvm.compose.component.card.LineSectionTitle
 import com.careful.hyperfvm.compose.component.card.TipsCard
 import com.careful.hyperfvm.compose.component.card.WarningCard
 import com.careful.hyperfvm.compose.component.card.accentCardColors
@@ -54,6 +53,7 @@ import com.careful.hyperfvm.compose.data.cardDetail.CardStage
 import com.careful.hyperfvm.compose.data.dashboard.DashboardCardId
 import com.careful.hyperfvm.compose.data.dashboard.DashboardLink
 import com.careful.hyperfvm.compose.data.dashboard.DashboardLevelRow
+import com.careful.hyperfvm.compose.data.dashboard.DashboardMail
 import com.careful.hyperfvm.compose.data.dashboard.DashboardNewCardForm
 import com.careful.hyperfvm.compose.data.dashboard.DashboardPreviousRoundHint
 import com.careful.hyperfvm.compose.data.dashboard.DashboardSession
@@ -242,8 +242,9 @@ internal fun DashboardDetailSheet(
             popularityLoading = false
         }
         // 道具表一次索引好：没有就退回道具 id，不阻断列表。
-        // 美食大赛没有本期道具，但兑换卡点开要看道具详情，也得先把道具表索引好。
-        if (sheet.popularityRewards || sheet.needsExchanges) {
+        // 美食大赛没有本期道具，但兑换卡点开要看道具详情，也得先把道具表索引好；
+        // 米苏来信的附件道具卡也要查这张表。
+        if (sheet.popularityRewards || sheet.needsExchanges || sheet.mail != null) {
             // 索引在仓库里建一次、各页面共用：这里只取现成的那份，不再自己扫一遍整表。
             sheetItems = runCatching { ItemQueryRepository.index(env) }.getOrDefault(emptyMap())
         }
@@ -498,10 +499,26 @@ private fun DashboardDetailContent(
         // 目录还没收录时入口卡只展示配置里的形态，点击为空，下方提示等待数据库更新。
         val newCardForms = sheet.newCardForms
         if (newCardForms.isNotEmpty()) {
-            item(key = "new-card-title") { LineSectionTitle(text = "本期新卡") }
+            item(key = "new-card-title") { SheetSectionTitle("本期新卡") }
             item(key = "new-card-images") { DashboardNewCardImages(newCardForms) }
             item(key = "new-card-entry") {
                 DashboardNewCardEntry(forms = newCardForms, onOpenCard = onOpenCard)
+            }
+        }
+
+        // 福利打卡的米苏来信：正文卡（抬头 + 拼接后的正文）与附件道具的资料卡。
+        // 整行一张卡，分节标题用 SmallTitle。
+        val mail = sheet.mail
+        if (mail != null) {
+            item(key = "mail-title") { SheetSectionTitle("米苏来信") }
+            item(key = "mail-content") { DashboardMailCard(mail) }
+            val award = mail.awardId?.let { sheetItems[it] }
+            if (award != null) {
+                item(key = "mail-award/${award.id}") {
+                    Box(modifier = Modifier.padding(bottom = SheetCardBottomPadding)) {
+                        ItemDetailCard(entry = award)
+                    }
+                }
             }
         }
 
@@ -1035,6 +1052,43 @@ private fun DashboardNewCardEntry(
                 tips = NewCardNotCollectedTip,
                 outerPadding = PaddingValues(bottom = SheetCardBottomPadding),
             )
+        }
+    }
+}
+
+/**
+ * 米苏来信的正文卡：与欢乐扭蛋的活动说明卡同一套样式——弹层内容卡底色、按压高亮、
+ * body2 正文与卡片内容色；区别是抬头那一行用正常 title 样式（headline1 Medium），
+ * 与正文之间留 6dp，和道具卡里标题接描述的距离一致。卡片只做按压反馈，没有点击动作。
+ */
+@Composable
+private fun DashboardMailCard(mail: DashboardMail) {
+    AppCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = SheetCardBottomPadding),
+        cornerRadius = SheetCardCornerRadius,
+        insideMargin = BasicComponentDefaults.InsideMargin,
+        colors = CardDefaults.defaultColors(color = sheetCardColor()),
+        pressFeedbackType = PressFeedbackType.Sink,
+        showIndication = true,
+        onClick = {},
+    ) {
+        Column {
+            Text(
+                text = mail.title,
+                style = MiuixTheme.textStyles.headline1,
+                fontWeight = FontWeight.Medium,
+                color = MiuixTheme.colorScheme.onSurfaceContainer,
+            )
+            if (mail.body.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = mail.body,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceContainer,
+                )
+            }
         }
     }
 }

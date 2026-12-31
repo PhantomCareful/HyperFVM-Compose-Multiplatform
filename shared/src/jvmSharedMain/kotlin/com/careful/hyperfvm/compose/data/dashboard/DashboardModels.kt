@@ -214,6 +214,20 @@ data class DashboardNewCardForm(
 )
 
 /**
+ * 弹层「米苏来信」（福利打卡）的来信：抬头、正文与附件道具。
+ *
+ * [title] 是 `<content>` 的第一行（抬头），单独成一行；[body] 是其余各行首尾拼成的完整正文
+ * （XML 里的行只是按宽度折断，行与行之间直接相连）。[awardId] 是 `<award>` 里附件道具的
+ * id（`x` + 十六进制，如 `x13af82e0`），具体内容在渲染时去 `card_desc.xml` 的道具表里取。
+ */
+@Immutable
+data class DashboardMail(
+    val title: String,
+    val body: String,
+    val awardId: String? = null,
+)
+
+/**
  * 卡片点击后弹出的详情。
  *
  * 各卡按需填字段：时间概览卡、卡片名单（SmallTitle + 防御卡 Card）、
@@ -241,6 +255,11 @@ data class DashboardSheet(
      * 入口卡是否可点由防御卡全能数据库是否收录决定。
      */
     val newCardForms: List<DashboardNewCardForm> = emptyList(),
+    /**
+     * 米苏来信（福利打卡）：抬头 / 正文与附件道具 id，弹层在「本期新卡」下面铺
+     * 「米苏来信」分节；附件道具的资料卡在渲染时从道具表取。
+     */
+    val mail: DashboardMail? = null,
     /** 强化档位行（结晶强化打折）：每档一张卡，打折的档位换成强调色。 */
     val levels: List<DashboardLevelRow> = emptyList(),
     /** 本地卡片目录版本不够时的提示卡文案。 */
@@ -379,6 +398,7 @@ internal fun dashboardEntryWithSheet(
     sectionTitle: String? = null,
     cards: List<String> = emptyList(),
     newCardForms: List<DashboardNewCardForm> = emptyList(),
+    mail: DashboardMail? = null,
     levels: List<DashboardLevelRow> = emptyList(),
     tips: String? = null,
     images: List<String> = emptyList(),
@@ -418,6 +438,7 @@ internal fun dashboardEntryWithSheet(
         sectionTitle = sectionTitle,
         cards = cards,
         newCardForms = newCardForms,
+        mail = mail,
         levels = levels,
         tips = tips,
         images = images,
