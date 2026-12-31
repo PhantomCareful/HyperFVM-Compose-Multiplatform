@@ -119,6 +119,8 @@ fun ItemQuerySheet(show: Boolean, onDismissRequest: () -> Unit) {
     val inputState = remember { TextFieldState() }
     var keyword by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<ItemEntry>>(emptyList()) }
+    // 整表 id → 条目索引：结果里的礼包小卡靠它找到子道具、点开详情弹层。
+    var itemsById by remember { mutableStateOf<Map<String, ItemEntry>>(emptyMap()) }
     var visibleCount by remember { mutableIntStateOf(ResultPageSize) }
     var searched by remember { mutableStateOf(false) }
     var querying by remember { mutableStateOf(false) }
@@ -143,10 +145,14 @@ fun ItemQuerySheet(show: Boolean, onDismissRequest: () -> Unit) {
                 val found = withContext(Dispatchers.Default) {
                     ItemQueryRepository.search(all, text)
                 }
+                // 索引与查询结果同步刷新：同一个进程内只建一次，之后是缓存命中。
+                // 取索引失败不影响检索结果，只是礼包小卡不再能点。
+                val index = runCatching { ItemQueryRepository.index(env) }.getOrDefault(emptyMap())
                 // 先在旧列表上滚回顶部，再把内容换掉：新结果直接出现在顶部，
                 // 不会先接在旧的滚动位置显示一帧再跳回去。
                 listState.scrollToItem(0)
                 results = found
+                itemsById = index
                 keyword = text
                 searched = true
                 enteredKeys.clear()
@@ -187,6 +193,7 @@ fun ItemQuerySheet(show: Boolean, onDismissRequest: () -> Unit) {
             inputState.setTextAndPlaceCursorAtEnd("")
             keyword = ""
             results = emptyList()
+            itemsById = emptyMap()
             searched = false
             querying = false
             loadingMore = false
@@ -250,7 +257,12 @@ fun ItemQuerySheet(show: Boolean, onDismissRequest: () -> Unit) {
                             items = shown,
                             key = { index, entry -> "${entry.id}#$index" },
                         ) { index, entry ->
-                            ItemQueryCard(entry = entry, index = index, enteredKeys = enteredKeys)
+                            ItemQueryCard(
+                                entry = entry,
+                                index = index,
+                                enteredKeys = enteredKeys,
+                                itemsById = itemsById,
+                            )
                         }
                         if (visibleCount < results.size) {
                             item(key = "loadMore") { LoadMoreRow(loading = loadingMore) }
@@ -329,11 +341,16 @@ private fun QueryingRow() {
  * 滚动复用组合或重组时不再重播。
  */
 @Composable
-private fun ItemQueryCard(entry: ItemEntry, index: Int, enteredKeys: MutableSet<String>) {
+private fun ItemQueryCard(
+    entry: ItemEntry,
+    index: Int,
+    enteredKeys: MutableSet<String>,
+    itemsById: Map<String, ItemEntry>,
+) {
     val itemKey = "${entry.id}#$index"
     val animateEnter = remember(itemKey) { itemKey !in enteredKeys }
     if (!animateEnter) {
-        ItemDetailCard(entry = entry)
+        ItemDetailCard(entry = entry, itemsById = itemsById)
         return
     }
     // 先登记再播动画：即使动画中途被滚出屏幕，回来也不再重播。
@@ -349,7 +366,7 @@ private fun ItemQueryCard(entry: ItemEntry, index: Int, enteredKeys: MutableSet<
                 animationSpec = tween(durationMillis = CardEnterDurationMillis, delayMillis = delayMillis),
             ) { it / 8 },
     ) {
-        ItemDetailCard(entry = entry)
+        ItemDetailCard(entry = entry, itemsById = itemsById)
     }
 }
 

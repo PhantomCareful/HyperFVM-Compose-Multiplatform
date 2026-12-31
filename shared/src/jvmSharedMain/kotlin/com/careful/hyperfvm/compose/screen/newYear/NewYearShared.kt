@@ -293,7 +293,7 @@ internal fun NewYearDetailSheet(
         ) {
             val entry = item?.let { itemsById[it.itemId.lowercase()] }
             if (entry != null) {
-                ItemDetailCard(entry = entry)
+                ItemDetailCard(entry = entry, itemsById = itemsById)
             } else {
                 // 配置里有、道具表里没有：多半是游戏配置比活动配置旧。
                 TipsCard(

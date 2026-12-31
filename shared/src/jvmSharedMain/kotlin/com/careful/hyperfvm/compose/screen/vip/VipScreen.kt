@@ -356,7 +356,7 @@ private fun VipItemSection(
         SmallTitle(text = title, insideMargin = VipSectionTitleMargin)
         val entry = itemsById[itemId]
         if (entry != null) {
-            ItemDetailCard(entry = entry)
+            ItemDetailCard(entry = entry, itemsById = itemsById)
         } else {
             TipsCard(
                 tips = if (itemsReady) {

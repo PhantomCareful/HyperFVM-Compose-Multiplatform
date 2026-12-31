@@ -516,7 +516,7 @@ private fun DashboardDetailContent(
             if (award != null) {
                 item(key = "mail-award/${award.id}") {
                     Box(modifier = Modifier.padding(bottom = SheetCardBottomPadding)) {
-                        ItemDetailCard(entry = award)
+                        ItemDetailCard(entry = award, itemsById = sheetItems)
                     }
                 }
             }
@@ -559,7 +559,7 @@ private fun DashboardDetailContent(
                 item(key = "sheet-items-title") { SheetSectionTitle("本期道具") }
                 items(items = sheetItemCards, key = { "sheet-item/${it.id}" }) { entry ->
                     Box(modifier = Modifier.padding(bottom = SheetCardBottomPadding)) {
-                        ItemDetailCard(entry = entry)
+                        ItemDetailCard(entry = entry, itemsById = sheetItems)
                     }
                 }
             }
