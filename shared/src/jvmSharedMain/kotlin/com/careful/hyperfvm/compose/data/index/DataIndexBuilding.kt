@@ -75,12 +75,33 @@ object DataIndexBuilding {
     private val _state = MutableStateFlow<DataIndexBuildState?>(null)
     val state: StateFlow<DataIndexBuildState?> = _state.asStateFlow()
 
-    /** 登记一个重建任务，返回的句柄用来报进度、结束时注销。 */
-    fun start(key: String, weight: Float = 1f): Session = synchronized(lock) {
-        val token = ++nextToken
-        tasks[key] = Task(token, weight)
-        publish()
-        Session(key, token)
+    /**
+     * 构建期间的前台保活执行者：Android 在 MainActivity 启动时注入前台服务，
+     * 桌面端保持空实现（没有系统通知）。
+     *
+     * App 退到后台后系统会冻结进程的 CPU，不走前台服务时构建会停在那里；
+     * 这里在构建开始时拉起前台服务，让解析照常跑完。
+     */
+    @Volatile
+    var foregroundRunner: DataIndexForegroundRunner = NoOpDataIndexForegroundRunner
+
+    /**
+     * 登记一个重建任务，返回的句柄用来报进度、结束时注销。
+     *
+     * 台账从空变成有任务时算新一轮构建开始，顺便让前台服务接手保活（只在开始这一刻
+     * 调一次，服务自己在状态回到 null 时收尾）。启动服务放在锁外：跨进程调用不占台账的锁。
+     */
+    fun start(key: String, weight: Float = 1f): Session {
+        var began = false
+        val session = synchronized(lock) {
+            val token = ++nextToken
+            began = tasks.isEmpty()
+            tasks[key] = Task(token, weight)
+            publish()
+            Session(key, token)
+        }
+        if (began) foregroundRunner.start()
+        return session
     }
 
     private fun update(key: String, token: Long, value: Float) {

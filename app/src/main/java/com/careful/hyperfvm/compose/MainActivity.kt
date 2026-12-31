@@ -24,6 +24,8 @@ import com.careful.hyperfvm.compose.data.datapack.ServiceDataPackRunner
 import com.careful.hyperfvm.compose.data.fraud.FraudAuthKey
 import com.careful.hyperfvm.compose.data.image.DataImageDownloadController
 import com.careful.hyperfvm.compose.data.image.ServiceDownloadRunner
+import com.careful.hyperfvm.compose.data.index.DataIndexBuilding
+import com.careful.hyperfvm.compose.data.index.ServiceDataIndexRunner
 import com.careful.hyperfvm.compose.data.settings.SettingsStore
 import com.careful.hyperfvm.compose.navigation.Route
 import com.careful.hyperfvm.compose.platform.AndroidAppEnv
@@ -78,6 +80,8 @@ class MainActivity : ComponentActivity() {
         CardAnimGenerateController.runner = ServiceCardAnimGenerateRunner(applicationContext)
         // 数据包下载 / 安装同样由前台服务保活：期间在通知栏展示进度，结束自动撤掉通知。
         DataPackRepository.foregroundRunner = ServiceDataPackRunner(applicationContext)
+        // 数据索引构建也由前台服务保活：退到后台继续解析，本轮任务结束后自动撤掉通知。
+        DataIndexBuilding.foregroundRunner = ServiceDataIndexRunner(applicationContext)
 
         // 只在首次创建时读启动参数：配置变更重建时返回栈已从 Bundle 恢复，
         // 再消费一次会把用户从当时所在的页面重新拽到数据图页。

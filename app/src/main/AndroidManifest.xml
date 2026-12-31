@@ -107,6 +107,13 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- 数据索引构建：构建期间由前台服务保活，退到后台也能继续解析，
+             本轮任务全部结束后自动撤掉通知。 -->
+        <service
+            android:name=".data.index.DataIndexBuildService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <!-- 批量生成动态图：生成期间以前台服务在通知栏展示实时进度。 -->
         <service
             android:name=".data.cardanim.CardAnimGenerateService"
